@@ -4,9 +4,9 @@ Seed for each new session. Update at the end of every release.
 
 ## State (2026-11-13)
 
-R1 is built and passes every local check. Nothing is deployed: there is no GitHub organisation, server or domain
-access yet (docs/handoff/OWNER_STEPS.md). Next: R2, the cardholder portal, which waits on the card issuer's API
-(docs/handoff/OPEN_QUESTIONS.md, question 1).
+R1, R2 (without the live issuer client) and the R3 core are built and pass every local check. Nothing is deployed: there is no GitHub organisation, server or domain
+access yet (docs/handoff/OWNER_STEPS.md). Next: the live issuer client (waits on the issuer's API, OPEN_QUESTIONS 1), the live block explorer adapter
+(OPEN_QUESTIONS 2), then R2A (apps) and R4.
 
 ## What existed before
 
@@ -47,6 +47,12 @@ Telegram bot (`src/integrations/telegram`, real and fake), email (`src/integrati
 ## Jobs (minute tick, `src/server/jobs.ts`)
 
 telegram (send queued bot messages), email (send the outbox), leads_unassigned, indexnow (5 min), careers_sync (5 min), health (5 min), purge (daily).
+
+## Switches (Admin, Settings)
+
+- `issuer_mode`: off, fake or live. Off by default. Fake is the built-in test issuer.
+- `concierge_on`: off by default. `payments_mode`: fake (test chain) or live.
+- `games_on`, `seo_quality_gate`, `site_closed_to_search`.
 
 ## Rules that are easy to break
 

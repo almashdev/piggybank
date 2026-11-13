@@ -1,0 +1,11 @@
+import 'server-only';
+import { verifyTurnstile } from '@kit/security/turnstile.ts';
+import { env } from '@/lib/server/env';
+
+/** Honeypot, then Turnstile when configured. Returns the sentence to show, or null when the form may go on. */
+export async function formGuard(fd: FormData): Promise<string | null> {
+  if (String(fd.get('website') ?? '') !== '') return 'Something went wrong. Try again.';
+  const secret = env.turnstileSecret();
+  if (secret && !(await verifyTurnstile({ secret, token: String(fd.get('cf-turnstile-response') ?? '') }))) return 'Tick the check box above the button, then send again.';
+  return null;
+}

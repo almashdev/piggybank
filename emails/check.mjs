@@ -17,7 +17,7 @@ const OTHER_HASHES = new Set(["cfe56ca81012c4b7","4ec559936a17699a","693b6f46f59
 const namesOther = (text) => (text.toLowerCase().match(/[a-z]{4,}/g) ?? []).some((w) => OTHER_HASHES.has(createHash('sha256').update(`brand:${w}`).digest('hex').slice(0, 16)));
 for (const row of catalogue) {
   if (!TEMPLATES[row.code]) { problems.push(`${row.code}: in the catalogue but has no template`); continue; }
-  const vars = Object.fromEntries(row.vars.map((k) => [k, k === 'bot_url' ? 'https://t.me/ExampleBot' : `Sample ${k}`]));
+  const vars = Object.fromEntries(row.vars.map((k) => [k, k === 'bot_url' ? 'https://t.me/ExampleBot' : k === 'link' ? 'https://example.test/account/verify?t=x' : `Sample ${k}`]));
   const r = renderEmail(row.code, vars, { legalEntity: 'Example Co', postalAddress: '1 Example Street', supportEmail: 'support@example.test' }, 'https://example.test/unsubscribe?t=x');
   if (r.category !== row.category) problems.push(`${row.code}: category ${r.category}, catalogue says ${row.category}`);
   if (!r.html.includes(BRAND.pink) || !r.html.includes('Piggy</span>Bank')) problems.push(`${row.code}: the brand theme is missing`);

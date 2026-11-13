@@ -1,9 +1,11 @@
 [
-  { "code": "lead_welcome", "to": "visitor", "category": "transactional", "when": "A visitor leaves an email on a form instead of opening the bot", "vars": ["name", "bot_url"] },
-  { "code": "game_prize", "to": "visitor", "category": "transactional", "when": "A visitor wins a prize in the game", "vars": ["prize", "detail", "code", "bot_url"] },
-  { "code": "job_application_received", "to": "applicant", "category": "transactional", "when": "Someone applies on the careers page", "vars": ["name", "title"] },
-  { "code": "staff_invite", "to": "staff", "category": "staff", "when": "The super admin invites a team member", "vars": ["name"] },
-  { "code": "staff_site_alert", "to": "admins", "category": "staff", "when": "The health check finds something stuck", "vars": ["note"] },
-  { "code": "staff_site_recovered", "to": "admins", "category": "staff", "when": "The health check passes again after a failure", "vars": [] },
-  { "code": "staff_job_failed", "to": "admins", "category": "staff", "when": "A background job fails after a success", "vars": ["job", "error"] }
+  {"code": "lead_welcome", "to": "visitor", "category": "transactional", "when": "A visitor leaves an email on a form instead of opening the bot", "vars": ["name", "bot_url"]},
+  {"code": "game_prize", "to": "visitor", "category": "transactional", "when": "A visitor wins a prize in the game", "vars": ["prize", "detail", "code", "bot_url"]},
+  {"code": "job_application_received", "to": "applicant", "category": "transactional", "when": "Someone applies on the careers page", "vars": ["name", "title"]},
+  {"code": "cardholder_magic_link", "to": "cardholder", "category": "transactional", "when": "A cardholder asks to sign in", "vars": ["link"]},
+  {"code": "cardholder_support_reply", "to": "cardholder", "category": "transactional", "when": "Staff reply to a cardholder's support message", "vars": ["body"]},
+  {"code": "staff_invite", "to": "staff", "category": "staff", "when": "The super admin invites a team member", "vars": ["name"]},
+  {"code": "staff_site_alert", "to": "admins", "category": "staff", "when": "The health check finds something stuck", "vars": ["note"]},
+  {"code": "staff_site_recovered", "to": "admins", "category": "staff", "when": "The health check passes again after a failure", "vars": []},
+  {"code": "staff_job_failed", "to": "admins", "category": "staff", "when": "A background job fails after a success", "vars": ["job", "error"]}
 ]
