@@ -1,0 +1,11 @@
+[Unit]
+Description=PiggyBank: daily report sample for the split thresholds (spec 1.5)
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '/opt/pb/bin/pb report > /opt/pb/log/report-$$(date -u +%%F).txt 2>&1; find /opt/pb/log -name "report-*.txt" -mtime +30 -delete'
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

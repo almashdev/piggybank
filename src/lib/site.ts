@@ -1,0 +1,22 @@
+import type { SiteSeo } from '@kit/seo/config.ts';
+
+export const ORIGIN = (process.env.APP_URL ?? 'https://piggybank.cards').replace(/\/+$/, '');
+export const SITE: SiteSeo = { origin: ORIGIN, name: 'PiggyBank', titleSuffix: ' | PiggyBank', locale: 'en', defaultImage: '/og?title=PiggyBank', logo: '/icon.svg' };
+
+/** The fixed public pages, in sitemap and footer order. Programmatic pages come from the database. */
+export const FIXED_PAGES: ReadonlyArray<{ path: string; name: string; note: string }> = [
+  { path: '/', name: 'Home', note: 'What the card is and how to get it' },
+  { path: '/how-it-works', name: 'How it works', note: 'From the Telegram bot to your first payment' },
+  { path: '/fees', name: 'Fees and limits', note: 'The published fee schedule' },
+  { path: '/faq', name: 'Questions', note: 'Common questions with plain answers' },
+  { path: '/spend', name: 'Coins and networks', note: 'Which coins and networks top up the card' },
+  { path: '/compare', name: 'Compare cards', note: 'PiggyBank beside other crypto cards' },
+  { path: '/contact', name: 'Contact', note: 'Telegram first, email second' },
+  { path: '/play', name: 'Prize game', note: 'A welcome prize when the game is open' },
+  { path: '/careers', name: 'Careers', note: 'Open roles' },
+  { path: '/legal/privacy', name: 'Privacy', note: 'What we collect and why' },
+  { path: '/legal/terms', name: 'Terms', note: 'Terms of use for this site' },
+  { path: '/legal/cookies', name: 'Cookies', note: 'The cookies this site sets' }
+];
+/** Programmatic prefixes: outside the core crawl scope until Admin opens the scope. */
+export const PROGRAMMATIC = /^\/(spend|top-up|compare|alternatives)\/./;

@@ -1,0 +1,177 @@
+# Project pb-<slug>: one business (spec 1.2, 1.4, 2.1, 2.2, D1, D2). The template for every business:
+# `pb up <slug>` copies it to /opt/pb/compose/biz/<slug>/ beside a .env with SLUG, COMPOSE_PROFILES (the
+# Supabase services the business runs, from businesses.conf), DOMAIN, SITE_URL, API_EXTERNAL_URL and the two web
+# image tags. Secrets come from /opt/pb/env/<slug>.env (the app) and <slug>-supabase.env (the services).
+#
+# Every container joins only net-<slug>. The app runs as web-blue or web-green (one at a time, both answer to the
+# alias <slug>-web; `pb deploy` switches them). No port is published: Caddy reaches them on the network.
+name: pb-${SLUG}
+
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "20m", max-file: "5"}
+
+x-web: &web
+  restart: unless-stopped
+  init: true
+  user: node
+  logging: *logging
+  env_file:
+    - /opt/pb/env/${SLUG}.env
+  environment:
+    NODE_ENV: production
+    PORT: "3000"
+    HOSTNAME: 0.0.0.0
+    PB_BIZ: ${SLUG}
+    NEXT_TELEMETRY_DISABLED: "1"
+  expose:
+    - "3000"
+  volumes:
+    # the last good copies of public pages (kit/platform)
+    - /opt/pb/data/copies/${SLUG}:/data/copies
+  mem_limit: 768m
+  cpus: 1.5
+  pids_limit: 512
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  stop_grace_period: 25s
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    interval: 10s
+    timeout: 5s
+    retries: 3
+    start_period: 20s
+  networks:
+    biz:
+      aliases:
+        - ${SLUG}-web
+
+services:
+  web-blue:
+    <<: *web
+    container_name: ${SLUG}-web-blue
+    image: ${WEB_IMAGE_BLUE:-pb/none:none}
+    profiles: [blue]
+
+  web-green:
+    <<: *web
+    container_name: ${SLUG}-web-green
+    image: ${WEB_IMAGE_GREEN:-pb/none:none}
+    profiles: [green]
+
+  # ---------------------------------------------------------------- Auth (GoTrue), schema auth, role <code>_auth
+  auth:
+    container_name: ${SLUG}-auth
+    image: supabase/gotrue:v2.197.0
+    profiles: [auth]
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 128m
+    cpus: 0.5
+    security_opt: [no-new-privileges:true]
+    env_file:
+      # GOTRUE_DB_DATABASE_URL, GOTRUE_JWT_SECRET (pb db create)
+      - /opt/pb/env/${SLUG}-supabase.env
+      # what the business's deploy manages: SMTP, templates, redirect list, providers (may be empty)
+      - /opt/pb/env/${SLUG}-auth.env
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: ${API_EXTERNAL_URL}
+      GOTRUE_SITE_URL: ${SITE_URL}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_NAMESPACE: auth
+      GOTRUE_DB_MAX_POOL_SIZE: "5"
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_EXP: "3600"
+      GOTRUE_JWT_ISSUER: ${API_EXTERNAL_URL}/auth/v1
+      # spec 10.4: sign-up 30 an hour, sign-in 10 per 5 minutes, per address
+      GOTRUE_RATE_LIMIT_HEADER: CF-Connecting-IP
+      GOTRUE_RATE_LIMIT_TOKEN_REFRESH: "30"
+      GOTRUE_RATE_LIMIT_SIGN_IN_SIGN_UPS: "30"
+      GOTRUE_MAILER_URLPATHS_INVITE: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_RECOVERY: /auth/v1/verify
+      GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: /auth/v1/verify
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:9999/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [biz]
+
+  # ---------------------------------------------------------------- REST (PostgREST), role <code>_authenticator
+  rest:
+    container_name: ${SLUG}-rest
+    image: postgrest/postgrest:v14.18
+    profiles: [rest]
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 256m
+    cpus: 0.5
+    security_opt: [no-new-privileges:true]
+    env_file:
+      # PGRST_DB_URI, PGRST_JWT_SECRET (pb db create)
+      - /opt/pb/env/${SLUG}-supabase.env
+    environment:
+      PGRST_DB_SCHEMAS: ${PGRST_DB_SCHEMAS:-public}
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_POOL: "8"
+      PGRST_DB_MAX_ROWS: "1000"
+      PGRST_DB_EXTRA_SEARCH_PATH: public,extensions
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_ADMIN_SERVER_PORT: "3001"
+      PGRST_ADMIN_SERVER_HOST: 127.0.0.1
+    healthcheck:
+      test: ["CMD", "postgrest", "--ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [biz]
+
+  # ---------------------------------------------------------------- Storage, files on disk, role <code>_storage
+  storage:
+    container_name: ${SLUG}-storage
+    image: supabase/storage-api:v1.81.0
+    profiles: [storage]
+    restart: unless-stopped
+    logging: *logging
+    mem_limit: 384m
+    cpus: 0.5
+    security_opt: [no-new-privileges:true]
+    env_file:
+      # DATABASE_URL, AUTH_JWT_SECRET, ANON_KEY, SERVICE_KEY (pb db create)
+      - /opt/pb/env/${SLUG}-supabase.env
+    environment:
+      POSTGREST_URL: http://${SLUG}-rest:3000
+      STORAGE_PUBLIC_URL: ${API_EXTERNAL_URL}
+      # the roles exist already (pb db create); Storage only migrates its own schema
+      DB_INSTALL_ROLES: "false"
+      DATABASE_POOL_MAX: "5"
+      REQUEST_ALLOW_X_FORWARDED_PATH: "true"
+      FILE_SIZE_LIMIT: "52428800"
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      GLOBAL_S3_BUCKET: ${SLUG}
+      TENANT_ID: ${SLUG}
+      REGION: local
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - /opt/pb/data/storage/${SLUG}:/var/lib/storage
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:5000/status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks: [biz]
+
+networks:
+  biz:
+    external: true
+    name: net-${SLUG}

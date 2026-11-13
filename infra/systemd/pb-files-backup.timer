@@ -1,0 +1,9 @@
+[Unit]
+Description=PiggyBank: nightly copy of uploaded files (spec 5.1) (timer)
+
+[Timer]
+OnCalendar=*-*-* 08:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

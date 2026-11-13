@@ -1,0 +1,46 @@
+# Global Caddy settings (spec 2.1, 9). Installed as /opt/pb/caddy/Caddyfile; each app's site is one file in
+# sites/ written by its deploy (`pb deploy`, from the repository's infra/site.caddy or the templates in sites/).
+#
+# Certificates: Let's Encrypt by Caddy (HTTP-01 on port 80 or TLS-ALPN-01). Behind Cloudflare's free proxy the zone
+# needs SSL mode Full (strict) and "Always Use HTTPS" off (Caddy redirects to https itself).
+{
+	email {$ACME_EMAIL}
+	admin 127.0.0.1:2019
+	servers {
+		# the visitor's address and Cloudflare's headers are believed only from Cloudflare's ranges (read at deploy)
+		trusted_proxies static {$CF_RANGES}
+		client_ip_headers CF-Connecting-IP X-Forwarded-For
+	}
+}
+
+# Shared by every site: the internal API is never public, Caddy's own header goes, compression on.
+(pb_common) {
+	encode zstd gzip
+	header -Server
+	@internal path /internal /internal/*
+	respond @internal 404
+	# Cloudflare's visitor headers from anyone else are dropped, so a visitor can never set them
+	@not_cloudflare not remote_ip {$CF_RANGES}
+	request_header @not_cloudflare -CF-IPCountry
+	request_header @not_cloudflare -CF-IPCity
+	request_header @not_cloudflare -CF-Region
+	request_header @not_cloudflare -CF-Region-Code
+	request_header @not_cloudflare -CF-IPLatitude
+	request_header @not_cloudflare -CF-IPLongitude
+	request_header @not_cloudflare -CF-Ray
+}
+
+# The app behind a site, with the waiting that makes a deploy or a restart invisible to visitors (spec 8.2).
+(pb_app) {
+	reverse_proxy {args[0]} {
+		lb_try_duration 30s
+		lb_try_interval 500ms
+		header_up CF-Connecting-IP {client_ip}
+		transport http {
+			read_timeout 120s
+			write_timeout 120s
+		}
+	}
+}
+
+import sites/*.caddy

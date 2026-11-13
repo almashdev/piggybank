@@ -1,0 +1,12 @@
+[Unit]
+Description=PiggyBank: nightly copy of uploaded files (spec 5.1)
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=3h
+ExecStart=/opt/pb/bin/pb backup files
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

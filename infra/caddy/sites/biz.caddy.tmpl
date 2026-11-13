@@ -1,0 +1,45 @@
+# Site file of one business (spec 2.1, D2). `pb deploy` renders this when the business's repository has no
+# infra/site.caddy of its own (__SLUG__ and __DOMAIN__ filled in) and installs it as caddy/sites/<slug>.caddy.
+# A repository's own infra/site.caddy starts from a copy of this file.
+
+www.__DOMAIN__ {
+	redir https://__DOMAIN__{uri} permanent
+}
+
+__DOMAIN__ {
+	import pb_common
+	request_body {
+		max_size 20MB
+	}
+	import pb_app __SLUG__-web:3000
+	log {
+		output stdout
+		format console
+	}
+}
+
+# api-begin: the slim Supabase set, no Kong (D2). Left out for a business with no Auth, REST or Storage.
+api.__DOMAIN__ {
+	import pb_common
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 60MB
+	}
+	handle_path /auth/v1/* {
+		reverse_proxy __SLUG__-auth:9999
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy __SLUG__-rest:3000
+	}
+	handle_path /storage/v1/* {
+		reverse_proxy __SLUG__-storage:5000
+	}
+	handle {
+		respond 404
+	}
+	log {
+		output stdout
+		format console
+	}
+}
+# api-end

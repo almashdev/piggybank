@@ -1,0 +1,34 @@
+select test.suite('seo');
+create temp table t_a as select test.mk_staff('Sy', 'admin') as sid;
+create function pg_temp.adm(p_name text, p jsonb) returns jsonb language sql as $$ select app.door((select sid from t_a), 'admin_do', p_name, p) $$;
+select test.eq('a coin that is off answers gone', app.seo_page('spend_coin', 'usdt') ->> 'status', 'gone');
+select test.eq('nothing is in the sitemap before facts exist', jsonb_array_length(app.seo_sitemap()), 0);
+select pg_temp.adm('seo_term_set', '{"kind":"coin","slug":"usdt","on":true}');
+select pg_temp.adm('seo_term_set', jsonb_build_object('kind', 'pair', 'slug', 'usdt', 'network', n, 'on', true)) from unnest(array['trc20', 'erc20', 'bep20', 'solana']) n;
+select test.eq('an accepted pair answers ok', app.seo_page('spend_pair', 'usdt', 'trc20') ->> 'status', 'ok');
+select test.eq('below the gate it is not indexable', app.seo_page('spend_pair', 'usdt', 'trc20') ->> 'indexable', 'false');
+select test.eq('a pair that does not exist is gone', app.seo_page('spend_pair', 'sol', 'trc20') ->> 'status', 'gone');
+select test.eq('a synonym redirects in one hop', app.seo_page('spend_pair', 'tether', 'tron') ->> 'to', '/spend/usdt/trc20');
+select test.eq('upper case redirects to the lower case page', app.seo_page('spend_coin', 'USDT') ->> 'to', '/spend/usdt');
+select test.throws('a guarantee claim is refused', $$select pg_temp.adm('seo_fact_set', '{"subject":"pair:usdt/trc20","label":"Speed","value":"Guaranteed in 1 minute","source":"x1"}')$$, 'not allowed');
+select test.throws('a legality claim is refused', $$select pg_temp.adm('seo_fact_set', '{"subject":"pair:usdt/trc20","label":"Law","value":"Legal in every country","source":"x1"}')$$, 'not allowed');
+-- eight facts on each of four pair pages
+select pg_temp.adm('seo_fact_set', jsonb_build_object('subject', 'pair:usdt/' || n, 'label', 'Fact ' || g, 'value', 'Value ' || g || ' for ' || n, 'source', 'Test schedule'))
+  from unnest(array['trc20', 'erc20', 'bep20', 'solana']) n, generate_series(1, 8) g;
+select test.eq('with 8 facts and 3 gated links the page is indexable', app.seo_page('spend_pair', 'usdt', 'trc20') ->> 'indexable', 'true');
+select test.eq('it links only to gated pages', (select count(*) from jsonb_array_elements(app.seo_page('spend_pair', 'usdt', 'trc20') -> 'links') l where l ->> 'path' = '/spend/usdt'), 0::bigint);
+select test.eq('the coin page has 4 facts (its networks) and stays noindex', app.seo_page('spend_coin', 'usdt') ->> 'indexable', 'false');
+select test.eq('the sitemap lists the four gated pages', jsonb_array_length(app.seo_sitemap()), 4);
+select test.ok('a changed page is in the IndexNow queue', exists (select 1 from pb.indexnow_queue where path = '/spend/usdt/trc20' and sent_at is null));
+select test.ok('IndexNow sends only gated pages', not (app.indexnow_due(100) ? '/spend/usdt'));
+select test.eq('a 429 is recorded', app.indexnow_done(array['/spend/usdt/trc20'], false, 600), 1);
+select test.ok('a 429 pauses the queue', not (app.indexnow_due(100) ? '/spend/usdt/trc20'));
+delete from pb.seo_fact where subject = 'pair:usdt/solana' and label = 'Fact 8';
+select test.eq('with 7 facts a page drops out of the sitemap', jsonb_array_length(app.seo_sitemap()), 0);
+select test.eq('and the others lose their third link', app.seo_page('spend_pair', 'usdt', 'trc20') ->> 'indexable', 'false');
+select pg_temp.adm('setting_set', '{"key":"seo_quality_gate","value":false}');
+select test.eq('with the gate off every existing page is indexable', app.seo_page('spend_coin', 'usdt') ->> 'indexable', 'true');
+select pg_temp.adm('setting_set', '{"key":"seo_quality_gate","value":true}');
+select pg_temp.adm('redirect_set', '{"from":"/pricing","to":"/fees"}');
+select test.eq('a redirect is found', app.redirect_for('/pricing') ->> 'to', '/fees');
+select test.throws('a page cannot redirect to itself', $$select pg_temp.adm('redirect_set', '{"from":"/fees","to":"/fees"}')$$, 'itself');

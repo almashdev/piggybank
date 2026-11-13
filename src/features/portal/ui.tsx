@@ -1,0 +1,57 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { ActionForm, Live } from '@/components/client';
+import { act } from '@/server/actions/portal';
+import { signOutAction } from '@/app/sign-in/actions';
+import { isAdmin, type Session } from '@/lib/server/session';
+
+const STAFF: Array<[string, string]> = [['/staff', 'Today'], ['/staff/leads', 'Leads'], ['/staff/inbox', 'Telegram inbox'], ['/staff/visitors', 'Visitors'], ['/staff/todos', 'To do'], ['/staff/alerts', 'Alerts'], ['/staff/activity', 'Activity'], ['/staff/bug', 'Report a bug']];
+const ADMIN: Array<[string, string]> = [['/admin', 'Overview'], ['/admin/settings', 'Settings'], ['/admin/seo', 'SEO and facts'], ['/admin/emails', 'Emails'], ['/admin/careers', 'Careers'], ['/admin/games', 'Prize game'], ['/admin/health', 'Health and owner steps'], ['/admin/audit', 'Audit log']];
+
+/** One shell for the staff portal and the Admin portal: the same pages for every role, Admin adds its own section. */
+export function PortalShell({ s, children }: { s: Session; children: ReactNode }) {
+  return (
+    <div className="portal">
+      <aside className="side">
+        <Link className="logo" href="/staff"><b>Piggy</b>Bank<i /></Link>
+        <p className="hint">{s.name} · {s.role.replace('_', ' ')}</p>
+        <nav aria-label="Portal">
+          {STAFF.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}
+          {isAdmin(s) && <><strong>Admin</strong>{ADMIN.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}{s.role === 'super_admin' && <Link href="/admin/staff">Team</Link>}</>}
+        </nav>
+        <form action={signOutAction} style={{ marginTop: 16 }}><button className="btn btn--sm" type="submit">Sign out</button></form>
+      </aside>
+      <main className="main" id="main">{children}</main>
+    </div>
+  );
+}
+
+export function Head({ title, purpose, topics, children }: { title: string; purpose: string; topics?: string[]; children?: ReactNode }) {
+  return (<header><h1>{title}</h1><p className="purpose">{purpose}</p>{children}{topics && <Live topics={topics} />}</header>);
+}
+export const when = (iso: unknown): string => (typeof iso === 'string' && iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC' : '');
+export const Badge = ({ s }: { s: string | null | undefined }) => (s ? <span className={`badge badge--${s}`}>{s.replace(/_/g, ' ')}</span> : null);
+
+export interface Col<T> { label: string; cell: (r: T) => ReactNode }
+export function Table<T>({ rows, cols, empty, rowKey }: { rows: T[]; cols: Array<Col<T>>; empty: string; rowKey: (r: T) => string }) {
+  if (!rows.length) return <div className="scroll"><p className="empty">{empty}</p></div>;
+  return (<div className="scroll"><table className="tbl"><thead><tr>{cols.map((c) => <th key={c.label} scope="col">{c.label}</th>)}</tr></thead>
+    <tbody>{rows.map((r) => <tr key={rowKey(r)}>{cols.map((c) => <td key={c.label}>{c.cell(r)}</td>)}</tr>)}</tbody></table></div>);
+}
+export function Tabs({ base, name, value, options }: { base: string; name: string; value: string; options: Array<[string, string]> }) {
+  return <nav className="tabs" aria-label="Filter">{options.map(([v, l]) => <Link key={v} href={`${base}?${name}=${v}`} aria-current={v === value ? 'page' : undefined}>{l}</Link>)}</nav>;
+}
+export function Tiles({ items }: { items: Array<{ k: string; v: ReactNode; href?: string; warn?: boolean }> }) {
+  return <div className="tiles">{items.map((t) => t.href ? <Link key={t.k} className={`tile${t.warn ? ' tile--warn' : ''}`} href={t.href}><b>{t.v}</b><span>{t.k}</span></Link> : <div key={t.k} className={`tile${t.warn ? ' tile--warn' : ''}`}><b>{t.v}</b><span>{t.k}</span></div>)}</div>;
+}
+
+/** A door write as a form. Hidden values go in `set`; visible fields are the children. The database decides. */
+export function Do({ tier = 'staff', name, path, set = {}, submit, done, children, inline = true }: { tier?: 'staff' | 'admin' | 'super'; name: string; path: string; set?: Record<string, string | number | boolean>; submit: string; done?: string; children?: ReactNode; inline?: boolean }) {
+  return (
+    <ActionForm action={act} submit={submit} className={inline ? 'inline' : 'stack'} small={inline}>
+      <input type="hidden" name="_tier" value={tier} /><input type="hidden" name="_name" value={name} /><input type="hidden" name="_path" value={path} />{done && <input type="hidden" name="_done" value={done} />}
+      {Object.entries(set).map(([k, v]) => <input key={k} type="hidden" name={typeof v === 'number' ? `n:${k}` : typeof v === 'boolean' ? `b:${k}` : k} value={String(v)} />)}
+      {children}
+    </ActionForm>
+  );
+}

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# The PiggyBank server helper (spec 2.3). Installed to /opt/pb/bin/pb by infra/bootstrap.sh; runs as root.
+#
+#   pb up <pg|edge|hub|slug>                 docker compose up -d for one project, waits for healthy
+#   pb net                                   creates the per-business Docker networks (spec 2.2)
+#   pb secret new <file>/<NAME> [--bytes N] [--rotate]
+#                                                makes a random secret in env/<file>.env, never prints it
+#   pb db create <slug>                      database, roles, grants, pg_hba (spec 3), idempotent
+#   pb db psql <slug> [psql args]            psql as <code>_migrator, as the owner, read only
+#   pb db hba                                regenerates pg_hba.conf from businesses.conf and reloads
+#   pb db drift <slug> <dir>                 live schema against the applied migrations (spec 4)
+#   pb migrate <slug> <dir>                  applies numbered migrations (spec 4)
+#   pb backup run [slug] [--spread]          dump, manifest, restore test, encrypt, upload (spec 5)
+#   pb backup restore-test <slug> [--keep] [--file F --manifest M]
+#   pb backup restore <slug> <stamp> --identity <file>
+#   pb backup configure | files | config | wal-push | base | pitr-test | report
+#   pb deploy <slug> <image.tar.zst> [--bundle <dir>]  (spec 8.2)
+#   pb rollback <slug>
+#   pb report                                memory, CPU, disk, connections, top queries (spec 1.5)
+#   pb health [--quiet]                      every check of spec 11; exits non-zero on a fault
+set -euo pipefail
+umask 077
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+LIB="${PB_LIB:-$(cd "$(dirname "$SELF")/.." && pwd)/lib}"
+for f in common db migrate backup deploy ops; do
+  # shellcheck source=/dev/null
+  . "$LIB/$f.sh"
+done
+trap 'cleanup_all' EXIT
+
+usage() { sed -n '2,/^set -euo/p' "$SELF" | sed -e '$d' -e 's/^# \{0,1\}//'; }
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  up) cmd_up "$@" ;;
+  net) cmd_net ;;
+  secret) cmd_secret "$@" ;;
+  db) cmd_db "$@" ;;
+  migrate) cmd_migrate "$@" > /dev/null ;;
+  backup) cmd_backup "$@" ;;
+  deploy) cmd_deploy "$@" ;;
+  rollback) cmd_rollback "$@" ;;
+  report) cmd_report "$@" ;;
+  health) cmd_health "$@" ;;
+  ""|-h|--help|help) usage ;;
+  *) usage >&2; exit 2 ;;
+esac

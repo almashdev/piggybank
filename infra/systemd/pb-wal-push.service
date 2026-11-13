@@ -1,0 +1,11 @@
+[Unit]
+Description=PiggyBank: push spooled WAL to the backup bucket (spec 5.1)
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/pb/bin/pb backup wal-push
+Nice=5
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

@@ -1,0 +1,11 @@
+node_modules/
+.next/
+next-env.d.ts
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+test-results/
+reports/
+emails/preview/
+!infra/compose/pg/.env

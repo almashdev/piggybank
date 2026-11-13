@@ -1,0 +1,16 @@
+select test.suite('email');
+select test.eq('queued', app.email_queue('{"to":"casey@example.test","code":"lead_welcome","subject":"Welcome","html":"<p>x</p>","text":"x","category":"transactional","dedupe":"w:1"}') ->> 'status', 'queued');
+select test.eq('the same dedupe is not queued twice', app.email_queue('{"to":"casey@example.test","code":"lead_welcome","subject":"Welcome","html":"<p>x</p>","text":"x","category":"transactional","dedupe":"w:1"}') ->> 'status', 'duplicate');
+select test.eq('marketing without consent is suppressed', app.email_queue('{"to":"casey@example.test","code":"news","subject":"News","html":"<p>x</p>","text":"x","category":"marketing"}') ->> 'status', 'suppressed');
+create temp table t_m as select (app.email_due(5) -> 0 ->> 'id')::uuid as id;
+select test.ok('a failure is recorded', app.email_done((select id from t_m), false, 'ses', null, 'throttle'));
+select test.ok('a failure retries later', (select status = 'queued' and send_after > now() from pb.notification_outbox where id = (select id from t_m)));
+update pb.notification_outbox set send_after = now() where id = (select id from t_m);
+select test.eq('due again', jsonb_array_length(app.email_due(5)), 1);
+select test.ok('a sent result is recorded', app.email_done((select id from t_m), true, 'ses', 'm-1'));
+select test.eq('a sent result is stored', (select status from pb.notification_outbox where id = (select id from t_m)), 'sent');
+select test.ok('a bounce suppresses', app.email_suppress('casey@example.test', 'bounce'));
+select test.eq('a bounced address gets nothing', app.email_queue('{"to":"casey@example.test","code":"lead_welcome","subject":"Welcome","html":"<p>x</p>","text":"x","category":"transactional"}') ->> 'status', 'suppressed');
+select test.ok('unsubscribe is stored', app.email_suppress('pat@example.test', 'unsubscribe'));
+select test.ok('unsubscribe withdraws consent', exists (select 1 from pb.consent where subject = 'pat@example.test' and status = 'withdrawn'));
+select test.eq('an unsubscribed address still gets transactional mail', app.email_queue('{"to":"pat@example.test","code":"lead_welcome","subject":"Welcome","html":"<p>x</p>","text":"x","category":"transactional"}') ->> 'status', 'queued');

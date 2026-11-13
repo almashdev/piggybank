@@ -1,0 +1,4 @@
+# shellcheck settings for infra/ (run: shellcheck -x <files>)
+# SC2012 ls on fixed names, SC2001 sed is clearer, SC2013 slugs are single words, SC2153 SHARE comes from common.sh
+disable=SC2012,SC2001,SC2013,SC2153
+external-sources=true

@@ -1,0 +1,38 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { cspHeader, newNonce, securityHeaders } from '@kit/security/csp.ts';
+import { crossSiteWriteRefused, CROSS_SITE_REFUSAL } from '@kit/security/request-guard.ts';
+import { createShield, DEFAULT_PORTAL_SEGMENTS } from '@kit/security/bot-shield.ts';
+import { PROGRAMMATIC } from '@/lib/site';
+
+// Before every page and route: the crawler shield, the cross-site write guard, the nonce CSP and the fixed security
+// headers. Webhooks and the tick authenticate themselves (a secret header), so the origin guard lets them through.
+const { shield } = createShield({ portalSegments: DEFAULT_PORTAL_SEGMENTS, queryViewPattern: /^\/(spend|top-up|compare|alternatives)(\/|$)/, outOfScope: (p) => PROGRAMMATIC.test(p) });
+const SIGNED = ['/api/webhooks/', '/api/tick', '/api/unsubscribe'];
+const CORE = process.env.SEARCH_SCOPE !== 'full';
+
+export function proxy(req: NextRequest) {
+  const ua = req.headers.get('user-agent');
+  const s = shield(req.method, req.url, ua, CORE);
+  if (s.kind === 'refuse') return new NextResponse('Not available to crawlers.', { status: 403, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+  if (s.kind === 'redirect') return NextResponse.redirect(new URL(s.location, req.url), 301);
+  if (crossSiteWriteRefused(req.method, req.url, req.headers.get('origin'), req.headers.get('sec-fetch-site'), SIGNED)) {
+    return new NextResponse(CROSS_SITE_REFUSAL, { status: 403, headers: { 'cache-control': 'no-store' } });
+  }
+  const nonce = newNonce();
+  const dev = process.env.NODE_ENV === 'development';
+  let csp = cspHeader(nonce, { turnstile: !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY, upgrade: req.nextUrl.protocol === 'https:' });
+  if (dev) csp = csp.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'");
+  const h = new Headers(req.headers);
+  h.set('x-nonce', nonce);
+  h.set('x-path', req.nextUrl.pathname);
+  h.set('content-security-policy', csp);
+  const res = NextResponse.next({ request: { headers: h } });
+  res.headers.set('content-security-policy', csp);
+  for (const [k, v] of Object.entries(securityHeaders())) res.headers.set(k, v);
+  res.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  const seg = req.nextUrl.pathname.split('/')[1] ?? '';
+  if (['admin', 'staff', 'sign-in', 'api'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); res.headers.set('cache-control', 'no-store'); }
+  return res;
+}
+
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg).*)'] };

@@ -1,0 +1,36 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Badge, Do, Head, Table, when } from '@/features/portal/ui';
+import { read } from '@/lib/server/session';
+import { who, type Lead } from '../page';
+
+interface Detail { lead: Lead; notes: Array<{ at: string; body: string; by: string | null }>; signals: Array<{ at: string; kind: string; path: string; label: string }> }
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const d = await read<Detail | null>('staff', 'lead', { id });
+  if (!d) notFound();
+  const l = d.lead, path = `/staff/leads/${id}`;
+  return (<>
+    <Head title={who(l)} purpose="One lead: who they are, what they did on the site, and your notes." topics={['leads']}>
+      <p><Badge s={l.status} /> <Badge s={l.level} /> score {l.score} · from {l.source} · {when(l.created_at)}{l.owner ? ` · owner ${l.owner}` : ' · no owner'}</p>
+    </Head>
+    <div className="panel"><h2>Contact</h2>
+      {l.email && <p>Email: <a href={`mailto:${l.email}`}>{l.email}</a></p>}
+      {l.has_telegram && <p>Telegram{l.telegram_username ? `: @${l.telegram_username}` : ''}. <Link href="/staff/inbox">Open the inbox</Link> to reply.</p>}
+      {l.message && <p className="bubble">{l.message}</p>}
+      <div className="row">
+        {!l.owner_id ? <Do name="lead_claim" path={path} set={{ id }} submit="Claim this lead" /> : <Do name="lead_release" path={path} set={{ id }} submit="Release" />}
+        <Do name="lead_set_status" path={path} set={{ id }} submit="Set status">
+          <select className="input" name="status" aria-label="Status" defaultValue={l.status}>{['new', 'contacted', 'qualified', 'won', 'lost', 'spam'].map((s) => <option key={s}>{s}</option>)}</select>
+        </Do>
+      </div>
+    </div>
+    <div className="panel"><h2>Notes</h2>
+      <Do name="lead_note" path={path} set={{ id }} submit="Add note" inline={false}><textarea className="input" name="body" aria-label="Note" required maxLength={2000} /></Do>
+      {d.notes.map((n) => <p className="bubble" key={n.at}>{n.body}<small>{n.by} · {when(n.at)}</small></p>)}
+    </div>
+    <h2>What they did on the site</h2>
+    <Table rows={d.signals} rowKey={(g) => g.at + g.kind} empty="No visit is linked to this lead." cols={[{ label: 'When', cell: (g) => when(g.at) }, { label: 'What', cell: (g) => g.label }, { label: 'Page', cell: (g) => g.path }]} />
+  </>);
+}
