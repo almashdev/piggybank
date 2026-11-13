@@ -30,6 +30,6 @@ was created, no DNS was touched, no browser was opened. Your laptop is not neede
 ## Decisions taken by default (say if any is wrong)
 
 - Hosting: its own small server (Next.js standalone in a container behind Caddy, Postgres beside it), Cloudflare for DNS and proxy only. Owner rule of 2026-11-13: no Vercel, no Cloudflare Workers. PiggyBank stays on its own server, not the shared company server, because it is a standalone brand.
-- Careers: the careers page publishes a feed at `/careers/feed.json` and can push it to one configured address. No other company is named in this repository; the central careers page reads the feed.
+- Careers: the careers page publishes `/careers/feed.json` in the fixed contract shape (`roles` and `updated_at`); the central careers page reads it. Applications for PiggyBank roles stay on this site.
 - Prize game: built, switched off, and with no prizes. It opens only when you add prizes you will honour.
 - Search Console: the connection is not built yet (it needs the Google sign-in of step 8 in SETUP.md); sitemap, robots, IndexNow and the quality gate are.

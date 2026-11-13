@@ -1,0 +1,35 @@
+{
+  "name": "piggybank-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The PiggyBank App Store and Google Play app: a Capacitor shell around piggybank.cards with push, Face ID and fingerprint unlock, deep links and an offline screen (docs/apps/README.md).",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "native:add": "cap add ios && cap add android",
+    "sync": "cap sync"
+  },
+  "dependencies": {
+    "@aparajita/capacitor-biometric-auth": "^10.0.0",
+    "@capacitor-firebase/messaging": "^8.6.0",
+    "@capacitor/android": "^8.6.0",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "^8.6.0",
+    "@capacitor/network": "^8.0.1",
+    "@capacitor/preferences": "^8.0.1",
+    "@capacitor/share": "^8.0.3",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.0",
+    "@types/node": "^22.20.5",
+    "typescript": "^5.9.3"
+  }
+}

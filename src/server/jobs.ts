@@ -3,7 +3,6 @@ import { call } from '@/lib/db/repo';
 import { telegram } from '@/integrations/telegram';
 import { sendMail } from '@/integrations/mail';
 import { env } from '@/lib/server/env';
-import { sha256hex, hmacHex } from '@/lib/crypto/enc';
 import { queueAdmins, queueEmail } from './mail';
 import { explorerFor } from '@/integrations/explorer';
 import { unsubUrl } from './public';
@@ -50,21 +49,6 @@ async function sendIndexNow(): Promise<number> {
   return paths.length;
 }
 
-/** Careers feed to the central careers page, when a sync address is configured: sent only when the feed changed. */
-async function syncCareers(): Promise<string> {
-  const url = process.env.CAREERS_SYNC_URL, secret = process.env.CAREERS_SYNC_SECRET;
-  if (!url || !secret || !/^https:\/\//.test(url)) return 'off';
-  const feed = JSON.stringify({ source: new URL(env.origin()).host, brand: 'PiggyBank', apply_base: `${env.origin()}/careers`, postings: await call('careers_feed') });
-  const hash = sha256hex(feed);
-  if ((await call<string | null>('sync_get', { p_key: 'careers_hash' })) === hash) return 'unchanged';
-  const t = Math.floor(Date.now() / 1000);
-  const r = await fetch(url, { method: 'POST', body: feed, signal: AbortSignal.timeout(10_000),
-    headers: { 'content-type': 'application/json', 'x-careers-signature': `t=${t},v1=${hmacHex(secret, `${t}.${feed}`)}` } });
-  if (!r.ok) throw new Error(`careers sync answered ${r.status}`);
-  await call('sync_set', { p_key: 'careers_hash', p_value: hash });
-  return 'sent';
-}
-
 /** Concierge payments: look at each open quote's address on the chain (test chain in fake mode) and record what arrived. */
 async function watchPayments(): Promise<number> {
   const open = await call<Array<{ id: string; address: string; token: string; network: string }>>('pay_watch');
@@ -91,7 +75,6 @@ const JOBS: Job[] = [
   { name: 'payments', every: 1, run: watchPayments },
   { name: 'leads_unassigned', every: 1, run: () => call('job_leads_unassigned') },
   { name: 'indexnow', every: 5, run: sendIndexNow },
-  { name: 'careers_sync', every: 5, run: syncCareers },
   { name: 'health', every: 5, run: health },
   { name: 'purge', every: 1440, run: () => call('job_purge') }
 ];
