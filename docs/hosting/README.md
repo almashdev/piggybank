@@ -10,7 +10,7 @@ free proxy only.
 | TLS and compression | Caddy (`infra/caddy`), Let's Encrypt certificates |
 | Database | Postgres in `infra/compose/pg`; migrations in `db/migrations`, applied by `pb migrate` before the switch |
 | Scheduled jobs | The minute tick inside the Node process (`src/instrumentation.ts`, `TICK=on`); `/api/tick` runs it on demand with the tick secret |
-| Email | Amazon SES for transactional and staff mail, Resend for marketing and as the fallback |
+| Email | Amazon SES only for transactional, account and staff mail; Resend only for marketing |
 | Files | None stored in R1. From R2: the server's disk through the kit `storage` module |
 | Analytics | The site's own beacon (`/api/track`); nothing from a third party |
 | Backups | `pb-backup`, WAL and files backup timers; a nightly restore test |

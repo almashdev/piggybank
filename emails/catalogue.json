@@ -8,6 +8,8 @@
   {"code": "cardholder_email_change", "to": "cardholder (new address)", "category": "transactional", "when": "A cardholder asks to change their email", "vars": ["link"]},
   {"code": "concierge_quote_reminder", "to": "cardholder", "category": "transactional", "when": "A quote is about to run out and no payment was seen", "vars": ["offer", "minutes"]},
   {"code": "business_request_waiting", "to": "business admin", "category": "transactional", "when": "A concierge request has waited for a price", "vars": ["offer", "business"]},
+  {"code": "review_request", "to": "cardholder", "category": "transactional", "when": "Some days after a concierge order is paid, once, when it has no review", "vars": ["offer"]},
+  {"code": "marketing_campaign", "to": "people who agreed to news", "category": "marketing", "when": "An Admin sends a campaign", "vars": ["subject", "heading", "body", "promo_code", "button_label", "button_path"]},
   {"code": "concierge_quote", "to": "cardholder", "category": "transactional", "when": "A business answers a concierge request with a price", "vars": ["offer", "amount", "network"]},
   {"code": "concierge_paid", "to": "cardholder", "category": "transactional", "when": "A concierge payment reaches the set confirmations", "vars": ["offer"]},
   {"code": "staff_invite", "to": "staff", "category": "staff", "when": "The super admin invites a team member", "vars": ["name"]},

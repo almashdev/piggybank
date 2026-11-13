@@ -26,10 +26,19 @@ was created, no DNS was touched, no browser was opened. Your laptop is not neede
 | 12 | Ask the card issuer for API credentials or the portal kit; store with `pb secret set`. | R2 |
 | 13 | D-U-N-S number, Apple Developer Program and Google Play Console in PiggyBank's own name. | R2A |
 | 14 | Type the receiving wallet addresses per chain in Admin yourself. Claude never handles keys or seed phrases. | R3 |
+| 15 | Ask your accountant which tax applies to concierge sales and in which regions, then enter each rule in Admin, Tax, codes and invoices. Until then quotes carry no tax. | R3 |
+| 16 | Resend account for PiggyBank (marketing mail only); store the key with `pb secret set RESEND_API_KEY`. Without it campaigns are held, nothing else is affected. | R3 |
+| 17 | Only if you want AI chat replies with a real model: choose the provider, store `LLM_API_URL`, `LLM_API_KEY`, `LLM_MODEL`, then set `chat_ai_mode` to live and `chat_ai_on` to on. Until then the chat goes to a person. | R3 |
+
+Nothing for you to click for web push: at the first deploy Claude runs `scripts/vapid.mjs` on the server and stores the three values with `pb secret set`; switch `push_on` on in Admin, Settings when you want it.
 
 ## Decisions taken by default (say if any is wrong)
 
 - Hosting: its own small server (Next.js standalone in a container behind Caddy, Postgres beside it), Cloudflare for DNS and proxy only. Owner rule of 2026-11-13: no Vercel, no Cloudflare Workers. PiggyBank stays on its own server, not the shared company server, because it is a standalone brand.
 - Careers: the careers page publishes `/careers/feed.json` in the fixed contract shape (`roles` and `updated_at`); the central careers page reads it. Applications for PiggyBank roles stay on this site.
+- Website chat is on by default (a button on every public page; messages land in Staff, Website chat with an alert). AI replies, web push and campaigns do nothing until switched on or used.
+- Reviews: only cardholders with a paid order can write one; the site ships with none and none can be added by the team.
+- Referral partners earn on the order price after any discount and before tax. No partner and no rate exists until you add one.
+- Email: SES only for account and staff mail, Resend only for marketing, no fallback between them (kit 0.1.2).
 - Prize game: built, switched off, and with no prizes. It opens only when you add prizes you will honour.
 - Search Console: the connection is not built yet (it needs the Google sign-in of step 8 in SETUP.md); sitemap, robots, IndexNow and the quality gate are.

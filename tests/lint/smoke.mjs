@@ -24,6 +24,7 @@ const u = new URL(ADMIN);
 const DB_APP = `postgresql://pb_server@${u.host}/${DB}`;
 const WEBHOOK_SECRET = randomBytes(24).toString('hex'), TICK_SECRET = randomBytes(24).toString('hex');
 const PASSWORD = `smoke-${randomBytes(9).toString('hex')}`;
+const PARTNER_KEY = `partner-${randomBytes(12).toString('hex')}`;
 
 let failed = 0, passed = 0;
 const ok = (name, cond, detail = '') => { if (cond) passed++; else { failed++; console.log(`FAIL ${name} ${detail}`); } };
@@ -47,7 +48,9 @@ sql(`update pb.setting set value = '"PiggySmokeBot"' where key = 'telegram_bot';
      insert into pb.business (slug, name, allowed_origins) values ('alpha-co', 'Alpha Co', '{https://alpha.example.test}');
      insert into pb.cardholder (email, is_test) values ('biz@example.test', true);
      insert into pb.business_member (business_id, cardholder_id) select b.id, c.id from pb.business b, pb.cardholder c where b.slug = 'alpha-co' and c.email = 'biz@example.test';
-     insert into pb.pay_address (token, network, address) values ('USDT', 'trc20', 'TEST-RECEIVING-ADDRESS-000001');`);
+     insert into pb.pay_address (token, network, address) values ('USDT', 'trc20', 'TEST-RECEIVING-ADDRESS-000001');
+     insert into pb.referral_partner (code, name, rate_pct, key_hash) values ('smoke1', 'Smoke Partner', 10, encode(public.digest('${PARTNER_KEY}', 'sha256'), 'hex'));
+     insert into pb.lead (email, consent_marketing, source, form) values ('news@example.test', true, 'form', 'contact');`);
 
 // ---------------------------------------------------------------- server
 if (!existsSync(`${ROOT}.next/standalone/server.js`)) { console.error('run `next build` first'); process.exit(2); }
@@ -85,7 +88,7 @@ try {
   // ---------------------------------------------------------------- 1. pages
   const health = JSON.parse((await get('/api/health')).body);
   ok('health is ok and the schema matches', health.ok === true && health.schema === health.db_schema, JSON.stringify(health));
-  const PUBLIC = ['/', '/how-it-works', '/fees', '/faq', '/contact', '/play', '/careers', '/careers/support-agent', '/legal/privacy', '/legal/terms', '/legal/cookies', '/spend', '/spend/usdt', '/spend/usdt/trc20', '/compare'];
+  const PUBLIC = ['/', '/how-it-works', '/fees', '/faq', '/contact', '/play', '/careers', '/careers/support-agent', '/legal/privacy', '/legal/terms', '/legal/cookies', '/spend', '/spend/usdt', '/spend/usdt/trc20', '/compare', '/reviews', '/search', '/search?q=fees'];
   for (const p of PUBLIC) {
     const r = await get(p);
     ok(`${p} answers 200`, r.status === 200, String(r.status));
@@ -112,7 +115,7 @@ try {
   ok('llms.txt lists the pages', (await get('/llms.txt')).body.includes('/how-it-works'));
 
   // ---------------------------------------------------------------- 2. SEO audit
-  const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/sign-in', '/unsubscribe'], mustDisallow: ['/admin', '/staff', '/api/'],
+  const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/sign-in', '/unsubscribe', '/search'], mustDisallow: ['/admin', '/staff', '/api/'],
     rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }), fetcher: (p) => get(p) });
   for (const p of audit.problems) console.log(`FAIL seo ${p.where}  ${p.message}`);
   failed += audit.problems.length;
@@ -203,7 +206,7 @@ try {
   ok('another account has no business page and none of the requests', (await get('/account/business')).body.includes('No business on this account') && !(await get('/account/concierge')).body.includes('For two people'));
   as(amyJar);
   cg = await get('/account/concierge');
-  ok('the pay page shows the exact amount, network and address', /25\.00\d{4} USDT/.test(cg.body) && cg.body.includes('TEST-RECEIVING-ADDRESS-000001') && cg.body.includes('Send exactly'));
+  ok('the pay page shows the exact amount, network and address', cg.status === 200 && /25\.00\d{4} USDT/.test(cg.body) && cg.body.includes('TEST-RECEIVING-ADDRESS-000001') && cg.body.includes('Send exactly'), `${cg.status} ${cg.body.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').slice(-600)}`);
   await submit('/account/concierge', cg.body, (x) => x.includes('Send a test payment'), {});
   const tk = () => get('/api/tick', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   await tk(); await tk();
@@ -259,6 +262,7 @@ try {
   await tgMsg(9104, code);
   x = await submit('/account/sign-in/telegram', tgp.body, (f) => f.includes('name="go"'), {});
   ok('the right code signs the browser in as the connected account', x.status === 303 && (await get('/account')).body.includes('amy@example.test'), `${x.status}`);
+  const amyNow = jar.get('pb_acct_dev');
   ok('account messages to the bot make no lead and stay out of the inbox', sql(`select (select count(*) from pb.lead where telegram_user_id = 555010088) + (select count(*) from pb.tg_message where chat_id = 555010088 and direction = 'in')`) === '0');
   // change of email: the card stays on the account
   as(benJar);
@@ -273,6 +277,91 @@ try {
   ok('the link works once', ((await get(elink)).headers.get('location') ?? '').includes('email=bad'));
   await signInAs('ben2@example.test');
   ok('after the change the same card is on the account', !!ben4 && (await get('/account')).body.includes(`•••• •••• •••• ${ben4}`));
+
+  // ---------------------------------------------------------------- 4e. referral link, promo code, tax, invoice, review, partner page
+  const post = (path, body, o = {}) => get(path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', origin: BASE, ...(o.headers ?? {}) } });
+  x = await get('/r/smoke1');
+  ok('a partner link counts the click, remembers the code and lands on the home page', x.status === 302 && x.headers.get('location') === `${BASE}/` && jar.get('pb_ref') === 'smoke1' && sql(`select sum(clicks) from pb.referral_click`) === '1');
+  ok('an unknown partner code just lands on the home page', (await get('/r/nobody9')).status === 302 && sql(`select sum(clicks) from pb.referral_click`) === '1');
+  await signInAs('ref@example.test');
+  jar.delete('pb_ref');
+  ok('the new account is tied to the partner', sql(`select p.code from pb.cardholder c join pb.referral_partner p on p.id = c.referral_partner_id where c.email = 'ref@example.test'`) === 'smoke1');
+  acct = await get('/account');
+  await submit('/account', acct.body, (f) => f.includes('I accept the terms'), {});
+  const refJar = jar.get('pb_acct_dev');
+  sql(`insert into pb.tax_rule (region, label, rate_pct) values ('ZZ', 'Test tax', 10); update pb.business set tax_region = 'ZZ' where slug = 'alpha-co';
+       insert into pb.promo_code (code, pct, max_uses) values ('SMOKE10', 10, 5)`);
+  cg = await get('/account/concierge');
+  await submit('/account/concierge', cg.body, (f) => f.includes('name="offer"'), { note: 'ref order' });
+  cg = await get('/account/concierge');
+  x = await submit('/account/concierge', cg.body, (f) => f.includes('name="code"'), { code: 'nope99' });
+  ok('an unknown promo code is refused in plain words', x.body.includes('not valid for this offer'));
+  await submit('/account/concierge', cg.body, (f) => f.includes('name="code"'), { code: 'smoke10' });
+  as(bizJar);
+  biz = await get('/account/business');
+  ok('the business sees the code before it prices the request', biz.body.includes('Promo code SMOKE10'));
+  await submit('/account/business', biz.body, (f) => f.includes('name="amount"') , { amount: '100', route: 'USDT/trc20' });
+  ok('price 100, 10 percent off, 10 percent tax: 99 to pay', sql(`select price::numeric(10,2) || ':' || discount::numeric(10,2) || ':' || tax_amount::numeric(10,2) || ':' || amount::numeric(10,2) from pb.concierge_request where note = 'ref order'`) === '100.00:10.00:9.00:99.00');
+  as(refJar);
+  cg = await get('/account/concierge');
+  ok('the cardholder sees the discount, the tax and the exact amount', cg.body.includes('Discount SMOKE10') && cg.body.includes('Test tax 10%') && /99\.00\d{4} USDT/.test(cg.body));
+  await submit('/account/concierge', cg.body, (f) => f.includes('Send a test payment'), {});
+  await tk(); await tk(); await tk();
+  const inv = sql(`select i.id || ':' || i.number || ':' || i.total::numeric(10,2) from pb.invoice i join pb.concierge_request r on r.id = i.request_id where r.note = 'ref order'`).split(':');
+  ok('paid: one numbered invoice is issued', /^PB-\d{6}$/.test(inv[1] ?? '') && inv[2] === '99.00', inv.join(':'));
+  ok('and the partner is owed their rate on the price after the discount, before tax', sql(`select base::numeric(10,2) || ':' || amount::numeric(10,2) || ':' || status from pb.referral_commission`) === '90.00:9.00:owed');
+  x = await get(`/account/invoices/${inv[0]}`);
+  ok('the cardholder opens their invoice', x.status === 200 && x.body.includes(inv[1]) && x.body.includes('Alpha Co') && x.body.includes('99.00 USDT') && x.body.includes('Test tax'));
+  as(amyNow);
+  ok('nobody else can open it', (await get(`/account/invoices/${inv[0]}`)).status === 404);
+  as(bizJar);
+  ok('the business sees the invoice with the buyer masked', (await get('/account/business')).body.includes(inv[1]) && !(await get('/account/business')).body.includes('ref@example.test'));
+  x = await get(`/partners/smoke1/${PARTNER_KEY}`);
+  ok('the partner page shows counts and what is owed, with no customer detail', x.status === 200 && x.body.includes('Smoke Partner') && x.body.includes('9 USDT') && !x.body.includes('example.test') && /noindex/.test(x.headers.get('x-robots-tag') ?? ''));
+  ok('a wrong key is a plain 404', (await get(`/partners/smoke1/${'x'.repeat(32)}`)).status === 404);
+  // reviews: real only
+  as(refJar);
+  cg = await get('/account/concierge');
+  ok('a paid order offers the invoice and a review', cg.body.includes('Open the invoice') && cg.body.includes('Write a review'));
+  await submit('/account/concierge', cg.body, (f) => f.includes('name="rating"'), { rating: '4', body: 'Smoke review: quick answer and a fair price.' });
+  x = await get('/reviews');
+  ok('a new review is not public, and the empty page stays out of search', x.body.includes('No reviews yet') && /<meta name="robots" content="noindex/.test(x.body) && !x.body.includes('Smoke review') && sql(`select status from pb.review`) === 'pending');
+  ok('no review ships with the site', sql(`select count(*) from pb.review`) === '1');
+  // ---------------------------------------------------------------- 4f. website chat, AI replies (test model), search, push
+  ok('the chat button is on the public pages', (await get('/')).body.includes('Chat with us'));
+  x = await post('/api/chat', { body: 'Hello from the smoke run', path: '/fees' });
+  let chat = JSON.parse(x.body);
+  ok('a chat message is stored and, with AI off, a person is asked', x.status === 200 && chat.messages.length === 2 && chat.messages[1].sender === 'system' && jar.has('pb_chat') && sql(`select count(*) from pb.todo where source = 'chat' and done_at is null`) === '1');
+  ok('a chat post from another site is refused', (await post('/api/chat', { body: 'x' }, { headers: { origin: 'https://evil.example.test' } })).status === 403);
+  const chatJar = jar.get('pb_chat');
+  jar.delete('pb_chat');
+  ok('another browser reads nothing of it', JSON.parse((await get('/api/chat')).body).messages.length === 0);
+  sql(`update pb.setting set value = 'true' where key = 'chat_ai_on'`);
+  chat = JSON.parse((await post('/api/chat', { body: 'How do I get a card?' })).body);
+  ok('with AI on, the test model answers from the published questions, marked as automatic', chat.messages.length === 2 && chat.messages[1].sender === 'ai' && chat.messages[1].body.includes('Open the Telegram bot') && sql(`select count(*) from pb.todo where source = 'chat' and done_at is null`) === '1');
+  chat = JSON.parse((await post('/api/chat', { body: 'I want to talk to a human please' })).body);
+  ok('asking for a person hands the chat over', chat.messages.at(-1).sender === 'system' && sql(`select count(*) from pb.todo where source = 'chat' and done_at is null`) === '2');
+  jar.delete('pb_chat');
+  chat = JSON.parse((await post('/api/chat', { body: 'What will the weather be tomorrow?' })).body);
+  ok('a question the facts do not cover goes to a person, never a guess', chat.messages.length === 2 && chat.messages[1].sender === 'system');
+  sql(`update pb.setting set value = 'false' where key = 'chat_ai_on'`);
+  jar.set('pb_chat', chatJar);
+  x = await get('/search?q=fees');
+  ok('site search finds a page and a question, and stays out of search engines', x.body.includes('href="/fees"') && x.body.includes('What does it cost?') && /<meta name="robots" content="noindex/.test(x.body));
+  ok('site search finds a gated coin page', (await get('/search?q=usdt+trc20')).body.includes('href="/spend/usdt/trc20"'));
+  ok('no result says so, and a script in the query is shown as text', (await get('/search?q=zzzzqq')).body.includes('Nothing found') && !(await get('/search?q=%3Cscript%3Ealert(1)%3C/script%3E')).body.includes('<script>alert(1)'));
+  ok('searches are counted by their words', sql(`select n from pb.search_query where q = 'fees'`) === '2');
+  sql(`update pb.setting set value = 'true' where key = 'push_on'`);
+  await new Promise((r) => setTimeout(r, 100));
+  as(amyNow);
+  const EP = 'https://fcm.googleapis.com/fcm/send/smoke-amy-device';
+  jar.delete('pb_acct_dev');
+  ok('push needs a sign-in', (await post('/api/push/subscribe', { endpoint: EP })).status === 401);
+  as(amyNow);
+  ok('an address that is not a push service is refused', (await post('/api/push/subscribe', { endpoint: 'https://internal.example.test/hook', p256dh: 'k', auth: 'a' })).status === 422);
+  x = await post('/api/push/subscribe', { endpoint: EP, p256dh: 'k', auth: 'a' });
+  ok('a signed-in cardholder subscribes a browser', x.status === 200 && sql(`select count(*) from pb.push_subscription s join pb.cardholder c on c.id = s.cardholder_id where c.email = 'amy@example.test'`) === '1', x.body);
+  ok('the service worker is served', (await get('/sw.js')).body.includes("addEventListener('push'") && ((await get('/sw.js')).headers.get('content-type') ?? '').includes('javascript'));
 
   // ---------------------------------------------------------------- 5. staff sign-in, inbox reply, roles, suspension
   let page = await get('/sign-in?next=/staff');
@@ -289,8 +378,8 @@ try {
   ok('a wrong code does not open the portal', (await get('/staff')).status === 307 && sql(`select count(*) from pb.audit_log where action = 'second_factor_failed'`) === '1');
   r = await submit('/sign-in/second-factor?next=/staff', enrol.body, (f) => f.includes('name="code"'), { code: codeAt(secret) });
   ok('the right code shows ten recovery codes once', (r.body.match(/<li>[a-z0-9]{5}-[a-z0-9]{5}<\/li>/g) ?? []).length === 10, String(r.status));
-  const PORTAL = ['/staff', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/todos', '/staff/alerts', '/staff/activity', '/staff/bug',
-    '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/careers', '/admin/games', '/admin/health', '/admin/audit', '/admin/staff'];
+  const PORTAL = ['/staff', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity', '/staff/bug',
+    '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/audit', '/admin/staff'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
   const lead = sql(`select id from pb.lead where telegram_user_id = 555010077`);
   ok('the lead page shows what the visitor did', (await get(`/staff/leads/${lead}`)).body.includes('Clicked Open the bot'));
@@ -305,7 +394,47 @@ try {
   ok('staff see the support message and no card data', page.body.includes('Smoke: my top-up has not arrived.') && !/•••• •••• ••••/.test(page.body));
   await submit(`/staff/cardholders/${amyId}`, page.body, (f) => f.includes('value="cardholder_reply"'), { body: 'It has arrived now.' });
   ok('a staff reply is saved and emailed in the brand theme', sql(`select count(*) from pb.notification_outbox where code = 'cardholder_support_reply' and to_address = 'amy@example.test' and html like '%Piggy</span>Bank%'`) === '1');
+  // R3 in the portal: push after a staff reply, chat reply, review moderation, staff search, campaign, promo code, partner
+  await tk();
+  ok('the staff reply woke the cardholder device with a push that carries no text', sql(`select n.status || ':' || n.topic from pb.push_notice n join pb.push_subscription s on s.id = n.subscription_id where s.endpoint = '${EP}'`) === 'sent:support');
+  x = await post('/api/push/pull', { endpoint: EP });
+  ok('the service worker pulls the text once, with its endpoint as the key', JSON.parse(x.body).notices[0]?.title === 'PiggyBank support replied' && JSON.parse((await post('/api/push/pull', { endpoint: EP })).body).notices.length === 0);
+  const chatId = sql(`select c.id from pb.chat c join pb.chat_message m on m.chat_id = c.id where m.body = 'Hello from the smoke run'`);
+  ok('staff search finds a cardholder by email', (await get('/staff/search?q=amy%40example')).body.includes(`/staff/cardholders/${amyId}`));
+  page = await get(`/staff/chat/${chatId}`);
+  ok('the staff chat page shows the visitor message', page.body.includes('Hello from the smoke run'));
+  await submit(`/staff/chat/${chatId}`, page.body, (f) => f.includes('value="chat_reply"'), { body: 'Hello. A person here. How can we help?' });
+  chat = JSON.parse((await get('/api/chat')).body);
+  ok('the staff reply appears in the visitor chat and closes the to-do', chat.messages.at(-1).sender === 'staff' && chat.messages.at(-1).body.includes('A person here') && sql(`select count(*) from pb.todo where dedupe = 'chat:${chatId}' and done_at is null`) === '0');
+  page = await get('/staff/reviews');
+  ok('staff see the new review', page.body.includes('Smoke review: quick answer'));
+  await submit('/staff/reviews', page.body, (f) => f.includes('value="published"'), {});
+  await new Promise((r) => setTimeout(r, 5200));
+  ok('a published review of a test account never shows on the site', sql(`select status from pb.review`) === 'published' && (await get('/reviews')).body.includes('No reviews yet'));
+  sql(`update pb.cardholder set is_test = false where email = 'ref@example.test'`);
+  await new Promise((r) => setTimeout(r, 5200));
+  x = await get('/reviews');
+  ok('a published review of a real account shows as written', x.body.includes('Smoke review: quick answer and a fair price.') && x.body.includes('1 review') && !x.body.includes('ref@example.test') && !/<meta name="robots" content="noindex/.test(x.body));
+  sql(`update pb.cardholder set is_test = true where email = 'ref@example.test'`);
+  page = await get('/admin/money');
+  ok('the money page lists the rule, the code and the invoice', page.body.includes('Test tax') && page.body.includes('SMOKE10') && page.body.includes(inv[1]));
+  await submit('/admin/money', page.body, (f) => f.includes('value="promo_save"') && f.includes('name="code"'), { code: 'form20', 'n:pct': '20', max_uses: '', expires_at: '', business_id: '' });
+  ok('an Admin adds a promo code through the form', sql(`select pct::numeric(5,2) from pb.promo_code where code = 'FORM20'`) === '20.00');
+  page = await get('/admin/referrals');
+  x = await submit('/admin/referrals', page.body, (f) => f.includes('name="rate_pct"') && f.includes('name="code"'), { name: 'Form Partner', code: 'formp1', email: '', rate_pct: '5' });
+  ok('adding a partner shows their private page link once and stores only a hash', /\/partners\/formp1\/[A-Za-z0-9_-]{20,}/.test(x.body) && sql(`select key_hash ~ '^[0-9a-f]{64}$' from pb.referral_partner where code = 'formp1'`) === 't', x.body.slice(0, 200));
+  page = await get('/admin/campaigns');
+  ok('the campaigns page counts who agreed to news', page.body.includes('1 people agreed to news'));
+  await submit('/admin/campaigns', page.body, (f) => f.includes('value="campaign_save"'), { name: 'Smoke news', subject: 'Smoke news from PiggyBank', heading: 'Something new', body: 'A first paragraph for the smoke run.\n\nA second one.', button_label: 'See the fees', button_path: '/fees', promo_code: 'SMOKE10', audience: 'all' });
+  page = await get('/admin/campaigns');
+  await submit('/admin/campaigns', page.body, (f) => f.includes('value="sending"'), {});
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  ok('the campaign goes once, only to who agreed, in the brand theme with an unsubscribe link and the code', sql(`select count(*) || ':' || bool_and(html like '%Piggy</span>Bank%' and html like '%Unsubscribe%' and html like '%SMOKE10%' and html like '%/fees%') || ':' || min(to_address) || ':' || min(status) from pb.notification_outbox where code = 'marketing_campaign'`) === '1:true:news@example.test:sent'
+    && sql(`select status from pb.campaign where name = 'Smoke news'`) === 'sent');
+  ok('usage is metered', sql(`select string_agg(meter, ',' order by meter) from pb.usage_day where units > 0`) === 'ai,campaign,chat,email,push' && (await get('/admin/usage')).body.includes('AI replies today'));
   // view as: an Admin sees the cardholder's pages read only, with no card data, and the database refuses every write
+  page = await get(`/staff/cardholders/${amyId}`);
   x = await submit(`/staff/cardholders/${amyId}`, page.body, (f) => f.includes('View account (read only)'), {});
   ok('view as opens the account pages', x.status === 303 && (x.headers.get('location') ?? '').endsWith('/account'), `${x.status}`);
   let va = await get('/account');

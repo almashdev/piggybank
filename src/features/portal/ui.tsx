@@ -5,8 +5,8 @@ import { act } from '@/server/actions/portal';
 import { signOutAction } from '@/app/sign-in/actions';
 import { isAdmin, type Session } from '@/lib/server/session';
 
-const STAFF: Array<[string, string]> = [['/staff', 'Today'], ['/staff/leads', 'Leads'], ['/staff/inbox', 'Telegram inbox'], ['/staff/cardholders', 'Cardholders'], ['/staff/visitors', 'Visitors'], ['/staff/todos', 'To do'], ['/staff/alerts', 'Alerts'], ['/staff/activity', 'Activity'], ['/staff/bug', 'Report a bug']];
-const ADMIN: Array<[string, string]> = [['/admin', 'Overview'], ['/admin/settings', 'Settings'], ['/admin/seo', 'SEO and facts'], ['/admin/emails', 'Emails'], ['/admin/concierge', 'Concierge'], ['/admin/careers', 'Careers'], ['/admin/games', 'Prize game'], ['/admin/health', 'Health and owner steps'], ['/admin/audit', 'Audit log']];
+const STAFF: Array<[string, string]> = [['/staff', 'Today'], ['/staff/leads', 'Leads'], ['/staff/inbox', 'Telegram inbox'], ['/staff/chat', 'Website chat'], ['/staff/cardholders', 'Cardholders'], ['/staff/reviews', 'Reviews'], ['/staff/search', 'Search'], ['/staff/visitors', 'Visitors'], ['/staff/todos', 'To do'], ['/staff/alerts', 'Alerts'], ['/staff/activity', 'Activity'], ['/staff/bug', 'Report a bug']];
+const ADMIN: Array<[string, string]> = [['/admin', 'Overview'], ['/admin/settings', 'Settings'], ['/admin/seo', 'SEO and facts'], ['/admin/emails', 'Emails'], ['/admin/concierge', 'Concierge'], ['/admin/money', 'Tax, codes and invoices'], ['/admin/referrals', 'Referral partners'], ['/admin/campaigns', 'Campaigns'], ['/admin/usage', 'Usage'], ['/admin/careers', 'Careers'], ['/admin/games', 'Prize game'], ['/admin/health', 'Health and owner steps'], ['/admin/audit', 'Audit log']];
 
 /** One shell for the staff portal and the Admin portal: the same pages for every role, Admin adds its own section. */
 export function PortalShell({ s, children }: { s: Session; children: ReactNode }) {

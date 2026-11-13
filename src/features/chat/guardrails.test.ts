@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { safeReply, wantsPerson } from './guardrails.ts';
+import { bestAnswer, fakeLlm, liveLlm } from '../../integrations/llm/index.ts';
+
+const K = [{ q: 'How do I get a card?', a: 'Open the Telegram bot and press Start.' }, { q: 'Which coins can I top up with?', a: 'The Coins and networks page lists them.' }];
+test('a visitor who asks for a person, or writes about lost money, goes to a person', () => {
+  for (const t of ['Can I talk to a human?', 'my card is blocked', 'I think this is fraud', 'I want a refund']) assert.equal(wantsPerson(t), true, t);
+  assert.equal(wantsPerson('How do I get a card?'), false);
+});
+test('a reply with a claim this brand may not make, a long number, an outside link or the hand-over word is dropped', () => {
+  for (const t of ['It is legal in every country.', 'No KYC is needed.', 'Your money is guaranteed.', 'Send it to 4111 1111 1111 1111', 'See https://example.test/x', 'HANDOFF', '', 'x'.repeat(601), 'You should buy more.'])
+    assert.equal(safeReply(t), null, t);
+  assert.equal(safeReply('Open the Telegram bot and press Start.'), 'Open the Telegram bot and press Start.');
+  assert.equal(safeReply('See https://piggybank.cards/fees for the schedule.'), 'See https://piggybank.cards/fees for the schedule.');
+  assert.doesNotMatch(safeReply('Open the bot \u2014 then press Start.')!, /\u2014/);
+});
+test('the test model answers only with a sentence it was given, or nothing', async () => {
+  assert.equal(bestAnswer(K, 'how can I get the card'), K[0]!.a);
+  assert.equal(bestAnswer(K, 'what is the weather'), null);
+  const r = await fakeLlm.reply({ system: 's', knowledge: K, turns: [{ role: 'user', content: 'Which coins do you take for top up?' }] });
+  assert.equal(r.text, K[1]!.a);
+  assert.equal((await fakeLlm.reply({ system: 's', knowledge: K, turns: [{ role: 'user', content: 'tell me a joke' }] })).text, null);
+});
+test('the live model fails closed without its settings and sends nothing', async () => {
+  let called = 0;
+  const f = (async () => { called++; return new Response('{}'); }) as typeof fetch;
+  await assert.rejects(liveLlm({}, f).reply({ system: 's', knowledge: K, turns: [] }), /not configured/);
+  await assert.rejects(liveLlm({ url: 'http://plain.example.test', key: 'k', model: 'm' }, f).reply({ system: 's', knowledge: K, turns: [] }), /not configured/);
+  assert.equal(called, 0);
+});

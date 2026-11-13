@@ -12,6 +12,7 @@ import { issuerFor } from '@/integrations/issuer';
 import { accountOptions, clearHolderCookie, getHolder, issuerState, setHolderCookie, tgCode, TG_BROWSER, TG_TOKEN } from '../account';
 import { formGuard } from '../form-guard';
 import { queueEmail } from '../mail';
+import { refAttach } from '../referral';
 import type { FormState } from '@/components/client';
 
 const SENT = 'If that address can sign in, a link is on its way. It works once, for 20 minutes.';
@@ -22,6 +23,7 @@ export async function requestLinkAction(_: FormState, fd: FormData): Promise<For
   const token = randomToken(32);
   try {
     const r = await call<{ send: boolean; email?: string }>('ch_login_start', { p_email: String(fd.get('email') ?? ''), p_token_hash: sha256hex(token), p_ip_key: await ipHash() });
+    if (r.send && r.email) await refAttach('account', r.email);
     if (r.send && r.email) await queueEmail('cardholder_magic_link', r.email, { link: `${env.origin()}/account/verify?t=${token}` });
   } catch (e) { return { error: dbMessage(e) }; }
   return { ok: SENT };

@@ -53,6 +53,17 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     blocks: [{ h: 'A cardholder is waiting for your answer' }, { p: `A request for ${v(x, 'offer')} at ${v(x, 'business')} has no answer yet. Send a price or decline it.` },
       { button: { label: 'Open your business page', href: `${BRAND.site}/account/business` } }]
   }),
+  review_request: (x) => ({
+    category: 'transactional', subject: `How was ${v(x, 'offer')}?`, preheader: 'Two minutes: stars and a few words.',
+    blocks: [{ h: 'How did it go?' }, { p: `You paid for ${v(x, 'offer')} a few days ago. Tell other cardholders how it went: stars and a few words, in your own words.` },
+      { p: 'Good or bad, we show reviews as they are written. A person reads each one first.' }, { button: { label: 'Write a review', href: `${BRAND.site}/account/concierge` } }]
+  }),
+  marketing_campaign: (x) => ({
+    category: 'marketing', subject: v(x, 'subject', 'News from PiggyBank'), preheader: v(x, 'heading'),
+    blocks: [{ h: v(x, 'heading') }, ...v(x, 'body').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).slice(0, 12).map((p) => ({ p })),
+      ...(v(x, 'promo_code') ? [{ p: 'Your code. Add it to a concierge request before the business sends its price:' }, { code: v(x, 'promo_code') }] : []),
+      ...(v(x, 'button_label') && v(x, 'button_path') ? [{ button: { label: v(x, 'button_label'), href: `${BRAND.site}${v(x, 'button_path')}` } }] : [])]
+  }),
   concierge_quote: (x) => ({
     category: 'transactional', subject: `Your price for ${v(x, 'offer')}`, preheader: 'Open your account to see where to send the payment.',
     blocks: [{ h: 'The business answered your request' }, { p: `${v(x, 'offer')}: send exactly ${v(x, 'amount')} on ${v(x, 'network')}. The exact amount is how we match your payment.` },

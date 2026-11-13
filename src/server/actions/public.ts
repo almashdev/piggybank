@@ -5,6 +5,7 @@ import { formGuard as guard } from '../form-guard';
 import { ipHash } from '@/lib/server/session';
 import { dailyKey, visitorId } from '../public';
 import { queueEmail } from '../mail';
+import { refAttach } from '../referral';
 import type { FormState } from '@/components/client';
 
 // Public forms. Each one: honeypot, Turnstile when configured, then one database function that holds the rate limit
@@ -18,6 +19,7 @@ export async function leadAction(_: FormState, fd: FormData): Promise<FormState>
     const r = await call<{ lead_id: string; created: boolean; email: string }>('lead_capture', { p: {
       ...(await ctx(fd)), email: String(fd.get('email') ?? ''), name: String(fd.get('name') ?? ''), message: String(fd.get('message') ?? ''),
       form: String(fd.get('form') ?? 'contact').slice(0, 40), consent_marketing: fd.get('consent_marketing') === 'on' } });
+    if (r.created) await refAttach('lead', r.lead_id);
     if (r.created) await queueEmail('lead_welcome', r.email, { name: String(fd.get('name') ?? '').trim().slice(0, 60) }, `welcome:${r.lead_id}`);
     return { ok: 'Thanks. A person will reply by email. For a faster answer, open the Telegram bot.' };
   } catch (e) { return { error: dbMessage(e) }; }

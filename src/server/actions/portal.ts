@@ -3,6 +3,8 @@ import { revalidatePath } from 'next/cache';
 import { dbMessage } from '@/lib/db/repo';
 import { write } from '@/lib/server/session';
 import { hashPassword, newSetupPassword } from '@/lib/auth/password';
+import { randomToken, sha256hex } from '@/lib/crypto/enc';
+import { env } from '@/lib/server/env';
 import { queueEmail } from '../mail';
 import { sendTelegramQueue } from '../jobs';
 
@@ -48,4 +50,24 @@ export async function inviteStaff(_: ActState, fd: FormData): Promise<ActState> 
   }
   revalidatePath('/admin/staff');
   return { ok: `Invited ${name}. Pass this first password on yourself; it is shown once.`, secret };
+}
+
+/** Add a referral partner, or give one a new key. The key is part of the partner's private page link; it is made
+ *  here, shown once to the Admin to pass on, and only its hash is stored. */
+export async function savePartner(_: ActState, fd: FormData): Promise<ActState> {
+  const id = String(fd.get('id') ?? ''), code = String(fd.get('code') ?? '').trim().toLowerCase(), key = randomToken(24);
+  try {
+    if (id) await write('admin', 'referral_partner_save', { id, key_hash: sha256hex(key) });
+    else {
+      const rate = Number(fd.get('rate_pct'));
+      if (!/^[a-z0-9]{4,20}$/.test(code) || !Number.isFinite(rate)) return { error: 'Enter a code of 4 to 20 letters or digits and a rate.' };
+      await write('admin', 'referral_partner_save', { code, name: String(fd.get('name') ?? ''), email: String(fd.get('email') ?? ''), rate_pct: rate, key_hash: sha256hex(key) });
+    }
+  } catch (e) {
+    if ((e as { digest?: string }).digest?.startsWith('NEXT_REDIRECT')) throw e;
+    return { error: dbMessage(e) };
+  }
+  revalidatePath('/admin/referrals');
+  const c = id ? String(fd.get('code') ?? '') : code;
+  return { ok: 'Saved. Pass this private page link on yourself; it is shown once:', secret: `${env.origin()}/partners/${c}/${key}` };
 }

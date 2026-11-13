@@ -7,7 +7,7 @@ import { ipHash } from '@/lib/server/session';
 import { env } from '@/lib/server/env';
 import { hmacHex, safeEqual } from '@/lib/crypto/enc';
 
-export interface PublicSettings { brand_name?: string; telegram_bot?: string; support_email?: string; legal_entity?: string; postal_address?: string; games_on?: boolean; game_title?: string }
+export interface PublicSettings { brand_name?: string; telegram_bot?: string; support_email?: string; legal_entity?: string; postal_address?: string; games_on?: boolean; game_title?: string; chat_on?: boolean; chat_greeting?: string; reviews_on?: boolean; push_on?: boolean }
 export interface Fact { label: string; value: string; source: string; as_of: string; subject?: string }
 
 // Public reads are cached a minute and keep a last good copy: a database blip shows slightly old facts, never an error.

@@ -1,0 +1,27 @@
+// What an AI chat reply may and may not say. ported in shape from carmacars f/chat/guardrails.ts. The model is told to
+// answer only from the published facts and questions; this module is the check after it: a reply that makes a claim
+// this brand may not make, shows a long number, links off the site or runs long is dropped and a person answers.
+export const SYSTEM = [
+  'You answer visitors of the PiggyBank website in one to three short, plain sentences.',
+  'Use only the questions and answers you are given. If they do not cover the question, reply with exactly: HANDOFF',
+  'Never state a fee, a limit, a country, a coin or a date that is not in what you are given.',
+  'Never give legal, tax or investment advice, never promise anonymity or a guarantee, never ask for a card number, a code or a document.',
+  'If the visitor asks for a person, is upset, or writes about lost money, fraud or a blocked card, reply with exactly: HANDOFF'
+].join(' ');
+
+const PERSON = /\b(human|person|agent|someone|somebody|staff|manager|complain|complaint|refund|chargeback|stolen|lost|fraud|scam|hack|hacked|blocked|frozen|urgent|lawyer|police)\b/i;
+const CLAIM = /\b(legal in|no id (required|needed)|no kyc|without (id|kyc|verification)|guarantee|guaranteed|100% (safe|secure|anonymous)|fully anonymous|untraceable|tax[- ]free|risk[- ]free|you should (buy|sell|hold|invest))\b/i;
+
+/** The visitor wants, or needs, a person: the AI does not try. */
+export const wantsPerson = (text: string): boolean => PERSON.test(text);
+
+/** The reply as it may be shown, or null when it must not be (then the chat is handed to a person). */
+export function safeReply(text: string | null | undefined): string | null {
+  const t = (text ?? '').trim();
+  if (!t || t.length > 600 || /^handoff\b/i.test(t) || /\bHANDOFF\b/.test(t)) return null;
+  if (CLAIM.test(t)) return null;
+  if (/\d[\d -]{11,}\d/.test(t)) return null;                              // anything shaped like a card number
+  if (/https?:\/\/(?!piggybank\.cards\b)/i.test(t)) return null;           // no links off the site
+  if (/[\u2014\u2013]/.test(t)) return t.replace(/\s*[\u2014\u2013]\s*/g, ', ');
+  return t;
+}

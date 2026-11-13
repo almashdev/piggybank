@@ -162,7 +162,7 @@ Every email this business sends: transactional, marketing, staff, owner, supplie
 - The kit is vendored whole and unchanged in `packages/kit` (commit in `packages/kit/VENDORED_FROM`) and imported as `@kit/<module>/<file>.ts`, not copied module by module into `src/kit/`.
 - Database layout: tables in schema `pb`, functions in schema `app`, no table privilege for any role but the owner. The door takes the session id, `app.door(p_sid, p_call, p_name, p)`, and checks the session, the second step and the role itself. The slim Supabase services (auth, rest, storage) are not needed in R1: staff sign in through this app, and the server connects as a login role that is a member of `service_role`.
 - The minute tick runs inside the Node process (`TICK=on`).
-- Email: SES for transactional and staff mail, Resend for marketing and as the fallback.
+- Email (kit 0.1.2): SES only for transactional, account and staff mail; Resend only for marketing (held without its key). No fallback between them.
 - Checks run by `scripts/check.sh` (the same list CI runs).
 - The schema header is `x-schema` (not the platform's header name): public responses of this standalone brand name no other company.
 - Next.js is pinned to a release with no open high or critical advisory (`npm audit --omit=dev` is part of CI).
