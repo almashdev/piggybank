@@ -27,7 +27,7 @@ No old address is redirected yet because none is known. Add them in Admin, SEO a
 - Database: tables in schema `pb`, functions in schema `app`. Every table has row level security and no policy. The server role (`service_role`) holds no table privilege and calls a pinned list of `app.*` functions (`db/tests/02_security.sql`). Staff reads and writes go through `app.door(p_sid, p_call, p_name, p)`: the database checks the session, the second step and the role on every call, so a suspended person is out on the next request. Door entries are rows in `app.door_entry`, added by each migration.
 - Every response carries `x-schema`; `/api/health` returns `{ok, biz, version, schema, db_schema}`.
 - `src/lib/db/repo.ts` is the only database module: `call(fn, {named args})`.
-- Kit: vendored unchanged in `packages/kit` (commit in `packages/kit/VENDORED_FROM`), imported as `@kit/...`.
+- Kit 0.1.1: vendored unchanged in `packages/kit` (commit in `packages/kit/VENDORED_FROM`), imported as `@kit/...`.
 - Roles: super_admin (also manages the team), admin, support. One portal: `/staff` for everyone, `/admin` adds the admin pages.
 
 ## Routes
@@ -60,6 +60,10 @@ telegram (send queued bot messages), email (send the outbox), leads_unassigned, 
 - Pay figures never go in a job posting (the database refuses them).
 - No other company is named anywhere in this repository's code, copy or emails.
 - A new server-callable function must be added to the list in `db/tests/02_security.sql` in the same commit.
+
+## Releases so far
+
+r1 (site, leads, portal), r2 (cardholder portal on the switchable issuer adapter), r3 (concierge core), r2a (apps prep), migration 0009 (grants re-asserted for kit 0.1.1). Notes in docs/releases/.
 
 ## Open
 

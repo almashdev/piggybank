@@ -18,3 +18,9 @@ select test.eq('audited tables carry the trigger', (select count(*) from app.aud
 select test.throws('the audit log cannot be changed', $$update pb.audit_log set action = 'x'$$, 'append only');
 select test.ok('the audit chain verifies', app.audit_chain_ok());
 select test.eq('schema marker equals the newest migration', (select version from app.schema_marker), (select max(number) from app.schema_migrations));
+select test.eq('every app function ends its search_path with pg_temp', (
+  select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'app' and p.prokind = 'f' and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%pg_temp')), 0::bigint);
+select test.throws('the audit log refuses TRUNCATE', $$truncate pb.audit_log$$, 'append only');
+select test.eq('browser roles can execute nothing in app', (
+  select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);
