@@ -4,7 +4,8 @@ import { telegram } from '@/integrations/telegram';
 import { sendMail } from '@/integrations/mail';
 import { env } from '@/lib/server/env';
 import { sha256hex, hmacHex } from '@/lib/crypto/enc';
-import { queueAdmins } from './mail';
+import { queueAdmins, queueEmail } from './mail';
+import { explorerFor } from '@/integrations/explorer';
 import { unsubUrl } from './public';
 import { unsubscribeHeaders } from '@kit/email/outbox.ts';
 
@@ -64,6 +65,20 @@ async function syncCareers(): Promise<string> {
   return 'sent';
 }
 
+/** Concierge payments: look at each open quote's address on the chain (test chain in fake mode) and record what arrived. */
+async function watchPayments(): Promise<number> {
+  const open = await call<Array<{ id: string; address: string; token: string; network: string }>>('pay_watch');
+  if (!open.length) return 0;
+  const explorer = explorerFor((await call<{ mode: string }>('concierge_state')).mode);
+  for (const q of open) {
+    for (const t of await explorer.transfers(q.address, q.token, q.network)) {
+      const r = await call<{ paid_now?: boolean; email?: string; offer?: string }>('pay_seen', { p_request: q.id, p_txid: t.txid, p_amount: Number(t.amount), p_confirmations: t.confirmations });
+      if (r.paid_now && r.email) await queueEmail('concierge_paid', r.email, { offer: r.offer }, `paid:${q.id}`);
+    }
+  }
+  return open.length;
+}
+
 async function health(): Promise<string> {
   const h = await call<{ ok: boolean; notes: string[] }>('health_probe');
   if (!h.ok) throw new Error(h.notes.join(' '));
@@ -73,6 +88,7 @@ async function health(): Promise<string> {
 const JOBS: Job[] = [
   { name: 'telegram', every: 1, run: () => sendTelegramQueue() },
   { name: 'email', every: 1, run: sendEmailQueue },
+  { name: 'payments', every: 1, run: watchPayments },
   { name: 'leads_unassigned', every: 1, run: () => call('job_leads_unassigned') },
   { name: 'indexnow', every: 5, run: sendIndexNow },
   { name: 'careers_sync', every: 5, run: syncCareers },

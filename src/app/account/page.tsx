@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/client';
 import { call } from '@/lib/db/repo';
@@ -22,6 +23,7 @@ export default async function Page() {
   const c = v.card;
   return (<>
     <p className="kicker">Your account</p><h1>Your card</h1>
+    <p className="row"><Link className="btn btn--sm" href="/account/concierge">Concierge offers</Link><Link className="btn btn--sm" href="/account/business">Business page</Link></p>
     <p className="muted">{h.email}{st.mode === 'fake' ? ' · test issuer: this is sample data, not a real card' : ''}</p>
     {v.stale && <p className="alert" role="status">The card service is not answering right now. {c ? `This is the last copy we have, from ${when(v.asOf)}.` : 'Try again in a few minutes.'}</p>}
     {!c && !v.stale && <div className="card"><h2>No card on this address yet</h2><p>Get your card through the Telegram bot, with this same email address.</p></div>}

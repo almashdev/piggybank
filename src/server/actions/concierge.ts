@@ -1,0 +1,30 @@
+'use server';
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { call, dbMessage } from '@/lib/db/repo';
+import { getHolder } from '../account';
+import { queueEmail } from '../mail';
+import type { FormState } from '@/components/client';
+
+async function need() { const h = await getHolder(); if (!h) redirect('/account/sign-in'); return h; }
+const run = async (path: string, ok: string, f: (sid: string) => Promise<unknown>): Promise<FormState> => {
+  const h = await need();
+  try { await f(h.sid); } catch (e) { return { error: dbMessage(e) }; }
+  revalidatePath(path);
+  return { ok };
+};
+const C = '/account/concierge', B = '/account/business';
+
+export const requestOfferAction = async (_: FormState, fd: FormData) => run(C, 'Request sent. The business will answer with a price.', (sid) => call('cg_request', { p_sid: sid, p_offer: String(fd.get('offer')), p_note: String(fd.get('note') ?? '') }));
+export const cancelRequestAction = async (_: FormState, fd: FormData) => run(C, 'Cancelled.', (sid) => call('cg_cancel', { p_sid: sid, p_request: String(fd.get('request')) }));
+/** Test chain only (payments_mode fake): pretend the transfer was sent. The database refuses this in live mode. */
+export const fakePayAction = async (_: FormState, fd: FormData) => run(C, 'Test payment sent. It confirms over the next minutes.', (sid) => call('fake_pay', { p_sid: sid, p_request: String(fd.get('request')), p_amount: fd.get('amount') ? Number(fd.get('amount')) : null }));
+export const bizOfferAction = async (_: FormState, fd: FormData) => run(B, 'Saved.', (sid) => call('biz_offer_save', { p_sid: sid, p: { id: String(fd.get('id') ?? ''), business_id: String(fd.get('business_id') ?? ''), title: String(fd.get('title') ?? ''), summary: String(fd.get('summary') ?? ''), ...(fd.has('active') ? { active: fd.get('active') === 'true' } : {}) } }));
+export const bizDeclineAction = async (_: FormState, fd: FormData) => run(B, 'Declined.', (sid) => call('biz_decline', { p_sid: sid, p_request: String(fd.get('request')) }));
+export const bizQuoteAction = async (_: FormState, fd: FormData) => run(B, 'Quote sent to the cardholder.', async (sid) => {
+  const [token, network] = String(fd.get('route') ?? '/').split('/');
+  const amount = Number(fd.get('amount'));
+  if (!Number.isFinite(amount)) throw Object.assign(new Error('Enter an amount above zero.'), { code: '22023' });
+  const q = await call<{ email: string; pay_amount: string; token: string; network: string; offer: string }>('biz_quote', { p_sid: sid, p_request: String(fd.get('request')), p_amount: amount, p_token: token, p_network: network });
+  await queueEmail('concierge_quote', q.email, { offer: q.offer, amount: `${q.pay_amount} ${q.token}`, network: q.network });
+});

@@ -42,7 +42,12 @@ sql(`update pb.setting set value = '"PiggySmokeBot"' where key = 'telegram_bot';
      insert into pb.seo_fact (subject, label, value, source) select 'pair:usdt/' || n, 'Test fact ' || g, 'test value ' || n || ' ' || g, 'Smoke fixture' from unnest(array['trc20','erc20','bep20','solana']) n, generate_series(1, 8) g;
      insert into pb.seo_fact (subject, label, value, source) select 'own', 'Test fee ' || g, 'test value ' || g, 'Smoke fixture' from generate_series(1, 3) g;
      insert into pb.job_posting (slug, title, summary, body, status, published_at) values ('support-agent', 'Support agent', 'Answer cardholders in Telegram and by email, in clear and friendly English, every working day.', 'What you will do.', 'open', now());
-     insert into pb.game_prize (label, weight) values ('Smoke prize', 1);`);
+     insert into pb.game_prize (label, weight) values ('Smoke prize', 1);
+     update pb.setting set value = 'true' where key = 'concierge_on';
+     insert into pb.business (slug, name, allowed_origins) values ('alpha-co', 'Alpha Co', '{https://alpha.example.test}');
+     insert into pb.cardholder (email, is_test) values ('biz@example.test', true);
+     insert into pb.business_member (business_id, cardholder_id) select b.id, c.id from pb.business b, pb.cardholder c where b.slug = 'alpha-co' and c.email = 'biz@example.test';
+     insert into pb.pay_address (token, network, address) values ('USDT', 'trc20', 'TEST-RECEIVING-ADDRESS-000001');`);
 
 // ---------------------------------------------------------------- server
 if (!existsSync(`${ROOT}.next/standalone/server.js`)) { console.error('run `next build` first'); process.exit(2); }
@@ -177,6 +182,41 @@ try {
   ok('no card number is stored or logged', sql(`select count(*) from pb.card_snapshot where data::text ~ '[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}'`) === '0' && !/\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4}/.test(log));
   ok('the cardholder session cookie is set and distinct per person', !!amyJar && amyJar !== jar.get('pb_acct_dev'));
 
+  // ---------------------------------------------------------------- 4c. concierge: request, quote, crypto payment (test chain), widget
+  const benJar = jar.get('pb_acct_dev');
+  await signInAs('biz@example.test');
+  const bizJar = jar.get('pb_acct_dev');
+  const as = (v) => jar.set('pb_acct_dev', v);
+  let biz = await get('/account/business');
+  await submit('/account/business', biz.body, (x) => x.includes('id="o-title"'), { title: 'Smoke offer', summary: 'A sample offer used by the smoke run only.' });
+  as(amyJar);
+  let cg = await get('/account/concierge');
+  ok('a cardholder sees the offer', cg.body.includes('Smoke offer'));
+  await submit('/account/concierge', cg.body, (x) => x.includes('name="offer"'), { note: 'For two people' });
+  as(bizJar);
+  biz = await get('/account/business');
+  ok('the business admin sees the request with the email masked', biz.body.includes('For two people') && biz.body.includes('a***@example.test') && !biz.body.includes('amy@example.test'));
+  await submit('/account/business', biz.body, (x) => x.includes('name="amount"'), { amount: '25', route: 'USDT/trc20' });
+  ok('the quote email is queued and carries no address', sql(`select count(*) from pb.notification_outbox where code = 'concierge_quote' and to_address = 'amy@example.test' and html not like '%TEST-RECEIVING%'`) === '1');
+  as(benJar);
+  ok('another account has no business page and none of the requests', (await get('/account/business')).body.includes('No business on this account') && !(await get('/account/concierge')).body.includes('For two people'));
+  as(amyJar);
+  cg = await get('/account/concierge');
+  ok('the pay page shows the exact amount, network and address', /25\.00\d{4} USDT/.test(cg.body) && cg.body.includes('TEST-RECEIVING-ADDRESS-000001') && cg.body.includes('Send exactly'));
+  await submit('/account/concierge', cg.body, (x) => x.includes('Send a test payment'), {});
+  const tk = () => get('/api/tick', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  await tk(); await tk();
+  ok('below the confirmations setting the order is not paid', sql(`select status from pb.concierge_request where note = 'For two people'`) === 'quoted');
+  await tk();
+  ok('at the confirmations setting the order turns paid', sql(`select r.status || ':' || p.status || ':' || p.confirmations from pb.concierge_request r join pb.payment p on p.request_id = r.id where r.note = 'For two people'`) === 'paid:confirmed:3');
+  ok('the cardholder sees it paid and gets the email', (await get('/account/concierge')).body.includes('Paid. The business has your order.') && sql(`select count(*) from pb.notification_outbox where code = 'concierge_paid'`) === '1');
+  const wd = await get('/widget/alpha-co');
+  ok('the widget renders the offers', wd.status === 200 && wd.body.includes('Smoke offer') && !/<script/.test(wd.body));
+  ok('the widget may be framed only by the allowed origin', /frame-ancestors https:\/\/alpha\.example\.test$/.test(wd.headers.get('content-security-policy') ?? '') && !wd.headers.get('x-frame-options'), wd.headers.get('content-security-policy') ?? '');
+  const other = await get('/fees');
+  ok('every other page refuses framing', /frame-ancestors 'none'/.test(other.headers.get('content-security-policy') ?? '') && other.headers.get('x-frame-options') === 'DENY');
+  ok('an unknown widget answers 404', (await get('/widget/nope-co')).status === 404);
+
   // ---------------------------------------------------------------- 5. staff sign-in, inbox reply, roles, suspension
   let page = await get('/sign-in?next=/staff');
   let r = await submit('/sign-in?next=/staff', page.body, (f) => f.includes('name="password"'), { email: 'owner@example.test', password: 'wrong-password-123' });
@@ -193,7 +233,7 @@ try {
   r = await submit('/sign-in/second-factor?next=/staff', enrol.body, (f) => f.includes('name="code"'), { code: codeAt(secret) });
   ok('the right code shows ten recovery codes once', (r.body.match(/<li>[a-z0-9]{5}-[a-z0-9]{5}<\/li>/g) ?? []).length === 10, String(r.status));
   const PORTAL = ['/staff', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/todos', '/staff/alerts', '/staff/activity', '/staff/bug',
-    '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/careers', '/admin/games', '/admin/health', '/admin/audit', '/admin/staff'];
+    '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/careers', '/admin/games', '/admin/health', '/admin/audit', '/admin/staff'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
   const lead = sql(`select id from pb.lead where telegram_user_id = 555010077`);
   ok('the lead page shows what the visitor did', (await get(`/staff/leads/${lead}`)).body.includes('Clicked Open the bot'));

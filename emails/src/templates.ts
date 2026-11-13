@@ -33,6 +33,15 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     category: 'transactional', subject: 'A reply from PiggyBank support', preheader: v(x, 'body').slice(0, 90),
     blocks: [{ h: 'We replied to your message' }, { p: v(x, 'body') }, { button: { label: 'Open your account', href: `${BRAND.site}/account` } }]
   }),
+  concierge_quote: (x) => ({
+    category: 'transactional', subject: `Your price for ${v(x, 'offer')}`, preheader: 'Open your account to see where to send the payment.',
+    blocks: [{ h: 'The business answered your request' }, { p: `${v(x, 'offer')}: send exactly ${v(x, 'amount')} on ${v(x, 'network')}. The exact amount is how we match your payment.` },
+      { p: 'The receiving address is on your account page. We never send an address by email, so a forged email cannot redirect your payment.' }, { button: { label: 'Open your requests', href: `${BRAND.site}/account/concierge` } }]
+  }),
+  concierge_paid: (x) => ({
+    category: 'transactional', subject: `Payment received: ${v(x, 'offer')}`, preheader: 'Your order is paid.',
+    blocks: [{ h: 'Your payment arrived' }, { p: `We matched your payment for ${v(x, 'offer')}. The business has your order.` }, { button: { label: 'Open your requests', href: `${BRAND.site}/account/concierge` } }]
+  }),
   staff_invite: (x) => ({
     category: 'staff', subject: 'Your PiggyBank team sign-in', preheader: 'Set up your sign-in and your authenticator app.',
     blocks: [{ h: `Welcome to the team, ${v(x, 'name', 'there')}.` }, { p: 'Your first password comes from the person who invited you, never by email. Sign in, then scan the code with an authenticator app and save your recovery codes.' },

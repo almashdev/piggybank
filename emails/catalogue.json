@@ -4,6 +4,8 @@
   {"code": "job_application_received", "to": "applicant", "category": "transactional", "when": "Someone applies on the careers page", "vars": ["name", "title"]},
   {"code": "cardholder_magic_link", "to": "cardholder", "category": "transactional", "when": "A cardholder asks to sign in", "vars": ["link"]},
   {"code": "cardholder_support_reply", "to": "cardholder", "category": "transactional", "when": "Staff reply to a cardholder's support message", "vars": ["body"]},
+  {"code": "concierge_quote", "to": "cardholder", "category": "transactional", "when": "A business answers a concierge request with a price", "vars": ["offer", "amount", "network"]},
+  {"code": "concierge_paid", "to": "cardholder", "category": "transactional", "when": "A concierge payment reaches the set confirmations", "vars": ["offer"]},
   {"code": "staff_invite", "to": "staff", "category": "staff", "when": "The super admin invites a team member", "vars": ["name"]},
   {"code": "staff_site_alert", "to": "admins", "category": "staff", "when": "The health check finds something stuck", "vars": ["note"]},
   {"code": "staff_site_recovered", "to": "admins", "category": "staff", "when": "The health check passes again after a failure", "vars": []},

@@ -30,6 +30,8 @@ export function proxy(req: NextRequest) {
   h.set('x-method', req.method);
   h.set('content-security-policy', csp);
   const res = NextResponse.next({ request: { headers: h } });
+  // the embeddable widget names its own frame rules (only the origins listed for that business); nothing else may be framed
+  if (req.nextUrl.pathname.startsWith('/widget/')) { res.headers.set('strict-transport-security', 'max-age=63072000; includeSubDomains; preload'); return res; }
   res.headers.set('content-security-policy', csp);
   for (const [k, v] of Object.entries(securityHeaders())) res.headers.set(k, v);
   res.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
