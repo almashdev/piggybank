@@ -1,3 +1,5 @@
+> **Claude Code project: start by reading docs/handoff/START_HERE.md and do everything in it. The owner may say only "go".**
+
 # PiggyBank (piggybank.cards)
 
 A non-KYC crypto card brand. The marketing site sends visitors to the Telegram bot (the main call to action); cardholders use a cardholder portal (the card issuer agreed it may be fully modified); a planned white-label concierge discount service lets cardholders buy discounted services, sold to other businesses under licence (iframe widget, super-admin and business-admin portals, white-label email, crypto payments).
