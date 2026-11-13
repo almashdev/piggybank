@@ -35,6 +35,7 @@ sql(`select app.bootstrap_owner('owner@example.test', 'Owner', '${await hashPass
 sql(`update pb.setting set value = '"PiggySmokeBot"' where key = 'telegram_bot';
      update pb.setting set value = '"0123456789abcdef0123456789abcdef"' where key = 'indexnow_key';
      update pb.setting set value = 'true' where key = 'games_on';
+     update pb.setting set value = '"fake"' where key = 'issuer_mode';
      update pb.setting set value = '0' where key = 'support_hours_from'; update pb.setting set value = '1440' where key = 'support_hours_until';
      update pb.seo_coin set accepted = true where slug = 'usdt';
      update pb.seo_pair set accepted = true where coin = 'usdt' and network in ('trc20', 'erc20', 'bep20', 'solana');
@@ -140,6 +141,42 @@ try {
   ok('the welcome went out through the bot', sql(`select send_status from pb.tg_message where chat_id = 555010077 and direction = 'out' and auto`) === 'sent');
   await hook({ ...update, update_id: 9002, message: { ...update.message, message_id: 2, text: 'How do I top up?' } }, WEBHOOK_SECRET);
 
+  // ---------------------------------------------------------------- 4b. cardholder portal (test issuer)
+  ok('the account page sends a stranger to its sign-in', ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in'));
+  const signInAs = async (email) => {
+    for (const k of [...jar.keys()]) if (k.startsWith('pb_acct')) jar.delete(k);
+    const f = await get('/account/sign-in');
+    await submit('/account/sign-in', f.body, (x) => x.includes('name="email"'), { email });
+    const link = /href="[^"]*(\/account\/verify\?t=[A-Za-z0-9_-]+)"/.exec(sql(`select html from pb.notification_outbox where code = 'cardholder_magic_link' and to_address = '${email}' order by created_at desc limit 1`))?.[1];
+    const v = await get(link ?? '/account/verify?t=missing');
+    return { link, status: v.status, to: v.headers.get('location') ?? '' };
+  };
+  const amy = await signInAs('amy@example.test');
+  ok('the emailed link signs the cardholder in', amy.status === 303 && amy.to.endsWith('/account'), `${amy.status} ${amy.to}`);
+  ok('the link works once', ((await get(amy.link)).headers.get('location') ?? '').includes('link=bad'));
+  let acct = await get('/account');
+  ok('new terms must be accepted first', acct.body.includes('I accept the terms') && !acct.body.includes('data-testid="card"'));
+  await submit('/account', acct.body, (x) => x.includes('I accept the terms'), {});
+  acct = await get('/account');
+  const amy4 = /•••• •••• •••• (\d{4})/.exec(acct.body)?.[1];
+  ok('the cardholder sees a masked card, balance, top-up route and payments', !!amy4 && acct.body.includes('TEST-ADDRESS-') && acct.body.includes('Test merchant one'));
+  ok('no full card number or security code reaches the browser', !/\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}/.test(acct.body) && !/cvv|"pin"/i.test(acct.body));
+  await submit('/account', acct.body, (x) => x.includes('name="freeze"'), {});
+  ok('freezing the card shows at once', (await get('/account')).body.includes('Unfreeze card'));
+  await submit('/account', acct.body, (x) => x.includes('id="sup"'), { body: 'Smoke: my top-up has not arrived.' });
+  const amyJar = jar.get('pb_acct_dev');
+  await signInAs('ben@example.test');
+  acct = await get('/account');
+  await submit('/account', acct.body, (x) => x.includes('I accept the terms'), {});
+  acct = await get('/account');
+  ok('a second cardholder sees only their own data', !acct.body.includes('amy@example.test') && !acct.body.includes('Smoke: my top-up') && acct.body.includes('ben@example.test') && /•••• •••• •••• \d{4}/.test(acct.body));
+  sql(`update pb.setting set value = 'true' where key = 'issuer_fake_down'`);
+  acct = await get('/account');
+  ok('with the issuer down the portal shows the last good copy with its time', acct.body.includes('This is the last copy we have, from') && /•••• •••• •••• \d{4}/.test(acct.body) && acct.status === 200);
+  sql(`update pb.setting set value = 'false' where key = 'issuer_fake_down'`);
+  ok('no card number is stored or logged', sql(`select count(*) from pb.card_snapshot where data::text ~ '[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}'`) === '0' && !/\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4}/.test(log));
+  ok('the cardholder session cookie is set and distinct per person', !!amyJar && amyJar !== jar.get('pb_acct_dev'));
+
   // ---------------------------------------------------------------- 5. staff sign-in, inbox reply, roles, suspension
   let page = await get('/sign-in?next=/staff');
   let r = await submit('/sign-in?next=/staff', page.body, (f) => f.includes('name="password"'), { email: 'owner@example.test', password: 'wrong-password-123' });
@@ -155,7 +192,7 @@ try {
   ok('a wrong code does not open the portal', (await get('/staff')).status === 307 && sql(`select count(*) from pb.audit_log where action = 'second_factor_failed'`) === '1');
   r = await submit('/sign-in/second-factor?next=/staff', enrol.body, (f) => f.includes('name="code"'), { code: codeAt(secret) });
   ok('the right code shows ten recovery codes once', (r.body.match(/<li>[a-z0-9]{5}-[a-z0-9]{5}<\/li>/g) ?? []).length === 10, String(r.status));
-  const PORTAL = ['/staff', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/todos', '/staff/alerts', '/staff/activity', '/staff/bug',
+  const PORTAL = ['/staff', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/todos', '/staff/alerts', '/staff/activity', '/staff/bug',
     '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/careers', '/admin/games', '/admin/health', '/admin/audit', '/admin/staff'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
   const lead = sql(`select id from pb.lead where telegram_user_id = 555010077`);
@@ -166,6 +203,11 @@ try {
   ok('a staff reply reaches the bot chat', sql(`select send_status || ':' || (staff_id is not null) from pb.tg_message where chat_id = 555010077 and body like 'Open the bot menu%'`) === 'sent:true', r.status + ' ' + r.body.slice(0, 200));
   ok('the reply closed the to-do and set the lead to contacted', sql(`select (select count(*) from pb.todo where dedupe = 'tg:555010077' and done_at is null) || ':' || (select status from pb.lead where id = '${lead}')`) === '0:contacted');
   ok('a door write is in the audit log and the chain verifies', sql(`select (count(*) > 0) and app.audit_chain_ok() from pb.audit_log where action = 'staff_do' and target_id = 'inbox_reply'`) === 't');
+  const amyId = sql(`select id from pb.cardholder where email = 'amy@example.test'`);
+  page = await get(`/staff/cardholders/${amyId}`);
+  ok('staff see the support message and no card data', page.body.includes('Smoke: my top-up has not arrived.') && !/•••• •••• ••••/.test(page.body));
+  await submit(`/staff/cardholders/${amyId}`, page.body, (f) => f.includes('value="cardholder_reply"'), { body: 'It has arrived now.' });
+  ok('a staff reply is saved and emailed in the brand theme', sql(`select count(*) from pb.notification_outbox where code = 'cardholder_support_reply' and to_address = 'amy@example.test' and html like '%Piggy</span>Bank%'`) === '1');
   const tick = await get('/api/tick', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   ok('the tick runs its jobs', tick.status === 200 && JSON.parse(tick.body).jobs.length >= 3, tick.body.slice(0, 200));
 

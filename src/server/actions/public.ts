@@ -1,8 +1,7 @@
 'use server';
 import { headers } from 'next/headers';
 import { call, dbMessage } from '@/lib/db/repo';
-import { verifyTurnstile } from '@kit/security/turnstile.ts';
-import { env } from '@/lib/server/env';
+import { formGuard as guard } from '../form-guard';
 import { ipHash } from '@/lib/server/session';
 import { dailyKey, visitorId } from '../public';
 import { queueEmail } from '../mail';
@@ -10,12 +9,6 @@ import type { FormState } from '@/components/client';
 
 // Public forms. Each one: honeypot, Turnstile when configured, then one database function that holds the rate limit
 // and the rules. Refusals come back in plain words and the form keeps what was typed.
-async function guard(fd: FormData): Promise<string | null> {
-  if (String(fd.get('website') ?? '') !== '') return 'Something went wrong. Try again.';
-  const secret = env.turnstileSecret();
-  if (secret && !(await verifyTurnstile({ secret, token: String(fd.get('cf-turnstile-response') ?? '') }))) return 'Tick the check box above the button, then send again.';
-  return null;
-}
 const ctx = async (fd: FormData) => ({ vid: (await visitorId()) ?? (await dailyKey()), ip_key: await ipHash(), path: String(fd.get('path') ?? (await headers()).get('x-path') ?? '/').slice(0, 500) });
 
 export async function leadAction(_: FormState, fd: FormData): Promise<FormState> {

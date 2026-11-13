@@ -1,0 +1,43 @@
+select test.suite('cardholders');
+select test.throws('the portal is closed while the issuer is off', $$select app.ch_login_start('amy@example.test', repeat('a', 64), 'i1')$$, 'not open');
+update pb.setting set value = '"fake"' where key = 'issuer_mode';
+select test.eq('a link is issued', app.ch_login_start('Amy@Example.test', repeat('a', 64), 'i1') ->> 'send', 'true');
+select app.ch_login_start('ben@example.test', repeat('b', 64), 'i2');
+create temp table t_h as select app.ch_login_finish(repeat('a', 64)) as amy, app.ch_login_finish(repeat('b', 64)) as ben;
+select test.ok('the link opens a session', (select amy is not null and ben is not null from t_h));
+select test.eq('a link works once', app.ch_login_finish(repeat('a', 64)), null);
+select test.eq('an unknown link opens nothing', app.ch_login_finish(repeat('c', 64)), null);
+update pb.cardholder_login set expires_at = now() - interval '1 minute', used_at = null where token_hash = repeat('b', 64);
+select test.eq('an expired link opens nothing', app.ch_login_finish(repeat('b', 64)), null);
+select test.eq('new terms must be accepted', app.ch_session((select amy from t_h)) ->> 'terms_ok', 'false');
+select app.ch_terms_accept((select amy from t_h));
+select test.eq('after accepting, terms are ok', app.ch_session((select amy from t_h)) ->> 'terms_ok', 'true');
+update pb.setting set value = '"2027-01"' where key = 'terms_version';
+select test.eq('a new terms version asks again', app.ch_session((select amy from t_h)) ->> 'terms_ok', 'false');
+-- only their own data
+select app.ch_snapshot_put((select amy from t_h), '{"last4":"1111","balance":"10.00"}', 'iss_amy');
+select app.ch_snapshot_put((select ben from t_h), '{"last4":"2222","balance":"99.00"}', 'iss_ben');
+select test.eq('Amy sees her own card copy', app.ch_snapshot_get((select amy from t_h)) -> 'data' ->> 'last4', '1111');
+select test.eq('Ben sees his own card copy', app.ch_snapshot_get((select ben from t_h)) -> 'data' ->> 'last4', '2222');
+select app.ch_support_send((select amy from t_h), 'My top-up has not arrived.');
+select test.eq('Ben sees none of Amy''s messages', jsonb_array_length(app.ch_support((select ben from t_h))), 0);
+select test.eq('Amy sees her message', jsonb_array_length(app.ch_support((select amy from t_h))), 1);
+select test.throws('a made-up session reaches nothing', $$select app.ch_snapshot_get(gen_random_uuid())$$, 'sign-in has ended');
+-- card numbers are never stored
+select test.throws('a full card number is refused', format($$select app.ch_snapshot_put(%L, '{"note":"4111 1111 1111 1111"}')$$, (select amy from t_h)), 'masked');
+select test.throws('a security code field is refused', format($$select app.ch_snapshot_put(%L, '{"cvv":"123"}')$$, (select amy from t_h)), 'masked');
+select test.throws('a PIN field is refused', format($$select app.ch_snapshot_put(%L, '{"card":{"pin":"0000"}}')$$, (select amy from t_h)), 'masked');
+-- staff side
+create temp table t_st as select test.mk_staff('Sue', 'support') as sue, test.mk_staff('Ann', 'admin') as ann;
+select test.eq('staff see who is waiting', (select (x ->> 'waiting')::int from jsonb_array_elements(app.door((select sue from t_st), 'staff_read', 'cardholders')) x where x ->> 'email' = 'amy@example.test'), 1);
+select test.eq('a reply returns the address to email', app.door((select sue from t_st), 'staff_do', 'cardholder_reply', jsonb_build_object('id', (select id from pb.cardholder where email = 'amy@example.test'), 'body', 'It arrived now.')) ->> 'email', 'amy@example.test');
+select test.eq('the to-do closed', (select count(*) from pb.todo where source = 'support' and done_at is null), 0::bigint);
+select test.ok('the staff view of a person holds no card data', not (app.door((select sue from t_st), 'staff_read', 'cardholder', jsonb_build_object('id', (select id from pb.cardholder where email = 'amy@example.test')))::text like '%1111%'));
+select app.ch_delete_request((select ben from t_h));
+select test.eq('a deletion request is a to-do', (select count(*) from pb.todo where source = 'privacy' and done_at is null), 1::bigint);
+select test.throws('support cannot close an account', format($$select app.door(%L, 'admin_do', 'cardholder_close', '{}')$$, (select sue from t_st)), 'administrators');
+select app.door((select ann from t_st), 'admin_do', 'cardholder_close', jsonb_build_object('id', (select id from pb.cardholder where email = 'ben@example.test')));
+select test.eq('a closed account is signed out at once', app.ch_session((select ben from t_h)), null);
+select test.eq('and its card copy is gone', (select count(*) from pb.card_snapshot where data ->> 'last4' = '2222'), 0::bigint);
+select test.eq('signing out ends the session', (select app.ch_sign_out((select amy from t_h))), true);
+select test.eq('after sign-out nothing answers', app.ch_session((select amy from t_h)), null);

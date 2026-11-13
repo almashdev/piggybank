@@ -23,8 +23,9 @@ export async function act(_: ActState, fd: FormData): Promise<ActState> {
     else p[k] = raw;
   }
   try {
-    await write(tier as 'staff', name, p);
+    const out = await write<{ email?: string; body?: string } | null>(tier as 'staff', name, p);
     if (name === 'inbox_reply') await sendTelegramQueue(5).catch(() => 0);
+    if (name === 'cardholder_reply' && out?.email) await queueEmail('cardholder_support_reply', out.email, { body: out.body });
   } catch (e) {
     if ((e as { digest?: string }).digest?.startsWith('NEXT_REDIRECT')) throw e;
     return { error: dbMessage(e) };

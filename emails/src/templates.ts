@@ -24,6 +24,15 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     blocks: [{ h: `Thanks for applying${v(x, 'name') ? `, ${v(x, 'name')}` : ''}.` }, { p: `We have your application for ${v(x, 'title')}. We read every one and reply by email.` },
       { button: { label: 'See open roles', href: `${BRAND.site}/careers` } }]
   }),
+  cardholder_magic_link: (x) => ({
+    category: 'transactional', subject: 'Your PiggyBank sign-in link', preheader: 'This link works once, for 20 minutes.',
+    blocks: [{ h: 'Sign in to your PiggyBank account' }, { p: 'Use the button below to sign in. The link works once and for 20 minutes.' }, { button: { label: 'Sign in', href: v(x, 'link') } },
+      { p: 'If you did not ask for this, ignore this email. Nobody can sign in without the link.' }]
+  }),
+  cardholder_support_reply: (x) => ({
+    category: 'transactional', subject: 'A reply from PiggyBank support', preheader: v(x, 'body').slice(0, 90),
+    blocks: [{ h: 'We replied to your message' }, { p: v(x, 'body') }, { button: { label: 'Open your account', href: `${BRAND.site}/account` } }]
+  }),
   staff_invite: (x) => ({
     category: 'staff', subject: 'Your PiggyBank team sign-in', preheader: 'Set up your sign-in and your authenticator app.',
     blocks: [{ h: `Welcome to the team, ${v(x, 'name', 'there')}.` }, { p: 'Your first password comes from the person who invited you, never by email. Sign in, then scan the code with an authenticator app and save your recovery codes.' },
