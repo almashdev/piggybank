@@ -16,7 +16,7 @@ export default async function Page() {
   const c = await read<C>('admin', 'careers');
   return (<>
     <Head title="Careers" purpose="Roles shown on the careers page and in the careers feed, and the applications that came in. Pay is never written in a posting: tell applicants directly." topics={['todos']} >
-      <p className="hint">Feed for the central careers page: /careers/feed.json. {c.synced_at ? `Last pushed ${when(c.synced_at)}.` : 'Push is off until a sync address is configured on the server.'}</p></Head>
+      <p className="hint">Feed for the central careers page: /careers/feed.json. The central careers page reads it.</p></Head>
     <section className="panel"><h2>New role</h2><Do tier="admin" name="job_posting_save" path={P} submit="Save role" inline={false}><Fields /></Do></section>
     {c.postings.map((j) => <details className="panel" key={j.id}><summary><strong>{j.title}</strong> <Badge s={j.status} /></summary><Do tier="admin" name="job_posting_save" path={P} set={{ id: j.id }} submit="Save changes" inline={false}><Fields j={j} /></Do></details>)}
     <h2>Applications</h2>

@@ -46,7 +46,7 @@ Telegram bot (`src/integrations/telegram`, real and fake), email (`src/integrati
 
 ## Jobs (minute tick, `src/server/jobs.ts`)
 
-telegram (send queued bot messages), email (send the outbox), leads_unassigned, indexnow (5 min), careers_sync (5 min), health (5 min), purge (daily).
+telegram (send queued bot messages), email (send the outbox), leads_unassigned, payments (concierge), indexnow (5 min), health (5 min), purge (daily).
 
 ## Switches (Admin, Settings)
 

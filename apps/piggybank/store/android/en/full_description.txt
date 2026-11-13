@@ -1,0 +1,16 @@
+PiggyBank is the account app for PiggyBank cardholders.
+
+DRAFT: every claim below must be checked against the card issuer agreement and Apple guidelines 3.1.5 and 5.1 before this is submitted.
+
+What you can do in the app:
+- See your card status and balance.
+- See your recent card payments.
+- Freeze your card in one tap, and unfreeze it when you are ready.
+- See where to send a top-up, per coin and network.
+- Get an alert when a top-up arrives or a payment is made.
+- Unlock with Face ID or your fingerprint.
+- Write to support and get an answer from a person.
+
+Your full card number, security code and PIN are never shown or stored in the app.
+
+PiggyBank does not offer trading, exchange or investment services in this app, and nothing in it is investment advice.
