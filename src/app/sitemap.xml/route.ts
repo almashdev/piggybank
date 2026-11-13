@@ -1,16 +1,18 @@
 import { urlset } from '@kit/seo/sitemap.ts';
 import { FIXED_PAGES, ORIGIN } from '@/lib/site';
-import { publicSettings } from '@/server/public';
-import { careers, seoSitemap } from '@/server/seo';
+import { careers, gameOn, seoHub, seoSitemap } from '@/server/seo';
 
 // One file (well under 50,000 URLs at launch): the fixed pages, open roles, and only the programmatic pages that pass
 // the quality gate. A page below the gate is never listed.
 export const dynamic = 'force-dynamic';
 const BUILT = new Date().toISOString();
 export async function GET() {
-  const [rows, jobs, s] = await Promise.all([seoSitemap(), careers(), publicSettings()]);
+  const [rows, jobs, game, hub] = await Promise.all([seoSitemap(), careers(), gameOn(), seoHub()]);
+  // a hub with nothing to list is a thin page: it is noindex and stays out of the sitemap, like the closed game
+  const compare = hub.some((h) => h.family === 'compare' || h.family === 'alternatives'), spend = hub.some((h) => h.family !== 'compare' && h.family !== 'alternatives');
+  const listed = (p: string) => (p === '/play' ? game : p === '/compare' ? compare : p === '/spend' ? spend : true);
   const urls = [
-    ...FIXED_PAGES.filter((p) => p.path !== '/play' || s.games_on).map((p) => ({ path: p.path, lastmod: BUILT })),
+    ...FIXED_PAGES.filter((p) => listed(p.path)).map((p) => ({ path: p.path, lastmod: BUILT })),
     ...jobs.map((j) => ({ path: `/careers/${j.slug}`, lastmod: j.updated_at })),
     ...rows.map((r) => ({ path: r.path, lastmod: r.lastmod ?? BUILT }))
   ];

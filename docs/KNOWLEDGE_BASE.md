@@ -25,6 +25,7 @@ No old address is redirected yet because none is known. Add them in Admin, SEO a
 
 - Next.js 16 App Router, TypeScript, `output: 'standalone'`. `src/proxy.ts`: crawler shield, cross-site write guard, nonce CSP, security headers.
 - Database: tables in schema `pb`, functions in schema `app`. Every table has row level security and no policy. The server role (`service_role`) holds no table privilege and calls a pinned list of `app.*` functions (`db/tests/02_security.sql`). Staff reads and writes go through `app.door(p_sid, p_call, p_name, p)`: the database checks the session, the second step and the role on every call, so a suspended person is out on the next request. Door entries are rows in `app.door_entry`, added by each migration.
+- Every response carries `x-schema`; `/api/health` returns `{ok, biz, version, schema, db_schema}`.
 - `src/lib/db/repo.ts` is the only database module: `call(fn, {named args})`.
 - Kit: vendored unchanged in `packages/kit` (commit in `packages/kit/VENDORED_FROM`), imported as `@kit/...`.
 - Roles: super_admin (also manages the team), admin, support. One portal: `/staff` for everyone, `/admin` adds the admin pages.

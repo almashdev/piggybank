@@ -3,6 +3,7 @@
 //   DATA_BACKEND=postgres (default): the driver over DATABASE_URL, as a login role that is a member of service_role.
 //   DATA_BACKEND=supabase: POST <SUPABASE_URL>/rest/v1/rpc/<fn> with the service key, schema app (the slim REST service).
 const NAME = /^[a-z][a-z0-9_]{1,62}$/;
+const ARG = /^[a-z][a-z0-9_]{0,62}$/;
 export type Args = Record<string, unknown>;
 export class DbError extends Error {
   code: string;
@@ -25,7 +26,7 @@ export const backend = (): 'supabase' | 'postgres' => (process.env.DATA_BACKEND 
 export async function call<T = unknown>(fn: string, args: Args = {}): Promise<T> {
   if (!NAME.test(fn)) throw new Error(`bad function name: ${fn}`);
   const keys = Object.keys(args).filter((k) => args[k] !== undefined);
-  for (const k of keys) if (!NAME.test(k)) throw new Error(`bad argument name: ${k}`);
+  for (const k of keys) if (!ARG.test(k)) throw new Error(`bad argument name: ${k}`);
   if (backend() === 'supabase') {
     const base = (process.env.SUPABASE_URL ?? '').replace(/\/+$/, ''), key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? '';
     if (!base || !key) throw new Error('SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not set');

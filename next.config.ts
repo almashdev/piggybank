@@ -10,7 +10,7 @@ const config: NextConfig = {
   images: { unoptimized: true },
   async headers() {
     return [
-      { source: '/:path*', headers: [{ key: 'x-almash-schema', value: SCHEMA_MARKER }] },
+      { source: '/:path*', headers: [{ key: 'x-schema', value: SCHEMA_MARKER }] },
       // programmatic pages: a day at the edge, a week stale while revalidating (plain GET, no cookie set)
       ...['spend', 'top-up', 'compare', 'alternatives'].map((p) => ({ source: `/${p}/:path+`, headers: [{ key: 'cache-control', value: 'public, max-age=600, s-maxage=86400, stale-while-revalidate=604800' }] }))
     ];

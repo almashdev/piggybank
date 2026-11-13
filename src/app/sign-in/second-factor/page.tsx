@@ -1,3 +1,4 @@
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getSession, safeNext } from '@/lib/server/session';
 import { CodeForm, EnrolForm } from '../forms';
@@ -10,12 +11,15 @@ export default async function SecondFactor({ searchParams }: { searchParams: Pro
   const s = await getSession();
   if (!s) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
   const stepUp = sp.step_up === '1';
-  if (s.aal === 'aal2' && !stepUp) redirect(next);
+  // a form post that just finished enrolment must still show the recovery codes (they are shown once), so the page
+  // does not move on by itself after a post; the "I saved them" link does
+  const justEnrolled = (await headers()).get('x-method') === 'POST' && s.aal === 'aal2';
+  if (s.aal === 'aal2' && !stepUp && !justEnrolled) redirect(next);
   return (
     <main className="auth stack">
-      <h1>{s.enrolled ? (stepUp ? 'Confirm it is you' : 'Second step') : 'Set up your authenticator'}</h1>
+      <h1>{s.enrolled && !justEnrolled ? (stepUp ? 'Confirm it is you' : 'Second step') : 'Set up your authenticator'}</h1>
       <p className="muted">{s.email}</p>
-      {s.enrolled ? <CodeForm next={next} stepUp={stepUp} /> : <EnrolForm next={next} />}
+      {s.enrolled && !justEnrolled ? <CodeForm next={next} stepUp={stepUp} /> : <EnrolForm next={next} />}
     </main>
   );
 }
