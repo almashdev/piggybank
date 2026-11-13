@@ -63,6 +63,13 @@ async function watchPayments(): Promise<number> {
   return open.length;
 }
 
+/** Reminders and the daily team summary: the database says what is due, each once; the emails go through the outbox. */
+async function sendReminders(): Promise<number> {
+  const due = await call<Array<{ code: string; to: string; vars: Record<string, string | number>; dedupe: string }>>('reminders_due');
+  for (const r of due) await queueEmail(r.code, r.to, r.vars, r.dedupe);
+  return due.length;
+}
+
 async function health(): Promise<string> {
   const h = await call<{ ok: boolean; notes: string[] }>('health_probe');
   if (!h.ok) throw new Error(h.notes.join(' '));
@@ -74,16 +81,18 @@ const JOBS: Job[] = [
   { name: 'email', every: 1, run: sendEmailQueue },
   { name: 'payments', every: 1, run: watchPayments },
   { name: 'leads_unassigned', every: 1, run: () => call('job_leads_unassigned') },
+  { name: 'reminders', every: 5, run: sendReminders },
   { name: 'indexnow', every: 5, run: sendIndexNow },
   { name: 'health', every: 5, run: health },
   { name: 'purge', every: 1440, run: () => call('job_purge') }
 ];
 
-export async function runTick(now = new Date()): Promise<Array<{ name: string; ok: boolean; ms: number; error?: string }>> {
+/** `all` runs every job now, whatever its pace (the tick route's ?all=1, for a deploy check or a person in a hurry). */
+export async function runTick(now = new Date(), all = false): Promise<Array<{ name: string; ok: boolean; ms: number; error?: string }>> {
   const minute = Math.floor(now.getTime() / 60_000);
   const out: Array<{ name: string; ok: boolean; ms: number; error?: string }> = [];
   for (const j of JOBS) {
-    if (minute % j.every !== 0) continue;
+    if (!all && minute % j.every !== 0) continue;
     const t = Date.now();
     let ok = true, error: string | undefined;
     try { await j.run(); } catch (e) { ok = false; error = (e as Error).message.slice(0, 300); }

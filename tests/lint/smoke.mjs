@@ -218,6 +218,62 @@ try {
   ok('every other page refuses framing', /frame-ancestors 'none'/.test(other.headers.get('content-security-policy') ?? '') && other.headers.get('x-frame-options') === 'DENY');
   ok('an unknown widget answers 404', (await get('/widget/nope-co')).status === 404);
 
+  // ---------------------------------------------------------------- 4d. account extras: password, change of email, Telegram sign-in
+  as(amyJar);
+  let set = await get('/account/settings');
+  ok('the sign-in settings page opens', set.status === 200 && set.body.includes('Sign-in settings') && set.body.includes('Connect Telegram'));
+  const PW = `pw-${randomBytes(9).toString('hex')}`;
+  let x = await submit('/account/settings', set.body, (f) => f.includes('name="confirm"'), { password: PW, confirm: 'something-else-123' });
+  ok('two different passwords are refused', x.body.includes('not the same') && sql(`select count(*) from pb.cardholder where password_hash is not null`) === '0');
+  await submit('/account/settings', set.body, (f) => f.includes('name="confirm"'), { password: PW, confirm: PW });
+  ok('a password is stored as a hash and the notice is queued', sql(`select (password_hash like 'scrypt$%') and position('${PW}' in password_hash) = 0 from pb.cardholder where email = 'amy@example.test'`) === 't' && sql(`select count(*) from pb.notification_outbox where code = 'cardholder_security_notice' and to_address = 'amy@example.test'`) === '1');
+  jar.delete('pb_acct_dev');
+  let si = await get('/account/sign-in');
+  x = await submit('/account/sign-in', si.body, (f) => f.includes('name="password"'), { email: 'amy@example.test', password: 'not-the-password-1' });
+  ok('a wrong password does not sign a cardholder in', x.status === 200 && x.body.includes('do not match') && !jar.has('pb_acct_dev'));
+  x = await submit('/account/sign-in', si.body, (f) => f.includes('name="password"'), { email: 'nobody@example.test', password: PW });
+  ok('an unknown address gets the same answer', x.body.includes('do not match'));
+  x = await submit('/account/sign-in', si.body, (f) => f.includes('name="password"'), { email: 'amy@example.test', password: PW });
+  ok('the right password signs in', x.status === 303 && (x.headers.get('location') ?? '').endsWith('/account') && (await get('/account')).body.includes('amy@example.test'), `${x.status}`);
+  // connect Telegram, then sign in through the bot with the code only this browser shows
+  set = await get('/account/settings');
+  x = await submit('/account/settings', set.body, (f) => f.includes('data-testid="tg-link"'), {});
+  const linkTok = /^https:\/\/t\.me\/PiggySmokeBot\?start=(link_[A-Za-z0-9_-]{20,56})$/.exec(x.headers.get('location') ?? '')?.[1];
+  ok('connecting Telegram opens the bot with a one-time link', x.status === 303 && !!linkTok, x.headers.get('location') ?? '');
+  const tgMsg = (id, text) => hook({ update_id: id, message: { message_id: id, text, chat: { id: 555010088, type: 'private' }, from: { id: 555010088, first_name: 'Amy' } } }, WEBHOOK_SECRET);
+  await tgMsg(9101, `/start ${linkTok}`);
+  ok('the bot connects the account and says so', sql(`select telegram_user_id from pb.cardholder where email = 'amy@example.test'`) === '555010088' && sql(`select send_status from pb.tg_message where chat_id = 555010088 and body like 'Connected%'`) === 'sent');
+  jar.delete('pb_acct_dev');
+  si = await get('/account/sign-in');
+  x = await submit('/account/sign-in', si.body, (f) => f.includes('data-testid="tg-login"'), {});
+  ok('Telegram sign-in starts on its own page', x.status === 303 && (x.headers.get('location') ?? '').endsWith('/account/sign-in/telegram'), `${x.status} ${x.headers.get('location')}`);
+  const tgp = await get('/account/sign-in/telegram');
+  const code = /data-testid="tg-code"[^>]*>(\d{6})</.exec(tgp.body)?.[1], loginTok = /start=(login_[A-Za-z0-9_-]{20,56})"/.exec(tgp.body)?.[1];
+  ok('the page shows the bot link and a 6-digit code', !!code && !!loginTok);
+  x = await submit('/account/sign-in/telegram', tgp.body, (f) => f.includes('name="go"'), {});
+  ok('before the bot confirms, Continue signs nobody in', x.body.includes('Not confirmed yet') && !jar.has('pb_acct_dev'));
+  await tgMsg(9102, `/start ${loginTok}`);
+  await tgMsg(9103, code === '000000' ? '111111' : '000000');
+  x = await submit('/account/sign-in/telegram', tgp.body, (f) => f.includes('name="go"'), {});
+  ok('a wrong code confirms nothing', x.body.includes('Not confirmed yet'));
+  await tgMsg(9104, code);
+  x = await submit('/account/sign-in/telegram', tgp.body, (f) => f.includes('name="go"'), {});
+  ok('the right code signs the browser in as the connected account', x.status === 303 && (await get('/account')).body.includes('amy@example.test'), `${x.status}`);
+  ok('account messages to the bot make no lead and stay out of the inbox', sql(`select (select count(*) from pb.lead where telegram_user_id = 555010088) + (select count(*) from pb.tg_message where chat_id = 555010088 and direction = 'in')`) === '0');
+  // change of email: the card stays on the account
+  as(benJar);
+  const ben4 = /•••• •••• •••• (\d{4})/.exec((await get('/account')).body)?.[1];
+  set = await get('/account/settings');
+  await submit('/account/settings', set.body, (f) => f.includes('id="new-email"'), { email: 'ben2@example.test' });
+  const mail = sql(`select html from pb.notification_outbox where code = 'cardholder_email_change' and to_address = 'ben2@example.test'`);
+  const elink = /href="[^"]*(\/account\/email\?t=[A-Za-z0-9_-]+)"/.exec(mail)?.[1];
+  ok('the confirmation goes to the new address and the old one is told', !!elink && sql(`select count(*) from pb.notification_outbox where code = 'cardholder_security_notice' and to_address = 'ben@example.test'`) === '1' && sql(`select count(*) from pb.cardholder where email = 'ben@example.test'`) === '1');
+  x = await get(elink ?? '/account/email?t=missing');
+  ok('the link changes the address and ends every session', (x.headers.get('location') ?? '').includes('email=changed') && sql(`select count(*) from pb.cardholder where email in ('ben@example.test')`) === '0' && ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in'));
+  ok('the link works once', ((await get(elink)).headers.get('location') ?? '').includes('email=bad'));
+  await signInAs('ben2@example.test');
+  ok('after the change the same card is on the account', !!ben4 && (await get('/account')).body.includes(`•••• •••• •••• ${ben4}`));
+
   // ---------------------------------------------------------------- 5. staff sign-in, inbox reply, roles, suspension
   let page = await get('/sign-in?next=/staff');
   let r = await submit('/sign-in?next=/staff', page.body, (f) => f.includes('name="password"'), { email: 'owner@example.test', password: 'wrong-password-123' });
@@ -249,7 +305,24 @@ try {
   ok('staff see the support message and no card data', page.body.includes('Smoke: my top-up has not arrived.') && !/•••• •••• ••••/.test(page.body));
   await submit(`/staff/cardholders/${amyId}`, page.body, (f) => f.includes('value="cardholder_reply"'), { body: 'It has arrived now.' });
   ok('a staff reply is saved and emailed in the brand theme', sql(`select count(*) from pb.notification_outbox where code = 'cardholder_support_reply' and to_address = 'amy@example.test' and html like '%Piggy</span>Bank%'`) === '1');
-  const tick = await get('/api/tick', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  // view as: an Admin sees the cardholder's pages read only, with no card data, and the database refuses every write
+  x = await submit(`/staff/cardholders/${amyId}`, page.body, (f) => f.includes('View account (read only)'), {});
+  ok('view as opens the account pages', x.status === 303 && (x.headers.get('location') ?? '').endsWith('/account'), `${x.status}`);
+  let va = await get('/account');
+  ok('the view is marked read only, shows the person and hides the card', va.body.includes('Read-only view') && va.body.includes('amy@example.test') && va.body.includes('Card data is hidden') && !/•••• •••• ••••/.test(va.body) && !va.body.includes('id="sup"'));
+  va = await get('/account/concierge');
+  const before = sql(`select count(*) from pb.concierge_request`);
+  x = await submit('/account/concierge', va.body, (f) => f.includes('name="offer"'), { note: 'written in view as' });
+  ok('a write in view as is refused by the database', x.body.includes('read-only view') && sql(`select count(*) from pb.concierge_request`) === before, x.body.slice(0, 120));
+  ok('sign-in settings cannot be changed in view as', (await get('/account/settings')).body.includes('cannot be changed in a read-only view'));
+  x = await submit('/account', (await get('/account')).body, (f) => f.includes('Leave this view'), {});
+  ok('leaving the view goes back to the staff page and ends it', x.status === 303 && (x.headers.get('location') ?? '').endsWith(`/staff/cardholders/${amyId}`) && ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in') && sql(`select count(*) from pb.audit_log where action = 'view_as_start'`) === '1');
+  // reminders: a request that waited goes to the business admin once; the daily summary goes to the team
+  sql(`update pb.setting set value = '0' where key = 'digest_hour_utc'; insert into pb.todo (title) values ('Smoke to-do');
+       insert into pb.concierge_request (cardholder_id, offer_id, business_id, note, created_at) select c.id, o.id, o.business_id, 'waiting long', now() - interval '6 hours' from pb.cardholder c, pb.offer o where c.email = 'ben2@example.test' and o.title = 'Smoke offer'`);
+  const tick = await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  ok('reminders go out once, in the brand theme', sql(`select (select count(*) from pb.notification_outbox where code = 'business_request_waiting' and to_address = 'biz@example.test' and html like '%Piggy</span>Bank%') || ':' || (select count(*) from pb.notification_outbox where code = 'staff_daily_digest' and to_address = 'owner@example.test')`) === '1:1');
   ok('the tick runs its jobs', tick.status === 200 && JSON.parse(tick.body).jobs.length >= 3, tick.body.slice(0, 200));
 
   // roles and suspension, decided by the database on every request

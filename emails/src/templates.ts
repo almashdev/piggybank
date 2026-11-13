@@ -33,6 +33,26 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     category: 'transactional', subject: 'A reply from PiggyBank support', preheader: v(x, 'body').slice(0, 90),
     blocks: [{ h: 'We replied to your message' }, { p: v(x, 'body') }, { button: { label: 'Open your account', href: `${BRAND.site}/account` } }]
   }),
+  cardholder_security_notice: (x) => ({
+    category: 'transactional', subject: 'A change on your PiggyBank account', preheader: 'If this was you, nothing more is needed.',
+    blocks: [{ h: 'A security change on your account' }, { p: v(x, 'what', 'A sign-in setting of your account was changed.') },
+      { p: 'If this was you, nothing more is needed. If it was not, sign in with the email link and write to support from your account page.' }, { button: { label: 'Open your account', href: `${BRAND.site}/account` } }]
+  }),
+  cardholder_email_change: (x) => ({
+    category: 'transactional', subject: 'Confirm your new email address', preheader: 'This link works once, for one hour.',
+    blocks: [{ h: 'Confirm this address for your PiggyBank account' }, { p: 'Use the button below to make this your account email. The link works once and for one hour. After it, you sign in with this address.' },
+      { button: { label: 'Confirm this address', href: v(x, 'link') } }, { p: 'If you did not ask for this, ignore this email. Nothing changes without the link.' }]
+  }),
+  concierge_quote_reminder: (x) => ({
+    category: 'transactional', subject: `Your price for ${v(x, 'offer')} runs out soon`, preheader: `About ${v(x, 'minutes')} minutes are left to pay.`,
+    blocks: [{ h: 'Your quote runs out soon' }, { p: `About ${v(x, 'minutes')} minutes are left to pay for ${v(x, 'offer')}. After that the quote closes and you can ask again.` },
+      { p: 'The amount and the receiving address are on your account page. We never send an address by email.' }, { button: { label: 'Open your requests', href: `${BRAND.site}/account/concierge` } }]
+  }),
+  business_request_waiting: (x) => ({
+    category: 'transactional', subject: `A request is waiting: ${v(x, 'offer')}`, preheader: 'A cardholder is waiting for your price.',
+    blocks: [{ h: 'A cardholder is waiting for your answer' }, { p: `A request for ${v(x, 'offer')} at ${v(x, 'business')} has no answer yet. Send a price or decline it.` },
+      { button: { label: 'Open your business page', href: `${BRAND.site}/account/business` } }]
+  }),
   concierge_quote: (x) => ({
     category: 'transactional', subject: `Your price for ${v(x, 'offer')}`, preheader: 'Open your account to see where to send the payment.',
     blocks: [{ h: 'The business answered your request' }, { p: `${v(x, 'offer')}: send exactly ${v(x, 'amount')} on ${v(x, 'network')}. The exact amount is how we match your payment.` },
@@ -46,6 +66,11 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     category: 'staff', subject: 'Your PiggyBank team sign-in', preheader: 'Set up your sign-in and your authenticator app.',
     blocks: [{ h: `Welcome to the team, ${v(x, 'name', 'there')}.` }, { p: 'Your first password comes from the person who invited you, never by email. Sign in, then scan the code with an authenticator app and save your recovery codes.' },
       { button: { label: 'Sign in', href: `${BRAND.site}/sign-in` } }]
+  }),
+  staff_daily_digest: (x) => ({
+    category: 'staff', subject: 'PiggyBank today: what is open', preheader: `${v(x, 'todos', '0')} to-dos, ${v(x, 'support', '0')} cardholders waiting.`,
+    blocks: [{ h: 'What is open today' }, { p: `To-dos: ${v(x, 'todos', '0')}. Leads without an owner: ${v(x, 'leads', '0')}. Cardholders waiting for a reply: ${v(x, 'support', '0')}. Concierge requests without a price: ${v(x, 'requests', '0')}.` },
+      { button: { label: 'Open the portal', href: `${BRAND.site}/staff` } }]
   }),
   staff_site_alert: (x) => ({
     category: 'staff', subject: 'PiggyBank needs attention', preheader: v(x, 'note', 'Something on the site is stuck.'),
