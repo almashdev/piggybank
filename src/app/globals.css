@@ -99,3 +99,12 @@ textarea.input { min-height: 96px; resize: vertical; }
 .bubble { max-width: 38rem; padding: var(--s-3) var(--s-4); border-radius: 14px; background: var(--ink-3); margin: var(--s-2) 0; white-space: pre-wrap; overflow-wrap: anywhere; } .bubble--out { margin-left: auto; background: rgb(255 79 163 / 0.16); border: 1px solid rgb(255 79 163 / 0.35); }
 .bubble small { display: block; color: var(--text-2); margin-top: var(--s-1); }
 .tabs { display: flex; gap: var(--s-2); flex-wrap: wrap; margin: var(--s-4) 0; } .tabs a { padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); border: 1px solid var(--line-strong); text-decoration: none; color: var(--text-2); } .tabs a[aria-current] { background: var(--text); color: var(--ink); border-color: var(--text); }
+
+/* website chat */
+.chat-open { position: fixed; right: var(--s-4); bottom: var(--s-4); z-index: 25; box-shadow: var(--shadow-float); }
+.chat { position: fixed; right: var(--s-4); bottom: var(--s-4); z-index: 25; width: min(22rem, calc(100vw - 2 * var(--s-4))); max-height: min(32rem, 80vh); display: flex; flex-direction: column; gap: var(--s-2); background: var(--ink-3); border: 1px solid var(--line-strong); border-radius: var(--ui-r-card); padding: var(--s-3); box-shadow: var(--shadow-float); }
+.chat header { display: flex; justify-content: space-between; align-items: center; }
+.chat-log { overflow-y: auto; flex: 1; min-height: 8rem; }
+.chat form { display: grid; gap: var(--s-2); }
+.stars { color: var(--coin); letter-spacing: 2px; }
+@media print { .site-head, .site-foot, .btn, .chat-open, .cookie { display: none !important; } body { background: #fff; color: #000; } }

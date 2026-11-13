@@ -10,7 +10,7 @@ interface Home { businesses: Array<{ id: string; slug: string; name: string }>; 
 export default async function Page() {
   const h = await getHolder();
   if (!h) redirect('/account/sign-in');
-  const d = await call<Home>('biz_home', { p_sid: h.sid });
+  const [d, inv] = await Promise.all([call<Home>('biz_home', { p_sid: h.sid }), call<Array<{ id: string; number: string; issued_at: string; buyer: string; description: string; total: string; token: string }>>('biz_invoices', { p_sid: h.sid })]);
   if (d.businesses.length === 0) return (<><p className="kicker">Business</p><h1>No business on this account</h1><p className="lead">This page is for partner businesses. Ask PiggyBank to add your email to your business.</p><p><Link href="/account">Back to your account</Link></p></>);
   return (<>
     <p className="kicker">Business</p><h1>{d.businesses.map((b) => b.name).join(', ')}</h1>
@@ -19,6 +19,7 @@ export default async function Page() {
     {d.requests.length === 0 && <p className="muted">No requests yet.</p>}
     {d.requests.map((r) => <div className="card" key={r.id} style={{ marginBottom: 12 }}>
       <h3>{r.offer}</h3><p className="muted">{`${r.who} · ${r.status}${r.pay_amount ? ` · ${r.pay_amount} ${r.token} on ${r.network}` : ''}`}</p>{r.note && <p className="bubble">{r.note}</p>}
+      {r.status === 'requested' && r.promo_code && <p className="hint">{`Promo code ${r.promo_code} is on this request: its discount comes off the price you enter.`}</p>}
       {r.status === 'requested' && (d.routes.length ? <div className="row">
         <ActionForm action={bizQuoteAction} submit="Send quote" className="inline" small><input type="hidden" name="request" value={r.id} />
           <input className="input" name="amount" type="number" step="0.01" min="0.01" aria-label="Price" placeholder="Price" required />
@@ -26,6 +27,9 @@ export default async function Page() {
         <ActionForm action={bizDeclineAction} submit="Decline" className="inline" small><input type="hidden" name="request" value={r.id} /></ActionForm></div>
         : <p className="alert">No receiving address is set yet, so a quote cannot be sent. PiggyBank sets it.</p>)}
     </div>)}
+    <h2 style={{ marginTop: 32 }}>Invoices</h2>
+    {inv.length === 0 ? <p className="muted">An invoice is issued when an order is paid.</p> : <div className="scroll"><table className="tbl"><thead><tr><th scope="col">Number</th><th scope="col">Date</th><th scope="col">Buyer</th><th scope="col">For</th><th scope="col">Total</th></tr></thead>
+      <tbody>{inv.map((i) => <tr key={i.id}><td>{i.number}</td><td>{new Date(i.issued_at).toLocaleDateString('en-GB', { timeZone: 'UTC' })}</td><td>{i.buyer}</td><td>{i.description}</td><td>{`${Number(i.total).toFixed(2)} ${i.token}`}</td></tr>)}</tbody></table></div>}
     <h2 style={{ marginTop: 32 }}>Your offers</h2>
     {d.offers.map((o) => <div className="card" key={o.id} style={{ marginBottom: 12 }}><h3>{o.title}</h3><p>{o.summary}</p>
       <ActionForm action={bizOfferAction} submit={o.active ? 'Hide offer' : 'Show offer'} className="inline" small><input type="hidden" name="id" value={o.id} /><input type="hidden" name="active" value={String(!o.active)} /></ActionForm></div>)}

@@ -40,7 +40,7 @@ export const LEGAL: Record<string, { title: string; description: string; section
     ] },
   cookies: { title: 'Cookie notice', description: 'The cookies the PiggyBank website sets: one visit counter you can decline, and the cookies that keep the site working.',
     sections: [
-      ['Cookies we set', ['pb_c: remembers whether you accepted or declined the visit counter. 13 months.', 'pb_v: a random first-party id that lets us count a return visit. Set only if you accept. 13 months.', 'A sign-in cookie for our own team, set only on the team sign-in page.']],
+      ['Cookies we set', ['pb_c: remembers whether you accepted or declined the visit counter. 13 months.', 'pb_v: a random first-party id that lets us count a return visit. Set only if you accept. 13 months.', 'pb_chat: keeps your chat thread in this browser. Set only when you send a chat message. 30 days.', 'pb_ref: remembers that you came through a partner link. Set only when you open such a link. 30 days.', 'A sign-in cookie on the account pages and one for our own team, set only when someone signs in.']],
       ['What we never set', ['No advertising cookies, no third-party analytics, no cross-site tracking.']],
       ['Changing your mind', ['Clear this site\'s cookies in your browser and the notice appears again.']]
     ] }

@@ -9,7 +9,7 @@ interface Seo {
 }
 const P = '/admin/seo';
 export default async function Page() {
-  const s = await read<Seo>('admin', 'seo');
+  const [s, terms] = await Promise.all([read<Seo>('admin', 'seo'), read<Array<{ q: string; n: number; hits: number }>>('admin', 'search_terms')]);
   return (<>
     <Head title="SEO and facts" purpose="Which coins, networks, wallets and cards have pages, and the facts shown on them. A page is public once its terms are on, and indexable once it has enough facts. Enter only numbers the card issuer has confirmed." topics={['seo']} />
     <Tiles items={[{ k: 'Pages in the sitemap', v: s.indexable }, { k: 'Pages passing the fact count', v: s.pages.length }, { k: 'Facts', v: s.facts.length }, { k: 'Waiting for IndexNow', v: s.indexnow_waiting }]} />
@@ -37,5 +37,7 @@ export default async function Page() {
     <section className="panel"><h2>Redirects</h2>
       <Do tier="admin" name="redirect_set" path={P} submit="Save redirect"><input className="input" name="from" aria-label="Old address" placeholder="/old-page" required /><input className="input" name="to" aria-label="New address (empty removes it)" placeholder="/new-page" /></Do>
       <ul>{s.redirects.map((r) => <li key={r.from_path} className="mono">{r.from_path} to {r.to_path} ({r.code})</li>)}</ul></section>
+    <section className="panel"><h2>What visitors searched for on the site (30 days)</h2><p className="hint">Words with no result show what the site does not answer yet. Emails and long numbers are never kept.</p>
+      {terms.length === 0 ? <p className="empty">No searches yet.</p> : <ul>{terms.map((t) => <li key={t.q}>{t.q}: {t.n} {t.n === 1 ? 'time' : 'times'}{t.hits === 0 ? ', no result' : ''}</li>)}</ul>}</section>
   </>);
 }

@@ -5,6 +5,7 @@ import { sendMail } from '@/integrations/mail';
 import { env } from '@/lib/server/env';
 import { queueAdmins, queueEmail } from './mail';
 import { explorerFor } from '@/integrations/explorer';
+import { push } from '@/integrations/push';
 import { unsubUrl } from './public';
 import { unsubscribeHeaders } from '@kit/email/outbox.ts';
 
@@ -28,7 +29,7 @@ async function sendEmailQueue(): Promise<number> {
   for (const m of due) {
     const r = await sendMail({ from: env.emailFrom(), to: m.to_address, subject: m.subject, html: m.html, text: m.body_text,
       headers: m.category === 'marketing' ? unsubscribeHeaders(unsubUrl(m.to_address)) : undefined }, m.category);
-    await call('email_done', { p_id: m.id, p_ok: r.ok, p_provider: r.ok ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
+    await call('email_done', { p_id: m.id, p_ok: r.ok, p_provider: r.ok && r.provider !== 'fake' ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
   }
   return due.length;
 }
@@ -65,9 +66,30 @@ async function watchPayments(): Promise<number> {
 
 /** Reminders and the daily team summary: the database says what is due, each once; the emails go through the outbox. */
 async function sendReminders(): Promise<number> {
-  const due = await call<Array<{ code: string; to: string; vars: Record<string, string | number>; dedupe: string }>>('reminders_due');
+  type Due = Array<{ code: string; to: string; vars: Record<string, string | number>; dedupe: string }>;
+  const due = [...(await call<Due>('reminders_due')), ...(await call<Due>('review_asks_due'))];
   for (const r of due) await queueEmail(r.code, r.to, r.vars, r.dedupe);
   return due.length;
+}
+
+/** Push notices: a push carries no text, it only wakes the browser. Without the push keys nothing is sent and notices wait. */
+async function sendPush(): Promise<number> {
+  const sender = push();
+  if (!sender) return 0;
+  const due = await call<Array<{ id: number; endpoint: string }>>('push_due', { p_limit: 50 });
+  for (const n of due) {
+    const r = await sender.send(n.endpoint);
+    await call('push_done', { p_id: n.id, p_ok: r.ok, p_gone: r.gone === true });
+  }
+  return due.length;
+}
+/** Campaigns being sent: the next addresses (people who agreed, each once, within the day's ceiling) go to the outbox. */
+async function sendCampaigns(): Promise<number> {
+  const batch = await call<Array<{ campaign_id: string; to: string; subject: string; heading: string; body: string; button_label: string | null; button_path: string | null; promo_code: string | null }>>('campaign_batch', { p_limit: 50 });
+  for (const m of batch) {
+    await queueEmail('marketing_campaign', m.to, { subject: m.subject, heading: m.heading, body: m.body, button_label: m.button_label, button_path: m.button_path, promo_code: m.promo_code }, `camp:${m.campaign_id}:${m.to}`);
+  }
+  return batch.length;
 }
 
 async function health(): Promise<string> {
@@ -81,7 +103,11 @@ const JOBS: Job[] = [
   { name: 'email', every: 1, run: sendEmailQueue },
   { name: 'payments', every: 1, run: watchPayments },
   { name: 'leads_unassigned', every: 1, run: () => call('job_leads_unassigned') },
+  { name: 'push', every: 1, run: sendPush },
+  { name: 'campaigns', every: 1, run: sendCampaigns },
   { name: 'reminders', every: 5, run: sendReminders },
+  { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
+  { name: 'usage', every: 5, run: () => call('job_usage') },
   { name: 'indexnow', every: 5, run: sendIndexNow },
   { name: 'health', every: 5, run: health },
   { name: 'purge', every: 1440, run: () => call('job_purge') }

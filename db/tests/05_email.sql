@@ -1,7 +1,7 @@
 select test.suite('email');
 select test.eq('queued', app.email_queue('{"to":"casey@example.test","code":"lead_welcome","subject":"Welcome","html":"<p>x</p>","text":"x","category":"transactional","dedupe":"w:1"}') ->> 'status', 'queued');
 select test.eq('the same dedupe is not queued twice', app.email_queue('{"to":"casey@example.test","code":"lead_welcome","subject":"Welcome","html":"<p>x</p>","text":"x","category":"transactional","dedupe":"w:1"}') ->> 'status', 'duplicate');
-select test.eq('marketing without consent is suppressed', app.email_queue('{"to":"casey@example.test","code":"news","subject":"News","html":"<p>x</p>","text":"x","category":"marketing"}') ->> 'status', 'suppressed');
+select test.eq('marketing without consent is suppressed', app.email_queue('{"to":"casey@example.test","code":"news","subject":"News","html":"<p>x</p>","text":"x","category":"marketing","unsubscribe_url":"https://example.test/unsubscribe?t=x"}') ->> 'status', 'suppressed');
 create temp table t_m as select (app.email_due(5) -> 0 ->> 'id')::uuid as id;
 select test.ok('a failure is recorded', app.email_done((select id from t_m), false, 'ses', null, 'throttle'));
 select test.ok('a failure retries later', (select status = 'queued' and send_after > now() from pb.notification_outbox where id = (select id from t_m)));

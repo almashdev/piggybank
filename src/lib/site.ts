@@ -11,6 +11,7 @@ export const FIXED_PAGES: ReadonlyArray<{ path: string; name: string; note: stri
   { path: '/faq', name: 'Questions', note: 'Common questions with plain answers' },
   { path: '/spend', name: 'Coins and networks', note: 'Which coins and networks top up the card' },
   { path: '/compare', name: 'Compare cards', note: 'PiggyBank beside other crypto cards' },
+  { path: '/reviews', name: 'Reviews', note: 'What cardholders with a paid order wrote' },
   { path: '/contact', name: 'Contact', note: 'Telegram first, email second' },
   { path: '/play', name: 'Prize game', note: 'A welcome prize when the game is open' },
   { path: '/careers', name: 'Careers', note: 'Open roles' },

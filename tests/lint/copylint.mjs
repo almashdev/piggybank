@@ -16,7 +16,7 @@ const RULES = [
 // file does not itself list them.
 const OTHER_HASHES = new Set(["cfe56ca81012c4b7","4ec559936a17699a","693b6f46f594477c","2e3c9eb89250b6b2","269d2d01997650ff","b20fc9a90fb260ff","0ae98eb13b38d8bb","6d3dace02100a304","ba1f826daa10fbe2"]);
 const namesOther = (text) => (text.toLowerCase().match(/[a-z]{4,}/g) ?? []).some((w) => OTHER_HASHES.has(createHash('sha256').update(`brand:${w}`).digest('hex').slice(0, 16)));
-const SKIP = /(\.test\.tsx?$|page\.ts$|copylint)/;   // page.ts holds the forbidden-words list itself
+const SKIP = /(\.test\.tsx?$|page\.ts$|guardrails\.ts$|copylint)/;   // page.ts and guardrails.ts hold the forbidden-words lists themselves
 const files = [];
 const walk = (p) => { const s = statSync(p); if (s.isDirectory()) for (const f of readdirSync(p)) walk(join(p, f)); else if (/\.(tsx?|json|mjs)$/.test(p) && !SKIP.test(p)) files.push(p); };
 ROOTS.forEach(walk);

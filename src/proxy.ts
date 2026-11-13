@@ -6,7 +6,7 @@ import { PROGRAMMATIC } from '@/lib/site';
 
 // Before every page and route: the crawler shield, the cross-site write guard, the nonce CSP and the fixed security
 // headers. Webhooks and the tick authenticate themselves (a secret header), so the origin guard lets them through.
-const { shield } = createShield({ portalSegments: DEFAULT_PORTAL_SEGMENTS, queryViewPattern: /^\/(spend|top-up|compare|alternatives)(\/|$)/, outOfScope: (p) => PROGRAMMATIC.test(p) });
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'partners'], queryViewPattern: /^\/(spend|top-up|compare|alternatives)(\/|$)/, outOfScope: (p) => PROGRAMMATIC.test(p) });
 const SIGNED = ['/api/webhooks/', '/api/tick', '/api/unsubscribe'];
 const CORE = process.env.SEARCH_SCOPE !== 'full';
 
@@ -36,7 +36,7 @@ export function proxy(req: NextRequest) {
   for (const [k, v] of Object.entries(securityHeaders())) res.headers.set(k, v);
   res.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
   const seg = req.nextUrl.pathname.split('/')[1] ?? '';
-  if (['admin', 'staff', 'account', 'sign-in', 'api'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); res.headers.set('cache-control', 'no-store'); }
+  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'r', 'search'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); res.headers.set('cache-control', 'no-store'); }
   return res;
 }
 

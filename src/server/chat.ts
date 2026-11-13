@@ -1,0 +1,48 @@
+import 'server-only';
+import { cookies } from 'next/headers';
+import { call } from '@/lib/db/repo';
+import { randomToken, sha256hex } from '@/lib/crypto/enc';
+import { env } from '@/lib/server/env';
+import { ipHash } from '@/lib/server/session';
+import { llmFor } from '@/integrations/llm';
+import { FAQ } from '@/features/site/content';
+import { safeReply, SYSTEM, wantsPerson } from '@/features/chat/guardrails';
+import { ownFacts, visitorId } from './public';
+
+// The website chat. The browser keeps a random key in an httpOnly cookie; the database knows only its hash, so a chat
+// can be read by the browser that started it and by the team, nobody else. ported in shape from carmacars s/chat.ts.
+export const CHAT_COOKIE = 'pb_chat';
+export interface ChatMsg { id: number; at: string; sender: 'visitor' | 'staff' | 'ai' | 'system'; body: string }
+
+export async function chatKey(create: boolean): Promise<string | null> {
+  const jar = await cookies();
+  const have = jar.get(CHAT_COOKIE)?.value;
+  if (have && /^[A-Za-z0-9_-]{30,80}$/.test(have)) return have;
+  if (!create) return null;
+  const key = randomToken(32);
+  jar.set(CHAT_COOKIE, key, { httpOnly: true, secure: env.secureCookie(), sameSite: 'lax', path: '/', maxAge: 30 * 86400 });
+  return key;
+}
+export async function chatRead(after = 0): Promise<{ status: string; messages: ChatMsg[] }> {
+  const key = await chatKey(false);
+  if (!key) return { status: 'none', messages: [] };
+  return (await call<{ status: string; messages: ChatMsg[] } | null>('chat_read', { p_key_hash: sha256hex(key), p_after: after })) ?? { status: 'none', messages: [] };
+}
+/** Store a visitor's message. When AI replies are on and this chat is still the AI's, the model answers from the
+ *  published questions and facts only; anything it cannot or may not answer goes to a person at once. */
+export async function chatSend(body: string, path: string): Promise<void> {
+  const key = (await chatKey(true))!;
+  const r = await call<{ chat_id: string; ai: boolean; mode: string; history: Array<{ sender: string; body: string }> }>('chat_send', {
+    p_key_hash: sha256hex(key), p_body: body, p_ip_key: await ipHash(), p_vid: await visitorId(), p_path: path.slice(0, 500) });
+  if (!r.ai) return;
+  let text: string | null = null;
+  if (!wantsPerson(body)) {
+    try {
+      const facts = await ownFacts();
+      const reply = await llmFor(r.mode).reply({ system: SYSTEM, knowledge: [...FAQ.map((f) => ({ q: f.question, a: f.answer })), ...facts.map((f) => ({ q: f.label, a: `${f.label}: ${f.value}` }))],
+        turns: r.history.map((m) => ({ role: m.sender === 'visitor' ? 'user' as const : 'assistant' as const, content: m.body })) });
+      text = safeReply(reply.text);
+    } catch { text = null; }   // the model is away or not configured: a person answers
+  }
+  await call('chat_ai_reply', { p_chat: r.chat_id, p_body: text, p_handoff: !text });
+}

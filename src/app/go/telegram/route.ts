@@ -5,6 +5,7 @@ import { isBot } from '@kit/track/shared.ts';
 import { safeNext } from '@kit/security/safe-next.ts';
 import { botLink } from '@/integrations/telegram';
 import { dailyKey, publicSettings, visitorId } from '@/server/public';
+import { refAttach } from '@/server/referral';
 
 // "Open the bot": every click is a tracked event. The link carries a one-time token, so the bot's /start can be tied
 // to this visit. Without a configured bot the visitor lands on the contact page instead of a dead link.
@@ -16,8 +17,8 @@ export async function GET(req: Request) {
   let token: string | undefined;
   if (!isBot(req.headers.get('user-agent'))) {
     try {
-      const t = randomToken(18);
-      if (await call<boolean>('tg_start_new', { p_vid: (await visitorId()) ?? (await dailyKey()), p_path: from.split('?')[0], p_token: t })) token = t;
+      const t = randomToken(18), vid = (await visitorId()) ?? (await dailyKey());
+      if (await call<boolean>('tg_start_new', { p_vid: vid, p_path: from.split('?')[0], p_token: t })) { token = t; await refAttach('visitor', vid); }
     } catch { /* the link still opens the bot */ }
   }
   return NextResponse.redirect(botLink(bot, token), { status: 302, headers: no });

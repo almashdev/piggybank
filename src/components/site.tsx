@@ -4,6 +4,7 @@ import { graph, jsonLdScript, organization, website, breadcrumbs, faq as faqLd, 
 import { SITE } from '@/lib/site';
 import { publicSettings } from '@/server/public';
 import { Beacon, CookieNotice, Reveal } from './client';
+import { ChatWidget } from './chat';
 
 /** Organization and WebSite on every page, plus the page's own nodes, in one script with the response's nonce. */
 export async function JsonLd({ nodes = [] }: { nodes?: Array<Node | null> }) {
@@ -47,11 +48,12 @@ export async function Shell({ children, path, trail, ld = [], faq }: { children:
       <main id="main">{children}</main>
       <footer className="site-foot"><div className="wrap grid">
         <div><p className="logo"><b>Piggy</b>Bank<i /></p><p>A crypto card you get and manage in Telegram.</p><TelegramButton from={path} small /></div>
-        <ul><li><Link href="/how-it-works">How it works</Link></li><li><Link href="/fees">Fees and limits</Link></li><li><Link href="/spend">Coins and networks</Link></li><li><Link href="/compare">Compare cards</Link></li><li><Link href="/faq">Questions</Link></li></ul>
+        <ul><li><Link href="/how-it-works">How it works</Link></li><li><Link href="/fees">Fees and limits</Link></li><li><Link href="/spend">Coins and networks</Link></li><li><Link href="/compare">Compare cards</Link></li><li><Link href="/faq">Questions</Link></li><li><Link href="/reviews">Reviews</Link></li><li><Link href="/search">Search</Link></li></ul>
         <ul><li><Link href="/contact">Contact</Link></li><li><Link href="/careers">Careers</Link></li>{s.games_on && <li><Link href="/play">Prize game</Link></li>}<li><Link href="/legal/privacy">Privacy</Link></li><li><Link href="/legal/terms">Terms</Link></li><li><Link href="/legal/cookies">Cookies</Link></li></ul>
         <p>{s.legal_entity || 'PiggyBank'}{s.postal_address ? `, ${s.postal_address}` : ''}.{s.support_email ? <> Email <a href={`mailto:${s.support_email}`}>{s.support_email}</a>.</> : null} Crypto prices move. Nothing on this site is investment advice.</p>
       </div></footer>
       <JsonLd nodes={nodes} />
+      {s.chat_on && <ChatWidget greeting={s.chat_greeting || 'Hi. Ask us anything about the card.'} path={path} />}
       <CookieNotice />
       <Beacon path={path} />
       <Reveal />
