@@ -1,5 +1,5 @@
 import { call } from '@/lib/db/repo';
-import { safeEqual } from '@/lib/crypto/enc';
+import { safeEqual, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { parseUpdate } from '@/integrations/telegram';
 import { sendTelegramQueue } from '@/server/jobs';
@@ -14,7 +14,10 @@ export async function POST(req: Request) {
   try { body = await req.json(); } catch { return new Response('bad request', { status: 400 }); }
   const m = parseUpdate(body);
   if (!m) return Response.json({ ok: true, ignored: true });
-  await call('tg_inbound', { p: m });
+  // account links ("/start link_x", "/start login_x") and the 6-digit sign-in code are answered here; all else is the inbox
+  const text = m.text.trim(), acct = /^\/start (?:link|login)_([A-Za-z0-9_-]{20,56})$/.exec(text);
+  if (acct) await call('tg_account_start', { p_token_hash: sha256hex(acct[1]!), p_tg_user: m.user_id });
+  else if (!(/^[0-9]{6}$/.test(text) && (await call<{ handled: boolean }>('tg_account_code', { p_tg_user: m.user_id, p_code: text })).handled)) await call('tg_inbound', { p: m });
   await sendTelegramQueue(5).catch(() => 0);   // the welcome goes out now; the minute tick retries a failure
   return Response.json({ ok: true });
 }

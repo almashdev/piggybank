@@ -27,6 +27,7 @@ p { margin: 0 0 var(--s-4); }
 .narrow { max-width: 46rem; }
 .stack > * + * { margin-top: var(--s-4); }
 .row { display: flex; gap: var(--s-3); flex-wrap: wrap; align-items: center; }
+.steps { padding-left: 1.2rem; display: grid; gap: 12px; margin: 16px 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: -999px; } .skip:focus { left: var(--s-4); top: var(--s-4); z-index: 50; background: var(--coin); color: #000; padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); }
 

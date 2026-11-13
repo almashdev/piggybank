@@ -7,7 +7,8 @@ export interface CardTx { at: string; merchant: string; amount: string; currency
 export interface TopUpRoute { coin: string; network: string; address: string }
 export interface Card { ref: string; last4: string; status: 'active' | 'frozen'; balance: string; currency: string; transactions: CardTx[] }
 export interface Issuer {
-  cardFor(email: string): Promise<Card | null>;
+  /** `ref` is the issuer's own reference once known: it keeps the card when the person changes their email. */
+  cardFor(email: string, ref?: string | null): Promise<Card | null>;
   topUpRoutes(ref: string): Promise<TopUpRoute[]>;
   setFrozen(ref: string, frozen: boolean): Promise<boolean>;
 }
@@ -30,15 +31,15 @@ export function sanitizeCard(raw: unknown): Card | null {
 }
 
 const g = globalThis as { __pbFrozen?: Set<string> };
-/** The test issuer: a made-up card per email, stable between calls. Used while issuer_mode is "fake". */
+/** The test issuer: a made-up card per email (then per reference), stable between calls. Used while issuer_mode is "fake". */
 export function fakeIssuer(down: boolean): Issuer {
   const frozen = (g.__pbFrozen ??= new Set<string>());
   const fail = () => { if (down) throw new IssuerDown('the test issuer is switched to down'); };
   const h = (s: string) => createHash('sha256').update(`fake-issuer:${s}`).digest('hex');
   return {
-    async cardFor(email) {
+    async cardFor(email, known) {
       fail();
-      const x = h(email.toLowerCase()), ref = `test_${x.slice(0, 12)}`;
+      const ref = known && /^test_[0-9a-f]{12}$/.test(known) ? known : `test_${h(email.toLowerCase()).slice(0, 12)}`, x = h(`card:${ref}`);
       // the fake returns a full-length test number on purpose, so the sanitizer is exercised on every read
       return sanitizeCard({ ref, number: `9999 0000 0000 ${(parseInt(x.slice(12, 16), 16) % 10000).toString().padStart(4, '0')}`, cvv: '000', status: frozen.has(ref) ? 'frozen' : 'active',
         balance: `${parseInt(x.slice(16, 19), 16) % 500}.00`, currency: 'usd',

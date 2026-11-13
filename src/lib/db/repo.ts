@@ -55,6 +55,7 @@ export async function call<T = unknown>(fn: string, args: Args = {}): Promise<T>
 /** The database's refusal as a plain sentence (the functions raise with wording meant for people). */
 export function dbMessage(e: unknown): string {
   const m = (e as { message?: string })?.message ?? '', code = (e as { code?: string })?.code ?? '';
+  if (code === '25006') return 'This is a read-only view. Nothing was changed.';
   if (code === '23505') return 'That already exists.';
   if (code === '23514' || code === '22P02' || code === '23502') return 'A value is missing or not in the allowed form.';
   if (code === '23503') return 'That refers to something that does not exist.';

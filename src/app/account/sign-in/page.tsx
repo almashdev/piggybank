@@ -1,20 +1,32 @@
 import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/client';
 import { TelegramButton } from '@/components/site';
-import { getHolder, issuerState } from '@/server/account';
-import { requestLinkAction } from '@/server/actions/account';
+import { accountOptions, getHolder, issuerState } from '@/server/account';
+import { passwordSignInAction, requestLinkAction, tgLoginStartAction } from '@/server/actions/account';
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ link?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ link?: string; email?: string; tg?: string }> }) {
   if (await getHolder()) redirect('/account');
-  const [st, sp] = await Promise.all([issuerState(), searchParams]);
+  const [st, sp, o] = await Promise.all([issuerState(), searchParams, accountOptions()]);
   if (st.mode === 'off') return (<><p className="kicker">Your account</p><h1>The cardholder portal opens soon</h1><p className="lead">Until then, everything about your card is in the Telegram bot.</p><TelegramButton from="/account/sign-in" /></>);
   return (<>
     <p className="kicker">Your account</p><h1>Sign in with a link</h1>
     <p className="lead">Enter your email and we send a sign-in link. There is no password to remember.</p>
     {sp.link === 'bad' && <p className="alert" role="alert">That link was already used or has expired. Ask for a new one.</p>}
+    {sp.email === 'changed' && <p className="ok-note" role="status">Your email address was changed. Sign in with the new address.</p>}
+    {sp.email === 'bad' && <p className="alert" role="alert">That link was already used, has expired, or the address belongs to another account. Nothing changed.</p>}
+    {sp.tg === 'wait' && <p className="alert" role="alert">Telegram sign-in is not available right now. Use the email link.</p>}
     <div className="card"><ActionForm action={requestLinkAction} submit="Email me a link">
       <div className="sr" aria-hidden="true"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
       <div className="field"><label className="label" htmlFor="acct-email">Email</label><input className="input" id="acct-email" name="email" type="email" autoComplete="email" required maxLength={254} /></div>
     </ActionForm></div>
+    {o.password && <details className="card" style={{ marginTop: 16 }}><summary>Sign in with a password instead</summary>
+      <p className="hint">Only if you set one on your account page. The email link always works.</p>
+      <ActionForm action={passwordSignInAction} submit="Sign in">
+        <div className="sr" aria-hidden="true"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
+        <div className="field"><label className="label" htmlFor="pw-email">Email</label><input className="input" id="pw-email" name="email" type="email" autoComplete="email" required maxLength={254} /></div>
+        <div className="field"><label className="label" htmlFor="pw-pass">Password</label><input className="input" id="pw-pass" name="password" type="password" autoComplete="current-password" required maxLength={200} /></div>
+      </ActionForm></details>}
+    {o.telegram && <form action={tgLoginStartAction} className="card" style={{ marginTop: 16 }}><p>Connected Telegram on your account page? Sign in through our bot.</p>
+      <button className="btn btn--sm" type="submit" data-testid="tg-login">Sign in with Telegram</button></form>}
   </>);
 }
