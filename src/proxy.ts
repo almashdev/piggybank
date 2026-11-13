@@ -15,7 +15,9 @@ export function proxy(req: NextRequest) {
   const s = shield(req.method, req.url, ua, CORE);
   if (s.kind === 'refuse') return new NextResponse('Not available to crawlers.', { status: 403, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
   if (s.kind === 'redirect') return NextResponse.redirect(new URL(s.location, req.url), 301);
-  if (crossSiteWriteRefused(req.method, req.url, req.headers.get('origin'), req.headers.get('sec-fetch-site'), SIGNED)) {
+  // the address the browser used: the Host header (Caddy passes it on), not the container's own listen address
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? req.nextUrl.host;
+  if (crossSiteWriteRefused(req.method, `https://${host}${req.nextUrl.pathname}`, req.headers.get('origin'), req.headers.get('sec-fetch-site'), SIGNED)) {
     return new NextResponse(CROSS_SITE_REFUSAL, { status: 403, headers: { 'cache-control': 'no-store' } });
   }
   const nonce = newNonce();
@@ -25,6 +27,7 @@ export function proxy(req: NextRequest) {
   const h = new Headers(req.headers);
   h.set('x-nonce', nonce);
   h.set('x-path', req.nextUrl.pathname);
+  h.set('x-method', req.method);
   h.set('content-security-policy', csp);
   const res = NextResponse.next({ request: { headers: h } });
   res.headers.set('content-security-policy', csp);

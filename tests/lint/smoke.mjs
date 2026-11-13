@@ -88,7 +88,7 @@ try {
     ok(`${p} has no long dash`, !/[\u2014\u2013]/.test(r.body.replace(/<script[\s\S]*?<\/script>/g, '')));
     ok(`${p} sends a nonce CSP and HSTS`, /nonce-/.test(r.headers.get('content-security-policy') ?? '') && !!r.headers.get('strict-transport-security'));
   }
-  ok('every response names the schema it was built for', (await get('/')).headers.get('x-almash-schema') === String(health.schema).padStart(4, '0'));
+  ok('every response names the schema it was built for', (await get('/')).headers.get('x-schema') === String(health.schema).padStart(4, '0'));
   ok('a missing page answers 404', (await get('/no-such-page')).status === 404);
   ok('a coin that is off answers 404', (await get('/spend/btc')).status === 404);
   ok('a pair that does not exist answers 404', (await get('/spend/sol/trc20')).status === 404);

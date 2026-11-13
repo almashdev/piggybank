@@ -10,3 +10,4 @@ export interface HubRow { family: string; a: string; b: string | null; c: string
 export const seoHub = () => cached<HubRow[]>('hub', () => call<HubRow[]>('seo_hub'), [], 600_000);
 export interface Posting { id: string; slug: string; title: string; team: string | null; location: string; kind: string; summary: string; body: string; published_at: string; updated_at: string }
 export const careers = () => cached<Posting[]>('careers', () => call<Posting[]>('careers_feed'), [], 120_000);
+export const gameOn = () => cached<boolean>('game', async () => (await call<{ on: boolean }>('game_state')).on, false, 120_000);

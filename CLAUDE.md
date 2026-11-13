@@ -164,3 +164,5 @@ Every email this business sends: transactional, marketing, staff, owner, supplie
 - The minute tick runs inside the Node process (`TICK=on`).
 - Email: SES for transactional and staff mail, Resend for marketing and as the fallback.
 - Checks run by `scripts/check.sh` (the same list CI runs).
+- The schema header is `x-schema` (not the platform's header name): public responses of this standalone brand name no other company.
+- Next.js is pinned to a release with no open high or critical advisory (`npm audit --omit=dev` is part of CI).
