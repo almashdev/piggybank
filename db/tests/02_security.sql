@@ -1,0 +1,20 @@
+select test.suite('security');
+select test.eq('every security definer function sets search_path', (
+  select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'app' and p.prosecdef and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), 0::bigint);
+select test.eq('PUBLIC can execute nothing in app', (
+  select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and has_function_privilege('public', p.oid, 'execute')), 0::bigint);
+-- The list of functions the server may call. Adding one is a visible decision: change this list in the same commit.
+select test.eq('server-callable functions', (
+  select string_agg(distinct p.proname, ' ' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'app' and has_function_privilege('service_role', p.oid, 'execute')),
+  'audit_chain_ok bootstrap_owner careers_feed db_schema door email_done email_due email_queue email_suppress game_play game_state health_probe indexnow_done indexnow_due job_apply job_leads_unassigned job_purge job_record lead_capture own_facts public_settings rate_check recovery_use redirect_for search_state seo_hub seo_page seo_sitemap session_get signin_finish signin_start signout staff_emails sync_get sync_set tg_inbound tg_outbox_done tg_outbox_due tg_start_new totp_enrol_secret totp_fail totp_material totp_pass track');
+select test.eq('every door entry names an internal function that exists', (
+  select count(*) from app.door_entry e where not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'app' and p.proname = e.fn and pg_get_function_identity_arguments(p.oid) = 'p_staff uuid, p jsonb')), 0::bigint);
+select test.eq('door entries', (select count(*) from app.door_entry), 48::bigint);
+select test.eq('audited tables carry the trigger', (select count(*) from app.audit_tables t where not exists (
+  select 1 from pg_trigger g join pg_class c on c.oid = g.tgrelid where c.relname = t.table_name and g.tgname = 'audit_row')), 0::bigint);
+select test.throws('the audit log cannot be changed', $$update pb.audit_log set action = 'x'$$, 'append only');
+select test.ok('the audit chain verifies', app.audit_chain_ok());
+select test.eq('schema marker equals the newest migration', (select version from app.schema_marker), (select max(number) from app.schema_migrations));

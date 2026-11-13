@@ -1,0 +1,12 @@
+# Extensions a business may ask for in its db/extensions.txt (spec 3.2). `pb migrate` creates each one named
+# there, in schema `extensions`, as the superuser; a name not on this list stops the migration. Adding a line here
+# is a reviewed change in this repository. Add what the inventory (spec 12.2) finds a business uses.
+pgcrypto
+citext
+pg_trgm
+uuid-ossp
+pg_stat_statements
+btree_gist
+btree_gin
+unaccent
+fuzzystrmatch

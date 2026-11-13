@@ -1,0 +1,52 @@
+import { BRAND, type BrandFacts } from './brand.ts';
+import { render, type Mail, type Rendered } from './layout.ts';
+
+// Every email this business sends, by code. emails/catalogue.json lists the same codes with who gets each and why;
+// emails/check.mjs fails when the two differ or when a template leaves the brand theme.
+export type Vars = Record<string, string | number | null | undefined>;
+const v = (x: Vars, k: string, d = ''): string => (x[k] === null || x[k] === undefined || x[k] === '' ? d : String(x[k]));
+
+export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
+  lead_welcome: (x) => ({
+    category: 'transactional', subject: 'We got your message', preheader: 'A person from PiggyBank will reply by email.',
+    blocks: [{ h: `Thanks${v(x, 'name') ? `, ${v(x, 'name')}` : ''}. We got your message.` },
+      { p: 'A person on our team will reply to this address. Nothing else is needed from you right now.' },
+      ...(v(x, 'bot_url') ? [{ p: 'Want an answer faster? Our team replies in Telegram first.' }, { button: { label: 'Open the bot', href: v(x, 'bot_url') } }] : []),
+      { p: 'If you did not write to us, ignore this email. We will not write again.' }]
+  }),
+  game_prize: (x) => ({
+    category: 'transactional', subject: `Your prize: ${v(x, 'prize')}`, preheader: 'Keep this code. Show it to our team to use your prize.',
+    blocks: [{ h: `You won: ${v(x, 'prize')}` }, ...(v(x, 'detail') ? [{ p: v(x, 'detail') }] : []), { code: v(x, 'code') },
+      { p: 'To use it, send this code to our team.' }, ...(v(x, 'bot_url') ? [{ button: { label: 'Send the code in Telegram', href: v(x, 'bot_url') } }] : [])]
+  }),
+  job_application_received: (x) => ({
+    category: 'transactional', subject: `We got your application: ${v(x, 'title')}`, preheader: 'Thanks for applying to PiggyBank.',
+    blocks: [{ h: `Thanks for applying${v(x, 'name') ? `, ${v(x, 'name')}` : ''}.` }, { p: `We have your application for ${v(x, 'title')}. We read every one and reply by email.` },
+      { button: { label: 'See open roles', href: `${BRAND.site}/careers` } }]
+  }),
+  staff_invite: (x) => ({
+    category: 'staff', subject: 'Your PiggyBank team sign-in', preheader: 'Set up your sign-in and your authenticator app.',
+    blocks: [{ h: `Welcome to the team, ${v(x, 'name', 'there')}.` }, { p: 'Your first password comes from the person who invited you, never by email. Sign in, then scan the code with an authenticator app and save your recovery codes.' },
+      { button: { label: 'Sign in', href: `${BRAND.site}/sign-in` } }]
+  }),
+  staff_site_alert: (x) => ({
+    category: 'staff', subject: 'PiggyBank needs attention', preheader: v(x, 'note', 'Something on the site is stuck.'),
+    blocks: [{ h: 'Something on the site is stuck' }, { p: v(x, 'note', 'The health check found a problem.') }, { button: { label: 'Open the health page', href: `${BRAND.site}/admin/health` } }]
+  }),
+  staff_site_recovered: () => ({
+    category: 'staff', subject: 'PiggyBank is healthy again', preheader: 'The health check passes again.',
+    blocks: [{ h: 'All clear' }, { p: 'The health check passes again. Nothing more to do.' }, { button: { label: 'Open the health page', href: `${BRAND.site}/admin/health` } }]
+  }),
+  staff_job_failed: (x) => ({
+    category: 'staff', subject: `A background job failed: ${v(x, 'job')}`, preheader: 'It will run again on the next minute.',
+    blocks: [{ h: `The job "${v(x, 'job')}" failed` }, { p: v(x, 'error', 'No detail was recorded.') }, { p: 'It runs again on the next minute. You get one email per failure, not one per minute.' },
+      { button: { label: 'Open the health page', href: `${BRAND.site}/admin/health` } }]
+  })
+};
+
+export function renderEmail(code: string, vars: Vars, facts: BrandFacts = {}, unsubscribeUrl?: string): Rendered & { category: Mail['category'] } {
+  const t = TEMPLATES[code];
+  if (!t) throw new Error(`unknown email code: ${code}`);
+  const m = t(vars);
+  return { ...render({ ...m, unsubscribeUrl: m.category === 'marketing' ? unsubscribeUrl : undefined }, facts), category: m.category };
+}

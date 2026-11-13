@@ -1,0 +1,40 @@
+# Project pb-edge: Caddy, the only container with public ports (80, 443 TCP, 443 UDP) (spec 2.1, 2.2, 9).
+# It joins every network so it can reach each app (<slug>-web) and its slim Supabase services by name.
+# .env holds CF_RANGES (Cloudflare's published ranges, refreshed by `pb up edge`) and ACME_EMAIL.
+name: pb-edge
+
+services:
+  caddy:
+    container_name: caddy
+    image: caddy:2.10.2
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1
+    logging:
+      driver: json-file
+      options: {max-size: "20m", max-file: "5"}
+    ports:
+      - 80:80/tcp
+      - 443:443/tcp
+      - 443:443/udp
+    environment:
+      CF_RANGES: ${CF_RANGES}
+      ACME_EMAIL: ${ACME_EMAIL:-info@piggybank.cards}
+    volumes:
+      - /opt/pb/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - /opt/pb/caddy/sites:/etc/caddy/sites:ro
+      - /opt/pb/data/caddy:/data
+      - caddy-config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      net-piggybank: {}
+
+volumes:
+  caddy-config:
+
+networks:
+  net-piggybank: {external: true}

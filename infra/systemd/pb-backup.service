@@ -1,0 +1,12 @@
+[Unit]
+Description=PiggyBank: nightly per-database dumps, restore tests, config backup (spec 5.1, 5.2)
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+TimeoutStartSec=3h
+ExecStart=/opt/pb/bin/pb backup run --spread
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

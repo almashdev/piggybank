@@ -1,0 +1,11 @@
+[Unit]
+Description=PiggyBank: health checks, alerts on a fault and on recovery (spec 11)
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/pb/bin/pb health --quiet
+Nice=0
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

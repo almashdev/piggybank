@@ -1,0 +1,10 @@
+[Unit]
+Description=PiggyBank: push spooled WAL to the backup bucket (spec 5.1) (timer)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

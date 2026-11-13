@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# The forced command of every deploy-<slug> SSH key (spec 8.2, 10.3): authorized_keys runs
+# `sudo -n /opt/pb/bin/pb-ssh-gate <slug>` whatever the client asked; the request is SSH_ORIGINAL_COMMAND.
+# The slug comes from the key, never from the request, so a key can only ever touch its own app.
+#
+# For a business or the hub (deploy-<slug>):
+#   upload <slug>-<commit>.tar.zst         stdin -> /opt/pb/images/<slug>/ (the image archive)
+#   upload <slug>-<commit>.bundle.tar      stdin -> /opt/pb/images/<slug>/<slug>-<commit>.bundle/ (unpacked)
+#   deploy <slug> <slug>-<commit>.tar.zst  pb deploy (the bundle beside it is used when present)
+#   migrate <slug> <slug>-<commit>         pb migrate with that bundle's db/
+#   rollback <slug>
+#   health
+# For the server itself (deploy-infra):
+#   upload infra-<commit>.tar              stdin -> /opt/pb/images/infra/ (this repository's infra/ folder)
+#   bootstrap infra-<commit>.tar [--up]    unpacks it and runs its bootstrap.sh
+#   up <project>                           pb up
+#   health
+set -euo pipefail
+A=/opt/pb
+SLUG="${1:-}"
+REQ="${SSH_ORIGINAL_COMMAND:-}"
+log() { install -d -m 700 "$A/log"; echo "$(date -u +%FT%TZ) deploy-$SLUG: $*" >> "$A/log/gate.log"; }
+no() { log "refused: $REQ"; echo "refused: $*" >&2; exit 2; }
+
+[[ "$SLUG" =~ ^[a-z][a-z0-9]{1,20}$ ]] || no "bad gate slug"
+[[ "$REQ" =~ ^[A-Za-z0-9._\ -]{1,200}$ ]] || no "characters"
+read -r -a W <<<"$REQ"
+op="${W[0]:-}"
+SHA_RE='[0-9a-f]{7,40}'
+log "$REQ"
+
+if [ "$SLUG" = infra ]; then
+  case "$op" in
+    upload)
+      [[ "${W[1]:-}" =~ ^infra-${SHA_RE}\.tar$ ]] && [ "${#W[@]}" = 2 ] || no "upload infra-<commit>.tar"
+      install -d -m 700 "$A/images/infra"
+      cat > "$A/images/infra/${W[1]}.part"; mv "$A/images/infra/${W[1]}.part" "$A/images/infra/${W[1]}"
+      ls -1t "$A/images/infra"/infra-*.tar | tail -n +4 | xargs -r rm -f ;;
+    bootstrap)
+      [[ "${W[1]:-}" =~ ^infra-${SHA_RE}\.tar$ ]] && [ -f "$A/images/infra/${W[1]}" ] || no "bootstrap infra-<commit>.tar (uploaded first)"
+      [ "${#W[@]}" = 2 ] || { [ "${#W[@]}" = 3 ] && [ "${W[2]}" = --up ]; } || no "bootstrap infra-<commit>.tar [--up]"
+      t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+      tar -xf "$A/images/infra/${W[1]}" -C "$t" --no-same-owner
+      [ -f "$t/infra/bootstrap.sh" ] || no "the archive has no infra/bootstrap.sh"
+      bash "$t/infra/bootstrap.sh" ${W[2]:+"${W[2]}"} ;;
+    up) [ "${#W[@]}" = 2 ] || no "up <project>"; exec "$A/bin/pb" up "${W[1]}" ;;
+    health) exec "$A/bin/pb" health ;;
+    *) no "not allowed for deploy-infra" ;;
+  esac
+  exit 0
+fi
+
+D="$A/images/$SLUG"
+case "$op" in
+  upload)
+    [ "${#W[@]}" = 2 ] || no "upload <file>"
+    f="${W[1]}"
+    if [[ "$f" =~ ^${SLUG}-${SHA_RE}\.tar\.zst$ ]]; then
+      cat > "$D/$f.part"; mv "$D/$f.part" "$D/$f"
+    elif [[ "$f" =~ ^(${SLUG}-${SHA_RE})\.bundle\.tar$ ]]; then
+      b="$D/${BASH_REMATCH[1]}.bundle"
+      rm -rf "$b.part"; install -d -m 700 "$b.part"
+      # GNU tar drops leading slashes and refuses members that climb out with ..
+      tar -x -C "$b.part" --no-same-owner --no-same-permissions --no-overwrite-dir
+      find "$b.part" -type l -delete
+      rm -rf "$b"; mv "$b.part" "$b"
+    else
+      no "upload $SLUG-<commit>.tar.zst or $SLUG-<commit>.bundle.tar"
+    fi ;;
+  deploy)
+    [ "${#W[@]}" = 3 ] && [ "${W[1]}" = "$SLUG" ] && [[ "${W[2]}" =~ ^${SLUG}-${SHA_RE}\.tar\.zst$ ]] || no "deploy $SLUG $SLUG-<commit>.tar.zst"
+    exec "$A/bin/pb" deploy "$SLUG" "$D/${W[2]}" ;;
+  migrate)
+    [ "${#W[@]}" = 3 ] && [ "${W[1]}" = "$SLUG" ] && [[ "${W[2]}" =~ ^${SLUG}-${SHA_RE}$ ]] && [ -d "$D/${W[2]}.bundle/db" ] ||
+      no "migrate $SLUG $SLUG-<commit> (its bundle uploaded first)"
+    PB_ACTOR="deploy:${W[2]#"$SLUG"-}" exec "$A/bin/pb" migrate "$SLUG" "$D/${W[2]}.bundle/db" ;;
+  rollback)
+    [ "${#W[@]}" = 2 ] && [ "${W[1]}" = "$SLUG" ] || no "rollback $SLUG"
+    exec "$A/bin/pb" rollback "$SLUG" ;;
+  health) exec "$A/bin/pb" health ;;
+  *) no "not allowed for deploy-$SLUG" ;;
+esac

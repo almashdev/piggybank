@@ -1,0 +1,10 @@
+[Unit]
+Description=PiggyBank: health checks, alerts on a fault and on recovery (spec 11) (timer)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=2min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

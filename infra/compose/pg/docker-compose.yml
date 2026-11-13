@@ -1,0 +1,100 @@
+# Project pb-pg: the one Postgres cluster (spec 1.3, 2.1, 2.2, 3.3). Installed to /opt/pb/compose/pg by
+# bootstrap.sh; started by `pb up pg`, which writes pg_hba.conf first. Settings and the image tag are in .env.
+# Postgres joins every business network (only its own subnet may enter its database, pg_hba 3.3) and publishes
+# 127.0.0.1:5432 only. The superuser has no network login: `pb`, wal-g and the deploy use the socket, which is
+# shared with the host at /opt/pb/run/pg-socket.
+name: pb-pg
+
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "20m", max-file: "5"}
+
+services:
+  postgres:
+    container_name: postgres
+    image: ${PG_IMAGE}
+    restart: unless-stopped
+    logging: *logging
+    shm_size: ${PG_SHM_SIZE}
+    stop_grace_period: 120s
+    mem_limit: ${PG_MEM_LIMIT}
+    cpus: ${PG_CPUS}
+    env_file:
+      # POSTGRES_PASSWORD (the image's own roles) and the login roles' passwords; root only, read by no other container
+      - /opt/pb/env/pg.env
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: "5432"
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: postgres
+    ports:
+      - 127.0.0.1:5432:5432/tcp
+    volumes:
+      - /opt/pb/data/pg:/var/lib/postgresql/data
+      - /opt/pb/data/pg-conf:/etc/pb:ro
+      - /opt/pb/run/pg-socket:/var/run/postgresql
+      # the image keeps generated settings (and the vault's root key) here: keep this volume with the data
+      - pg-config:/etc/postgresql-custom
+      # WAL archiving: archive_command copies each finished WAL file to the spool; the host pushes it with wal-g
+      # (pb-wal-push.timer). A no-op until `pb backup configure` sets the flag.
+      - /opt/pb/backup/wal-spool:/wal-spool
+      - /opt/pb/backup/flag:/etc/pb-backup:ro
+      - ./wal-archive.sh:/usr/local/bin/wal-archive:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "/var/run/postgresql", "-U", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 300s
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      # the first start uses the image's own file while its init scripts run (`pb up pg`), then ours
+      - -c
+      - hba_file=${PG_HBA_FILE:-/etc/pb/pg_hba.conf}
+      - -c
+      - ident_file=/etc/pb/pg_ident.conf
+      - -c
+      - listen_addresses=*
+      - -c
+      - unix_socket_directories=/var/run/postgresql
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE}
+      - -c
+      - work_mem=${PG_WORK_MEM}
+      - -c
+      - maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM}
+      - -c
+      - max_connections=${PG_MAX_CONNECTIONS}
+      - -c
+      - wal_level=replica
+      - -c
+      - wal_compression=lz4
+      - -c
+      - max_wal_size=4GB
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_timeout=300
+      - -c
+      - archive_command=/usr/local/bin/wal-archive %p
+      - -c
+      - idle_in_transaction_session_timeout=30s
+      - -c
+      - log_min_duration_statement=1000
+      - -c
+      - password_encryption=scram-sha-256
+      - -c
+      - pg_stat_statements.track=top
+    networks:
+      net-piggybank: {}
+
+volumes:
+  pg-config:
+
+# made by `pb net` with fixed subnets (spec 2.2)
+networks:
+  net-piggybank: {external: true}

@@ -1,0 +1,66 @@
+# One workflow, two jobs, no scheduled runs. check: everything scripts/check.sh runs, against a throwaway Postgres.
+# deploy: only after check passes on main; builds the image and hands it to the server over SSH with the deploy key
+# (infra/ci/deploy-app.sh). Secrets live in the GitHub environment `production` and only the deploy job reads them.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PB_PGURL: postgresql://postgres@127.0.0.1:5432/postgres
+      PORT: '3109'
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: bash scripts/check.sh
+      - run: npm audit --omit=dev --audit-level=high
+      - name: Keep the build for the deploy job
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with: { name: next-build, path: ".next/standalone\n.next/static\npublic\ninfra/Dockerfile", include-hidden-files: true, retention-days: 3 }
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    concurrency: { group: deploy-piggybank, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: next-build }
+      - name: Build the image and deploy over SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: bash infra/ci/deploy-app.sh deploy piggybank
+      - name: Live check (fails the deploy on a 5xx, a schema mismatch or a broken sign-in page)
+        run: |
+          curl -fsS https://piggybank.cards/api/health | tee /dev/stderr | grep -q '"ok":true'
+          curl -fsS -o /dev/null https://piggybank.cards/
+          curl -fsS -o /dev/null https://piggybank.cards/sign-in

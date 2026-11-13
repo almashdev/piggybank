@@ -1,0 +1,9 @@
+[Unit]
+Description=PiggyBank: daily report sample for the split thresholds (spec 1.5) (timer)
+
+[Timer]
+OnCalendar=*-*-* 06:40:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

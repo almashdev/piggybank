@@ -1,0 +1,23 @@
+import { cookies } from 'next/headers';
+import { call } from '@/lib/db/repo';
+import { isBot, deviceOf, MAX_BEACON_BYTES } from '@kit/track/shared.ts';
+import { ipHash } from '@/lib/server/session';
+import { dailyKey, visitorId } from '@/server/public';
+
+// The first-party beacon. Bots are dropped; the answer is always 204 so the page never waits on it.
+export async function POST(req: Request) {
+  const done = new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+  try {
+    const ua = req.headers.get('user-agent');
+    const raw = await req.text();
+    if (isBot(ua) || raw.length > MAX_BEACON_BYTES) return done;
+    const b = JSON.parse(raw) as { kind?: unknown; path?: unknown; referrer?: unknown; utm?: unknown; detail?: unknown };
+    if (typeof b.kind !== 'string' || typeof b.path !== 'string') return done;
+    const declined = (await cookies()).get('pb_c')?.value === 'no';
+    await call('track', { p: {
+      vid: (declined ? null : await visitorId()) ?? (await dailyKey()), ip_key: await ipHash(), kind: b.kind.slice(0, 40), path: b.path.split(/[?#]/)[0]!.slice(0, 500),
+      referrer: typeof b.referrer === 'string' ? b.referrer.split('?')[0]!.slice(0, 300) : null, device: deviceOf(ua),
+      utm: b.utm && typeof b.utm === 'object' ? Object.fromEntries(Object.entries(b.utm as Record<string, unknown>).filter(([k, v]) => /^utm_[a-z]{2,10}$/.test(k) && typeof v === 'string').slice(0, 5).map(([k, v]) => [k, String(v).slice(0, 80)])) : {} } });
+  } catch { /* never an error to the browser */ }
+  return done;
+}
