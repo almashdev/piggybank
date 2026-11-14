@@ -1,0 +1,63 @@
+[
+  {
+    "id": "r4",
+    "title": "R4: white label and B2B licensing (in progress)",
+    "date": "2026-11-13",
+    "summary": "Checked locally; not deployed (PiggyBank's own server is not set up yet).",
+    "points": [
+      "Licensing: Licensees with their own brand and sending domain, API keys that read only their own offers and orders, monthly licence invoices paid through the crypto flow, the sender guard and the...",
+      "Automatic answers: The Telegram out-of-hours reply and the website chat's AI wait while a person is talking with that customer (30 minutes after a staff reply, on either channel)",
+      "Portal on a phone: The menu is a Menu button that opens over the page and always closes; Esc closes it",
+      "Kit 0.1.4: Re-vendored: the e-sign dash fix, the capture re-check (used when the issuer's card payments arrive)"
+    ]
+  },
+  {
+    "id": "r3",
+    "title": "R3 core: concierge requests, quotes and crypto payments (everything that does not need a live chain)",
+    "date": "2026-11-13",
+    "summary": "Built 2026-11-13. Not deployed. Concierge is off by default and payments run on the built-in test chain until a live block explorer client exists (OPEN_QUESTIONS 2).",
+    "points": [
+      "concierge_on: off by default. Off hides every offer and refuses requests.",
+      "payments_mode: fake (the test chain: a cardholder can send a test payment and it confirms over a few ticks) or live (the explorer client fails closed until it is written, so no order is marked...",
+      "pay_confirmations (3), quote_minutes (60).",
+      "Businesses: An Admin adds a partner business, its admins (by email) and the sites that may embed its widget.",
+      "Business admin page: /account/business: a partner signs in with the same magic link, sees only their own offers and requests (cardholder emails masked), adds offers, answers a request with a price...",
+      "Cardholder: /account/concierge: offers, \"ask for this offer\", the pay page (exact amount, token, network, address, deadline, confirmations seen), cancel."
+    ]
+  },
+  {
+    "id": "r2a",
+    "title": "R2A prep: iOS and Android apps",
+    "date": "2026-11-13",
+    "summary": "Prepared 2026-11-13. Nothing is built or submitted: that needs PiggyBank's own developer accounts, signing keys and a Mac build runner. See docs/apps/README.md for what is in place and the numbered list of what is left.",
+    "points": []
+  },
+  {
+    "id": "r2",
+    "title": "R2: cardholder portal (everything that does not need the issuer's API)",
+    "date": "2026-11-13",
+    "summary": "Built 2026-11-13. Not deployed. The live issuer client is not written: the issuer has not shared its API (OPEN_QUESTIONS 1). Everything else runs against the built-in test issuer, behind one setting.",
+    "points": [
+      "Sign-in: Email magic link (single use, 20 minutes, same answer for every address, rate limited). 30-day session, 7 days idle. No password, no identity document.",
+      "Account page: Masked card (last four digits only), status, balance, freeze and unfreeze, top-up routes, recent payments, support thread, deletion request, sign-out.",
+      "Issuer adapter: Interface, test issuer, live stub. sanitizeCard is the one gate: only whitelisted fields leave the adapter and the number is cut to four digits. The database also refuses to store...",
+      "Issuer down: The page shows the last good copy with its time and hides the controls.",
+      "Terms: Changing the terms version in Settings asks every cardholder to accept again before the account opens.",
+      "Staff: Cardholders list (who is waiting), one person's page with the support thread and their lead, reply (saved and emailed in the brand theme), Admin closes an account after a deletion request...."
+    ]
+  },
+  {
+    "id": "r1",
+    "title": "R1: marketing site and Telegram-first leads",
+    "date": "2026-11-13",
+    "summary": "Built 2026-11-13. Not deployed: there is no code home, server or domain access yet (docs/handoff/OWNER_STEPS.md).",
+    "points": [
+      "Hosting (2026-11-13): no Vercel and no Cloudflare Workers. Next.js standalone in a container behind Caddy on the brand's own server; Cloudflare is DNS and proxy only. Email: SES for transactional...",
+      "Every email is in the PiggyBank theme (emails/, checked by emails/check.mjs).",
+      "No other company is named in code, copy, emails or commits. No fake reviews, no invented numbers.",
+      "Careers publish /careers/feed.json in the fixed contract shape for the central careers page to read (the optional push was removed). Pay figures are refused in postings.",
+      "The lead-capture prize game is built (off until prizes exist).",
+      "Public site: Home, how it works, fees, questions, contact, careers, prize game, privacy, terms, cookies. Dark look with pink and coin yellow, scroll reveal, the Telegram button on every page, an..."
+    ]
+  }
+]

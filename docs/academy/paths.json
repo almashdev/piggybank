@@ -1,0 +1,17 @@
+{
+  "paths": [
+    {
+      "code": "all_staff",
+      "title": "Everyone",
+      "blurb": "",
+      "roles": [
+        "super_admin",
+        "admin",
+        "support"
+      ],
+      "sections": [
+        "getting-started"
+      ]
+    }
+  ]
+}
