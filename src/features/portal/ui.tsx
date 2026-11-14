@@ -4,6 +4,7 @@ import { ActionForm, Live } from '@/components/client';
 import { act } from '@/server/actions/portal';
 import { signOutAction } from '@/app/sign-in/actions';
 import { isAdmin, type Session } from '@/lib/server/session';
+import { PortalMenu } from './PortalMenu';
 
 const STAFF: Array<[string, string]> = [['/staff', 'Today'], ['/staff/leads', 'Leads'], ['/staff/inbox', 'Telegram inbox'], ['/staff/chat', 'Website chat'], ['/staff/cardholders', 'Cardholders'], ['/staff/reviews', 'Reviews'], ['/staff/search', 'Search'], ['/staff/visitors', 'Visitors'], ['/staff/todos', 'To do'], ['/staff/alerts', 'Alerts'], ['/staff/activity', 'Activity'], ['/staff/bug', 'Report a bug']];
 const ADMIN: Array<[string, string]> = [['/admin', 'Overview'], ['/admin/settings', 'Settings'], ['/admin/seo', 'SEO and facts'], ['/admin/emails', 'Emails'], ['/admin/concierge', 'Concierge'], ['/admin/money', 'Tax, codes and invoices'], ['/admin/referrals', 'Referral partners'], ['/admin/campaigns', 'Campaigns'], ['/admin/usage', 'Usage'], ['/admin/careers', 'Careers'], ['/admin/games', 'Prize game'], ['/admin/health', 'Health and owner steps'], ['/admin/audit', 'Audit log']];
@@ -15,10 +16,10 @@ export function PortalShell({ s, children }: { s: Session; children: ReactNode }
       <aside className="side">
         <Link className="logo" href="/staff"><b>Piggy</b>Bank<i /></Link>
         <p className="hint">{s.name} · {s.role.replace('_', ' ')}</p>
-        <nav aria-label="Portal">
+        <PortalMenu className="side-nav">
           {STAFF.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}
           {isAdmin(s) && <><strong>Admin</strong>{ADMIN.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}{s.role === 'super_admin' && <Link href="/admin/staff">Team</Link>}</>}
-        </nav>
+        </PortalMenu>
         <form action={signOutAction} style={{ marginTop: 16 }}><button className="btn btn--sm" type="submit">Sign out</button></form>
       </aside>
       <main className="main" id="main">{children}</main>

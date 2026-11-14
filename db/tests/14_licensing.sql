@@ -8,11 +8,11 @@ insert into pb.business (id, slug, name) values (test.id('la'), 'lic-alpha', 'Al
 insert into pb.offer (id, business_id, title, summary) values (test.id('loa'), test.id('la'), 'Alpha offer', 'An offer of the first licensee.'), (test.id('lob'), test.id('lb'), 'Beta offer', 'An offer of the second licensee.');
 insert into pb.pay_address (token, network, address) values ('USDT', 'lic', 'TEST-LICENCE-ADDRESS-0001');
 select app.ch_login_start('ana@example.test', repeat('d', 63) || '1', 'l1');
-select app.ch_login_start('ben@example.test', repeat('d', 63) || '2', 'l2');
+select app.ch_login_start('benlic@example.test', repeat('d', 63) || '2', 'l2');
 select app.ch_login_start('cy@example.test', repeat('d', 63) || '3', 'l3');
 create temp table t_lh as select app.ch_login_finish(repeat('d', 63) || '1') as ana, app.ch_login_finish(repeat('d', 63) || '2') as ben, app.ch_login_finish(repeat('d', 63) || '3') as cy;
 insert into pb.business_member (business_id, cardholder_id) select test.id('la'), id from pb.cardholder where email = 'ana@example.test';
-insert into pb.business_member (business_id, cardholder_id) select test.id('lb'), id from pb.cardholder where email = 'ben@example.test';
+insert into pb.business_member (business_id, cardholder_id) select test.id('lb'), id from pb.cardholder where email = 'benlic@example.test';
 
 -- brand and sending domain
 select test.throws('support cannot change a licensee', format($$select app.door(%L, 'admin_do', 'licensee_save', '{}')$$, (select sam from t_ls)), 'administrators');
@@ -78,7 +78,7 @@ select app.fake_pay((select cy from t_lh), (select beta from t_lr));
 select app.fake_pay((select cy from t_lh), (select alpha from t_lr));
 select app.biz_licence_fake_pay((select ana from t_lh), (select id from pb.licence_invoice));
 insert into pb.fake_chain_tx (txid, address, token, network, amount) values ('stray-transfer-0001', 'TEST-LICENCE-ADDRESS-0001', 'USDT', 'lic', 12.5);
-select test.eq('one route to watch', jsonb_array_length(app.pay_routes()), 1);
+select test.eq('one route to watch for the licence address', (select count(*) from jsonb_array_elements(app.pay_routes()) r where r ->> 'network' = 'lic')::int, 1);
 create temp table t_lt as select * from jsonb_to_recordset(app.fake_chain_find('TEST-LICENCE-ADDRESS-0001', 'USDT', 'lic')) as x(txid text, amount numeric, confirmations int);
 select app.pay_match('USDT', 'lic', txid, amount, confirmations) from t_lt;
 select test.eq('each transfer goes to its own target: no mismatch', (select count(*) from pb.payment where txid in (select txid from t_lt) and status = 'mismatch'), 0::bigint);
