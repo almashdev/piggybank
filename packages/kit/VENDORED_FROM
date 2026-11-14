@@ -1,2 +1,1 @@
-d7c636c
-source: platform repo packages/kit (kit 0.1.3), vendored unchanged; re-copy to upgrade, never edit in place
+almash platform repo main @ 7d08f6758f62e1bd6109f64463bcf8023d8e63d5 (kit 0.1.4), vendored 2026-11-13. Do not edit here; changes go to the platform repo.

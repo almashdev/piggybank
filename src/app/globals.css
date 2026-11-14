@@ -108,3 +108,13 @@ textarea.input { min-height: 96px; resize: vertical; }
 .chat form { display: grid; gap: var(--s-2); }
 .stars { color: var(--coin); letter-spacing: 2px; }
 @media print { .site-head, .site-foot, .btn, .chat-open, .cookie { display: none !important; } body { background: #fff; color: #000; } }
+
+/* r44 port: on a phone the portal menu is a Menu button; open, it covers the page with the button kept at the top, so a
+   long menu scrolls and still closes (Esc closes it too). */
+.pmenu__toggle { display: none; }
+@media (max-width: 59.99rem) {
+  .pmenu__toggle { display: inline-flex; position: sticky; top: 0; z-index: 1; min-height: 44px; padding: var(--s-2) var(--s-4); border-radius: 10px; border: 1px solid var(--line); background: var(--ink-2); color: var(--text); font-weight: 600; }
+  .pmenu > :not(.pmenu__toggle) { display: none; }
+  .pmenu.is-open { position: fixed; inset: 0; z-index: 48; margin: 0; padding: var(--s-4) var(--s-4) calc(var(--s-6, 32px) + env(safe-area-inset-bottom, 0px)); background: var(--ink-2); overflow-y: auto; overscroll-behavior: contain; flex-direction: column; flex-wrap: nowrap; }
+  .pmenu.is-open > * { display: block; }
+}
