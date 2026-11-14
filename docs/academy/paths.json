@@ -1,16 +1,45 @@
 {
   "paths": [
     {
-      "code": "all_staff",
-      "title": "Everyone",
-      "blurb": "",
+      "code": "super_admin",
+      "title": "Super admin",
+      "blurb": "Run the team, the money and the licensees.",
       "roles": [
-        "super_admin",
-        "admin",
+        "super_admin"
+      ],
+      "sections": [
+        "pb-basics",
+        "pb-card-safety",
+        "pb-admin-setup",
+        "pb-admin-growth"
+      ]
+    },
+    {
+      "code": "admin",
+      "title": "Admin",
+      "blurb": "Settings, facts, the concierge, money and growth.",
+      "roles": [
+        "admin"
+      ],
+      "sections": [
+        "pb-basics",
+        "pb-card-safety",
+        "pb-admin-setup",
+        "pb-admin-growth"
+      ]
+    },
+    {
+      "code": "support",
+      "title": "Support",
+      "blurb": "Answer people fast and keep their card data safe.",
+      "roles": [
         "support"
       ],
       "sections": [
-        "getting-started"
+        "pb-basics",
+        "pb-card-safety",
+        "pb-inbox",
+        "pb-cardholders"
       ]
     }
   ]

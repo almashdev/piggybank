@@ -1,0 +1,75 @@
+{
+  "slug": "pb-admin-growth",
+  "title": "Campaigns, partners and the team",
+  "blurb": "Grow without breaking trust.",
+  "lessons": [
+    {
+      "title": "Campaigns and partners",
+      "scenes": [
+        {
+          "caption": "Save draft before sending; Stop sending stops a campaign at once. Partners have a rate; Mark paid records a payout."
+        }
+      ]
+    },
+    {
+      "title": "The team",
+      "scenes": [
+        {
+          "caption": "A super admin invites, suspends and reactivates people and resets a second step."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "A campaign is going to the wrong people. What do you press?",
+      "options": [
+        "Stop sending",
+        "Discard",
+        "Save draft"
+      ],
+      "answer": 0,
+      "explain": "It stops at once."
+    },
+    {
+      "prompt": "How do you record a commission paid to a partner?",
+      "options": [
+        "Save rate",
+        "Add partner",
+        "Mark paid"
+      ],
+      "answer": 2,
+      "explain": "The payout is kept with the partner."
+    },
+    {
+      "prompt": "Who can open the Team page?",
+      "options": [
+        "Every team member",
+        "Cardholders",
+        "A super admin"
+      ],
+      "answer": 2,
+      "explain": "Admins see the rest of the Admin section."
+    },
+    {
+      "prompt": "What does Suspend do?",
+      "options": [
+        "Deletes them",
+        "Ends a person access at once",
+        "Nothing until tomorrow"
+      ],
+      "answer": 1,
+      "explain": "Reactivate gives it back."
+    },
+    {
+      "prompt": "Where are the owner steps still open?",
+      "options": [
+        "Settings",
+        "Careers",
+        "Health and owner steps"
+      ],
+      "answer": 2,
+      "explain": "Mark done when one is done."
+    }
+  ]
+}

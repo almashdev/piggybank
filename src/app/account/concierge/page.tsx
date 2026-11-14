@@ -1,3 +1,4 @@
+import { whenUtc } from '@/lib/dates';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/client';
@@ -9,7 +10,7 @@ import { cancelRequestAction, fakePayAction, promoAction, requestOfferAction, re
 interface Offer { id: string; title: string; summary: string; business: string }
 export interface Req { id: string; status: string; created_at: string; note: string | null; offer: string; business: string; amount: string | null; token: string | null; network: string | null; pay_amount: string | null; address: string | null; expires_at: string | null; confirmations: number | null; who: string | null;
   price: string | null; discount: string | null; promo_code: string | null; tax_label: string | null; tax_rate: string | null; tax_amount: string | null; tax_included: boolean | null; invoice_id: string | null; reviewed: boolean }
-const when = (iso: string | null) => (iso ? `${new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })} UTC` : '');
+const when = (iso: string | null) => whenUtc(iso);
 
 export default async function Page() {
   const h = await getHolder();
@@ -27,7 +28,7 @@ export default async function Page() {
         {r.promo_code ? <p className="ok-note">Code {r.promo_code} is on this request.</p> : <ActionForm action={promoAction} submit="Add code" className="inline" small><input type="hidden" name="request" value={r.id} />
           <input className="input" name="code" aria-label="Promo code" placeholder="Promo code" required maxLength={20} /></ActionForm>}</>}
       {r.status === 'quoted' && <>
-        <table className="facts"><tbody>
+        <table className="facts" translate="no"><tbody>
           {r.price && (Number(r.discount) > 0 || r.tax_label) && <tr><th scope="row">Price</th><td>{`${Number(r.price).toFixed(2)} ${r.token}`}
             {Number(r.discount) > 0 && <small>{`Discount ${r.promo_code ?? ''}: -${Number(r.discount).toFixed(2)}`}</small>}
             {r.tax_label && <small>{`${r.tax_label} ${Number(r.tax_rate)}%${r.tax_included ? ' (included)' : ''}: ${Number(r.tax_amount).toFixed(2)}`}</small>}</td></tr>}

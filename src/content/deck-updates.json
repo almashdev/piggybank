@@ -3,12 +3,14 @@
     "id": "r4",
     "title": "R4: white label and B2B licensing (in progress)",
     "date": "2026-11-13",
-    "summary": "Checked locally; not deployed (PiggyBank's own server is not set up yet).",
+    "summary": "The team portal now has written guides and a training path for every role, the investor deck is written from sourced facts only, and every page fits a small phone.",
     "points": [
       "Licensing: Licensees with their own brand and sending domain, API keys that read only their own offers and orders, monthly licence invoices paid through the crypto flow, the sender guard and the...",
       "Automatic answers: The Telegram out-of-hours reply and the website chat's AI wait while a person is talking with that customer (30 minutes after a staff reply, on either channel)",
       "Portal on a phone: The menu is a Menu button that opens over the page and always closes; Esc closes it",
-      "Kit 0.1.4: Re-vendored: the e-sign dash fix, the capture re-check (used when the issuer's card payments arrive)"
+      "Kit 0.1.4: Re-vendored: the e-sign dash fix, the capture re-check (used when the issuer's card payments arrive)",
+      "Guides: Team, admin and cardholder guides, each with an If something goes wrong table",
+      "Academy: Super admin, Admin and Support paths with quizzes"
     ]
   },
   {

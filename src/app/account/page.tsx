@@ -1,3 +1,4 @@
+import { whenUtc } from '@/lib/dates';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/client';
@@ -5,7 +6,7 @@ import { call } from '@/lib/db/repo';
 import { getHolder, issuerState, loadCard } from '@/server/account';
 import { acceptTermsAction, accountSignOutAction, deleteRequestAction, freezeAction, supportAction } from '@/server/actions/account';
 
-const when = (iso: string | null) => (iso ? `${new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })} UTC` : '');
+const when = (iso: string | null) => whenUtc(iso);
 interface Msg { at: string; direction: 'in' | 'out'; body: string }
 
 export default async function Page() {
@@ -35,7 +36,7 @@ export default async function Page() {
         {!v.stale && <ActionForm action={freezeAction} submit={c.status === 'active' ? 'Freeze card' : 'Unfreeze card'} className="inline" small><input type="hidden" name="freeze" value={String(c.status === 'active')} /></ActionForm>}
         <p className="hint">The full card number, security code and PIN are never shown or stored on this website.</p></div>
       <h2 style={{ marginTop: 32 }}>Top up</h2>
-      {v.routes.length ? <table className="facts"><tbody>{v.routes.map((r) => <tr key={r.coin + r.network}><th scope="row">{r.coin} on {r.network}</th><td className="mono" style={{ overflowWrap: 'anywhere' }}>{r.address}<small>Send only {r.coin}, only on {r.network}.</small></td></tr>)}</tbody></table>
+      {v.routes.length ? <table className="facts" translate="no"><tbody>{v.routes.map((r) => <tr key={r.coin + r.network}><th scope="row">{r.coin} on {r.network}</th><td className="mono" style={{ overflowWrap: 'anywhere' }}>{r.address}<small>Send only {r.coin}, only on {r.network}.</small></td></tr>)}</tbody></table>
         : <p className="muted">Top-up addresses are shown when the card service answers.</p>}
       <h2 style={{ marginTop: 32 }}>Recent payments</h2>
       {c.transactions.length ? <div className="scroll"><table className="tbl"><thead><tr><th scope="col">When</th><th scope="col">Where</th><th scope="col">Amount</th><th scope="col">Status</th></tr></thead>
