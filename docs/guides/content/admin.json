@@ -1,7 +1,7 @@
 {
   "portal": "admin",
   "title": "PiggyBank admin guide",
-  "blurb": "Settings, money, campaigns and the team.",
+  "blurb": "Settings, the concierge, money, campaigns, partners, the team and health.",
   "audience": [
     "admin",
     "super_admin"
@@ -12,9 +12,73 @@
       "slug": "getting-started",
       "kind": "start",
       "title": "Getting started",
+      "blurb": "The Admin section of the team portal.",
+      "body_md": "As an Admin you see every team page plus the Admin section. A super admin also sees **Team**.\n\n| Admin page | What it is for |\n| --- | --- |\n| **Overview** | The day at a glance |\n| **Settings** | Wording, limits and switches, and lead intent points |\n| **SEO and facts** | Facts with their sources, coins and networks, redirects |\n| **Emails** | The catalogue and the outbox |\n| **Concierge** | Businesses, widget origins, receiving addresses, requests |\n| **Tax, codes and invoices** | Tax rules, promo codes and invoices |\n| **Referral partners** | Partners, their rates and payouts |\n| **Campaigns** | Marketing emails |\n| **Usage** | The last 30 days |\n| **Careers** | Roles and applications |\n| **Prize game** | Prizes and redeeming codes |\n| **Health and owner steps** | Background jobs, bug reports and what the owner still has to do |\n| **Audit log** | Every sensitive change, by person |",
+      "html": "<p class=\"gd-p\">As an Admin you see every team page plus the Admin section. A super admin also sees <b class=\"gd-ui\">Team</b>.</p><div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Admin page</th><th scope=\"col\">What it is for</th></tr></thead><tbody><tr><td><b class=\"gd-ui\">Overview</b></td><td>The day at a glance</td></tr><tr><td><b class=\"gd-ui\">Settings</b></td><td>Wording, limits and switches, and lead intent points</td></tr><tr><td><b class=\"gd-ui\">SEO and facts</b></td><td>Facts with their sources, coins and networks, redirects</td></tr><tr><td><b class=\"gd-ui\">Emails</b></td><td>The catalogue and the outbox</td></tr><tr><td><b class=\"gd-ui\">Concierge</b></td><td>Businesses, widget origins, receiving addresses, requests</td></tr><tr><td><b class=\"gd-ui\">Tax, codes and invoices</b></td><td>Tax rules, promo codes and invoices</td></tr><tr><td><b class=\"gd-ui\">Referral partners</b></td><td>Partners, their rates and payouts</td></tr><tr><td><b class=\"gd-ui\">Campaigns</b></td><td>Marketing emails</td></tr><tr><td><b class=\"gd-ui\">Usage</b></td><td>The last 30 days</td></tr><tr><td><b class=\"gd-ui\">Careers</b></td><td>Roles and applications</td></tr><tr><td><b class=\"gd-ui\">Prize game</b></td><td>Prizes and redeeming codes</td></tr><tr><td><b class=\"gd-ui\">Health and owner steps</b></td><td>Background jobs, bug reports and what the owner still has to do</td></tr><tr><td><b class=\"gd-ui\">Audit log</b></td><td>Every sensitive change, by person</td></tr></tbody></table></div>"
+    },
+    {
+      "slug": "settings",
+      "kind": "chapter",
+      "title": "Settings",
       "blurb": "",
-      "body_md": "This guide is being written. Its chapters will show here.",
-      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+      "body_md": "1. Open **Settings**. Change a value and press **Save** on its row.\n2. Under Lead intent points, set how much each action on the site counts toward a lead, and press **Save**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Settings</b>. Change a value and press <b class=\"gd-ui\">Save</b> on its row.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Under Lead intent points, set how much each action on the site counts toward a lead, and press <b class=\"gd-ui\">Save</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "seo",
+      "kind": "chapter",
+      "title": "Facts and search",
+      "blurb": "",
+      "body_md": "1. Open **SEO and facts**. Every fact on the site has a value, a source and the day it was checked.\n2. Fill Add or update a fact and press **Save fact**. **Remove** takes one off.\n3. Keep redirects with **Save redirect**.\n\n> Important: a fact without a source is never published. Never write a fee or a limit the card issuer has not confirmed.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">SEO and facts</b>. Every fact on the site has a value, a source and the day it was checked.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Fill Add or update a fact and press <b class=\"gd-ui\">Save fact</b>. <b class=\"gd-ui\">Remove</b> takes one off.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Keep redirects with <b class=\"gd-ui\">Save redirect</b>.</div></li></ol></div><aside class=\"gd-box gd-box--warn\"><span class=\"gd-lbl\">Important</span><div>a fact without a source is never published. Never write a fee or a limit the card issuer has not confirmed.</div></aside>"
+    },
+    {
+      "slug": "concierge",
+      "kind": "chapter",
+      "title": "The concierge",
+      "blurb": "",
+      "body_md": "1. Open **Concierge**. Add a business and press **Add**, then **Add admin** for its admin's email.\n2. Set the sites that may embed the widget and press **Save origins**.\n3. Set a receiving address for each token and network and press **Save address**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Concierge</b>. Add a business and press <b class=\"gd-ui\">Add</b>, then <b class=\"gd-ui\">Add admin</b> for its admin&#39;s email.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Set the sites that may embed the widget and press <b class=\"gd-ui\">Save origins</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Set a receiving address for each token and network and press <b class=\"gd-ui\">Save address</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "money",
+      "kind": "chapter",
+      "title": "Money",
+      "blurb": "",
+      "body_md": "1. Open **Tax, codes and invoices**. Add a tax rule and press **Save rule**.\n2. Add a promo code with its percent off, uses and last day, and press **Add code**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Tax, codes and invoices</b>. Add a tax rule and press <b class=\"gd-ui\">Save rule</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Add a promo code with its percent off, uses and last day, and press <b class=\"gd-ui\">Add code</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "campaigns",
+      "kind": "chapter",
+      "title": "Campaigns and partners",
+      "blurb": "",
+      "body_md": "1. Open **Campaigns**. Write the email, choose who gets it and press **Save draft**. **Stop sending** stops a campaign that is going out; **Discard** drops a draft.\n2. Open **Referral partners**. Press **Add partner** with a name, link code and rate. **Mark paid** records a commission payout.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Campaigns</b>. Write the email, choose who gets it and press <b class=\"gd-ui\">Save draft</b>. <b class=\"gd-ui\">Stop sending</b> stops a campaign that is going out; <b class=\"gd-ui\">Discard</b> drops a draft.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Referral partners</b>. Press <b class=\"gd-ui\">Add partner</b> with a name, link code and rate. <b class=\"gd-ui\">Mark paid</b> records a commission payout.</div></li></ol></div>"
+    },
+    {
+      "slug": "team",
+      "kind": "chapter",
+      "title": "The team",
+      "blurb": "",
+      "body_md": "For a super admin: open **Team**.\n1. Fill Invite and press **Invite**.\n2. **Suspend** ends a person's access at once; **Reactivate** gives it back.\n3. A person who lost their second sign-in step: press **Reset second step**.",
+      "html": "<p class=\"gd-p\">For a super admin: open <b class=\"gd-ui\">Team</b>.</p><div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Fill Invite and press <b class=\"gd-ui\">Invite</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Suspend</b> ends a person&#39;s access at once; <b class=\"gd-ui\">Reactivate</b> gives it back.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">A person who lost their second sign-in step: press <b class=\"gd-ui\">Reset second step</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "health",
+      "kind": "chapter",
+      "title": "Health and owner steps",
+      "blurb": "",
+      "body_md": "1. Open **Health and owner steps**. Owner steps still open are listed; press **Mark done** when one is done, **Undo** if not.\n2. Background jobs show their last run. Bug reports take a status: press **Set**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Health and owner steps</b>. Owner steps still open are listed; press <b class=\"gd-ui\">Mark done</b> when one is done, <b class=\"gd-ui\">Undo</b> if not.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Background jobs show their last run. Bug reports take a status: press <b class=\"gd-ui\">Set</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "problems",
+      "kind": "reference",
+      "title": "If something goes wrong",
+      "blurb": "",
+      "body_md": "| Problem | What to do |\n| --- | --- |\n| Cardholders see no card data | The card service is not answering or not connected yet. Check **Health and owner steps**. |\n| A campaign went to the wrong people | Press **Stop sending** on **Campaigns** at once. |\n| A widget does not load on a business's site | Add that site to the allowed origins on **Concierge**. |\n| A staff member is locked out | **Reset second step** on **Team**, or **Reactivate** if suspended. |\n| A setting change broke something | Find the old value in the **Audit log** and set it back. |",
+      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Problem</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>Cardholders see no card data</td><td>The card service is not answering or not connected yet. Check <b class=\"gd-ui\">Health and owner steps</b>.</td></tr><tr><td>A campaign went to the wrong people</td><td>Press <b class=\"gd-ui\">Stop sending</b> on <b class=\"gd-ui\">Campaigns</b> at once.</td></tr><tr><td>A widget does not load on a business&#39;s site</td><td>Add that site to the allowed origins on <b class=\"gd-ui\">Concierge</b>.</td></tr><tr><td>A staff member is locked out</td><td><b class=\"gd-ui\">Reset second step</b> on <b class=\"gd-ui\">Team</b>, or <b class=\"gd-ui\">Reactivate</b> if suspended.</td></tr><tr><td>A setting change broke something</td><td>Find the old value in the <b class=\"gd-ui\">Audit log</b> and set it back.</td></tr></tbody></table></div>"
     }
   ]
 }

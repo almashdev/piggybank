@@ -1,3 +1,4 @@
+import { whenUtc } from '@/lib/dates';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ActionForm, Live } from '@/components/client';
@@ -30,7 +31,7 @@ export function PortalShell({ s, children }: { s: Session; children: ReactNode }
 export function Head({ title, purpose, topics, children }: { title: string; purpose: string; topics?: string[]; children?: ReactNode }) {
   return (<header><h1>{title}</h1><p className="purpose">{purpose}</p>{children}{topics && <Live topics={topics} />}</header>);
 }
-export const when = (iso: unknown): string => (typeof iso === 'string' && iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC' : '');
+export const when = (iso: unknown): string => (typeof iso === 'string' ? whenUtc(iso) : '');
 export const Badge = ({ s }: { s: string | null | undefined }) => (s ? <span className={`badge badge--${s}`}>{s.replace(/_/g, ' ')}</span> : null);
 
 export interface Col<T> { label: string; cell: (r: T) => ReactNode }

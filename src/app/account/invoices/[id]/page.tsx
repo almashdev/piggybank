@@ -1,3 +1,4 @@
+import { longDate } from '@/lib/dates';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { call } from '@/lib/db/repo';
@@ -17,7 +18,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (<>
     <p><Link href="/account/concierge">Back to your requests</Link></p>
     <p className="kicker">Invoice</p><h1>{i.number}</h1>
-    <p className="muted">Issued {new Date(i.issued_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} · paid in full</p>
+    <p className="muted">Issued {longDate(i.issued_at)} · paid in full</p>
     <table className="facts"><tbody>
       <tr><th scope="row">Sold by</th><td>{i.seller}{i.legal_entity ? <small>Payment collected by {i.legal_entity}</small> : null}</td></tr>
       <tr><th scope="row">Sold to</th><td>{i.buyer}</td></tr>

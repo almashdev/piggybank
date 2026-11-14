@@ -1,7 +1,7 @@
 {
   "portal": "cardholder",
   "title": "Cardholder guide",
-  "blurb": "Order your card, top it up and get help.",
+  "blurb": "Your card account, top-ups, support and the concierge.",
   "audience": [
     "public"
   ],
@@ -11,9 +11,57 @@
       "slug": "getting-started",
       "kind": "start",
       "title": "Getting started",
+      "blurb": "The cardholder portal.",
+      "body_md": "1. Get your card through the PiggyBank Telegram bot.\n2. Open the cardholder portal and press **Sign in with Telegram**, or press **Email me a link** to sign in by email with the same address.\n3. The first time, read the cardholder terms and press **I accept the terms**.\n\n> Important: the full card number, security code and PIN are never shown or stored on this website. Never send them to anyone, including us.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Get your card through the PiggyBank Telegram bot.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open the cardholder portal and press <b class=\"gd-ui\">Sign in with Telegram</b>, or press <b class=\"gd-ui\">Email me a link</b> to sign in by email with the same address.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">The first time, read the cardholder terms and press <b class=\"gd-ui\">I accept the terms</b>.</div></li></ol></div><aside class=\"gd-box gd-box--warn\"><span class=\"gd-lbl\">Important</span><div>the full card number, security code and PIN are never shown or stored on this website. Never send them to anyone, including us.</div></aside>"
+    },
+    {
+      "slug": "card",
+      "kind": "chapter",
+      "title": "Your card and top-ups",
       "blurb": "",
-      "body_md": "This guide is being written. Its chapters will show here.",
-      "html": "<p class=\"gd-p\">This guide is being written. Its chapters will show here.</p>"
+      "body_md": "1. Your card status and recent payments show on the first page when the card service answers.\n2. Top-up addresses show there too. Send only the token and network the address is for.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Your card status and recent payments show on the first page when the card service answers.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Top-up addresses show there too. Send only the token and network the address is for.</div></li></ol></div>"
+    },
+    {
+      "slug": "support",
+      "kind": "chapter",
+      "title": "Get help",
+      "blurb": "",
+      "body_md": "1. Write your question under Support and press **Send to support**. A person from our team answers.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Write your question under Support and press <b class=\"gd-ui\">Send to support</b>. A person from our team answers.</div></li></ol></div>"
+    },
+    {
+      "slug": "settings",
+      "kind": "chapter",
+      "title": "Settings",
+      "blurb": "",
+      "body_md": "1. Open the settings page. Connect your Telegram with **Connect Telegram**, or **Disconnect Telegram**.\n2. Change your email address with **Send the confirmation link**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open the settings page. Connect your Telegram with <b class=\"gd-ui\">Connect Telegram</b>, or <b class=\"gd-ui\">Disconnect Telegram</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Change your email address with <b class=\"gd-ui\">Send the confirmation link</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "delete",
+      "kind": "chapter",
+      "title": "Delete your account",
+      "blurb": "",
+      "body_md": "1. Press **Request deletion**. A person confirms by email once the card is closed.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Request deletion</b>. A person confirms by email once the card is closed.</div></li></ol></div>"
+    },
+    {
+      "slug": "concierge",
+      "kind": "chapter",
+      "title": "The concierge",
+      "blurb": "",
+      "body_md": "1. Open the concierge page to see offers for cardholders.\n2. Press **Ask for this offer** and add a note. You get a quote; pay it as the request shows.\n3. Changed your mind? Press **Cancel request**. After the service, leave a review with **Send review**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open the concierge page to see offers for cardholders.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Ask for this offer</b> and add a note. You get a quote; pay it as the request shows.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Changed your mind? Press <b class=\"gd-ui\">Cancel request</b>. After the service, leave a review with <b class=\"gd-ui\">Send review</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "problems",
+      "kind": "reference",
+      "title": "If something goes wrong",
+      "blurb": "",
+      "body_md": "| Problem | What to do |\n| --- | --- |\n| Your card does not show | Get your card through the Telegram bot with the same email address. |\n| The page says the card service is not answering | Try again later. If it lasts, write to support. |\n| You sent a top-up on the wrong network | Write to support with **Send to support** at once. |\n| The sign-in link has run out | Press **Email me a link** again. |",
+      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Problem</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>Your card does not show</td><td>Get your card through the Telegram bot with the same email address.</td></tr><tr><td>The page says the card service is not answering</td><td>Try again later. If it lasts, write to support.</td></tr><tr><td>You sent a top-up on the wrong network</td><td>Write to support with <b class=\"gd-ui\">Send to support</b> at once.</td></tr><tr><td>The sign-in link has run out</td><td>Press <b class=\"gd-ui\">Email me a link</b> again.</td></tr></tbody></table></div>"
     }
   ]
 }

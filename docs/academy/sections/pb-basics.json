@@ -1,0 +1,78 @@
+{
+  "slug": "pb-basics",
+  "title": "The team portal in five minutes",
+  "blurb": "Sign in, Today, to-dos, alerts and bugs.",
+  "lessons": [
+    {
+      "title": "Signing in",
+      "scenes": [
+        {
+          "caption": "You sign in with your own account and a second sign-in step. Today shows what needs you."
+        },
+        {
+          "caption": "To do: Done when finished, Tomorrow to move it, Add for your own task."
+        }
+      ]
+    },
+    {
+      "title": "Alerts and bugs",
+      "scenes": [
+        {
+          "caption": "Mark all as seen once you read your alerts. Report a bug with the page and what happened."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "A task must wait until tomorrow. What do you press?",
+      "options": [
+        "Done",
+        "Tomorrow",
+        "Mark all as seen"
+      ],
+      "answer": 1,
+      "explain": "Tomorrow keeps your list honest."
+    },
+    {
+      "prompt": "Where do you report something broken?",
+      "options": [
+        "Report a bug",
+        "A Telegram chat",
+        "A review"
+      ],
+      "answer": 0,
+      "explain": "Bug reports reach the Admins on the health page."
+    },
+    {
+      "prompt": "What does a second sign-in step protect?",
+      "options": [
+        "Your account, even if your password leaks",
+        "Nothing",
+        "Only the Admins"
+      ],
+      "answer": 0,
+      "explain": "Every team account uses one."
+    },
+    {
+      "prompt": "You lost your second sign-in step. Who can help?",
+      "options": [
+        "A super admin, with Reset second step",
+        "Any cardholder",
+        "Nobody"
+      ],
+      "answer": 0,
+      "explain": "It is on the Team page."
+    },
+    {
+      "prompt": "A page shows an error once. What first?",
+      "options": [
+        "Reload the page once",
+        "Sign out",
+        "Clear every setting"
+      ],
+      "answer": 0,
+      "explain": "A reload fixes a page left open across an update."
+    }
+  ]
+}

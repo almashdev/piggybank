@@ -1,9 +1,77 @@
 ---
 title: PiggyBank team guide
-blurb: How to do each task in the team portal.
+blurb: Leads, the Telegram inbox, website chat, cardholders and reviews, step by step.
 audience: staff
 sort: 1
 ---
 ## Getting started {#getting-started}
 > kind: start
-This guide is being written. Its chapters will show here.
+> blurb: Sign in and find your work.
+
+You sign in to the PiggyBank team portal with your own account and a second sign-in step. The menu shows your pages; an Admin also sees the Admin section.
+
+1. Sign in. You land on **Today**.
+2. Open **To do** for your list. Press **Done** when a task is finished or **Tomorrow** to move it.
+3. Add your own task under Add a to-do and press **Add**.
+4. Read this guide, then pass your path in the **Academy**.
+
+| Menu item | What it is for |
+| --- | --- |
+| **Leads** | People who showed interest on the site |
+| **Telegram inbox** | Messages from the Telegram bot |
+| **Website chat** | Chats started on the website |
+| **Cardholders** | Cardholder accounts and their messages |
+| **Reviews** | Reviews waiting to be published |
+| **Search** | Find a person, a chat or a lead |
+| **Visitors** | Who is on the site |
+| **Alerts** | What changed that you should know |
+| **Activity** | Recent events |
+| **Report a bug** | Tell the Admins something is broken |
+
+> Important: never ask a cardholder for their full card number, security code or PIN. The site never shows or stores them.
+
+## Answer the Telegram inbox {#inbox}
+> blurb: The main way people reach us.
+
+1. Open **Telegram inbox** and open a chat.
+2. Write your answer and press **Send in Telegram**.
+3. When it is answered, press **Close chat**. A new message from that person reopens it, or press **Reopen**.
+4. A chat that is spam or abuse: press **Block**.
+
+> Good to know: while you are talking with someone, the automatic out-of-hours answer and the website AI wait, so the person hears from you only.
+
+## Answer a website chat {#chat}
+1. Open **Website chat** and open the chat.
+2. Write your answer and press **Send reply**. Press **Close chat** when it is done.
+
+## Work a lead {#leads}
+1. Open **Leads** and open the lead.
+2. Press **Claim this lead**. If you cannot work it, press **Release**.
+3. Write what happened and press **Add note**. Set the status and press **Set status**.
+
+## Help a cardholder {#cardholders}
+1. Open **Cardholders** and open the account.
+2. Read the messages, write your answer and press **Send reply**.
+3. Press **View account (read only)** to see the portal as the cardholder does. Card data is not shown in this view.
+4. When a cardholder asked to delete their account and the card is closed, press **Close this account**.
+
+## Reviews {#reviews}
+1. Open **Reviews**. Press **Publish** to show a real review or **Hide** to keep it off the site.
+2. To answer in public, write the reply and press **Save public reply**.
+
+> Watch out: never write or change a review. Only reviews from real customers are published.
+
+## Alerts and bugs {#alerts}
+1. Open **Alerts** and press **Mark all as seen** when you have read them.
+2. Something broken? Open **Report a bug**, say which page and what happened, and press **Send report**.
+
+## If something goes wrong {#problems}
+> kind: reference
+
+| Problem | What to do |
+| --- | --- |
+| A cardholder sends a card number in chat | Do not repeat it. Ask them to delete the message and never send it again. |
+| A cardholder asks about a payment you cannot see | The card service may not be answering. Tell them we will check, and add a to-do. |
+| Someone asks if the card needs ID | Answer from the cardholder terms only; never promise anything the terms do not say. |
+| A chat is spam | Press **Block** in **Telegram inbox**. |
+| A page shows an error | Reload the page once. If it stays, use **Report a bug**. |
