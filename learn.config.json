@@ -1,0 +1,27 @@
+{
+  "business": "PiggyBank",
+  "roles": [
+    "super_admin",
+    "admin",
+    "support"
+  ],
+  "migrations": "db/migrations",
+  "guides": {
+    "src": "docs/guides/src",
+    "out": "docs/guides/content"
+  },
+  "academy": "docs/academy",
+  "releases": "docs/releases",
+  "deckUpdates": "src/content/deck-updates.json",
+  "deck": "src/content/deck.ts",
+  "ui": [
+    "src"
+  ],
+  "ignoreLabels": [],
+  "sql": {
+    "staffTable": "pb.staff",
+    "staffActive": "s.status = 'active'",
+    "staffAdmin": "s.role in ('super_admin', 'admin')",
+    "tableSelect": false
+  }
+}

@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 step() { echo; echo "=== $1"; }
 step "text check (dashes, focused tests, secrets)"; bash packages/kit/bin/check-text.sh
+step "learn check";                                npm run -s learn:check
 step "copy check";                                 node tests/lint/copylint.mjs
 step "migration guard";                            node packages/kit/bin/check-migrations.mjs
 step "emails";                                     node --experimental-strip-types --no-warnings emails/check.mjs
