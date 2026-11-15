@@ -32,7 +32,7 @@ export default async function Page() {
           {r.price && (Number(r.discount) > 0 || r.tax_label) && <tr><th scope="row">Price</th><td>{`${Number(r.price).toFixed(2)} ${r.token}`}
             {Number(r.discount) > 0 && <small>{`Discount ${r.promo_code ?? ''}: -${Number(r.discount).toFixed(2)}`}</small>}
             {r.tax_label && <small>{`${r.tax_label} ${Number(r.tax_rate)}%${r.tax_included ? ' (included)' : ''}: ${Number(r.tax_amount).toFixed(2)}`}</small>}</td></tr>}
-          <tr><th scope="row">Send exactly</th><td className="mono">{`${r.pay_amount} ${r.token}`}<small>The exact amount is how we match your payment. Do not round it.</small></td></tr>
+          <tr><th scope="row">Send exactly</th><td className="mono">{`${Number(r.pay_amount).toFixed(6)} ${r.token}`}<small>The exact amount is how we match your payment. Do not round it.</small></td></tr>
           <tr><th scope="row">Network</th><td>{r.network}<small>{`Only ${r.token} on ${r.network}. Another network does not arrive.`}</small></td></tr>
           <tr><th scope="row">To this address</th><td className="mono" style={{ overflowWrap: 'anywhere' }}>{r.address}</td></tr>
           <tr><th scope="row">Before</th><td>{when(r.expires_at)}</td></tr>

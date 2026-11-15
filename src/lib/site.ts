@@ -9,6 +9,8 @@ export const FIXED_PAGES: ReadonlyArray<{ path: string; name: string; note: stri
   { path: '/how-it-works', name: 'How it works', note: 'From the Telegram bot to your first payment' },
   { path: '/fees', name: 'Fees and limits', note: 'The published fee schedule' },
   { path: '/faq', name: 'Questions', note: 'Common questions with plain answers' },
+  { path: '/about', name: 'About', note: 'What the card does and does not do, and how support works' },
+  { path: '/guide', name: 'Cardholder guide', note: 'Get the card, top it up and get help, step by step' },
   { path: '/spend', name: 'Coins and networks', note: 'Which coins and networks top up the card' },
   { path: '/compare', name: 'Compare cards', note: 'PiggyBank beside other crypto cards' },
   { path: '/reviews', name: 'Reviews', note: 'What cardholders with a paid order wrote' },

@@ -21,7 +21,7 @@ export default async function Page() {
       {me?.role === 'super_admin' && <Do tier="super" name="pay_address_set" path={P} submit="Save address"><input className="input" name="token" aria-label="Token" placeholder="USDT" required /><input className="input" name="network" aria-label="Network" placeholder="trc20" required /><input className="input" name="address" aria-label="Address (empty removes it)" placeholder="address" /></Do>}</section>
     <h2>Requests</h2>
     <Table rows={a.requests} rowKey={(r) => r.id} empty="No requests yet." cols={[{ label: 'When', cell: (r) => when(r.created_at) }, { label: 'Offer', cell: (r) => r.offer }, { label: 'Business', cell: (r) => r.business }, { label: 'From', cell: (r) => r.who },
-      { label: 'Status', cell: (r) => <Badge s={r.status} /> }, { label: 'To pay', cell: (r) => (r.pay_amount ? `${r.pay_amount} ${r.token} on ${r.network}` : '') }]} />
+      { label: 'Status', cell: (r) => <Badge s={r.status} /> }, { label: 'To pay', cell: (r) => (r.pay_amount ? `${Number(r.pay_amount).toFixed(6)} ${r.token} on ${r.network}` : '') }]} />
     <h2>Payment ledger</h2>
     <Table rows={a.payments} rowKey={(p) => String(p.id)} empty="No payments yet." cols={[{ label: 'When', cell: (p) => when(p.at) }, { label: 'Amount', cell: (p) => `${p.amount} ${p.token}` }, { label: 'Network', cell: (p) => p.network },
       { label: 'Transaction', cell: (p) => <span className="mono">{p.txid}</span> }, { label: 'Confirmations', cell: (p) => p.confirmations }, { label: 'Status', cell: (p) => <Badge s={p.status === 'confirmed' ? 'ok' : p.status === 'mismatch' ? 'failed' : 'new'} /> }]} />
