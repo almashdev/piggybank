@@ -19,7 +19,7 @@ export default async function Page() {
     <h2>Requests</h2>
     {d.requests.length === 0 && <p className="muted">No requests yet.</p>}
     {d.requests.map((r) => <div className="card" key={r.id} style={{ marginBottom: 12 }}>
-      <h3>{r.offer}</h3><p className="muted">{`${r.who} · ${r.status}${r.pay_amount ? ` · ${r.pay_amount} ${r.token} on ${r.network}` : ''}`}</p>{r.note && <p className="bubble">{r.note}</p>}
+      <h3>{r.offer}</h3><p className="muted">{`${r.who} · ${r.status}${r.pay_amount ? ` · ${Number(r.pay_amount).toFixed(6)} ${r.token} on ${r.network}` : ''}`}</p>{r.note && <p className="bubble">{r.note}</p>}
       {r.status === 'requested' && r.promo_code && <p className="hint">{`Promo code ${r.promo_code} is on this request: its discount comes off the price you enter.`}</p>}
       {r.status === 'requested' && (d.routes.length ? <div className="row">
         <ActionForm action={bizQuoteAction} submit="Send quote" className="inline" small><input type="hidden" name="request" value={r.id} />

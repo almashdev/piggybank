@@ -88,7 +88,7 @@ try {
   // ---------------------------------------------------------------- 1. pages
   const health = JSON.parse((await get('/api/health')).body);
   ok('health is ok and the schema matches', health.ok === true && health.schema === health.db_schema, JSON.stringify(health));
-  const PUBLIC = ['/', '/how-it-works', '/fees', '/faq', '/contact', '/play', '/careers', '/careers/support-agent', '/legal/privacy', '/legal/terms', '/legal/cookies', '/spend', '/spend/usdt', '/spend/usdt/trc20', '/compare', '/reviews', '/search', '/search?q=fees'];
+  const PUBLIC = ['/', '/how-it-works', '/fees', '/faq', '/about', '/guide', '/contact', '/play', '/careers', '/careers/support-agent', '/legal/privacy', '/legal/terms', '/legal/cookies', '/spend', '/spend/usdt', '/spend/usdt/trc20', '/compare', '/reviews', '/search', '/search?q=fees'];
   for (const p of PUBLIC) {
     const r = await get(p);
     ok(`${p} answers 200`, r.status === 200, String(r.status));
@@ -106,7 +106,7 @@ try {
   for (const p of ['/staff', '/admin', '/staff/leads', '/admin/settings']) { const r = await get(p); ok(`${p} sends a stranger to sign-in`, r.status === 307 && (r.headers.get('location') ?? '').includes('/sign-in'), String(r.status)); }
   ok('the tick refuses a call without its secret', (await get('/api/tick', { method: 'POST' })).status === 401);
   ok('a cross-site form post is refused', (await get('/contact', { method: 'POST', body: 'x=1', headers: { origin: 'https://evil.example.test', 'content-type': 'application/x-www-form-urlencoded' } })).status === 403);
-  ok('a scraper bot is refused', (await get('/', { headers: { 'user-agent': 'AhrefsBot/7.0' } })).status === 403);
+  ok('an SEO tool reads the public pages (no crawler is refused)', (await get('/', { headers: { 'user-agent': 'AhrefsBot/7.0' } })).status === 200);
   ok('a crawler cannot fetch a portal page', (await get('/staff', { headers: { 'user-agent': 'Googlebot/2.1' } })).status === 403);
   ok('the IndexNow key file is served', (await get('/indexnow.txt')).body === '0123456789abcdef0123456789abcdef');
   const feed = JSON.parse((await get('/careers/feed.json')).body);

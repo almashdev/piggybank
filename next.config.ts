@@ -8,6 +8,13 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   images: { unoptimized: true },
+  // the Search Console and Bing verification slot (kit 0.1.7)
+  async rewrites() {
+    return [
+      { source: '/:file(google[0-9a-z]+\\.html)', destination: '/api/site-verification/:file' },
+      { source: '/BingSiteAuth.xml', destination: '/api/site-verification/BingSiteAuth.xml' }
+    ];
+  },
   async headers() {
     return [
       { source: '/:path*', headers: [{ key: 'x-schema', value: SCHEMA_MARKER }] },
