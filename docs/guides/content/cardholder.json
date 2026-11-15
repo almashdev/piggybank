@@ -32,6 +32,14 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Write your question under Support and press <b class=\"gd-ui\">Send to support</b>. A person from our team answers.</div></li></ol></div>"
     },
     {
+      "slug": "updates",
+      "kind": "chapter",
+      "title": "Your updates",
+      "blurb": "",
+      "body_md": "1. Every email we send you about your card, the concierge or support is also saved in your account. Press **Updates** on the first page to read them, newest first.\n2. When something cannot wait (a concierge payment window about to close, a change to your sign-in), the PiggyBank bot also messages you on Telegram, if you connected Telegram under Settings.\n3. If you turned on browser notices, the same updates arrive as notices on that device.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Every email we send you about your card, the concierge or support is also saved in your account. Press <b class=\"gd-ui\">Updates</b> on the first page to read them, newest first.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">When something cannot wait (a concierge payment window about to close, a change to your sign-in), the PiggyBank bot also messages you on Telegram, if you connected Telegram under Settings.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">If you turned on browser notices, the same updates arrive as notices on that device.</div></li></ol></div>"
+    },
+    {
       "slug": "settings",
       "kind": "chapter",
       "title": "Settings",

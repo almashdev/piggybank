@@ -21,6 +21,11 @@ sort: 12
 ## Get help {#support}
 1. Write your question under Support and press **Send to support**. A person from our team answers.
 
+## Your updates {#updates}
+1. Every email we send you about your card, the concierge or support is also saved in your account. Press **Updates** on the first page to read them, newest first.
+2. When something cannot wait (a concierge payment window about to close, a change to your sign-in), the PiggyBank bot also messages you on Telegram, if you connected Telegram under Settings.
+3. If you turned on browser notices, the same updates arrive as notices on that device.
+
 ## Settings {#settings}
 1. Open the settings page. Connect your Telegram with **Connect Telegram**, or **Disconnect Telegram**.
 2. Change your email address with **Send the confirmation link**.

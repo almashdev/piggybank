@@ -110,7 +110,8 @@ const JOBS: Job[] = [
   { name: 'usage', every: 5, run: () => call('job_usage') },
   { name: 'indexnow', every: 5, run: sendIndexNow },
   { name: 'health', every: 5, run: health },
-  { name: 'purge', every: 1440, run: () => call('job_purge') }
+  { name: 'purge', every: 1440, run: () => call('job_purge') },
+  { name: 'notices_purge', every: 1440, run: () => call('holder_notices_purge') }
 ];
 
 /** `all` runs every job now, whatever its pace (the tick route's ?all=1, for a deploy check or a person in a hurry). */
