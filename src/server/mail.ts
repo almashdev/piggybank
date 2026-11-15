@@ -10,6 +10,9 @@ export async function queueEmail(code: string, to: string, vars: Vars = {}, dedu
   const r = renderEmail(code, { bot_url: s.telegram_bot ? botLink(s.telegram_bot) : '', ...vars },
     { legalEntity: s.legal_entity, postalAddress: s.postal_address, supportEmail: s.support_email, bot: s.telegram_bot }, unsubUrl(to));
   await call('email_queue', { p: { to, code, subject: r.subject, html: r.html, text: r.text, category: r.category, dedupe, unsubscribe_url: r.category === 'marketing' ? unsubUrl(to) : undefined } });
+  // The same news as an update in the cardholder portal and a push notice, and by Telegram when it is urgent. The email
+  // is already queued: a failure here never stops it.
+  if (r.category !== 'marketing') await call('notice_after_email', { p: { code, to, vars, dedupe: dedupe ?? null } }).catch(() => undefined);
 }
 export async function queueAdmins(code: string, vars: Vars = {}, dedupe?: string): Promise<void> {
   const to = await call<string[]>('staff_emails', { p_admin_only: true });

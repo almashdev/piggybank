@@ -14,6 +14,28 @@
     ]
   },
   {
+    "id": "r4-2",
+    "title": "Release 4.2: updates on every channel",
+    "date": "2026-11-15",
+    "summary": "Every cardholder update now reaches people where they look: email, their account, browser notices and, when it cannot wait, the Telegram bot.",
+    "points": [
+      "Every email about your card, the concierge or support is also kept in your account under Updates, newest first, with a count of new ones.",
+      "Urgent news (a concierge payment window about to close, a change to your sign-in) also comes from the PiggyBank bot on Telegram, at most three a day.",
+      "Admin, Settings, Notify: the Telegram switch for urgent notices, the daily cap and how long updates are kept."
+    ]
+  },
+  {
+    "id": "r4-1",
+    "title": "Release 4.1: About and cardholder guide pages, exact amounts with six decimals, kit 0.1.7",
+    "date": "2026-11-15",
+    "summary": "Built 2026-11-15. Schema marker unchanged. Change record: docs/changes/2026-11-15-r4-1-pages.md.",
+    "points": [
+      "About (what the card does and does not do, support in Telegram, a site without trackers) and the cardholder guide (the written cardholder chapters, public at /guide), in the footer, the sitemap...",
+      "The amount to send always shows six decimals (25.000740 USDT, never 25.00074), on the cardholder, business and Admin pages, so it reads exactly as the payment is matched.",
+      "No crawler is restricted in robots.txt or at the door; the Search Console and Bing verification slot; pages survive browser translation (kit 0.1.7)."
+    ]
+  },
+  {
     "id": "r3",
     "title": "R3 core: concierge requests, quotes and crypto payments (everything that does not need a live chain)",
     "date": "2026-11-13",

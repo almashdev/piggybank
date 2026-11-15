@@ -21,8 +21,8 @@
       "kind": "chapter",
       "title": "Settings",
       "blurb": "",
-      "body_md": "1. Open **Settings**. Change a value and press **Save** on its row.\n2. Under Lead intent points, set how much each action on the site counts toward a lead, and press **Save**.",
-      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Settings</b>. Change a value and press <b class=\"gd-ui\">Save</b> on its row.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Under Lead intent points, set how much each action on the site counts toward a lead, and press <b class=\"gd-ui\">Save</b>.</div></li></ol></div>"
+      "body_md": "1. Open **Settings**. Change a value and press **Save** on its row.\n2. Under Lead intent points, set how much each action on the site counts toward a lead, and press **Save**.\n3. Under Notify: urgent cardholder notices go by Telegram as well as email (on), at most 3 a day per cardholder, and updates are kept 365 days in the cardholder's account. Routine notices are email and in-account only.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Settings</b>. Change a value and press <b class=\"gd-ui\">Save</b> on its row.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Under Lead intent points, set how much each action on the site counts toward a lead, and press <b class=\"gd-ui\">Save</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Under Notify: urgent cardholder notices go by Telegram as well as email (on), at most 3 a day per cardholder, and updates are kept 365 days in the cardholder&#39;s account. Routine notices are email and in-account only.</div></li></ol></div>"
     },
     {
       "slug": "seo",

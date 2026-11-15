@@ -29,6 +29,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 ## Settings {#settings}
 1. Open **Settings**. Change a value and press **Save** on its row.
 2. Under Lead intent points, set how much each action on the site counts toward a lead, and press **Save**.
+3. Under Notify: urgent cardholder notices go by Telegram as well as email (on), at most 3 a day per cardholder, and updates are kept 365 days in the cardholder's account. Routine notices are email and in-account only.
 
 ## Facts and search {#seo}
 1. Open **SEO and facts**. Every fact on the site has a value, a source and the day it was checked.

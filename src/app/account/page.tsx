@@ -21,11 +21,11 @@ export default async function Page() {
       <form action={acceptTermsAction}><button className="btn btn--primary" type="submit">I accept the terms</button></form>
       <form action={accountSignOutAction} style={{ marginTop: 16 }}><button className="btn btn--sm" type="submit">Sign out</button></form></>}
   </>);
-  const [v, msgs] = await Promise.all([loadCard(h), call<Msg[]>('ch_support', { p_sid: h.sid })]);
+  const [v, msgs, notices] = await Promise.all([loadCard(h), call<Msg[]>('ch_support', { p_sid: h.sid }), call<{ unread: number }>('ch_notices', { p_sid: h.sid, p_limit: 1 })]);
   const c = v.card;
   return (<>
     <p className="kicker">Your account</p><h1>Your card</h1>
-    <p className="row"><Link className="btn btn--sm" href="/account/concierge">Concierge offers</Link><Link className="btn btn--sm" href="/account/business">Business page</Link><Link className="btn btn--sm" href="/account/settings">Sign-in settings</Link></p>
+    <p className="row"><Link className="btn btn--sm" href="/account/concierge">Concierge offers</Link><Link className="btn btn--sm" href="/account/business">Business page</Link><Link className="btn btn--sm" href="/account/settings">Sign-in settings</Link><Link className="btn btn--sm" href="/account/updates">{notices.unread ? `Updates (${notices.unread} new)` : 'Updates'}</Link></p>
     <p className="muted">{h.email}{st.mode === 'fake' ? ' · test issuer: this is sample data, not a real card' : ''}</p>
     {v.stale && <p className="alert" role="status">The card service is not answering right now. {c ? `This is the last copy we have, from ${when(v.asOf)}.` : 'Try again in a few minutes.'}</p>}
     {v.reason === 'view_as' && <div className="card"><h2>Card data is hidden</h2><p>The card, the balance and the payments are not shown in a read-only view.</p></div>}
