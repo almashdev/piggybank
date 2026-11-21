@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, useEffect, useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { revealAction, type RevealState } from '@/server/actions/card';
 
 /** Minutes and seconds left until a time; "ended" after it. */
@@ -19,17 +19,22 @@ export function CopyButton({ text, label = 'Copy' }: { text: string; label?: str
 /** The card details view: the PIN first, then the issuer's own secure page for 60 seconds. It blurs when the app goes
  *  to the background and closes itself when the time is up. Nothing here ever holds the number. */
 export function RevealPanel({ cardId, label }: { cardId: string; label: string }) {
-  const [st, run, pending] = useActionState<RevealState, FormData>(revealAction, null);
+  const [st, setSt] = useState<RevealState>(null);
+  const [pending, start] = useTransition();
   const [until, setUntil] = useState<number | null>(null);
   const [hidden, setHidden] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  useEffect(() => { if (st?.url) { setUntil(Date.now() + (st.seconds ?? 60) * 1000); setHidden(false); } }, [st]);
   useEffect(() => {
     const vis = () => { if (document.visibilityState !== 'visible') setHidden(true); };
     document.addEventListener('visibilitychange', vis);
     const t = setInterval(() => setNow(Date.now()), 500);
     return () => { document.removeEventListener('visibilitychange', vis); clearInterval(t); };
   }, []);
+  const submit = (fd: FormData) => start(async () => {
+    const r = await revealAction(null, fd);
+    setSt(r); setHidden(false);
+    if (r?.url) setUntil(Date.now() + (r.seconds ?? 60) * 1000);
+  });
   const left = until ? Math.max(0, Math.ceil((until - now) / 1000)) : 0;
   if (st?.url && left > 0) return (
     <div className={`reveal-view stage${hidden ? ' is-hidden' : ''}`}>
@@ -39,7 +44,7 @@ export function RevealPanel({ cardId, label }: { cardId: string; label: string }
       <button className="btn btn--sm" type="button" onClick={() => setUntil(Date.now())}>Hide now</button>
     </div>);
   return (
-    <form action={run} className="stack stage" autoComplete="off">
+    <form action={submit} className="stack stage" autoComplete="off">
       <input type="hidden" name="card" value={cardId} />
       <p className="hint">🔒 Enter your PIN to see the number, expiry and code of {label}. They show for 60 seconds, only on this screen, and are never stored or sent by PiggyBank.</p>
       <div className="field"><label className="label" htmlFor="pin">Your 6-digit PIN</label>

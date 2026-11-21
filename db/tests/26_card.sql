@@ -256,3 +256,5 @@ select test.throws('money entries are append only', $$update pb.money_entry set 
 select test.throws('an entry that does not balance is refused', $q$do $x$ begin set constraints all immediate; insert into pb.money_txn (key, kind, memo) values ('test:bad', 'test_bad', 'Bad entry'); insert into pb.money_entry (txn_id, account_id, cents) values ((select id from pb.money_txn where key = 'test:bad'), app._acct('fees'), 5); end $x$$q$, 'does not balance');
 select test.ok('the security notice footer is on account messages', exists (select 1 from pb.tg_message where chat_id = 910001 and notice_code = 'card_security' and body like '%will never ask for your PIN, CVV or Telegram code.'));
 select test.ok('no bot message carries a card number', not exists (select 1 from pb.tg_message where body ~ '[0-9]([ -]?[0-9]){12,18}'));
+select test.ok('one-tap bot buttons come as a single-use pair', (app.bot_buttons(910001, 'card_freeze', '{}') ->> 'confirm') ~ '^[0-9a-f]{32}$');
+select test.throws('money actions never get a one-tap button', $$select app.bot_buttons(910001, 'redeem', '{"points": 2000}')$$, 'not available');

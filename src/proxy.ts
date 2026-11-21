@@ -34,6 +34,11 @@ export function proxy(req: NextRequest) {
   const dev = process.env.NODE_ENV === 'development';
   let csp = cspHeader(nonce, { turnstile: !!process.env.TURNSTILE_SITE_KEY, upgrade: req.nextUrl.protocol === 'https:' });
   if (dev) csp = csp.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'");
+  // card details: the reveal screen frames the issuer's own secure view (the fake issuer's is on this site, a live
+  // issuer's on its origin, set in ISSUER_DISPLAY_ORIGIN); only that view may be framed, and only by this site
+  const reveal = /^\/account\/cards\/[^/]+\/reveal$/.test(req.nextUrl.pathname), display = req.nextUrl.pathname.startsWith('/fake-issuer/');
+  if (reveal) csp = csp.replace(/frame-src [^;]+/, `frame-src 'self'${/^https:\/\/[a-z0-9.-]+$/.test(process.env.ISSUER_DISPLAY_ORIGIN ?? '') ? ` ${process.env.ISSUER_DISPLAY_ORIGIN}` : ''}`);
+  if (display) csp = csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
   const h = new Headers(req.headers);
   h.set('x-nonce', nonce);
   h.set('x-path', req.nextUrl.pathname);
@@ -44,9 +49,10 @@ export function proxy(req: NextRequest) {
   if (req.nextUrl.pathname.startsWith('/widget/')) { res.headers.set('strict-transport-security', 'max-age=63072000; includeSubDomains; preload'); return res; }
   res.headers.set('content-security-policy', csp);
   for (const [k, v] of Object.entries(securityHeaders())) res.headers.set(k, v);
+  if (display) res.headers.set('x-frame-options', 'SAMEORIGIN');
   res.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
   const seg = req.nextUrl.pathname.split('/')[1] ?? '';
-  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'r', 'search'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); res.headers.set('cache-control', 'no-store'); }
+  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'r', 'search', 'fake-issuer'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); res.headers.set('cache-control', 'no-store'); }
   return res;
 }
 
