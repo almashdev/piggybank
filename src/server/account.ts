@@ -3,7 +3,7 @@ import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { call } from '@/lib/db/repo';
 import { readSid, signSid } from '@/lib/auth/cookie';
-import { hmacHex } from '@/lib/crypto/enc';
+import { hmacHex, randomToken } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 
 export const ACCT_COOKIE = () => (env.secureCookie() ? '__Host-pb_acct' : 'pb_acct_dev');
@@ -21,8 +21,21 @@ export const getHolder = cache(async (): Promise<Holder | null> => {
   const h = await call<Omit<Holder, 'sid'> | null>('ch_session', { p_sid: sid });
   return h ? { ...h, sid } : null;
 });
-export async function setHolderCookie(sid: string, maxAge = 30 * 86400) {
-  (await cookies()).set(ACCT_COOKIE(), signSid(env.cookieSecret(), sid), { httpOnly: true, secure: env.secureCookie(), sameSite: 'lax', path: '/', maxAge });
+export async function setHolderCookie(sid: string, maxAge = 30 * 86400, device = true) {
+  const jar = await cookies();
+  jar.set(ACCT_COOKIE(), signSid(env.cookieSecret(), sid), { httpOnly: true, secure: env.secureCookie(), sameSite: 'lax', path: '/', maxAge });
+  if (device) await deviceSeen(sid);
+}
+/** The self-referral check's device signal: a random device cookie of this browser, kept two years. Only its keyed
+ *  hash reaches the database, never the cookie itself; a staff "view as" never records one. */
+const DEVICE_COOKIE = () => (env.secureCookie() ? '__Host-pb_dev' : 'pb_dev_dev');
+async function deviceSeen(sid: string) {
+  try {
+    const jar = await cookies();
+    let v = jar.get(DEVICE_COOKIE())?.value ?? '';
+    if (!/^[A-Za-z0-9_-]{32,64}$/.test(v)) { v = randomToken(24); jar.set(DEVICE_COOKIE(), v, { httpOnly: true, secure: env.secureCookie(), sameSite: 'lax', path: '/', maxAge: 730 * 86400 }); }
+    await call('ch_device_seen', { p_sid: sid, p_hash: hmacHex(env.cookieSecret(), `device:${v}`) });
+  } catch { /* the signal never blocks a sign-in */ }
 }
 export async function clearHolderCookie() {
   (await cookies()).set(ACCT_COOKIE(), '', { httpOnly: true, secure: env.secureCookie(), sameSite: 'lax', path: '/', maxAge: 0 });

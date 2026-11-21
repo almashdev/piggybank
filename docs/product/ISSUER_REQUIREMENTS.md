@@ -23,3 +23,13 @@ Generated from `src/integrations/issuer/adapter.ts`. When these calls and events
 
 ## Limits
 Only your technical limits apply (owner decision D1: no identity checks, no limits that depend on them). Please confirm per-card and per-program technical limits; they are settings on our side.
+
+## Crypto funding at the issuer (our default path)
+
+Please confirm, with the API calls and the webhook:
+- A deposit address per cardholder and per coin and network (USDT, USDC, BTC, ETH, SOL, TRX, TON at least), stable over time.
+- The rate you credit at, readable before the deposit (we show a rate-locked quote with our 4% fee on its own line).
+- A signed webhook per inbound deposit with the cardholder id, coin and network, address, transaction hash, amount, confirmations and the sending address.
+- Whether you screen inbound deposits on chain yourselves (sanctions, stolen funds, mixers), and the verdict field in the webhook. We also run our own check.
+- Whether credited deposits land in the cardholder's balance at your side (prefunded) or are reported to us to credit (JIT).
+

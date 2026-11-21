@@ -13,7 +13,7 @@ export default async function Page() {
   const [sim, o] = await Promise.all([simulator(), read<{ holders_list: Array<{ id: string; name: string }> }>('admin', 'card_overview', {})]);
   return (<>
     <Head title="Issuer simulator" purpose="Sends every event the card platform must handle, as signed webhooks through the real route, to one cardholder. Test issuer only; every run is in the audit log." />
-    {!sim ? <p className="alert">The simulator is off: it works only while the issuer mode is the test issuer (and in production only when it is switched on for a test).</p> : <section className="panel">
+    {!sim ? <p className="alert">The simulator is off: it works only with the test issuer on staging or a developer machine, and never in production.</p> : <section className="panel">
       <ActionForm action={simulateAction} submit="Send">
         <label className="label" htmlFor="holder">Cardholder</label><select className="input" id="holder" name="holder" required>{o.holders_list.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select>
         <label className="label" htmlFor="kind">Event</label><select className="input" id="kind" name="kind" required>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
@@ -24,6 +24,7 @@ export default async function Page() {
         <fieldset className="stack"><legend>Deposit only</legend>
           <label className="label" htmlFor="asset">Asset</label><input className="input" id="asset" name="asset" defaultValue="usdt-trc20" />
           <label className="label" htmlFor="coins">Coins sent</label><input className="input" id="coins" name="coins" inputMode="decimal" defaultValue="104.17" />
+          <label className="label" htmlFor="from">Sending wallet (optional; TESTFLAG... is a mixer to the test screener)</label><input className="input" id="from" name="from" maxLength={100} />
           <label className="label" htmlFor="screening">Screening result</label><select className="input" id="screening" name="screening"><option value="clear">Clear</option><option value="review">Flagged for review</option></select></fieldset>
       </ActionForm>
       <p className="hint">CLI: scripts/issuer-sim.mjs signs the same webhooks with ISSUER_WEBHOOK_SECRET for a running test server.</p></section>}

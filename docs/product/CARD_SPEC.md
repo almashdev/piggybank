@@ -836,7 +836,12 @@ Done criteria also apply here (definition-of-done.md):
 - **D8, referral:** earnings are paid into the referrer's card balance within 2 weeks of the referred person's settled spend (paid after the 7-day refund window). Each payout has its due date; Finance gets a to-do 2 days before an unpaid one is due. The existing partner program (commission on concierge orders) is unchanged.
 - **D9/D10, social:** organic and paid both on (out of scope for R5).
 
-Still open: merch redemption is built as a request the team fulfils with no shop on this site, because the earlier owner rule says merch is built elsewhere; confirm. The funding processor and chain-screening provider are not chosen (open question 2). Apple Pay and Google Pay wait for the issuer.
+- **Merch (2026-11-21):** a redemption request the team fulfils (no shop on this site). Confirmed.
+- **Funding (2026-11-21):** Blowfish funding is the primary and default path, through the issuer adapter: a deposit address per person and coin (`depositAddress`), its rate (`depositRate`), its signed deposit webhook (`deposit.seen`), then our 4% fee, the rate-locked quote and the crediting in the database as before. BTCPay Server (BTC and Lightning), NOWPayments and OxaPay exist only as optional fallback adapters, switched off (`FUNDING_FALLBACKS` empty).
+- **Chain screening (2026-11-21):** AMLBot (pay per check) on every inbound deposit before it is credited. Sanctioned, stolen or mixer funds are held and open a staff case under the account-action policy (3.12). When Blowfish screens deposits itself, AMLBot is a second layer: on by default, setting `card_screening_second_layer`; the worse verdict wins and a failed check leaves the deposit pending. A TRM Labs or Chainalysis adapter slot exists for later (`SCREENING_PROVIDER`).
+- **Simulator (2026-11-21):** staging and dev only, never production (`src/lib/stage.ts`, pinned by a unit test).
+
+Still open: Apple Pay and Google Pay wait for the issuer.
 
 ## Sources
 

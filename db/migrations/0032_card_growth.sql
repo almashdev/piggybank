@@ -20,6 +20,7 @@ insert into pb.setting (key, value, label, grp, kind, is_public) values
   ('card_leaderboard_size', '20', 'People shown on the monthly referral leaderboard', 'card referral', 'number', true),
   ('card_broadcast_per_day', '3', 'Broadcasts the team may start in one day', 'card broadcast', 'number', false),
   ('card_broadcast_per_min', '300', 'Broadcast messages sent per minute', 'card broadcast', 'number', false),
+  ('card_screening_second_layer', 'true', 'Screen every deposit with our own chain check too, even when the issuer screens it', 'card funding', 'switch', true),
   ('card_physical_first_usd', '0', 'Price of the first physical card (USD)', 'card tiers', 'number', true),
   ('card_physical_countries', '"US,CA,GB,AU,NZ,IE,DE,FR,ES,IT,NL,PT,AE,SG,HK,JP,MX,BR"', 'Countries a physical card ships to (two-letter codes, comma separated)', 'card tiers', 'text', true)
 on conflict (key) do nothing;
@@ -205,6 +206,8 @@ begin
   if v is not null then perform app._audit_write('evidence_opened', 'dispute_evidence', p ->> 'id', '{}'); end if;
   return v;
 end $$;
+-- the dispute notice opened a page that does not exist: disputes live on Help and cases
+update pb.notice_kind set link = '/account/cases' where code = 'dispute_update' and link = '/account/disputes';
 -- staff see the files on each dispute
 select pg_temp.patch_fn('app._adm_card_disputes(uuid, jsonb)'::regprocedure,
   $a$'deadline_at', d.deadline_at, 'created_at', d.created_at,$a$,
@@ -498,6 +501,11 @@ end $$;
 -- the issuer needs the address when it makes the card: the server opens it for that one command
 create function app.shipment_sealed(p_card uuid) returns text language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
   select address_enc from pb.card_shipment where card_id = p_card and status in ('ordered', 'engraving')
+$$;
+
+-- the funding path asks the issuer for an address with the issuer's own id for the person
+create function app.holder_issuer_ref(p_holder uuid) returns text language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
+  select issuer_ref from pb.cardholder where id = p_holder and status = 'active'
 $$;
 
 -- ------------------------------------------------------------------------------------------------ registry and doors

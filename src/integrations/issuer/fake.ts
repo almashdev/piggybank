@@ -40,7 +40,7 @@ export class FakeBlowfish implements IssuerAdapter {
 
   async capabilities(): Promise<IssuerCapabilities> {
     return { fundingModel: this.o.model ?? 'jit', virtualCards: true, physicalCards: true, disposableCards: true, pushProvisioning: { applePay: false, googlePay: false },
-      mccControls: true, merchantControls: true, channelControls: true, outOfBand3ds: true, secureDisplay: 'iframe', disputesApi: true, atm: true };
+      mccControls: true, merchantControls: true, channelControls: true, outOfBand3ds: true, secureDisplay: 'iframe', disputesApi: true, atm: true, cryptoFunding: true, screensDeposits: true };
   }
   async createCardholder(i: { externalUserId: string; tier: string }) {
     this.ok();
@@ -106,6 +106,18 @@ export class FakeBlowfish implements IssuerAdapter {
   async createDispute(i: { transactionId: string; idempotencyKey: string }) { this.ok(); return { disputeId: `dsp_${h(i.idempotencyKey).slice(0, 12)}` }; }
   async getDispute(id: string) { this.ok(); return { disputeId: id, txId: 'unknown', status: 'open' as const, amount: 0 }; }
   async respond3ds() { this.ok(); }
+  // crypto funding at the issuer: a stable test address per person and coin, fixed test rates
+  async depositAddress(i: { cardholderId: string; asset: string }) {
+    this.ok();
+    const x = h(`dep:${i.cardholderId}:${i.asset}`).toUpperCase();
+    return { address: `TEST${x.slice(0, 30)}`, ref: `bfdep_${x.slice(30, 42).toLowerCase()}` };
+  }
+  async depositRate(symbol: string) {
+    this.ok();
+    const r = ({ USDT: 1, USDC: 1, BTC: 68000, ETH: 3000, SOL: 150, TRX: 0.2, BNB: 600, LTC: 80, DOGE: 0.15, TON: 5, XRP: 0.6 } as Record<string, number>)[symbol];
+    if (!r) throw new IssuerRefused(`no test rate for ${symbol}`);
+    return { usd: r, source: 'test issuer rates' };
+  }
   verifyWebhook(headers: Record<string, string>, raw: Buffer) { return verify(this.o.secret, headers[SIG_HEADER], raw); }
   parseWebhook(raw: Buffer): IssuerEvent { return normalizeEvent(JSON.parse(raw.toString('utf8'))); }
 
@@ -189,6 +201,12 @@ export class FakeBlowfish implements IssuerAdapter {
     return this.emit({ type: 'card.status_changed', cardId, status: frozen ? 'frozen' : 'active', by: 'issuer', reason: 'risk review' });
   }
   async feeCharged(cardholderId: string, amount: number, kind = 'atm'): Promise<string> { return this.emit({ type: 'fee.charged', cardholderId, amount, kind }); }
+  /** A crypto deposit arriving at the issuer's address for a person (screening is the issuer's own verdict). */
+  async deposit(i: { cardholderId: string; asset: string; amount: string; confirmations?: number; from?: string; screening?: 'clear' | 'review' | 'blocked' }): Promise<string> {
+    const { address } = await this.depositAddress({ cardholderId: i.cardholderId, asset: i.asset });
+    return this.emit({ type: 'deposit.seen', depositId: this.nid('dep'), cardholderId: i.cardholderId, asset: i.asset, address, txHash: `testhash${randomBytes(8).toString('hex')}`, amount: i.amount,
+      confirmations: i.confirmations ?? 99, ...(i.from ? { from: i.from } : {}), screening: i.screening ?? 'clear' });
+  }
   /** Out of order: the clearing is delivered first, then the authorization it belongs to. */
   async outOfOrder(cardId: string, amount: number): Promise<{ authId: string; txId: string }> {
     const authId = this.nid('auth'), txId = this.nid('tx'), m = { name: 'OUT OF ORDER SHOP', id: 'm_ooo' };

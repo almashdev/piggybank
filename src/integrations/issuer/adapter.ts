@@ -21,6 +21,10 @@ export interface IssuerCapabilities {
   mccControls: boolean; merchantControls: boolean; channelControls: boolean;
   outOfBand3ds: boolean; secureDisplay: 'iframe' | 'encrypted_token' | 'none';
   disputesApi: boolean; atm: boolean;
+  /** the issuer takes crypto itself: a deposit address per person and coin, its rate, and a deposit webhook (the default funding path) */
+  cryptoFunding?: boolean;
+  /** the issuer screens inbound deposits on chain itself (our AMLBot check is then a second layer, setting card_screening_second_layer) */
+  screensDeposits?: boolean;
 }
 export interface Limits { perTx: Cents; daily: Cents; monthly: Cents }
 export interface Controls { online: boolean; inStore: boolean; contactless: boolean; atm: boolean; foreign: boolean; blockedMccs: number[]; blockedMerchantIds: string[] }
@@ -44,11 +48,12 @@ export type IssuerEvent = Base & (
   | { type: '3ds.challenge'; challengeId: string; cardId: string; amount: Cents; merchant: Merchant; expiresAt: string }
   | { type: 'balance.adjusted'; cardholderId: string; amount: Cents; reason: string }
   | { type: 'fee.charged'; cardholderId: string; amount: Cents; kind: string }
+  | { type: 'deposit.seen'; depositId: string; cardholderId: string; asset: string; address: string; txHash: string; amount: string; confirmations: number; from?: string; screening?: 'clear' | 'review' | 'blocked' }
 );
 export type IssuerEventType = IssuerEvent['type'];
 export const EVENT_TYPES: readonly IssuerEventType[] = ['authorization.approved', 'authorization.declined', 'authorization.reversed', 'transaction.cleared', 'transaction.refund',
   'chargeback.opened', 'chargeback.won', 'chargeback.lost', 'chargeback.representment', 'card.status_changed', 'card.shipped', 'card.delivered', 'card.activated', '3ds.challenge',
-  'balance.adjusted', 'fee.charged'];
+  'balance.adjusted', 'fee.charged', 'deposit.seen'];
 
 export interface AuthRequest { authId: string; cardId: string; amount: Cents; currency: string; merchant: Merchant; mcc: number; channel: Channel; country: string }
 export interface AuthDecision { approve: boolean; declineCode?: DeclineCode; holdId?: string }
@@ -78,6 +83,9 @@ export interface IssuerAdapter {
   createDispute?(input: { transactionId: string; reason: DisputeReason; evidence: string[]; idempotencyKey: string }): Promise<{ disputeId: string }>;
   getDispute?(disputeId: string): Promise<IssuerDispute>;
   respond3ds?(challengeId: string, approve: boolean): Promise<void>;
+  /** crypto funding at the issuer (capabilities.cryptoFunding): one deposit address per cardholder and asset, and the rate it credits at */
+  depositAddress?(input: { cardholderId: string; asset: string }): Promise<{ address: string; ref: string }>;
+  depositRate?(symbol: string): Promise<{ usd: number; source: string }>;
   /** The signature on the raw body, with a 5-minute timestamp tolerance. Fails closed. */
   verifyWebhook(headers: Record<string, string>, rawBody: Buffer): boolean;
   parseWebhook(rawBody: Buffer): IssuerEvent;

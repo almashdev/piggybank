@@ -11,7 +11,9 @@ export function blowfishIssuer(cfg: BlowfishConfig): IssuerAdapter {
   return {
     name: 'blowfish',
     capabilities: async () => ({ fundingModel: 'jit', virtualCards: true, physicalCards: true, disposableCards: false, pushProvisioning: { applePay: false, googlePay: false },
-      mccControls: false, merchantControls: false, channelControls: false, outOfBand3ds: false, secureDisplay: 'none', disputesApi: false, atm: false }),
+      mccControls: false, merchantControls: false, channelControls: false, outOfBand3ds: false, secureDisplay: 'none', disputesApi: false, atm: false, cryptoFunding: true, screensDeposits: false }),
+    // Blowfish funding is the default path: its deposit address per person and coin, its rate, its deposit webhook
+    depositAddress: no, depositRate: no,
     createCardholder: no, issueCard: no, getCard: no, freezeCard: no, unfreezeCard: no, terminateCard: no, replaceCard: no, setLimits: no, setControls: no,
     createSecureDisplaySession: no, creditCardholder: no, debitCardholder: no, getBalance: no, getProgramBalance: no, listTransactions: no,
     // until Blowfish names its own scheme the platform's signing applies; with no secret nothing verifies
