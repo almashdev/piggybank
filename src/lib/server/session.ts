@@ -56,7 +56,7 @@ export async function clearSessionCookie() {
 /** A salted hash of the caller's address: keys never hold the address itself. */
 export async function ipHash(): Promise<string> {
   const h = await headers();
-  const ip = h.get('cf-connecting-ip') || (h.get('x-forwarded-for') ?? '').split(',')[0]!.trim() || h.get('x-real-ip') || 'unknown';
+  const ip = h.get('cf-connecting-ip') || 'unknown';
   return sha256hex(`${env.ipSalt()}:${ip}`).slice(0, 32);
 }
 export async function userAgent(): Promise<string> {

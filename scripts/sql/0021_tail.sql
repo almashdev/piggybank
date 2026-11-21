@@ -79,6 +79,10 @@ insert into app.door_entry (call, name, fn) values ('admin_read', 'accounting', 
 -- nothing for anon, authenticated or PUBLIC: row security on, no policy (the foundation's _lock_tables), no grants
 revoke all on app.ledger_account, app.ledger_period, app.journal, app.journal_line from public, anon, authenticated, service_role;
 
+-- the package's two helper functions get the foundation's search_path rule
+alter function app.journal_frozen() set search_path = pg_catalog, public, pg_temp;
+alter function app.ledger_alloc(bigint, jsonb, integer) set search_path = pg_catalog, public, pg_temp;
+
 select app._lock_tables();
 select app._grant_server();
 update app.schema_marker set version = 21, applied_at = now();

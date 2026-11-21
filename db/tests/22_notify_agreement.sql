@@ -1,4 +1,5 @@
 select test.suite('notify preferences and staff agreement');
+update pb.setting set value = '"fake"' where key = 'issuer_mode';
 select app.ch_login_start('np@example.test', repeat('7', 63) || '1', 'np1');
 select app.ch_login_start('nq@example.test', repeat('7', 63) || '2', 'np2');
 create temp table t_n as select app.ch_login_finish(repeat('7', 63) || '1') as np, app.ch_login_finish(repeat('7', 63) || '2') as nq;
@@ -44,18 +45,19 @@ insert into pb.tg_message (chat_id, direction, body, send_status, notice_code, a
 select test.eq('only the fresh notice is handed out', (select string_agg(x ->> 'body', ',') from jsonb_array_elements(app.tg_outbox_due(10)) x where (x ->> 'chat_id')::bigint = 990001), 'fresh notice');
 select test.eq('the old one is marked dropped', (select error from pb.tg_message where body = 'old notice'), 'dropped: too old to send');
 -- staff controls and the agreement
-create temp table t_a as select test.mk_staff('Ana Admin', 'admin') as adm, test.mk_staff('Sue Support', 'support') as sup, test.mk_staff('Sam Super', 'super_admin') as sup2;
+create temp table t_a as select test.mk_staff('Anabel', 'admin') as adm, test.mk_staff('Suzy', 'support') as sup, test.mk_staff('Sofia', 'super_admin') as sup2;
 select app.door((select sup from t_a), 'staff_do', 'notify_prefs_set', '{"push_on":false,"quiet_from":"22","quiet_to":"7"}');
 select test.eq('staff choices read back', (select app.door((select sup from t_a), 'staff_read', 'notify_prefs') ->> 'push_on'), 'false');
 select test.throws('half a staff quiet window is refused', format($$select app.door(%L, 'staff_do', 'notify_prefs_set', '{"quiet_from":"4"}')$$, (select sup from t_a)), 'both ends');
 select test.eq('the agreement is unsigned at first', (select app.door((select sup from t_a), 'staff_read', 'agreement') ->> 'signed'), 'false');
 select test.throws('a wrong name cannot sign', format($$select app.door(%L, 'staff_do', 'agreement_sign', '{"typed_name":"Someone Else","agree":"true"}')$$, (select sup from t_a)), 'exactly');
-select test.throws('signing needs the box ticked', format($$select app.door(%L, 'staff_do', 'agreement_sign', '{"typed_name":"Sue Support"}')$$, (select sup from t_a)), 'Tick');
-select app.door((select sup from t_a), 'staff_do', 'agreement_sign', '{"typed_name":"sue support","agree":"true"}');
-select app.door((select sup from t_a), 'staff_do', 'agreement_sign', '{"typed_name":"Sue Support","agree":"true"}');
+select test.throws('signing needs the box ticked', format($$select app.door(%L, 'staff_do', 'agreement_sign', '{"typed_name":"Suzy"}')$$, (select sup from t_a)), 'Tick');
+select app.door((select sup from t_a), 'staff_do', 'agreement_sign', '{"typed_name":"suzy","agree":"true"}');
+select app.door((select sup from t_a), 'staff_do', 'agreement_sign', '{"typed_name":"Suzy","agree":"true"}');
 select test.eq('signed once, however often it is pressed', (select count(*) from pb.staff_agreement where staff_id = (select sup from t_a)), 1::bigint);
 select test.eq('the agreement now reads signed', (select app.door((select sup from t_a), 'staff_read', 'agreement') ->> 'signed'), 'true');
-select test.eq('a new version asks again', (with u as (update pb.setting set value = '"2099-01"' where key = 'staff_agreement_version' returning 1) select app.door((select sup from t_a), 'staff_read', 'agreement') ->> 'signed' from u), 'false');
+update pb.setting set value = '"2099-01"' where key = 'staff_agreement_version';
+select test.eq('a new version asks again', (select app.door((select sup from t_a), 'staff_read', 'agreement') ->> 'signed'), 'false');
 select test.throws('support cannot list the signatures', format($$select app.door(%L, 'admin_read', 'agreements')$$, (select sup from t_a)), 'administrators');
 select test.ok('an admin lists who has signed', jsonb_array_length(app.door((select adm from t_a), 'admin_read', 'agreements')) >= 3);
 select test.throws('only the super admin sets the engagement', format($$select app.door(%L, 'super_do', 'staff_engagement_set', %L)$$, (select adm from t_a), jsonb_build_object('id', (select sup from t_a), 'engagement', 'employee')), 'super admin');
