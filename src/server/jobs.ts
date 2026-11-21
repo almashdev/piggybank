@@ -9,6 +9,7 @@ import { push } from '@/integrations/push';
 import { unsubUrl } from './public';
 import { unsubscribeHeaders } from '@kit/email/outbox.ts';
 import { processIssuerEvents, reconcile, runIssuerCommands, sendCardMail, statusProbe } from './card';
+import { channelHealth, publishDue, pullMetrics, socialTick } from './social';
 
 // The minute tick: the Node server runs it from its own timer (src/instrumentation.ts); /api/tick runs it on demand. Each
 // job is recorded; a first failure emails the admins once, a recovery emails once.
@@ -34,6 +35,13 @@ async function sendEmailQueue(): Promise<number> {
       headers: m.category === 'marketing' ? unsubscribeHeaders(unsubUrl(m.to_address)) : undefined }, m.category);
     await call('email_done', { p_id: m.id, p_ok: r.ok, p_provider: r.ok && r.provider !== 'fake' ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
   }
+  return due.length;
+}
+
+/** Staff alerts by email (the to-do, the push and the bot message are made by the database with it). */
+async function sendStaffMail(): Promise<number> {
+  const due = await call<Array<{ code: string; to: string; vars: Record<string, string>; dedupe: string }>>('staff_mail_due', { p_limit: 20 });
+  for (const m of due) await queueEmail(m.code, m.to, m.vars, m.dedupe);
   return due.length;
 }
 
@@ -123,6 +131,11 @@ const JOBS: Job[] = [
   { name: 'card', every: 1, run: () => call('card_tick') },
   { name: 'card_mail', every: 1, run: sendCardMail },
   { name: 'status_probe', every: 1, run: statusProbe },
+  { name: 'staff_mail', every: 1, run: sendStaffMail },
+  { name: 'social_publish', every: 1, run: publishDue },
+  { name: 'social_calendar', every: 60, run: socialTick },
+  { name: 'social_channels', every: 60, run: channelHealth },
+  { name: 'social_metrics', every: 1440, run: pullMetrics },
   { name: 'reconcile', every: 1440, run: reconcile },
   { name: 'telegram', every: 1, run: () => sendTelegramQueue() },
   { name: 'email', every: 1, run: sendEmailQueue },
