@@ -340,7 +340,7 @@ create function app._adm_social_queue(p_staff uuid, p jsonb) returns jsonb langu
   from pb.social_variant v join pb.social_post sp on sp.id = v.post_id join pb.social_channel ch on ch.id = v.channel_id
   where (nullif(p ->> 'id', '') is null or v.id = (p ->> 'id')::uuid)
     and case coalesce(nullif(p ->> 'status', ''), 'open') when 'open' then v.status in ('draft', 'review', 'changes') when 'all' then true else v.status = p ->> 'status' end
-    and v.scheduled_at >= coalesce(nullif(p ->> 'from', '')::timestamptz, now() - interval '3 days') and v.scheduled_at < coalesce(nullif(p ->> 'to', '')::timestamptz, now() + interval '45 days')
+    and v.scheduled_at >= coalesce(nullif(p ->> 'from', '')::timestamptz, now() - case when p ->> 'status' in ('all', 'published', 'missed', 'failed') then interval '40 days' else interval '3 days' end) and v.scheduled_at < coalesce(nullif(p ->> 'to', '')::timestamptz, now() + interval '45 days')
 $$;
 create function app._adm_social_generate(p_staff uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 begin
@@ -349,12 +349,19 @@ begin
 end $$;
 -- a post written by hand (organic or paid), outside the monthly calendar
 create function app._adm_social_post_new(p_staff uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
-declare v_post uuid; c text; v_at timestamptz := nullif(p ->> 'at', '')::timestamptz; n int := 0;
+declare v_post uuid; c text; n int := 0;
+  -- a time with no zone (the form's date and time picker) is in the audience's time zone
+  v_at timestamptz := case when nullif(p ->> 'at', '') is null then null when p ->> 'at' ~ '(Z|[+-][0-9]{2}(:?[0-9]{2})?)$' then (p ->> 'at')::timestamptz
+                           else (p ->> 'at')::timestamp at time zone app._setting_text('social_tz', 'America/Toronto') end;
 begin
   if v_at is null or v_at < now() + interval '10 minutes' then raise exception 'Pick a time at least 10 minutes from now.' using errcode = '22023'; end if;
   if not exists (select 1 from pb.social_pillar where key = p ->> 'pillar') then raise exception 'Choose a pillar.' using errcode = '22023'; end if;
   if length(coalesce(btrim(p ->> 'caption'), '')) < 10 then raise exception 'Write a caption of at least 10 characters.' using errcode = '22023'; end if;
-  if jsonb_typeof(p -> 'channels') <> 'array' or jsonb_array_length(p -> 'channels') = 0 then raise exception 'Choose at least one channel.' using errcode = '22023'; end if;
+  -- channels as a list, or as the form's ch_<channel> switches
+  if jsonb_typeof(p -> 'channels') is distinct from 'array' then
+    p := p || jsonb_build_object('channels', (select coalesce(jsonb_agg(substr(k, 4)), '[]') from jsonb_object_keys(p) k where k like 'ch\_%' and (p ->> k) = 'true'));
+  end if;
+  if jsonb_array_length(p -> 'channels') = 0 then raise exception 'Choose at least one channel.' using errcode = '22023'; end if;
   insert into pb.social_post (pillar, format, kind, title, media_brief, link, scheduled_at, created_by)
   values (p ->> 'pillar', coalesce(nullif(p ->> 'format', ''), 'text'), coalesce(nullif(p ->> 'kind', ''), 'organic'), left(coalesce(nullif(btrim(p ->> 'title'), ''), left(btrim(p ->> 'caption'), 60)), 120),
           nullif(btrim(p ->> 'media_brief'), ''), nullif(btrim(p ->> 'link'), ''), v_at, p_staff) returning id into v_post;
