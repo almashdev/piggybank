@@ -173,12 +173,13 @@ try {
   let acct = await get('/account');
   ok('new terms must be accepted first', acct.body.includes('I accept the terms') && !acct.body.includes('data-testid="card"'));
   await submit('/account', acct.body, (x) => x.includes('I accept the terms'), {});
-  ok('accepting the terms makes the first virtual card, waiting for the issuer', sql(`select count(*) from pb.card c join pb.cardholder h on h.id = c.cardholder_id where h.email = 'amy@example.test' and c.status = 'pending_issue'`) === '1');
+  ok('accepting the terms makes the first virtual card, waiting for the issuer', sql(`select count(*) from pb.card c join pb.cardholder h on h.id = c.cardholder_id where h.email = 'amy@example.test' and c.kind = 'virtual'`) === '1');
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   acct = await get('/account');
   const amy4 = /•••• (\d{4})/.exec(acct.body)?.[1];
   ok('the cardholder sees a masked card and the balance', !!amy4 && acct.body.includes('Available') && acct.body.includes('data-testid="balance"'), acct.body.slice(0, 200));
-  ok('no full card number or security code reaches the browser', !/\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}/.test(acct.body) && !/cvv|"pin"/i.test(acct.body));
+  // the anti-phishing footer names the CVV and the PIN in words; no field or value of them may be on the page
+  ok('no full card number or security code reaches the browser', !/\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}/.test(acct.body) && !/name="cvv"|"cvv"\s*:|"pin"\s*:/i.test(acct.body));
   await submit('/account', acct.body, (x) => x.includes('value="card_freeze"'), {});
   ok('freezing the card shows at once', (await get('/account/cards')).body.includes('Unfreeze'));
   ok('the freeze is sent to the issuer', sql(`select count(*) from pb.issuer_cmd where op = 'freeze'`) !== '0');

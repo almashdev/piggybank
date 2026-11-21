@@ -22,12 +22,12 @@ export function CardFace({ c }: { c: Pick<CardJson, 'design' | 'colour' | 'nickn
     <div className={`cardface cardface--${tone}${c.status === 'frozen' ? ' is-frozen' : ''}`} role="img" aria-label={`${c.nickname}, ${c.kind} card ending ${c.last4 ?? 'pending'}, ${c.status}`}>
       <div className="cardface__meta"><strong>PiggyBank</strong><span>{c.vault_number ? `No. ${String(c.vault_number).padStart(3, '0')}` : label(c.kind)}</span></div>
       <span className="cardface__chip" aria-hidden="true" />
-      <span className="cardface__num" translate="no">•••• {c.last4 ?? '····'}</span>
+      <span className="cardface__num" translate="no">{`•••• ${c.last4 ?? '····'}`}</span>
       <div className="cardface__meta"><span>{c.nickname}</span><span>{c.status === 'pending_issue' ? 'Being made' : c.exp ?? ''}</span></div>
     </div>);
 }
 export function Money({ cents, big, sign }: { cents: number; big?: boolean; sign?: boolean }) {
-  return <span className={`money${big ? ' money--big' : ''}${sign && cents > 0 ? ' money--in' : ''}`}>{sign && cents > 0 ? '+' : ''}{usd(cents)}</span>;
+  return <span className={`money${big ? ' money--big' : ''}${sign && cents > 0 ? ' money--in' : ''}`}>{`${sign && cents > 0 ? '+' : ''}${usd(cents)}`}</span>;
 }
 export function Progress({ value, max, text }: { value: number; max: number; text: string }) {
   const p = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 100;

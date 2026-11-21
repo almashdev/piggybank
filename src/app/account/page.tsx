@@ -31,7 +31,7 @@ export default async function Page() {
   return (<>
     <p className="kicker">Your account</p><h1>Your money</h1>
     <CardNav here="/account" />
-    {st.mode === 'fake' && <p className="hint">Test issuer: everything here is sample data, not a real card.</p>}
+    <p className="muted">{h.email ?? (h.telegram_username ? `@${h.telegram_username}` : 'Your Telegram account')}{st.mode === 'fake' ? ' · test issuer: everything here is sample data, not a real card' : ''}</p>
     <Suspense fallback={<><SkelCard /><SkelTable rows={5} /></>}><Dashboard h={h} /></Suspense>
     <Suspense fallback={<SkelCard />}><Support h={h} /></Suspense>
     {!h.view_as && <Section title="Your data">
