@@ -135,3 +135,18 @@ export async function tgLoginFinishAction(): Promise<FormState> {
   jar.set(TG_TOKEN, '', { ...tgCookie(), maxAge: 0 });
   redirect('/account');
 }
+
+const TOPICS = ['card', 'concierge', 'support', 'account'] as const;
+const CHANNELS = ['email', 'push', 'telegram'] as const;
+/** The cardholder's notification choices: a switch for each topic and channel, quiet hours, instant, daily or weekly. Locked notices ignore them. */
+export async function notifySaveAction(_: FormState, fd: FormData): Promise<FormState> {
+  const h = await need();
+  if (h.view_as) return { error: 'This is a read-only view.' };
+  const prefs: Record<string, boolean> = {};
+  for (const t of TOPICS) for (const c of CHANNELS) prefs[`${t}.${c}`] = fd.get(`${t}.${c}`) === 'on';
+  try {
+    await call('ch_notify_set', { p_sid: h.sid, p: { frequency: String(fd.get('frequency') ?? 'instant'), quiet_from: String(fd.get('quiet_from') ?? ''), quiet_to: String(fd.get('quiet_to') ?? ''), prefs } });
+  } catch (e) { return { error: dbMessage(e) }; }
+  revalidatePath('/account/settings');
+  return { ok: 'Saved. Security, price and payment notices always reach you.' };
+}

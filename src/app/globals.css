@@ -132,3 +132,34 @@ html, body { overflow-x: clip; }
   .pmenu.is-open { padding-left: max(var(--s-4), env(safe-area-inset-left, 0px)); padding-right: max(var(--s-4), env(safe-area-inset-right, 0px)); padding-top: max(var(--s-4), env(safe-area-inset-top, 0px)); }
   .pmenu.is-open a { overflow-wrap: anywhere; }
 }
+
+/* ---- Motion and skeletons (port brief items 1 and 2). Ease-in-out, under 300 ms, hover only where hover exists, reduced motion respected. ---- */
+:root { --skel-a: oklch(0.24 0.02 285 / 0.9); --skel-b: oklch(0.3 0.03 285 / 0.9); --press: 0.97; }
+.skel { display: block; border-radius: 8px; background: linear-gradient(90deg in oklch, var(--skel-a), var(--skel-b), var(--skel-a)); background-size: 200% 100%; animation: skel-shimmer 1.4s var(--ease-in-out) infinite; }
+.skel-lines { display: grid; gap: var(--s-2); } .skel-lines .skel { height: 14px; }
+.skel-title { height: 20px; width: 40%; margin-bottom: var(--s-3); } .skel-h1 { height: 34px; width: min(18rem, 70%); margin: var(--s-4) 0; }
+.skel-card { min-height: 8rem; } .skel-table { display: grid; gap: var(--s-2); padding: var(--s-3); } .skel-row { height: 36px; }
+@keyframes skel-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.loader { display: grid; place-items: center; padding: var(--s-5) 0; }
+.logo-line circle, .logo-line ellipse { fill: none; stroke: var(--pink); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: line-draw 1.2s var(--ease-in-out) infinite alternate; }
+.logo-line circle:nth-child(2) { stroke: var(--coin); animation-delay: 120ms; } .logo-line ellipse { stroke: var(--pink-deep); animation-delay: 240ms; }
+@keyframes line-draw { to { stroke-dashoffset: 0; } }
+/* the hero logo draws once, then holds */
+.hero-logo { display: block; margin-bottom: var(--s-4); } .hero-logo circle, .hero-logo ellipse { fill: none; stroke: var(--pink); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: line-draw var(--t-4) var(--ease-in-out) 150ms forwards; }
+.hero-logo circle:nth-child(2) { stroke: var(--coin); animation-delay: 350ms; } .hero-logo ellipse { stroke: var(--pink-deep); animation-delay: 550ms; }
+/* buttons: pressed squash, busy, success */
+.btn { -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform var(--t-1) var(--ease-in-out), background var(--t-1) var(--ease-in-out), box-shadow var(--t-2) var(--ease-in-out); }
+.btn:active { transform: scale(var(--press)); background: var(--ink-3); }
+.btn[disabled] { opacity: 0.7; cursor: progress; }
+.btn.is-done { animation: btn-done var(--t-3) var(--ease-in-out); }
+@keyframes btn-done { 40% { transform: scale(1.05); box-shadow: 0 0 0 6px oklch(0.8 0.18 150 / 0.25); } }
+.reveal-stagger > * { opacity: 0; transform: translateY(8px); animation: stagger-in var(--t-2) var(--ease-in-out) forwards; }
+.reveal-stagger > *:nth-child(2) { animation-delay: 40ms; } .reveal-stagger > *:nth-child(3) { animation-delay: 80ms; } .reveal-stagger > *:nth-child(4) { animation-delay: 120ms; } .reveal-stagger > *:nth-child(n+5) { animation-delay: 160ms; }
+@keyframes stagger-in { to { opacity: 1; transform: none; } }
+@media (hover: hover) { .btn:not([disabled]):hover { box-shadow: 0 2px 0 oklch(1 0 0 / 0.08); } .tbl tbody tr:hover { background: oklch(1 0 0 / 0.03); } }
+input, select, textarea { font-size: max(1rem, 16px); }
+@media (prefers-reduced-motion: reduce) {
+  .skel, .logo-line circle, .logo-line ellipse, .btn.is-done, .reveal-stagger > * { animation: none; }
+  .logo-line circle, .logo-line ellipse, .hero-logo circle, .hero-logo ellipse { stroke-dashoffset: 0; animation: none; }
+  .reveal-stagger > * { opacity: 1; transform: none; } .btn:active { transform: none; }
+}

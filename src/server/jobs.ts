@@ -92,6 +92,13 @@ async function sendCampaigns(): Promise<number> {
   return batch.length;
 }
 
+/** Digest emails for cardholders who chose daily or weekly: one email listing what was held, once. */
+async function sendDigests(): Promise<number> {
+  const due = await call<Array<{ to: string; count: number; titles: string; day: string }>>('notify_digest_due');
+  for (const d of due) await queueEmail('cardholder_digest', d.to, { count: d.count, titles: d.titles }, `digest:${d.to}:${d.day}`);
+  return due.length;
+}
+
 /** The books: post every money event that has no entry yet, once (dated in Toronto), then send the monthly statement the database returns. */
 async function postLedger(): Promise<number> {
   const r = await call<{ posted: number; failed: number; notices: Array<{ code: string; to: string[]; vars: Record<string, string> }> }>('ledger_sweep', { p_limit: 500 });
@@ -113,6 +120,7 @@ const JOBS: Job[] = [
   { name: 'push', every: 1, run: sendPush },
   { name: 'campaigns', every: 1, run: sendCampaigns },
   { name: 'ledger', every: 1, run: postLedger },
+  { name: 'digests', every: 60, run: sendDigests },
   { name: 'reminders', every: 5, run: sendReminders },
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'usage', every: 5, run: () => call('job_usage') },
