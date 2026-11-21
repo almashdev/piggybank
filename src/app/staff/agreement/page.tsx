@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Do, Head } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
 import { clausesFor } from '@/content/staff-agreement';
@@ -9,7 +10,7 @@ export default async function Page() {
   const list = clausesFor(a.engagement);
   return (<>
     <Head title="Staff agreement" purpose="Read this, then sign. The academy opens as soon as you have signed." />
-    {a.signed ? <p className="ok-note" role="status">You signed version {a.version}. <a href="/staff/academy">Go to the academy</a>.</p> : null}
+    {a.signed ? <p className="ok-note" role="status">You signed version {a.version}. <Link href="/staff/academy">Go to the academy</Link>.</p> : null}
     <ol className="stack">{list.map((c) => <li key={c.id}><h2>{c.title}</h2><p>{c.body}</p></li>)}</ol>
     {a.signed ? null : <Do name="agreement_sign" path="/staff/agreement" submit="Sign the agreement" done="Signed." inline={false}>
       <label className="field"><span>Your full name, as on your account</span><input className="input" name="typed_name" required minLength={2} maxLength={120} autoComplete="name" /></label>
