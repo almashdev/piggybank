@@ -40,6 +40,8 @@ insert into pb.push_notice (subscription_id, topic, title, body, url) select id,
 select app.push_done((select id from pb.push_notice order by id desc limit 1), false, true);
 select test.eq('a dropped last device leaves an alerts-stopped update', (select count(*) from pb.holder_notice where code = 'alerts_stopped' and cardholder_id = (select id from pb.cardholder where email = 'np@example.test')), 1::bigint);
 -- stale Telegram notices are dropped, not sent late
+-- earlier suites leave messages queued; this check looks only at its own two
+update pb.tg_message set send_status = 'sent' where send_status = 'queued';
 insert into pb.tg_chat (chat_id, status) values (990001, 'open');
 insert into pb.tg_message (chat_id, direction, body, send_status, notice_code, at, auto) values (990001, 'out', 'old notice', 'queued', 'cardholder_security_notice', now() - interval '7 hours', true), (990001, 'out', 'fresh notice', 'queued', 'cardholder_security_notice', now(), true);
 select test.eq('only the fresh notice is handed out', (select string_agg(x ->> 'body', ',') from jsonb_array_elements(app.tg_outbox_due(10)) x where (x ->> 'chat_id')::bigint = 990001), 'fresh notice');

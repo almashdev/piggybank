@@ -40,8 +40,8 @@ insert into pb.referral_commission (partner_id, request_id, base, rate_pct, amou
 select test.eq('the sweep posts the invoice and the commission', app.ledger_sweep(100) ->> 'posted', '2');
 select test.eq('a second sweep posts nothing', app.ledger_sweep(100) ->> 'posted', '0');
 select test.eq('the invoice is dated on the Toronto day, not the UTC day', (select posted_on::text from app.journal where source_key = 'inv:' || (select id from pb.invoice where number = 'PB-900001')), '2026-02-28');
-select test.eq('revenue is the total less tax', (select credit_cents from app.journal_line l join app.journal j on j.id = l.journal_id where j.kind = 'invoice' and l.account_code = '4010'), 10000::bigint);
-select test.eq('tax is held as payable', (select credit_cents from app.journal_line l join app.journal j on j.id = l.journal_id where j.kind = 'invoice' and l.account_code = '2100'), 1300::bigint);
+select test.eq('revenue is the total less tax', (select credit_cents from app.journal_line l join app.journal j on j.id = l.journal_id where j.source_key = 'inv:' || (select id from pb.invoice where number = 'PB-900001') and l.account_code = '4010'), 10000::bigint);
+select test.eq('tax is held as payable', (select credit_cents from app.journal_line l join app.journal j on j.id = l.journal_id where j.source_key = 'inv:' || (select id from pb.invoice where number = 'PB-900001') and l.account_code = '2100'), 1300::bigint);
 select test.eq('the partner is owed the commission', (select sum(credit_cents - debit_cents) from app.journal_line where account_code = '2000' and party_id = test.id('ledger-lp')), 1000::numeric);
 update pb.referral_commission set status = 'paid', paid_at = now() where partner_id = test.id('ledger-lp');
 select test.eq('a paid commission posts once and clears what is owed', app.ledger_sweep(100) ->> 'posted', '1');
