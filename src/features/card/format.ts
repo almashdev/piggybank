@@ -11,3 +11,5 @@ export const at = (iso: string | null | undefined): string => (iso ? new Date(is
 export const label = (s: string | null | undefined): string => (s ? s.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : '');
 /** CSV cell: quoted, and a leading = + - @ is neutralised so a spreadsheet never runs it as a formula. */
 export const csvCell = (v: unknown): string => { const s = String(v ?? ''); const safe = /^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s) ? `'${s}` : s; return `"${safe.replace(/"/g, '""')}"`; };
+/** Is this time still ahead? (for undo windows and deadlines shown on a page) */
+export const future = (iso: string | null | undefined): boolean => !!iso && Date.parse(iso) > Date.now();

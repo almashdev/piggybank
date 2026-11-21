@@ -9,7 +9,7 @@ import { call } from '@/lib/db/repo';
 import { emailChangeAction, notifySaveAction, removePasswordAction, setPasswordAction, tgLinkAction, tgUnlinkAction } from '@/server/actions/account';
 
 interface NotifyPrefs { frequency: string; quiet_from: number | null; quiet_to: number | null; topics: Array<{ topic: string; locked_note: string | null; email: boolean; push: boolean; telegram: boolean }> }
-const LABEL: Record<string, string> = { card: 'Your card', concierge: 'Concierge orders', support: 'Support replies', account: 'Your account' };
+const LABEL: Record<string, string> = { card: 'Your cards (frozen, new, shipped, payment checks)', transactions: 'Payments, declines and refunds', funding: 'Top-ups', rewards: 'Points and tiers', cases: 'Cases and disputes', concierge: 'Concierge orders', support: 'Support replies', account: 'Your account and security' };
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 export default async function Page({ searchParams }: { searchParams: Promise<{ tg?: string }> }) {
   const h = await getHolder();

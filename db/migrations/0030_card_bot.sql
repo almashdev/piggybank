@@ -168,6 +168,16 @@ select pg_temp.patch_fn('app._pin_gate(pb.cardholder, jsonb, text, bigint)'::reg
 select pg_temp.patch_fn('app.ch_session(uuid)'::regprocedure, $a$'telegram', c.telegram_user_id is not null,$a$,
   $a$'telegram', c.telegram_user_id is not null, 'telegram_username', c.telegram_username, 'tier', c.tier, 'pin_set', c.pin_hash is not null,$a$);
 
+-- One-tap buttons for actions that need no summary first (freeze, a new card, a pause): a single-use nonce for the
+-- action and one for Cancel, 10 minutes. Money actions use bot_prepare (summary first, 60 seconds).
+create function app.bot_buttons(p_tg bigint, p_op text, p jsonb default '{}') returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare c pb.cardholder := app._bot_holder(p_tg); o app.holder_op;
+begin
+  select * into o from app.holder_op where op = p_op and bot and kind = 'write';
+  if o.op is null or o.money then raise exception 'That action is not available.' using errcode = '42883'; end if;
+  return jsonb_build_object('confirm', app._nonce(p_tg, c.id, p_op, coalesce(p, '{}') - 'pin' - 'preview', 600), 'cancel', app._nonce(p_tg, c.id, 'cancel', '{}', 600));
+end $$;
+
 -- ------------------------------------------------------------------------------------------------ admin commands
 -- Only for an active team member whose Telegram account is linked here and whose two-step sign-in is set up. Reads
 -- answer at once; /a_freeze asks to confirm (single-use button); anything that moves money is web Admin only.
