@@ -11,7 +11,7 @@ step "migration guard";                            node packages/kit/bin/check-m
 step "emails";                                     node --experimental-strip-types --no-warnings emails/check.mjs
 step "lint";                                       npx eslint --max-warnings=0 .
 step "types";                                      npx tsc --noEmit
-step "unit tests";                                 node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts'
+step "unit tests";                                 node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'scripts/*.test.mjs' 'packages/ledger/src/*.test.ts'
 step "kit unit tests";                             node --test --experimental-strip-types --no-warnings 'packages/kit/src/**/*.test.ts'
 step "database suite";                             bash scripts/test-db.sh
 step "build";                                      npx next build

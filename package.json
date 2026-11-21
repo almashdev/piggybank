@@ -12,7 +12,7 @@
     "start": "next start --port 3109",
     "lint": "eslint --max-warnings=0 .",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'emails/*.test.mjs'",
+    "test:unit": "node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'emails/*.test.mjs' 'scripts/*.test.mjs' 'packages/ledger/src/*.test.ts'",
     "test:kit": "node --test --experimental-strip-types --no-warnings 'packages/kit/src/**/*.test.ts'",
     "test:db": "bash scripts/test-db.sh",
     "check:text": "bash packages/kit/bin/check-text.sh",

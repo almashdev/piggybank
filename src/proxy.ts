@@ -22,7 +22,7 @@ export function proxy(req: NextRequest) {
   }
   const nonce = newNonce();
   const dev = process.env.NODE_ENV === 'development';
-  let csp = cspHeader(nonce, { turnstile: !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY, upgrade: req.nextUrl.protocol === 'https:' });
+  let csp = cspHeader(nonce, { turnstile: !!process.env.TURNSTILE_SITE_KEY, upgrade: req.nextUrl.protocol === 'https:' });
   if (dev) csp = csp.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'");
   const h = new Headers(req.headers);
   h.set('x-nonce', nonce);
