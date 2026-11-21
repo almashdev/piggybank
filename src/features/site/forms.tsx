@@ -1,12 +1,14 @@
 import Script from 'next/script';
 import { headers } from 'next/headers';
+import { env } from '@/lib/server/env';
 import { ActionForm } from '@/components/client';
 import { applyAction, leadAction, playAction } from '@/server/actions/public';
 
 /** The bot check on public forms, when a site key is configured. A hidden honeypot field catches simple bots either way. */
 async function Guard() {
-  const key = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
-  const nonce = (await headers()).get('x-nonce') ?? undefined;
+  const nonce0 = (await headers()).get('x-nonce') ?? undefined;  // reading headers makes this render at run time, so the key is never baked into the build
+  const key = env.turnstileSiteKey();
+  const nonce = nonce0;
   return (<>
     <div className="sr" aria-hidden="true"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
     {key && <><div className="cf-turnstile" data-sitekey={key} data-theme="dark" /><Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="lazyOnload" nonce={nonce} /></>}

@@ -92,6 +92,13 @@ async function sendCampaigns(): Promise<number> {
   return batch.length;
 }
 
+/** The books: post every money event that has no entry yet, once (dated in Toronto), then send the monthly statement the database returns. */
+async function postLedger(): Promise<number> {
+  const r = await call<{ posted: number; failed: number; notices: Array<{ code: string; to: string[]; vars: Record<string, string> }> }>('ledger_sweep', { p_limit: 500 });
+  for (const n of r.notices) for (const to of n.to) await queueEmail(n.code, to, n.vars, `ledger:${n.vars.month}:${to}`);
+  return r.posted;
+}
+
 async function health(): Promise<string> {
   const h = await call<{ ok: boolean; notes: string[] }>('health_probe');
   if (!h.ok) throw new Error(h.notes.join(' '));
@@ -105,6 +112,7 @@ const JOBS: Job[] = [
   { name: 'leads_unassigned', every: 1, run: () => call('job_leads_unassigned') },
   { name: 'push', every: 1, run: sendPush },
   { name: 'campaigns', every: 1, run: sendCampaigns },
+  { name: 'ledger', every: 1, run: postLedger },
   { name: 'reminders', every: 5, run: sendReminders },
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'usage', every: 5, run: () => call('job_usage') },

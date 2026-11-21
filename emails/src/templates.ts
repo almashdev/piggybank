@@ -91,6 +91,11 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     category: 'staff', subject: 'PiggyBank is healthy again', preheader: 'The health check passes again.',
     blocks: [{ h: 'All clear' }, { p: 'The health check passes again. Nothing more to do.' }, { button: { label: 'Open the health page', href: `${BRAND.site}/admin/health` } }]
   }),
+  staff_ledger_statement: (x) => ({
+    category: 'staff', subject: `Books for ${v(x, 'month')}: ready to review`, preheader: 'The month has ended. Review it, then close it.',
+    blocks: [{ h: `${v(x, 'month')} is ready to review` }, { p: `Revenue ${v(x, 'revenue')}, expenses ${v(x, 'expenses')}, net ${v(x, 'net')} (${v(x, 'currency', 'CAD')}).` },
+      { p: 'Look over the GST/HST return and what is owed to partners, then close the month so it cannot change.' }, { button: { label: 'Open Accounting', href: `${BRAND.site}/admin/accounting` } }]
+  }),
   staff_job_failed: (x) => ({
     category: 'staff', subject: `A background job failed: ${v(x, 'job')}`, preheader: 'It will run again on the next minute.',
     blocks: [{ h: `The job "${v(x, 'job')}" failed` }, { p: v(x, 'error', 'No detail was recorded.') }, { p: 'It runs again on the next minute. You get one email per failure, not one per minute.' },

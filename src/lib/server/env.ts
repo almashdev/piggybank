@@ -20,6 +20,8 @@ export const env = {
   tickSecret: () => process.env.TICK_SECRET ?? '',
   telegramToken: () => process.env.TELEGRAM_BOT_TOKEN ?? '',
   telegramWebhookSecret: () => process.env.TELEGRAM_WEBHOOK_SECRET ?? '',
+  /** read at run time (never NEXT_PUBLIC_, which Next inlines at build) */
+  turnstileSiteKey: () => process.env.TURNSTILE_SITE_KEY || undefined,
   turnstileSecret: () => process.env.TURNSTILE_SECRET_KEY || undefined,
   emailFrom: () => process.env.EMAIL_FROM ?? 'PiggyBank <hello@piggybank.cards>',
   fake: () => process.env.PB_FAKE_INTEGRATIONS === '1'

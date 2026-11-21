@@ -16,5 +16,6 @@
   {"code": "staff_daily_digest", "to": "staff", "category": "staff", "when": "Once a day when something is open", "vars": ["todos", "leads", "support", "requests"]},
   {"code": "staff_site_alert", "to": "admins", "category": "staff", "when": "The health check finds something stuck", "vars": ["note"]},
   {"code": "staff_site_recovered", "to": "admins", "category": "staff", "when": "The health check passes again after a failure", "vars": []},
+  {"code": "staff_ledger_statement", "to": "admins", "category": "staff", "when": "On the 1st, once, for the month that ended", "vars": ["month", "revenue", "expenses", "net", "currency"]},
   {"code": "staff_job_failed", "to": "admins", "category": "staff", "when": "A background job fails after a success", "vars": ["job", "error"]}
 ]
