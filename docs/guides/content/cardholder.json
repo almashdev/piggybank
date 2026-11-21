@@ -12,16 +12,72 @@
       "kind": "start",
       "title": "Getting started",
       "blurb": "The cardholder portal.",
-      "body_md": "1. Get your card through the PiggyBank Telegram bot.\n2. Open the cardholder portal and press **Sign in with Telegram**, or press **Email me a link** to sign in by email with the same address.\n3. The first time, read the cardholder terms and press **I accept the terms**.\n\n> Important: the full card number, security code and PIN are never shown or stored on this website. Never send them to anyone, including us.",
-      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Get your card through the PiggyBank Telegram bot.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open the cardholder portal and press <b class=\"gd-ui\">Sign in with Telegram</b>, or press <b class=\"gd-ui\">Email me a link</b> to sign in by email with the same address.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">The first time, read the cardholder terms and press <b class=\"gd-ui\">I accept the terms</b>.</div></li></ol></div><aside class=\"gd-box gd-box--warn\"><span class=\"gd-lbl\">Important</span><div>the full card number, security code and PIN are never shown or stored on this website. Never send them to anyone, including us.</div></aside>"
+      "body_md": "1. Open the PiggyBank Telegram bot and tap /start. Your account is made for your Telegram account; no password.\n2. The bot gives you a one-time link to the website. There, read the cardholder terms and press **I accept the terms**. Your first virtual card is made at once.\n3. Set your 6-digit spending PIN under Security and make your recovery codes.\n4. Later you can also press **Sign in with Telegram** on the sign-in page and approve the sign-in in the bot, or press **Email me a link** if you added an email.\n\n> Important: PiggyBank never stores your full card number, security code or PIN, and never asks for them in a chat or by email. You see the card details only on the card issuer's secure screen, after your PIN, for 60 seconds.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open the PiggyBank Telegram bot and tap /start. Your account is made for your Telegram account; no password.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">The bot gives you a one-time link to the website. There, read the cardholder terms and press <b class=\"gd-ui\">I accept the terms</b>. Your first virtual card is made at once.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Set your 6-digit spending PIN under Security and make your recovery codes.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Later you can also press <b class=\"gd-ui\">Sign in with Telegram</b> on the sign-in page and approve the sign-in in the bot, or press <b class=\"gd-ui\">Email me a link</b> if you added an email.</div></li></ol></div><aside class=\"gd-box gd-box--warn\"><span class=\"gd-lbl\">Important</span><div>PiggyBank never stores your full card number, security code or PIN, and never asks for them in a chat or by email. You see the card details only on the card issuer&#39;s secure screen, after your PIN, for 60 seconds.</div></aside>"
     },
     {
       "slug": "card",
       "kind": "chapter",
       "title": "Your card and top-ups",
       "blurb": "",
-      "body_md": "1. Your card status and recent payments show on the first page when the card service answers.\n2. Top-up addresses show there too. Send only the token and network the address is for.",
-      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Your card status and recent payments show on the first page when the card service answers.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Top-up addresses show there too. Send only the token and network the address is for.</div></li></ol></div>"
+      "body_md": "1. The first page shows what is available, what is pending (held for a payment that has not settled) and your points.\n2. Press **Top up**, pick a coin and network and how much should land on your card, and press **Show my quote**. You see what you send, the 4% funding fee on its own line and what arrives on your card. The rate is locked for 15 minutes.\n3. Press the confirm button to see your deposit address and QR code. Send only that coin on that network. We message you when it is seen and when it lands.\n4. A deposit that arrives after the lock ran out is credited at the rate of that moment; if the rate moved against you by more than 2%, we ask you first: credit it or send it back.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">The first page shows what is available, what is pending (held for a payment that has not settled) and your points.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Top up</b>, pick a coin and network and how much should land on your card, and press <b class=\"gd-ui\">Show my quote</b>. You see what you send, the 4% funding fee on its own line and what arrives on your card. The rate is locked for 15 minutes.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Press the confirm button to see your deposit address and QR code. Send only that coin on that network. We message you when it is seen and when it lands.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">A deposit that arrives after the lock ran out is credited at the rate of that moment; if the rate moved against you by more than 2%, we ask you first: credit it or send it back.</div></li></ol></div>"
+    },
+    {
+      "slug": "controls",
+      "kind": "chapter",
+      "title": "Card controls",
+      "blurb": "",
+      "body_md": "1. Open **Cards**. Press **Freeze** on a card to stop payments at once; no PIN is needed. Unfreezing asks for your PIN.\n2. Under Limits set what one payment, a day and a month may be, within your tier.\n3. Under Where the card works switch online, in store, contactless, ATM and shops outside the US on or off, and block kinds of shop such as gambling.\n4. Make a new virtual card under New card. From Truffle you can make single-use cards that end after their first payment.\n5. Press **Show card details** and enter your PIN to see the number for 60 seconds.\n6. Going away? Pause every card for 1 to 90 days under Holiday pause.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Cards</b>. Press <b class=\"gd-ui\">Freeze</b> on a card to stop payments at once; no PIN is needed. Unfreezing asks for your PIN.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Under Limits set what one payment, a day and a month may be, within your tier.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Under Where the card works switch online, in store, contactless, ATM and shops outside the US on or off, and block kinds of shop such as gambling.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Make a new virtual card under New card. From Truffle you can make single-use cards that end after their first payment.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Show card details</b> and enter your PIN to see the number for 60 seconds.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">6</span><div class=\"gd-t\">Going away? Pause every card for 1 to 90 days under Holiday pause.</div></li></ol></div>"
+    },
+    {
+      "slug": "lost",
+      "kind": "chapter",
+      "title": "A lost or stolen card",
+      "blurb": "",
+      "body_md": "1. In the bot tap /lost, or open the card and press **Freeze now**.\n2. Found it? Unfreeze it with your PIN. Gone for good? End it: a new virtual card is ready at once, and you see the recent payments to check.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">In the bot tap /lost, or open the card and press <b class=\"gd-ui\">Freeze now</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Found it? Unfreeze it with your PIN. Gone for good? End it: a new virtual card is ready at once, and you see the recent payments to check.</div></li></ol></div>"
+    },
+    {
+      "slug": "payments",
+      "kind": "chapter",
+      "title": "Payments, statements and disputes",
+      "blurb": "",
+      "body_md": "1. **Payments** lists every payment with search and filters, this month by category and the repeat payments we noticed.\n2. Download a month as a CSV file or a PDF statement.\n3. Open a payment to see why it was declined and the fix, to block the merchant, or to start a dispute. Disputes are free. The money comes back only if the dispute is won; there is no credit while it is open.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\"><b class=\"gd-ui\">Payments</b> lists every payment with search and filters, this month by category and the repeat payments we noticed.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Download a month as a CSV file or a PDF statement.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Open a payment to see why it was declined and the fix, to block the merchant, or to start a dispute. Disputes are free. The money comes back only if the dispute is won; there is no credit while it is open.</div></li></ol></div>"
+    },
+    {
+      "slug": "rewards",
+      "kind": "chapter",
+      "title": "Rewards and tiers",
+      "blurb": "",
+      "body_md": "1. You earn points on settled card spend: Piglet 1, Truffle 2, Vault 4 points per dollar. One point is worth half a cent on your card balance.\n2. Points become usable 7 days after a purchase settles, and unlock once you have 2,000. Use them as card balance, at the concierge at 1.25 times their value, or for merch. They are never paid out as crypto or cash.\n3. A refunded purchase takes its points back. A lower tier never takes points away.\n4. Your tier follows your settled spend over 90 days, or you can buy Truffle or Vault under **Tier**. Vault is a numbered metal card, 100 made.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">You earn points on settled card spend: Piglet 1, Truffle 2, Vault 4 points per dollar. One point is worth half a cent on your card balance.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Points become usable 7 days after a purchase settles, and unlock once you have 2,000. Use them as card balance, at the concierge at 1.25 times their value, or for merch. They are never paid out as crypto or cash.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">A refunded purchase takes its points back. A lower tier never takes points away.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Your tier follows your settled spend over 90 days, or you can buy Truffle or Vault under <b class=\"gd-ui\">Tier</b>. Vault is a numbered metal card, 100 made.</div></li></ol></div>"
+    },
+    {
+      "slug": "refer",
+      "kind": "chapter",
+      "title": "Refer a friend",
+      "blurb": "",
+      "body_md": "1. Open **Refer** and share your link. You earn a share of what your friends spend, for life, paid into your card balance within 2 weeks of each purchase.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Refer</b> and share your link. You earn a share of what your friends spend, for life, paid into your card balance within 2 weeks of each purchase.</div></li></ol></div>"
+    },
+    {
+      "slug": "cases",
+      "kind": "chapter",
+      "title": "Cases and account actions",
+      "blurb": "",
+      "body_md": "1. If PiggyBank or the card issuer ever restricts your account, **Help and cases** shows it at once: what is restricted, why, what we need and when you hear back.\n2. A person replies within 24 hours and decides within 5 business days. Your remaining balance goes back to you unless a legal order stops it.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">If PiggyBank or the card issuer ever restricts your account, <b class=\"gd-ui\">Help and cases</b> shows it at once: what is restricted, why, what we need and when you hear back.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">A person replies within 24 hours and decides within 5 business days. Your remaining balance goes back to you unless a legal order stops it.</div></li></ol></div>"
+    },
+    {
+      "slug": "security",
+      "kind": "chapter",
+      "title": "Security",
+      "blurb": "",
+      "body_md": "1. Under **Security** set or change your PIN, make recovery codes, set the low balance alert and sign out other sessions.\n2. Lost your Telegram account? Sign in with a recovery code; money actions then wait 48 hours while you connect a new Telegram account.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Under <b class=\"gd-ui\">Security</b> set or change your PIN, make recovery codes, set the low balance alert and sign out other sessions.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Lost your Telegram account? Sign in with a recovery code; money actions then wait 48 hours while you connect a new Telegram account.</div></li></ol></div>"
     },
     {
       "slug": "support",

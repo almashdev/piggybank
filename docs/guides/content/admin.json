@@ -95,6 +95,30 @@
       "blurb": "",
       "body_md": "| Problem | What to do |\n| --- | --- |\n| Cardholders see no card data | The card service is not answering or not connected yet. Check **Health and owner steps**. |\n| A campaign went to the wrong people | Press **Stop sending** on **Campaigns** at once. |\n| A widget does not load on a business's site | Add that site to the allowed origins on **Concierge**. |\n| A staff member is locked out | **Reset second step** on **Team**, or **Reactivate** if suspended. |\n| A setting change broke something | Find the old value in the **Audit log** and set it back. |",
       "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Problem</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>Cardholders see no card data</td><td>The card service is not answering or not connected yet. Check <b class=\"gd-ui\">Health and owner steps</b>.</td></tr><tr><td>A campaign went to the wrong people</td><td>Press <b class=\"gd-ui\">Stop sending</b> on <b class=\"gd-ui\">Campaigns</b> at once.</td></tr><tr><td>A widget does not load on a business&#39;s site</td><td>Add that site to the allowed origins on <b class=\"gd-ui\">Concierge</b>.</td></tr><tr><td>A staff member is locked out</td><td><b class=\"gd-ui\">Reset second step</b> on <b class=\"gd-ui\">Team</b>, or <b class=\"gd-ui\">Reactivate</b> if suspended.</td></tr><tr><td>A setting change broke something</td><td>Find the old value in the <b class=\"gd-ui\">Audit log</b> and set it back.</td></tr></tbody></table></div>"
+    },
+    {
+      "slug": "cards",
+      "kind": "chapter",
+      "title": "Cards",
+      "blurb": "The card program at a glance, and the rules that need two Admins.",
+      "body_md": "1. Open **Cards**. The overview shows balances, holds, top-ups, spend, the approval rate, declines by reason and by kind of shop, late cases, referral payouts due and anything stuck with the issuer.\n2. A balance correction above $250, releasing a held deposit and any tier rule change wait under Second Admin for another Admin. The Admin who asked cannot approve.\n3. Referral payouts go into referrers' card balances by themselves after the refund window, always within 14 days. Finance gets a to-do 2 days before any unpaid one is due.\n4. Under Tiers and rules propose tier changes (a new version from a date, listed on the transparency page), choose which kinds of shop earn no points, and edit the decline messages.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Cards</b>. The overview shows balances, holds, top-ups, spend, the approval rate, declines by reason and by kind of shop, late cases, referral payouts due and anything stuck with the issuer.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">A balance correction above $250, releasing a held deposit and any tier rule change wait under Second Admin for another Admin. The Admin who asked cannot approve.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Referral payouts go into referrers&#39; card balances by themselves after the refund window, always within 14 days. Finance gets a to-do 2 days before any unpaid one is due.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Under Tiers and rules propose tier changes (a new version from a date, listed on the transparency page), choose which kinds of shop earn no points, and edit the decline messages.</div></li></ol></div>"
+    },
+    {
+      "slug": "simulator",
+      "kind": "chapter",
+      "title": "Issuer simulator",
+      "blurb": "",
+      "body_md": "1. Open **Cards**, then Issuer simulator. It works only with the test issuer.\n2. Pick a cardholder and an event (a payment, each decline, a settlement, a refund, a chargeback step, a 3DS check, shipping, an issuer freeze, an issuer fee, out of order, a replay or a deposit) and press **Send**. The events go through the real webhook, so the whole platform is tested.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Cards</b>, then Issuer simulator. It works only with the test issuer.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Pick a cardholder and an event (a payment, each decline, a settlement, a refund, a chargeback step, a 3DS check, shipping, an issuer freeze, an issuer fee, out of order, a replay or a deposit) and press <b class=\"gd-ui\">Send</b>. The events go through the real webhook, so the whole platform is tested.</div></li></ol></div>"
+    },
+    {
+      "slug": "status",
+      "kind": "chapter",
+      "title": "Status page",
+      "blurb": "",
+      "body_md": "1. Open **Status page**. Checks run every minute and open or close incidents by themselves.\n2. Open an incident or post an update; it shows on the public status page at once. In the bot, /a_incident does the same.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Status page</b>. Checks run every minute and open or close incidents by themselves.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open an incident or post an update; it shows on the public status page at once. In the bot, /a_incident does the same.</div></li></ol></div>"
     }
   ]
 }

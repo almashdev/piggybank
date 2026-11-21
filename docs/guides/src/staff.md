@@ -20,7 +20,9 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 | **Leads** | People who showed interest on the site |
 | **Telegram inbox** | Messages from the Telegram bot |
 | **Website chat** | Chats started on the website |
-| **Cardholders** | Cardholder accounts and their messages |
+| **Cardholders** | Cardholder accounts, their card side and their messages |
+| **Cases** | Account actions and support cases, with their promised times |
+| **Disputes** | Card disputes and their timeline |
 | **Reviews** | Reviews waiting to be published |
 | **Search** | Find a person, a chat or a lead |
 | **Visitors** | Who is on the site |
@@ -83,3 +85,17 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 | Someone asks if the card needs ID | Answer from the cardholder terms only; never promise anything the terms do not say. |
 | A chat is spam | Press **Block** in **Telegram inbox**. |
 | A page shows an error | Reload the page once. If it stays, use **Report a bug**. |
+
+## Cases {#cases}
+> blurb: The account-action promise: a case card at once, a reply in 24 hours, a decision in 5 business days.
+
+1. Open **Cases**. Late ones are marked; you also get a to-do and a push an hour before a first reply is due.
+2. Write your reply and press **Send reply**. The bot delivers it with your first name. Set what we need from the person, and whether we are waiting on them.
+3. An Admin decides: restored (the cards work again), balance returned, legal hold or resolved. The person sees the decision at once.
+4. To protect an account, open the cardholder and use Freeze this account with a reason category. Every card freezes and the person sees a case card.
+
+> Important: never promise an outcome or a date the case does not show, and never ask for identity documents.
+
+## Disputes {#disputes}
+1. Open **Disputes**. Disputes are free for the cardholder. There is no credit while one is open; the money comes back only when the card network decides for the cardholder.
+2. When the issuer has no disputes connection, move a dispute along by hand with a short note the person sees.

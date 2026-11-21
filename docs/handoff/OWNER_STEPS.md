@@ -52,3 +52,9 @@ Nothing for you to click for web push: at the first deploy Claude runs `scripts/
 - Email: SES only for account and staff mail, Resend only for marketing, no fallback between them (kit 0.1.2).
 - Prize game: built, switched off, and with no prizes. It opens only when you add prizes you will honour.
 - Search Console: the connection is not built yet (it needs the Google sign-in of step 8 in SETUP.md); sitemap, robots, IndexNow and the quality gate are.
+
+## Card platform (R5)
+- Blowfish: ask for the API documentation, sandbox keys and the webhook signing secret; send them `docs/product/ISSUER_REQUIREMENTS.md`. Keys go to the server with `pb secret set BLOWFISH_API_URL`, `BLOWFISH_API_KEY`, `BLOWFISH_WEBHOOK_SECRET` (never in chat). Until then the card platform runs on the test issuer.
+- Choose the crypto funding processor and the chain-screening provider (open question 2). Nothing to click until then.
+- BotFather: nothing to click; Claude sets the webhook and the command list at the first deploy with the bot token you already stored.
+- Optional for a test day on the server: `pb secret set PB_SIMULATOR 1` opens the Admin issuer simulator; unset it after.

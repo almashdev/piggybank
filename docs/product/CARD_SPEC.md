@@ -1,6 +1,6 @@
 # PiggyBank card platform: competitor research and product spec
 
-Status: spec v1, 2026-11-20. Research and spec only; no repo changes.
+Status: spec v1, 2026-11-20; owner decisions answered the same day (section 8). Built in R5 (`docs/releases/r5-card.md`).
 Scope: piggybank.cards web app, the Telegram bot (@piggybankcardsbot) plus a Telegram Mini App, the Admin portal, and the issuer adapter.
 Build home: PiggyBank's own server, codebase and accounts. Nothing is shared with other Almash builds, and the hub talks to it only through the API.
 
@@ -35,7 +35,7 @@ The data comes from issuer help pages, review sites and news (see Sources). It i
 | **Wirex** | Self-custody spend (Privy keys); fiat at an EMI | Full | Base free / Premium ($500 + 1% WPAY) / Elite ($2.5k + 3% WPAY, or $50k) / Metal; **recalculated daily, 24h downgrade grace** | 1% / 3% (up to 8% on Metal), **paid in USD**; redemption caps $100 / $300 per month roll forward; 50% subscription rebates (Uber One, ChatGPT) | USD | 0% FX markup | **Passkey login**, freeze, per-transaction alerts, Apple/Google Pay | EMI safeguarding | App Store 1.9/5 (small sample) |
 | **SolCard** | Custodial prepaid Mastercard | **No-KYC virtual route**; KYC for Platinum/Apple Pay | Standard (no-KYC) / Platinum (verified) | None | n/a | $10 issue; **5% top-up** on standard (0% on Platinum); $0.30/tx; $0.15/decline; 2% on refunds; $5k/mo on standard | Long merchant blocklist (PayPal, Netflix, Uber…); **10 declines in a row or a >20% decline rate leads to permanent deactivation and a frozen balance** | None | No clear chargeback process; money stuck when a rule fires |
 | **Other no-KYC (Bing Card, KemyCard…)** | Custodial prepaid, often Telegram-bot-sold | No-KYC tiers that tend to become KYC'd | Tier = issue price / limit / Apple Pay | None | n/a | Bing: $25 issue, 2% top-up, 1.5% cross-border, **3% decline fee** | Bot menus; card data often **sent in chat** | Rare | KYC demanded before a refund or a withdrawal of the remaining balance |
-| **Blowfish** | I could not find a card product called "Blowfish" in current sources. Confirm the exact name or URL with the owner before benchmarking it. | | | | | | | | |
+| **Blowfish** (Pufferfish) | PiggyBank's own card issuer (owner, 2026-11-20). No public API documentation found; see `docs/product/ISSUER_REQUIREMENTS.md`. | | | | | | | | |
 
 Takeaways for PiggyBank:
 - The market pays rewards in its own token (CRO, BNB, ETHFI, GNO, PLU) to prop up the token. Users read that as a risk. **Paying in USD-value points that redeem 1:1 to statement credit or USDC is a real differentiator.**
@@ -823,26 +823,20 @@ Done criteria also apply here (definition-of-done.md):
 
 ---
 
-## 8. Owner decisions needed
+## 8. Owner decisions (answered 2026-11-20; applied in R5)
 
-- **D1, compliance boundary of "non-KYC":**
-  - A US-BIN program's no-KYC limits are set by the issuer's program rules and US prepaid-access regulation.
-  - Confirm with the issuer:
-    - the max balance and load per day or month without KYC
-    - whether physical cards, Apple Pay or withdrawals trigger KYC
-    - what happens to balances on a flag
-  - The spec publishes exactly these, so they must be the true numbers.
-- **D2, reward rates against margin:** confirm the issuer's all-in cost per dollar (program fees, interchange share) so the defaults (0.5% / 1% / 2% + referral) are sustainable.
-- **D3, prices:** the Truffle upgrade ($99/yr default), Vault ($799 default), and replacement card fees.
-- **D4, "no FX fee" claim:** Visa/Mastercard cross-border assessments on non-US merchants still apply to US BINs. Decide whether PiggyBank absorbs them (and the claim stands) or the copy changes to "no PiggyBank FX fee".
-- **D5, cash-out:** whether users can withdraw the card balance back to crypto, and at what fee (default: yes, network fee only, 24h new-address cool-down).
-- **D6, disputes:** whether to give provisional credit during a dispute (the issuer's policy plus our risk appetite).
-- **D7, Blowfish:** confirm which product was meant.
-- **D8, existing referral program:** confirm the current payout asset and rate so its history migrates without changing anyone's earnings.
-- **D9, social accounts:** create or confirm PiggyBank's own X, Instagram, Facebook Page, Threads, TikTok and (optional) Reddit accounts, plus a Meta Business verification. Load prepaid X API credits; the default monthly cap is $25.
-- **D10, paid ads:** whether to apply for Meta written permission, X financial-services approval or TikTok market sign-off (all licence-dependent). The default is organic only, plus influencers with the Paid Partnership label outside the UK, EU and AU.
+- **Issuer:** the card supplier is **Blowfish** (blowfish.cards), also called Pufferfish. The adapter is named after it (`src/integrations/issuer/blowfish.ts`) with the fake Blowfish behind it. No public Blowfish API documentation was found, so the generic interface stands until they share theirs (`docs/product/ISSUER_REQUIREMENTS.md`). Copy never says "KYC required".
+- **D1, identity checks:** none at all. No tiers or limits gated by identity checks; only the issuer's technical limits apply, and those are settings.
+- **D2/D3, prices and rates:** approved as specced. Truffle $99 a year, Vault $799 once with 12 months, a physical replacement card $15 (setting). Earn 1x/2x/4x, 1 point = $0.005.
+- **D4, foreign purchases:** the copy says "No FX fees." (setting `card_fx_copy`).
+- **D5, cash-out:** points are never cashed out to crypto or a wallet. They are spent as card balance (statement credit, 1x) or on redemptions, each with its own value: concierge 1.25x, merch at its own rate (setting, 1x by default). All editable.
+- **New, minimum redemption:** points stay locked until the balance reaches 2,000 ($10); the rewards page shows progress.
+- **D6, disputes:** no provisional credit. Money comes back only if the dispute is won, and the dispute flow says so.
+- **D7, Blowfish:** answered above (it is the issuer).
+- **D8, referral:** earnings are paid into the referrer's card balance within 2 weeks of the referred person's settled spend (paid after the 7-day refund window). Each payout has its due date; Finance gets a to-do 2 days before an unpaid one is due. The existing partner program (commission on concierge orders) is unchanged.
+- **D9/D10, social:** organic and paid both on (out of scope for R5).
 
----
+Still open: merch redemption is built as a request the team fulfils with no shop on this site, because the earlier owner rule says merch is built elsewhere; confirm. The funding processor and chain-screening provider are not chosen (open question 2). Apple Pay and Google Pay wait for the issuer.
 
 ## Sources
 

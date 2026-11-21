@@ -77,6 +77,8 @@ telegram (send queued bot messages), email (send the outbox), leads_unassigned, 
 
 r1 (site, leads, portal), r2 (cardholder portal on the switchable issuer adapter), r3 (concierge core), r2a (apps prep), migration 0009 (grants re-asserted for kit 0.1.1), migration 0010 (R2 completed: password, change of email, Telegram sign-in, view-as, reminders), migrations 0011 to 0013 (R3 completed: tax, promo codes, invoices, referral partners, reviews, chat with AI replies, campaigns, search, push, usage guard, email routing of kit 0.1.2). Notes in docs/releases/.
 
+R5 card platform (migrations 0026 to 0031): money ledger in USD cents (`pb.money_*`), tiers and Vault units, cards and controls, the Blowfish issuer adapter with the fake issuer, simulator and conformance suite, funding quotes with the 4% fee shown first, points, cases with promised times, disputes, referral payouts into card balances, status and transparency pages, the Telegram bot (`src/features/card/bot.ts`). Cardholder operations go through `app.ch_get`/`ch_do` (web) and `app.bot_get`/`bot_do` (bot), listed in `app.holder_op`. See docs/releases/r5-card.md and docs/handoff/NEXT.md.
+
 ## Open
 
 See docs/handoff/OWNER_STEPS.md and the "Left for later" list in docs/releases/r1.md.
