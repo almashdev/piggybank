@@ -57,7 +57,7 @@ async function Dashboard({ h }: { h: Holder }) {
     </div>
     {d.next_tier && <Progress value={d.spend_90d_cents} max={d.next_tier_cents ?? 1} text={`${usd(d.spend_90d_cents)} spent in 90 days. ${toNext > 0 ? `${usd(toNext)} more for ${d.next_tier_name}.` : `You qualify for ${d.next_tier_name}.`}`} />}
     {d.grace_until && <p className="alert" role="status">Your tier changes on {whenUtc(d.grace_until)} unless your 90-day spend gets back up. Your points stay yours. <Link href="/account/tier">Details</Link></p>}
-    <Section title="Your cards">
+    {h.view_as ? <div className="card"><h2>Card data is hidden</h2><p>Cards and payments are not shown in a read-only view.</p></div> : <><Section title="Your cards">
       {d.cards.length ? <div className="cards-row reveal-stagger">{d.cards.map((c) => <Link key={c.id} href={`/account/cards#${c.id}`} style={{ textDecoration: 'none' }}><CardFace c={c} /></Link>)}</div>
         : <Empty text="Your first card is being made. It shows up here in a few seconds." />}
       {!h.view_as && d.cards.some((c) => c.status === 'active') && <ActionForm action={cardAct} submit="Freeze all cards" className="inline" small><input type="hidden" name="_op" value="card_freeze" /><input type="hidden" name="_path" value="/account" /></ActionForm>}
@@ -65,7 +65,7 @@ async function Dashboard({ h }: { h: Holder }) {
     <Section title="Recent payments">
       {d.recent.length ? <><TxRows rows={d.recent} /><p><Link href="/account/transactions">All payments</Link></p></>
         : <Empty text="No payments yet. Your first tap will show up here in seconds." href="/account/topup" cta="Top up" />}
-    </Section>
+    </Section></>}
     {d.open_cases > 0 && <p className="ok-note"><Link href="/account/cases">{d.open_cases} open {d.open_cases === 1 ? 'case' : 'cases'}</Link>: a person replies within the time shown there.</p>}
   </>);
 }

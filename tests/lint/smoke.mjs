@@ -9,7 +9,7 @@
 // Needs: `next build` done, PB_PGURL (a superuser URL on a Postgres you run), PORT (default 3109).
 import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, existsSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import { runAudit } from '../../packages/kit/src/seo/audit.ts';
 import { codeAt } from '../../packages/kit/src/auth/totp.ts';
 import { hashPassword } from '../../src/lib/auth/password.ts';
@@ -25,6 +25,7 @@ const DB_APP = `postgresql://pb_server@${u.host}/${DB}`;
 const WEBHOOK_SECRET = randomBytes(24).toString('hex'), TICK_SECRET = randomBytes(24).toString('hex');
 const PASSWORD = `smoke-${randomBytes(9).toString('hex')}`;
 const PARTNER_KEY = `partner-${randomBytes(12).toString('hex')}`;
+const ISSUER_SECRET = randomBytes(32).toString('hex');
 
 let failed = 0, passed = 0;
 const ok = (name, cond, detail = '') => { if (cond) passed++; else { failed++; console.log(`FAIL ${name} ${detail}`); } };
@@ -59,7 +60,7 @@ cpSync(`${ROOT}public`, `${ROOT}.next/standalone/public`, { recursive: true });
 const server = spawn('node', ['server.js'], { cwd: `${ROOT}.next/standalone`, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_ENV: 'production', PORT, HOSTNAME: '127.0.0.1',
   APP_URL: BASE, DATABASE_URL: DB_APP, DATA_BACKEND: 'postgres', PB_FAKE_INTEGRATIONS: '1', PB_DEV_INSECURE_COOKIE: '1', SEARCH_SCOPE: 'full',
   PB_COOKIE_SECRET: randomBytes(32).toString('base64'), PB_IP_SALT: randomBytes(32).toString('base64'), PB_KEY_ENC: randomBytes(32).toString('base64'),
-  TELEGRAM_WEBHOOK_SECRET: WEBHOOK_SECRET, TICK_SECRET,
+  TELEGRAM_WEBHOOK_SECRET: WEBHOOK_SECRET, TICK_SECRET, ISSUER_WEBHOOK_SECRET: ISSUER_SECRET,
   // Cloudflare's published Turnstile test keys: they pass only the dummy token below, so the forms run with the bot check on, as in production
   TURNSTILE_SITE_KEY: '1x00000000000000000000AA', TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' } });
 let log = '';
@@ -172,24 +173,56 @@ try {
   let acct = await get('/account');
   ok('new terms must be accepted first', acct.body.includes('I accept the terms') && !acct.body.includes('data-testid="card"'));
   await submit('/account', acct.body, (x) => x.includes('I accept the terms'), {});
+  ok('accepting the terms makes the first virtual card, waiting for the issuer', sql(`select count(*) from pb.card c join pb.cardholder h on h.id = c.cardholder_id where h.email = 'amy@example.test' and c.status = 'pending_issue'`) === '1');
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   acct = await get('/account');
-  const amy4 = /•••• •••• •••• (\d{4})/.exec(acct.body)?.[1];
-  ok('the cardholder sees a masked card, balance, top-up route and payments', !!amy4 && acct.body.includes('TEST-ADDRESS-') && acct.body.includes('Test merchant one'));
+  const amy4 = /•••• (\d{4})/.exec(acct.body)?.[1];
+  ok('the cardholder sees a masked card and the balance', !!amy4 && acct.body.includes('Available') && acct.body.includes('data-testid="balance"'), acct.body.slice(0, 200));
   ok('no full card number or security code reaches the browser', !/\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}/.test(acct.body) && !/cvv|"pin"/i.test(acct.body));
-  await submit('/account', acct.body, (x) => x.includes('name="freeze"'), {});
-  ok('freezing the card shows at once', (await get('/account')).body.includes('Unfreeze card'));
+  await submit('/account', acct.body, (x) => x.includes('value="card_freeze"'), {});
+  ok('freezing the card shows at once', (await get('/account/cards')).body.includes('Unfreeze'));
+  ok('the freeze is sent to the issuer', sql(`select count(*) from pb.issuer_cmd where op = 'freeze'`) !== '0');
   await submit('/account', acct.body, (x) => x.includes('id="sup"'), { body: 'Smoke: my top-up has not arrived.' });
   const amyJar = jar.get('pb_acct_dev');
   await signInAs('ben@example.test');
   acct = await get('/account');
   await submit('/account', acct.body, (x) => x.includes('I accept the terms'), {});
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   acct = await get('/account');
-  ok('a second cardholder sees only their own data', !acct.body.includes('amy@example.test') && !acct.body.includes('Smoke: my top-up') && acct.body.includes('ben@example.test') && /•••• •••• •••• \d{4}/.test(acct.body));
-  sql(`update pb.setting set value = 'true' where key = 'issuer_fake_down'`);
+  ok('a second cardholder sees only their own data', !acct.body.includes('amy@example.test') && !acct.body.includes('Smoke: my top-up') && acct.body.includes('ben@example.test') && /•••• \d{4}/.test(acct.body));
+  // a top-up through the real funding path (test provider): the 4% fee on its own line, the rest on the card
+  const benId = sql(`select id from pb.cardholder where email = 'ben@example.test'`);
+  sql(`select app.fund_address_put('${benId}', 'usdt-trc20', 'TESTSMOKEADDRESS000000000000000001', 'fake');
+       select app.fund_deposit_seen('{"asset": "usdt-trc20", "address": "TESTSMOKEADDRESS000000000000000001", "tx_hash": "smokehash0000001", "amount": "100", "confirmations": 30, "screening": "clear", "live_rate": "1", "provider": "fake"}')`);
   acct = await get('/account');
-  ok('with the issuer down the portal shows the last good copy with its time', acct.body.includes('This is the last copy we have, from') && /•••• •••• •••• \d{4}/.test(acct.body) && acct.status === 200);
-  sql(`update pb.setting set value = 'false' where key = 'issuer_fake_down'`);
-  ok('no card number is stored or logged', sql(`select count(*) from pb.card_snapshot where data::text ~ '[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}'`) === '0' && !/\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4}/.test(log));
+  ok('a credited top-up shows on the card, after the 4% fee', acct.body.includes('$96.00'), acct.body.match(/money--big[^<]*<\/span>|\$[0-9,.]+/)?.[0] ?? '');
+  const topup = await get('/account/topup');
+  ok('the top-up page names the one fee and lists the deposit with its fee', topup.status === 200 && topup.body.includes('One fee: 4%') && topup.body.includes('$96.00 (fee $4.00)'), String(topup.status));
+  ok('the credit is queued as a branded email and a portal update', sql(`select count(*) from pb.card_mail where code = 'fund_credited'`) === '1' && sql(`select count(*) from pb.holder_notice where code = 'fund_credited'`) === '1');
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  ok('the card email goes out in the brand theme', sql(`select count(*) from pb.notification_outbox where code = 'fund_credited' and to_address = 'ben@example.test' and html like '%Piggy</span>Bank%'`) === '1');
+  // issuer webhooks: a JIT decision and a clearing, signed like the issuer signs them; a wrong signature is refused
+  const benCard = sql(`select issuer_card_id from pb.card c where cardholder_id = '${benId}' and status = 'active' limit 1`);
+  const signed = (path, payload, secret = ISSUER_SECRET) => { const body = JSON.stringify(payload), t = Math.floor(Date.now() / 1000);
+    return get(path, { method: 'POST', body, headers: { 'content-type': 'application/json', 'x-pb-issuer-signature': `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${body}`).digest('hex')}` } }); };
+  let w = await signed('/api/issuer/authorize', { authId: 'auth_smoke_1', cardId: benCard, amount: 4218, currency: 'USD', merchant: { name: 'SMOKE CAFE', id: 'm_smoke' }, mcc: 5812, channel: 'contactless', country: 'US' });
+  ok('the JIT endpoint approves a payment the rules allow', w.status === 200 && JSON.parse(w.body).approve === true, w.body.slice(0, 120));
+  w = await signed('/api/issuer/authorize', { authId: 'auth_smoke_2', cardId: benCard, amount: 999999, currency: 'USD', merchant: { name: 'BIG SHOP' }, mcc: 5411, channel: 'pos', country: 'US' });
+  ok('and declines one over the limit with the reason code', JSON.parse(w.body).declineCode === 'limit_exceeded', w.body.slice(0, 120));
+  ok('a webhook with a wrong signature is refused', (await signed('/api/webhooks/issuer', { eventId: 'evt_bad', type: 'card.shipped', cardId: benCard, at: new Date().toISOString() }, 'x'.repeat(40))).status === 401);
+  ok('an unsigned webhook is refused', (await get('/api/webhooks/issuer', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } })).status === 401);
+  w = await signed('/api/webhooks/issuer', { eventId: 'evt_smoke_c1', type: 'transaction.cleared', txId: 'tx_smoke_1', authId: 'auth_smoke_1', cardId: benCard, amount: 4218, at: new Date().toISOString() });
+  ok('a signed clearing is stored and applied', w.status === 200 && sql(`select status from pb.card_tx where auth_id = 'auth_smoke_1'`) === 'settled');
+  ok('the same webhook again changes nothing', (await signed('/api/webhooks/issuer', { eventId: 'evt_smoke_c1', type: 'transaction.cleared', txId: 'tx_smoke_1', authId: 'auth_smoke_1', cardId: benCard, amount: 4218, at: new Date().toISOString() })).status === 200
+    && sql(`select count(*) from pb.money_txn where key = 'clear:tx_smoke_1'`) === '1');
+  ok('the payment alert went to the bot queue with no card number', sql(`select count(*) from pb.holder_notice where code = 'card_auth_ok'`) === '1' && sql(`select count(*) from pb.tg_message where body ~ '[0-9]([ -]?[0-9]){12,18}'`) === '0');
+  ok('the ledger balances', sql(`select coalesce(sum(cents), 0) from pb.money_entry`) === '0');
+  for (const pth of ['/account/cards', '/account/transactions', '/account/rewards', '/account/tier', '/account/referral', '/account/cases', '/account/security']) {
+    const x = await get(pth); ok(`${pth} renders for the cardholder`, x.status === 200 && (x.body.match(/<h1[\s>]/g) ?? []).length === 1, String(x.status));
+  }
+  const csv = await get(`/account/statement?month=${new Date().toISOString().slice(0, 7)}&format=csv`);
+  ok('the statement CSV downloads with its columns and no card number', csv.status === 200 && csv.body.startsWith('"date","posted_date","merchant"') && !/\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}/.test(csv.body), String(csv.status));
+  ok('no card number is stored or logged', sql(`select count(*) from pb.card where last4 !~ '^[0-9]{4}$'`) === '0' && !/\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4}/.test(log));
   ok('the cardholder session cookie is set and distinct per person', !!amyJar && amyJar !== jar.get('pb_acct_dev'));
 
   // ---------------------------------------------------------------- 4c. concierge: request, quote, crypto payment (test chain), widget
@@ -390,7 +423,7 @@ try {
   page = await get('/staff/agreement');
   ok('the agreement page shows the clauses', page.status === 200 && page.body.includes('Keep PiggyBank information private') && page.body.includes('No competing work'), String(page.status));
   sql(`insert into pb.staff_agreement (staff_id, version, engagement, typed_name) select id, app._setting_text('staff_agreement_version'), engagement, name from pb.staff on conflict do nothing`);
-  const PORTAL = ['/staff', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity', '/staff/bug',
+  const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards/simulator', '/admin/status', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity', '/staff/bug',
     '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
   const lead = sql(`select id from pb.lead where telegram_user_id = 555010077`);

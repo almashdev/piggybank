@@ -42,7 +42,7 @@ export function makeBot(d: BotDeps) {
     return { text: String(r.say ?? (r.ok === false ? r.error ?? 'That did not work.' : '✅ Done.')) };
   };
 
-  async function command(chat: number, tg: number, text: string, user: { username?: string; first?: string }, edit?: number): Promise<void> {
+  async function command(chat: number, tg: number, text: string, user: { username?: string; first?: string; raw?: unknown }, edit?: number): Promise<void> {
     const [cmd0, ...rest] = text.trim().split(/\s+/);
     const cmd = (cmd0 ?? '').toLowerCase().replace(/@.*$/, ''), arg = rest.join(' ');
     const get = <T>(op: string, p: Record<string, unknown> = {}) => d.db<T>('bot_get', { p_tg: tg, p_op: op, p });
@@ -50,9 +50,11 @@ export function makeBot(d: BotDeps) {
     switch (cmd) {
       case '/start': {
         const ref = /^ref_([a-z0-9]{6,12})$/.exec(arg)?.[1] ?? null;
+        // the lead and its visit (the site's Telegram button carries a start token) and the configured welcome, as before
+        if (user.raw) await d.db('tg_inbound', { p: user.raw });
         const s = await d.db<{ new: boolean; terms_ok: boolean; pin_set: boolean; closed?: boolean }>('bot_start', { p_tg: tg, p_username: user.username ?? null, p_first_name: user.first ?? null, p_ref: ref });
         if (s.closed) return void say(chat, 'This account is closed. Message /support if you think that is wrong.');
-        const hello = `🐷 Welcome${s.new ? '' : ' back'} to PiggyBank.\nThis is the only official bot. We never message you first and never ask for your PIN, CVV or Telegram code.`;
+        const hello = `🐷 ${s.new ? 'Your PiggyBank account is ready' : 'Welcome back to PiggyBank'}.\nThis is the only official bot. We never message you first and never ask for your PIN, CVV or Telegram code.`;
         if (!s.terms_ok || !s.pin_set) return void say(chat, `${hello}\nNext: accept the terms and set your 6-digit PIN on the website (one tap, no password).`, [[await webLink(tg, '/account')]]);
         return void say(chat, hello, homeMenu());
       }
@@ -206,7 +208,7 @@ export function makeBot(d: BotDeps) {
         });
         return 'ok';
       }
-      if (text.startsWith('/')) { await safe(msg.chat_id, () => command(msg.chat_id, msg.user_id, text, { username: msg.username, first: msg.first_name })); return 'ok'; }
+      if (text.startsWith('/')) { await safe(msg.chat_id, () => command(msg.chat_id, msg.user_id, text, { username: msg.username, first: msg.first_name, raw: msg })); return 'ok'; }
       // a 6-digit sign-in code from the older flow, then anything else: the support inbox, where a person answers
       if (/^[0-9]{6}$/.test(text) && (await d.db<{ handled: boolean }>('tg_account_code', { p_tg_user: msg.user_id, p_code: text })).handled) return 'ok';
       await d.db('tg_inbound', { p: msg });
