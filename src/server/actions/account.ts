@@ -122,7 +122,7 @@ export async function tgLoginFinishAction(): Promise<FormState> {
   redirect('/account');
 }
 
-const TOPICS = ['card', 'concierge', 'support', 'account'] as const;
+const TOPICS = ['card', 'concierge', 'support', 'account', 'transactions', 'funding', 'rewards', 'cases', 'news'] as const;
 const CHANNELS = ['email', 'push', 'telegram'] as const;
 /** The cardholder's notification choices: a switch for each topic and channel, quiet hours, instant, daily or weekly. Locked notices ignore them. */
 export async function notifySaveAction(_: FormState, fd: FormData): Promise<FormState> {
