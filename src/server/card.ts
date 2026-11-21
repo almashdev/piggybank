@@ -37,12 +37,15 @@ export async function runIssuerCommands(limit = 20): Promise<number> {
   const a = await cardIssuer();
   if (!a) { for (const c of due) await call('issuer_cmd_done', { p_id: c.id, p_ok: false, p_error: 'the issuer connection is off' }); return 0; }
   const caps = await a.capabilities();
+  // a cardholder made at the issuer earlier in this batch: its card can be issued in the same run
+  const madeRef = new Map<string, string>();
   for (const c of due) {
+    if (!c.cardholder_ref && c.holder && madeRef.has(c.holder)) c.cardholder_ref = madeRef.get(c.holder)!;
     let result: Record<string, unknown> | null = null;
     try {
       const n = (k: string) => Number(c.args[k] ?? 0);
       switch (c.op) {
-        case 'cardholder': result = { cardholder_ref: (await a.createCardholder({ externalUserId: c.holder!, tier: c.tier ?? 'piglet' })).cardholderId }; break;
+        case 'cardholder': { const ref = (await a.createCardholder({ externalUserId: c.holder!, tier: c.tier ?? 'piglet' })).cardholderId; madeRef.set(c.holder!, ref); result = { cardholder_ref: ref }; break; }
         case 'issue': {
           if (!c.cardholder_ref) throw new IssuerDown('waiting for the cardholder at the issuer');
           const k = await a.issueCard({ cardholderId: c.cardholder_ref, type: (c.card_kind ?? 'virtual') as 'virtual', design: c.design ?? 'piglet', limits: { perTx: n('tx'), daily: n('day'), monthly: n('month') }, idempotencyKey: c.key });

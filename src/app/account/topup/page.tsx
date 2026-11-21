@@ -42,7 +42,7 @@ async function Body({ h, purpose }: { h: Holder; purpose: string }) {
   const f = await hGet<Funding>(h, 'funding');
   const open = f.quotes.find((q) => q.status === 'open'), confirmed = f.quotes.find((q) => q.status === 'confirmed');
   return (<>
-    <p className="lead">One fee: {f.fee_bps / 100}% of each top-up, shown below before you send anything. No PiggyBank fees on spending, foreign purchases, declines, disputes or refunds. Your wallet pays its own network fee.</p>
+    <p className="lead">{`One fee: ${f.fee_bps / 100}% of each top-up, shown below before you send anything. No PiggyBank fees on spending, foreign purchases, declines, disputes or refunds. Your wallet pays its own network fee.`}</p>
     {confirmed?.address && <section className="card stage" aria-label="Deposit address">
       <h2>Send {confirmed.send} {confirmed.symbol}</h2>
       <QuoteBox q={confirmed} />
