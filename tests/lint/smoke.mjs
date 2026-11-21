@@ -534,7 +534,7 @@ try {
   ok('the basic questions were answered by a labelled AI reply and sent', sql(`select count(*) from pb.social_inbox where reply_auto and status = 'replied' and reply_text like 'AI reply from PiggyBank: %'`) === '8');
   ok('the balance questions and plain comments wait for a person, never for the AI', sql(`select count(*) from pb.social_inbox where status = 'open' and route = 'staff' and not reply_auto and due_at is not null`) === '8' && sql(`select count(*) from pb.social_inbox where reply_auto and body ~* 'balance|account'`) === '0');
   soc = await get('/admin/social?view=inbox');
-  ok('the inbox shows the waiting messages with the time to reply', soc.status === 200 && soc.body.includes('Why is my balance wrong?') && /Reply by [^<]*left/.test(soc.body) && !soc.body.includes('How much does the card cost?'));
+  ok('the inbox shows the waiting messages with the time to reply', soc.status === 200 && soc.body.includes('Why is my balance wrong?') && /Reply by[\s\S]{0,160}min left/.test(soc.body) && !soc.body.includes('How much does the card cost?'));
   soc = await get('/admin/social?view=inbox&status=auto');
   ok('and the AI answers, labelled', soc.body.includes('AI reply from PiggyBank:') && soc.body.includes('How much does the card cost?'));
   ok('the staff portal has the same inbox', (await get('/staff/social?view=inbox')).status === 200);
@@ -610,11 +610,16 @@ try {
         await ctx.addCookies(who === 'acct' ? [{ name: 'pb_acct_dev', value: amyNow, url: BASE }] : staffCookies);
         const pg = await ctx.newPage();
         for (const [name, path] of SHOTS.filter((x) => x[2] === who)) {
-          const resp = await pg.goto(BASE + path, { waitUntil: 'networkidle' });
-          const m = await pg.evaluate(() => ({ over: document.documentElement.scrollWidth - window.innerWidth, h1: document.querySelectorAll('h1').length }));
+          const resp = await pg.goto(BASE + path, { waitUntil: 'load' });
+          await pg.waitForTimeout(400);   // fonts and the first paint settle; pages that update live never go quiet, so not networkidle
+          const m = await pg.evaluate(() => {
+            const over = document.documentElement.scrollWidth - window.innerWidth;
+            const wide = over > 1 ? [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).slice(0, 4).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 40)}`) : [];
+            return { over, wide, h1: document.querySelectorAll('h1').length };
+          });
           await pg.screenshot({ path: `${outDir}/${name}-${w}.png`, fullPage: true });
           ok(`${name} at ${w}px answers 200 with one h1`, resp?.status() === 200 && m.h1 === 1, `${resp?.status()} h1=${m.h1}`);
-          ok(`${name} at ${w}px has no sideways scroll`, m.over <= 1, `${m.over}px too wide`);
+          ok(`${name} at ${w}px has no sideways scroll`, m.over <= 1, `${m.over}px too wide: ${m.wide.join(' ')}`);
         }
         await ctx.close();
       }
