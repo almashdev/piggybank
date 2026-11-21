@@ -220,7 +220,8 @@ try {
   // R6: a crypto deposit through the issuer's own deposit webhook (Blowfish funding, the default path), screened first
   const benRef = sql(`select issuer_ref from pb.cardholder where id = '${benId}'`);
   const depAddr = `TEST${createHash('sha256').update(`fake-blowfish:dep:${benRef}:usdt-trc20`).digest('hex').toUpperCase().slice(0, 30)}`;
-  sql(`select app.fund_address_put('${benId}', 'usdt-trc20', '${depAddr}', 'fake')`);
+  // the person's USDT address is now the issuer's own (one address per person and coin)
+  sql(`update pb.deposit_address set address = '${depAddr}', provider_ref = 'bfdep_smoke' where cardholder_id = '${benId}' and asset_id = 'usdt-trc20'`);
   const dep = (id, amount, from) => signed('/api/webhooks/issuer', { eventId: `evt_dep_${id}`, type: 'deposit.seen', depositId: `dep_${id}`, cardholderId: benRef, asset: 'usdt-trc20', address: depAddr, txHash: `smokedephash${id}`, amount, confirmations: 30, from, screening: 'clear', at: new Date().toISOString() });
   w = await dep('flag1', '25', 'TESTFLAGMIXER00000000000000000001');
   ok('a deposit from a flagged wallet is held by our second-layer check, with a case', w.status === 200 && sql(`select status from pb.fund_deposit where tx_hash = 'smokedephashflag1'`) === 'held' && sql(`select count(*) from pb.card_case where cardholder_id = '${benId}' and type = 'funds_review'`) === '1');
