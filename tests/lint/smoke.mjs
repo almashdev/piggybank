@@ -9,7 +9,7 @@
 // Needs: `next build` done, PB_PGURL (a superuser URL on a Postgres you run), PORT (default 3109).
 import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, existsSync } from 'node:fs';
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { runAudit } from '../../packages/kit/src/seo/audit.ts';
 import { codeAt } from '../../packages/kit/src/auth/totp.ts';
 import { hashPassword } from '../../src/lib/auth/password.ts';
@@ -217,8 +217,40 @@ try {
   ok('the same webhook again changes nothing', (await signed('/api/webhooks/issuer', { eventId: 'evt_smoke_c1', type: 'transaction.cleared', txId: 'tx_smoke_1', authId: 'auth_smoke_1', cardId: benCard, amount: 4218, at: new Date().toISOString() })).status === 200
     && sql(`select count(*) from pb.money_txn where key = 'clear:tx_smoke_1'`) === '1');
   ok('the payment alert went to the bot queue with no card number', sql(`select count(*) from pb.holder_notice where code = 'card_auth_ok'`) === '1' && sql(`select count(*) from pb.tg_message where body ~ '[0-9]([ -]?[0-9]){12,18}'`) === '0');
+  // R6: a crypto deposit through the issuer's own deposit webhook (Blowfish funding, the default path), screened first
+  const benRef = sql(`select issuer_ref from pb.cardholder where id = '${benId}'`);
+  const depAddr = `TEST${createHash('sha256').update(`fake-blowfish:dep:${benRef}:usdt-trc20`).digest('hex').toUpperCase().slice(0, 30)}`;
+  sql(`select app.fund_address_put('${benId}', 'usdt-trc20', '${depAddr}', 'fake')`);
+  const dep = (id, amount, from) => signed('/api/webhooks/issuer', { eventId: `evt_dep_${id}`, type: 'deposit.seen', depositId: `dep_${id}`, cardholderId: benRef, asset: 'usdt-trc20', address: depAddr, txHash: `smokedephash${id}`, amount, confirmations: 30, from, screening: 'clear', at: new Date().toISOString() });
+  w = await dep('flag1', '25', 'TESTFLAGMIXER00000000000000000001');
+  ok('a deposit from a flagged wallet is held by our second-layer check, with a case', w.status === 200 && sql(`select status from pb.fund_deposit where tx_hash = 'smokedephashflag1'`) === 'held' && sql(`select count(*) from pb.card_case where cardholder_id = '${benId}' and type = 'funds_review'`) === '1');
+  w = await dep('ok1', '50', 'TCLEANSENDER000000000000000000001');
+  ok('a clean deposit at the issuer address is credited after the fee', sql(`select status || ':' || net_cents from pb.fund_deposit where tx_hash = 'smokedephashok1'`) === 'credited:4800');
+  ok('the sending wallet is kept only as a hash for the self-referral check', sql(`select count(*) from pb.holder_signal where cardholder_id = '${benId}' and kind = 'wallet' and value_hash ~ '^[0-9a-f]{64}$'`) === '2');
+  ok('a device signal was recorded at sign-in', sql(`select count(*) from pb.holder_signal where cardholder_id = '${benId}' and kind = 'device'`) === '1');
+  // R6: dispute evidence through the upload route (type read from the bytes, private store)
+  const txSmoke = sql(`select id from pb.card_tx where auth_id = 'auth_smoke_1'`);
+  const dispId = sql(`insert into pb.dispute (cardholder_id, tx_id, reason, amount_cents, deadline_at) values ('${benId}', '${txSmoke}', 'not_received', 4218, now() + interval '100 days') returning id`);
+  const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
+  const up = (bytes, name, type) => { const fd = new FormData(); fd.set('id', dispId); fd.set('label', 'Receipt'); fd.set('file', new Blob([bytes], { type }), name); return get('/account/evidence', { method: 'POST', body: fd, headers: { origin: BASE } }); };
+  let u = await up(png, 'receipt.png', 'image/png');
+  ok('an evidence image is stored privately and added to the dispute', u.status === 200 && sql(`select count(*) from pb.dispute_evidence where dispute_id = '${dispId}' and content_type = 'image/png'`) === '1', u.body.slice(0, 120));
+  u = await up(Buffer.from('<script>alert(1)</script>'), 'evil.png', 'image/png');
+  ok('a file that is not what it says is refused', u.status === 400 && sql(`select count(*) from pb.dispute_evidence where dispute_id = '${dispId}'`) === '1');
+  const evId = sql(`select id from pb.dispute_evidence where dispute_id = '${dispId}' limit 1`);
+  const evGet = await get(`/account/evidence/${evId}`);
+  ok('the owner downloads it with no sniffing and no framing', evGet.status === 200 && evGet.headers.get('x-content-type-options') === 'nosniff' && /attachment/.test(evGet.headers.get('content-disposition') ?? ''));
+  ok('a cross-site upload is refused', (await get('/account/evidence', { method: 'POST', body: new FormData(), headers: { origin: 'https://evil.example.test' } })).status === 403);
+  // R6: the physical card order form: the address is sealed before it reaches the database
+  let phys = await get('/account/cards/physical');
+  ok('the physical card order form renders', phys.status === 200 && phys.body.includes('Where should we send it?'), String(phys.status));
+  await submit('/account/cards/physical', phys.body, (x) => x.includes('name="line1"'), { name: 'Test Person', line1: '1 Example Street', city: 'Exampletown', region: 'ON', postal: 'A1A 1A1', country: 'CA' });
+  ok('a physical card is ordered with a sealed address', sql(`select count(*) from pb.card_shipment s join pb.card k on k.id = s.card_id where k.cardholder_id = '${benId}' and s.address_enc like 'v1.%' and s.address_enc not like '%Example%'`) === '1');
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  ok('the issuer got the physical card with the opened address (the card is issued)', sql(`select count(*) from pb.card where cardholder_id = '${benId}' and kind = 'physical' and issuer_card_id is not null`) === '1');
+  ok('the order email and the team alert are queued', sql(`select count(*) from pb.card_mail where code = 'physical_order'`) === '1' && sql(`select count(*) from pb.todo where title like 'Physical card to send%'`) === '1');
   ok('the ledger balances', sql(`select coalesce(sum(cents), 0) from pb.money_entry`) === '0');
-  for (const pth of ['/account/cards', '/account/transactions', '/account/rewards', '/account/tier', '/account/referral', '/account/cases', '/account/security']) {
+  for (const pth of ['/account/cards', '/account/cards/physical', '/account/transactions', '/account/rewards', '/account/tier', '/account/referral', '/account/cases', '/account/security']) {
     const x = await get(pth); ok(`${pth} renders for the cardholder`, x.status === 200 && (x.body.match(/<h1[\s>]/g) ?? []).length === 1, String(x.status));
   }
   const csv = await get(`/account/statement?month=${new Date().toISOString().slice(0, 7)}&format=csv`);
@@ -424,9 +456,25 @@ try {
   page = await get('/staff/agreement');
   ok('the agreement page shows the clauses', page.status === 200 && page.body.includes('Keep PiggyBank information private') && page.body.includes('No competing work'), String(page.status));
   sql(`insert into pb.staff_agreement (staff_id, version, engagement, typed_name) select id, app._setting_text('staff_agreement_version'), engagement, name from pb.staff on conflict do nothing`);
-  const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards/simulator', '/admin/status', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity', '/staff/bug',
+  const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/shipments', '/admin/status', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity', '/staff/bug',
     '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
+  // R6 social: generate, approve the exact text, publish through the channel adapters (test accounts), pull results
+  const ownerId = sql(`select id from pb.staff where email = 'owner@example.test'`);
+  sql(`select app._social_generate((date_trunc('month', now()) + interval '2 months')::date, '${ownerId}')`);
+  let soc = await get('/admin/social');
+  ok('the approval queue shows each channel preview with its count and disclaimers', soc.status === 200 && soc.body.includes('characters') && soc.body.includes('Approve this text'));
+  const vX = sql(`select v.id from pb.social_variant v join pb.social_post p on p.id = v.post_id where v.channel_id = 'x' and p.pillar = 'culture' and not v.second_needed and v.lint -> 'errors' = '[]'::jsonb and v.status = 'draft' order by v.scheduled_at limit 1`);
+  soc = await get(`/admin/social?view=queue&id=${vX}`);
+  await submit(`/admin/social?view=queue&id=${vX}`, soc.body, (x) => x.includes('value="social_decide"') && x.includes('value="approve"'), {});
+  ok('approving records the text hash', sql(`select count(*) from pb.social_approval a join pb.social_variant v on v.id = a.variant_id where v.id = '${vX}' and a.text_hash = v.text_hash`) === '1');
+  sql(`update pb.social_variant set scheduled_at = now() - interval '1 minute' where id = '${vX}'`);
+  sql(`update pb.social_post set scheduled_at = now() - interval '1 minute' where id = (select post_id from pb.social_variant where id = '${vX}')`);
+  sql(`update pb.social_variant set status = 'approved' where id = '${vX}'`);
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  ok('the approved post is published to the test account once', sql(`select status || ':' || (platform_post_id is not null) from pb.social_variant where id = '${vX}'`) === 'published:true');
+  ok('its results are pulled back', sql(`select count(*) from pb.social_metric where variant_id = '${vX}' and impressions > 0`) === '1');
+  ok('nothing unapproved was published', sql(`select count(*) from pb.social_variant v where v.status = 'published' and not app._social_approved(v)`) === '0');
   const lead = sql(`select id from pb.lead where telegram_user_id = 555010077`);
   ok('the lead page shows what the visitor did', (await get(`/staff/leads/${lead}`)).body.includes('Clicked Open the bot'));
   page = await get('/staff/inbox/555010077');

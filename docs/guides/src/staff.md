@@ -99,3 +99,11 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 ## Disputes {#disputes}
 1. Open **Disputes**. Disputes are free for the cardholder. There is no credit while one is open; the money comes back only when the card network decides for the cardholder.
 2. When the issuer has no disputes connection, move a dispute along by hand with a short note the person sees.
+
+## Disputes, physical cards and social {#r6}
+> blurb: Evidence files, physical card orders and the Social queue.
+
+1. On **Disputes** each dispute lists the files the cardholder added. Opening one is recorded in the audit log.
+2. **Physical cards** shows every order and where it is, so you can answer the cardholder. Admins ship them.
+3. On **Social** write and edit posts. If you are a social approver, press **Approve this text** or **Ask for changes**.
+

@@ -79,6 +79,8 @@ r1 (site, leads, portal), r2 (cardholder portal on the switchable issuer adapter
 
 R5 card platform (migrations 0026 to 0031): money ledger in USD cents (`pb.money_*`), tiers and Vault units, cards and controls, the Blowfish issuer adapter with the fake issuer, simulator and conformance suite, funding quotes with the 4% fee shown first, points, cases with promised times, disputes, referral payouts into card balances, status and transparency pages, the Telegram bot (`src/features/card/bot.ts`). Cardholder operations go through `app.ch_get`/`ch_do` (web) and `app.bot_get`/`bot_do` (bot), listed in `app.holder_op`. See docs/releases/r5-card.md and docs/handoff/NEXT.md.
 
+R6 (migrations 0032 to 0034): self-referral holds by device, wallet and payout card (`pb.holder_signal`), dispute evidence in the private file store (`src/server/files.ts`, `/account/evidence`), the opt-in leaderboard, team broadcasts with a second Admin (`pb.broadcast`, `/a_broadcast`), physical card orders with a sealed address (`src/features/card/address.ts`), one staff alert (`app._staff_alert`), the Social module (`pb.social_*`, `src/integrations/social`, `src/server/social.ts`, `/admin/social`, `/staff/social`), Blowfish funding as the default (`depositAddress`, `depositRate`, `deposit.seen` in the issuer adapter; fallbacks off; AMLBot screening as a second layer, `src/server/deposits.ts`), the simulator never in production (`src/lib/stage.ts`, `PB_STAGE`), and separation from shared infrastructure (docs/handoff/SEPARATE_INFRA.md). See docs/releases/r6.md.
+
 ## Open
 
 See docs/handoff/OWNER_STEPS.md and the "Left for later" list in docs/releases/r1.md.

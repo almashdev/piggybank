@@ -64,6 +64,22 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Refer</b> and share your link. You earn a share of what your friends spend, for life, paid into your card balance within 2 weeks of each purchase.</div></li></ol></div>"
     },
     {
+      "slug": "physical",
+      "kind": "chapter",
+      "title": "Physical card",
+      "blurb": "",
+      "body_md": "1. In Cards press **Order a physical card**. You get your tier's numberless card; Vault cards are black metal with your engraved number.\n2. Enter the address and press **Order my card**. We seal the address at once and delete it 90 days after delivery. You hear from us at each step.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">In Cards press <b class=\"gd-ui\">Order a physical card</b>. You get your tier&#39;s numberless card; Vault cards are black metal with your engraved number.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Enter the address and press <b class=\"gd-ui\">Order my card</b>. We seal the address at once and delete it 90 days after delivery. You hear from us at each step.</div></li></ol></div>"
+    },
+    {
+      "slug": "leaderboard",
+      "kind": "chapter",
+      "title": "The referral leaderboard",
+      "blurb": "",
+      "body_md": "1. In Refer, choose a display name and tick **Show me on the leaderboard**. Untick it and save to hide again.\n2. Only the name you chose shows, with your friends who became active this month and your earnings as a range.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">In Refer, choose a display name and tick <b class=\"gd-ui\">Show me on the leaderboard</b>. Untick it and save to hide again.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Only the name you chose shows, with your friends who became active this month and your earnings as a range.</div></li></ol></div>"
+    },
+    {
       "slug": "cases",
       "kind": "chapter",
       "title": "Cases and account actions",
@@ -134,6 +150,22 @@
       "blurb": "",
       "body_md": "1. Open the concierge page to see offers for cardholders.\n2. Press **Ask for this offer** and add a note. You get a quote; pay it as the request shows.\n3. Changed your mind? Press **Cancel request**. After the service, leave a review with **Send review**.",
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open the concierge page to see offers for cardholders.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Ask for this offer</b> and add a note. You get a quote; pay it as the request shows.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Changed your mind? Press <b class=\"gd-ui\">Cancel request</b>. After the service, leave a review with <b class=\"gd-ui\">Send review</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "evidence",
+      "kind": "chapter",
+      "title": "Add evidence to a dispute",
+      "blurb": "",
+      "body_md": "1. In Help and cases, under Disputes, choose a JPEG, PNG or PDF and press **Upload the file**. Up to 5 files of 10 MB each.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">In Help and cases, under Disputes, choose a JPEG, PNG or PDF and press <b class=\"gd-ui\">Upload the file</b>. Up to 5 files of 10 MB each.</div></li></ol></div>"
+    },
+    {
+      "slug": "news",
+      "kind": "chapter",
+      "title": "News in the bot",
+      "blurb": "",
+      "body_md": "1. News from PiggyBank comes only if you switch it on in Settings, under how we reach you. Switch it off any time with /alerts.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">News from PiggyBank comes only if you switch it on in Settings, under how we reach you. Switch it off any time with /alerts.</div></li></ol></div>"
     },
     {
       "slug": "problems",
