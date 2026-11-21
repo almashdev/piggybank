@@ -52,8 +52,8 @@ select test.eq('the tax return shows the tax collected on line 103', (select (x 
 -- month close and lock: an automatic entry in a closed month lands in the next open one; a manual one is refused
 select app.door((select adm from t_l), 'admin_do', 'ledger_period', '{"month":"2026-02-01"}');
 select test.throws('a manual entry in a closed month is refused', $$select app.ledger_post('t:closed', 'manual', '2026-02-10', null, 'closed', '[{"a":"1100","cents":1},{"a":"4010","cents":-1}]')$$, 'closed');
-select test.ok('an automatic entry in a closed month moves to the next open month', app.ledger_post('t:auto', 'invoice', '2026-02-10', null, 'auto', '[{"a":"1100","cents":1},{"a":"4010","cents":-1}]') is not null
-  and (select posted_on from app.journal where source_key = 't:auto') = '2026-03-01');
+select test.ok('an automatic entry in a closed month is posted', app.ledger_post('t:auto', 'invoice', '2026-02-10', null, 'auto', '[{"a":"1100","cents":1},{"a":"4010","cents":-1}]') is not null);
+select test.eq('it moves to the next open month and keeps its event date', (select posted_on::text || ' ' || event_on::text from app.journal where source_key = 't:auto'), '2026-03-01 2026-02-10');
 select test.throws('support cannot reopen a month', format($$select app.door(%L, 'admin_do', 'ledger_period', '{"action":"reopen","month":"2026-02-01"}')$$, (select sup from t_l)), 'administrators');
 select app.door((select adm from t_l), 'admin_do', 'ledger_period', '{"action":"reopen","month":"2026-02-01"}');
 select test.eq('the actions are in the audit log', (select count(*) from pb.audit_log where action in ('ledger.entry', 'ledger.reverse', 'ledger.close', 'ledger.reopen')) >= 3, true);
