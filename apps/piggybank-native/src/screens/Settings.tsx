@@ -69,7 +69,7 @@ export function Settings({ signedOut }: { signedOut: () => void }) {
         {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
         <Card>
           <Button kind="quiet" title="Delete my account" onPress={() => Linking.openURL('https://piggybank.cards/account/settings')} />
-          <Button kind="quiet" title="Sign out" onPress={async () => { await api.signOut(); await setToken(null); signedOut(); }} />
+          <Button kind="quiet" title="Sign out" onPress={async () => { await api.signOut().catch(() => null); await setToken(null); signedOut(); }} />
         </Card>
       </Screen>
     </ScrollView>
