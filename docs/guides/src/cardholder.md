@@ -47,6 +47,14 @@ sort: 12
 ## Refer a friend {#refer}
 1. Open **Refer** and share your link. You earn a share of what your friends spend, for life, paid into your card balance within 2 weeks of each purchase.
 
+## Physical card {#physical}
+1. In Cards press **Order a physical card**. You get your tier's numberless card; Vault cards are black metal with your engraved number.
+2. Enter the address and press **Order my card**. We seal the address at once and delete it 90 days after delivery. You hear from us at each step.
+
+## The referral leaderboard {#leaderboard}
+1. In Refer, choose a display name and tick **Show me on the leaderboard**. Untick it and save to hide again.
+2. Only the name you chose shows, with your friends who became active this month and your earnings as a range.
+
 ## Cases and account actions {#cases}
 1. If PiggyBank or the card issuer ever restricts your account, **Help and cases** shows it at once: what is restricted, why, what we need and when you hear back.
 2. A person replies within 24 hours and decides within 5 business days. Your remaining balance goes back to you unless a legal order stops it.
@@ -85,6 +93,12 @@ sort: 12
 1. Open the concierge page to see offers for cardholders.
 2. Press **Ask for this offer** and add a note. You get a quote; pay it as the request shows.
 3. Changed your mind? Press **Cancel request**. After the service, leave a review with **Send review**.
+
+## Add evidence to a dispute {#evidence}
+1. In Help and cases, under Disputes, choose a JPEG, PNG or PDF and press **Upload the file**. Up to 5 files of 10 MB each.
+
+## News in the bot {#news}
+1. News from PiggyBank comes only if you switch it on in Settings, under how we reach you. Switch it off any time with /alerts.
 
 ## If something goes wrong {#problems}
 > kind: reference

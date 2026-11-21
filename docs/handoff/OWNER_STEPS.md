@@ -59,3 +59,17 @@ Nothing for you to click for web push: at the first deploy Claude runs `scripts/
 - Chain screening: open an AMLBot account (pay per check) and store `pb secret set AMLBOT_ACCESS_ID` and `AMLBOT_ACCESS_KEY`. Until then deposits rely on Blowfish's own screening, or wait as pending if it gives none.
 - BotFather: nothing to click; Claude sets the webhook and the command list at the first deploy with the bot token you already stored.
 - The issuer simulator never runs in production. Test days use the staging server (`PB_STAGE=staging`).
+
+## R6: social, own infrastructure (2026-11-21)
+| # | Step | Exact thing to do | Unlocks |
+|---|---|---|---|
+| 23 | Own GitHub organisation | Create the PiggyBank GitHub organisation and approve the Claude GitHub app on it (same as step 1). Claude moves the repository. | docs/handoff/SEPARATE_INFRA.md |
+| 24 | Own Cloudflare account | Same as step 3, in an account used only for PiggyBank. | DNS, SSL, Turnstile |
+| 25 | Server purchase | Approve the quote in SEPARATE_INFRA.md (about EUR 15 to 25 a month with staging and offsite backups) in PiggyBank's own provider account. | The production and staging servers |
+| 26 | X | Create the @PiggyBank developer app (pay per use), buy a small credit balance, authorise it on the brand account. Claude stores the token with `pb secret set X_USER_TOKEN`. | X posts and results |
+| 27 | Telegram channel | Create the official channel, add the bot as an admin, tell Claude its @name (`TELEGRAM_CHANNEL_ID`). | Channel posts |
+| 28 | Meta | A Meta Business account with the Facebook Page and the Instagram Business account linked, then App Review for `instagram_content_publish`, `pages_manage_posts` and `threads_content_publish`. Claude prepares the review text. | Instagram, Facebook, Threads |
+| 29 | TikTok | A TikTok developer app with the Content Posting API; apply for the audit. Until it passes, TikTok posts are tasks to post by hand. | TikTok direct posts |
+| 30 | Social approvers | Tell Claude who approves social posts and who holds the compliance role (the second approval). | The approval queue |
+| 31 | Meta paid ads (D10) | Only if you want paid crypto posts on Meta: ask Meta for written permission, then switch `social_meta_paid_ok` on. | Paid Meta posts |
+

@@ -92,8 +92,27 @@ For a super admin: open **Team**.
 3. Referral payouts go into referrers' card balances by themselves after the refund window, always within 14 days. Finance gets a to-do 2 days before any unpaid one is due.
 4. Under Tiers and rules propose tier changes (a new version from a date, listed on the transparency page), choose which kinds of shop earn no points, and edit the decline messages.
 
+## Referral safety, broadcasts and physical cards {#cards-growth}
+> blurb: Held referrals, the leaderboard, team broadcasts and physical card orders.
+
+1. A referral earning between two people who share a device, a funding wallet or a payout card is held, never paid by itself. You get a to-do, a push, a bot message and an email. Under Referral payouts press **Release** to pay it after review, or void it.
+2. Leaderboard lists only the cardholders who opted in, under the names they chose, with earnings as a range.
+3. Broadcasts: pick the audience, write the message, preview the exact text and the number of people, then press **Ask a second Admin to approve**. Another Admin approves it under Second Admin; it goes out slowly to people who switched news on. Three a day at most. In the bot, /a_broadcast does the same.
+4. Physical cards: each order moves ordered, engraving (Vault only), shipped with its tracking number, delivered. Press **Open the address** to see where to send it; every opening is in the audit log, and the address is deleted 90 days after delivery.
+
+## Social {#social}
+> blurb: The monthly calendar, approvals, publishing, paid requests and results.
+
+1. Open **Social**. On the 20th the next month's calendar is made and approvers are told.
+2. Each post shows exactly what each channel will show: the character count, the disclaimers added for you and any linter finding. Press **Approve this text** or **Ask for changes**. Editing an approved post sends it back to review. Fees, rewards, promotions and giveaways need a second approval from the owner or the compliance role.
+3. A post that was not approved before its time does not post: it becomes missed and you are told.
+4. TikTok posts are tasks to post by hand until TikTok's audit passes: follow the checklist, then press **Mark as posted** with the link.
+5. Under Channels see each channel's state and press **Pause all scheduled posts** during an incident (/a_social_pause in the bot). A major outage on the status page pauses posting by itself.
+6. Paid requests: a boost or an ad is a record for the team. A second Admin approves it and a person runs it in the platform. Never the UK, EU or Australia.
+7. Results shows each channel's numbers, the top 5 posts and why next month's mix moved.
+
 ## Issuer simulator {#simulator}
-1. Open **Cards**, then Issuer simulator. It works only with the test issuer.
+1. Open **Cards**, then Issuer simulator. It works only with the test issuer, on staging or a developer machine, never in production.
 2. Pick a cardholder and an event (a payment, each decline, a settlement, a refund, a chargeback step, a 3DS check, shipping, an issuer freeze, an issuer fee, out of order, a replay or a deposit) and press **Send**. The events go through the real webhook, so the whole platform is tested.
 
 ## Status page {#status}
