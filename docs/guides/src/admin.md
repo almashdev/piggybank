@@ -83,3 +83,19 @@ For a super admin: open **Team**.
 | A widget does not load on a business's site | Add that site to the allowed origins on **Concierge**. |
 | A staff member is locked out | **Reset second step** on **Team**, or **Reactivate** if suspended. |
 | A setting change broke something | Find the old value in the **Audit log** and set it back. |
+
+## Cards {#cards}
+> blurb: The card program at a glance, and the rules that need two Admins.
+
+1. Open **Cards**. The overview shows balances, holds, top-ups, spend, the approval rate, declines by reason and by kind of shop, late cases, referral payouts due and anything stuck with the issuer.
+2. A balance correction above $250, releasing a held deposit and any tier rule change wait under Second Admin for another Admin. The Admin who asked cannot approve.
+3. Referral payouts go into referrers' card balances by themselves after the refund window, always within 14 days. Finance gets a to-do 2 days before any unpaid one is due.
+4. Under Tiers and rules propose tier changes (a new version from a date, listed on the transparency page), choose which kinds of shop earn no points, and edit the decline messages.
+
+## Issuer simulator {#simulator}
+1. Open **Cards**, then Issuer simulator. It works only with the test issuer.
+2. Pick a cardholder and an event (a payment, each decline, a settlement, a refund, a chargeback step, a 3DS check, shipping, an issuer freeze, an issuer fee, out of order, a replay or a deposit) and press **Send**. The events go through the real webhook, so the whole platform is tested.
+
+## Status page {#status}
+1. Open **Status page**. Checks run every minute and open or close incidents by themselves.
+2. Open an incident or post an update; it shows on the public status page at once. In the bot, /a_incident does the same.

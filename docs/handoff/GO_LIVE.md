@@ -2,7 +2,7 @@
 
 What it takes to put piggybank.cards live on PiggyBank's own server, in order. Only the clicks a person must make are listed as owner steps; everything else Claude does by API once the sign-in exists. Checked 2026-11-20 against branch `almash-rebuild` (schema 0024). Nothing has been deployed and no DNS record was changed.
 
-State today: R1 to R4.2 plus the R48 port (books, notification preferences, staff agreement, mobile API and Expo app, hub summary, skeletons and motion, BIMI logo, runtime Turnstile key). Local checks run so far: TypeScript, ESLint on changed files, unit tests, and the database tests that were touched (ledger, notifications, agreement, security pins). The production build, the full suite, the smoke run and the browser tests run in GitHub CI on the draft pull request `almash-rebuild` to `main`; this document is updated with their result (see "Check status" below). The security audit (Opus, against `docs/almash-port/security-checklist-reel.md`) is pending: `NEXT.md`.
+State today: R1 to R4.2 plus the R48 port (books, notification preferences, staff agreement, mobile API and Expo app, hub summary, skeletons and motion, BIMI logo, runtime Turnstile key). Local checks run so far: TypeScript, ESLint on changed files, unit tests, and the database tests that were touched (ledger, notifications, agreement, security pins). The production build, the full suite, the smoke run and the browser tests run in GitHub CI on the draft pull request `almash-rebuild` to `main`; this document is updated with their result (see "Check status" below). The security audit (Opus, against `docs/almash-port/security-checklist-reel.md`) is pending: `docs/handoff/NEXT.md`.
 
 ## Check status
 
@@ -84,7 +84,7 @@ Never set in production: `PB_DEV_INSECURE_COOKIE`, `PB_FAKE_INTEGRATIONS`.
 | 8 Data-check pop-ups | Not applicable: non-KYC, no addresses, IDs or names are collected |
 | 9 Evidence and dispute kit | Not applicable: there are no fees charged against a customer. The invoice and the on-chain transaction id are the evidence |
 | 10 Rewards | Not applicable: no birthdays are collected (non-KYC, least data) |
-| 11 Social content calendar | Left: not started (NEXT.md) |
+| 11 Social content calendar | Left: not started (docs/handoff/NEXT.md) |
 | 12 SEO | Existing kit (sitemap, llms.txt, IndexNow, lead source tracking). Duplicate-lead merge existed |
 | 13 Branded mail | SPF, DKIM and DMARC records are listed in step 1; BIMI logo `public/bimi.svg` (SVG Tiny PS, tested); the DNS record and Apple Business Connect are step 11 |
 | 14 Guide accuracy gate | Done: `learn:check` passes, labels from the ledger package and the app are scanned |

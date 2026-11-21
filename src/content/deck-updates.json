@@ -12,6 +12,20 @@
     ]
   },
   {
+    "id": "r5-card",
+    "title": "R5 card platform",
+    "date": "2026-11-21",
+    "summary": "Date: 2026-11-21",
+    "points": [
+      "Sign up in the Telegram bot with one tap; approve web sign-ins in the bot. No passwords in chat.",
+      "Top up with crypto and see what you send, the 4% fee and what arrives before you confirm. The rate is locked for 15 minutes.",
+      "Freeze in one tap, a lost card flow, holiday pause, limits, blocked kinds of shop and merchants, and single-use cards.",
+      "See card details only on the issuer's secure screen, after your PIN, for 60 seconds.",
+      "Earn points (1, 2 or 4 per dollar by tier), use them from 2,000 as card balance, at the concierge at 1.25x, or for merch.",
+      "Piglet, Truffle and Vault tiers, with numbered metal Vault cards."
+    ]
+  },
+  {
     "id": "r4",
     "title": "R4: white label and B2B licensing (in progress)",
     "date": "2026-11-13",
