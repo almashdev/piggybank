@@ -8,7 +8,7 @@ State (2026-11-21): R6 and its follow-up (migrations 0035, 0036: Social media fi
 3. Social inbox live clients: write `inbox()` and `reply()` for Instagram, Facebook, X and TikTok against the real APIs (only the fakes have them); check X media upload and TikTok URL pulling with the first keys (TikTok needs the site's domain verified for URL pulling).
 4. Social attribution: done by UTM (first tagged visit to lead and cardholder). Not done: the per-channel referral codes in the bot link (`ref_x`, `ref_tg`) and sign-ups that come by email instead of Telegram.
 5. Social P1 left: Reddit (P2), the Telegram group anti-spam.
-6. Screenshots: 375 and 1440 are made in CI (label `full` or `e2e`); 320, 768 and 1280, and the academy lessons for Social and physical cards, are still open.
+6. Screenshots: 375 and 1440 are made in CI only (PR label `full` or `e2e`, or a manual run; the PNGs are the artifact `piggybank-screens`); 320, 768 and 1280, and the academy lessons for Social and physical cards, are still open.
 7. The move to PiggyBank's own GitHub organisation, Cloudflare account and server (SEPARATE_INFRA.md, owner steps 1, 3, 4).
 
 ## Still open from before
