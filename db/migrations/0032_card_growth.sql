@@ -467,7 +467,7 @@ begin
   select * into s from pb.card_shipment where id = nullif(p ->> 'id', '')::uuid;
   if s.id is null or s.address_enc is null then return null; end if;
   perform app._audit_write('shipment_address_opened', 'card_shipment', s.id::text, '{}');
-  return jsonb_build_object('sealed', s.address_enc, 'card', s.card_id);
+  return jsonb_build_object('sealed', s.address_enc, 'card', s.card_id, 'holder', (select cardholder_id from pb.card where id = s.card_id));
 end $$;
 create function app._adm_card_shipment_set(p_staff uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare s pb.card_shipment; k pb.card; v_to text := p ->> 'status'; v_detail text;
@@ -519,6 +519,9 @@ insert into app.door_entry (call, name, fn) values
   ('admin_read', 'card_broadcasts', '_adm_card_broadcasts'), ('admin_do', 'card_broadcast_cancel', '_adm_card_broadcast_cancel'),
   ('staff_read', 'card_shipments', '_adm_card_shipments'), ('admin_read', 'card_shipment_address', '_adm_card_shipment_address'), ('admin_do', 'card_shipment_set', '_adm_card_shipment_set');
 
+-- the Admin overview counts physical cards waiting to be sent
+select pg_temp.patch_fn('app._adm_card_overview(uuid, jsonb)'::regprocedure, $a$'vault_left', (select count(*) from pb.vault_unit where status = 'available'),$a$,
+  $a$'vault_left', (select count(*) from pb.vault_unit where status = 'available'), 'shipments_open', (select count(*) from pb.card_shipment where status in ('ordered', 'engraving')),$a$);
 -- the minute tick also sends the broadcast in progress
 select pg_temp.patch_fn('app.card_tick()'::regprocedure, $a$  v_ref := app._referral_pay();$a$, $a$  v_ref := app._referral_pay() || jsonb_build_object('broadcast', app._broadcast_tick());$a$);
 
