@@ -24,5 +24,5 @@ export async function GET(req: Request) {
       return new Response(Buffer.from(body), { headers: { ...head, 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${name}.pdf"` } });
     }
     return new Response(ledgerCsv(ledgerTables(d, true, words)), { headers: { ...head, 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${name}.csv"` } });
-  } catch (e) { return new Response('The books could not be read.', { status: 422 }); }
+  } catch { return new Response('The books could not be read.', { status: 422 }); }
 }
