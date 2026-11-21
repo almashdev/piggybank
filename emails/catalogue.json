@@ -41,5 +41,8 @@
   {"code": "tier_down", "to": "cardholder", "category": "transactional", "when": "The tier goes down", "vars": ["tier", "rate"]},
   {"code": "card_security", "to": "cardholder", "category": "transactional", "when": "A security change (PIN, recovery codes, sessions, card details viewed)", "vars": ["what"]},
   {"code": "case_update", "to": "cardholder", "category": "transactional", "when": "A case opens, gets a reply or a decision", "vars": ["case", "status", "detail"]},
-  {"code": "dispute_update", "to": "cardholder", "category": "transactional", "when": "A dispute changes status", "vars": ["merchant", "amount", "status", "detail"]}
+  {"code": "dispute_update", "to": "cardholder", "category": "transactional", "when": "A dispute changes status", "vars": ["merchant", "amount", "status", "detail"]},
+  {"code": "staff_alert", "to": "staff", "category": "staff", "when": "Something needs the team (held referral, evidence, a broadcast or social post to approve, a missed slot, a physical card to send)", "vars": ["title", "detail", "link"]},
+  {"code": "referral_update", "to": "cardholder", "category": "transactional", "when": "A referral payout is held for review, approved or not paid", "vars": ["amount", "status", "detail"]},
+  {"code": "physical_order", "to": "cardholder", "category": "transactional", "when": "A physical card is ordered", "vars": ["detail"]}
 ]
