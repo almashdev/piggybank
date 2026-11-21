@@ -59,7 +59,9 @@ cpSync(`${ROOT}public`, `${ROOT}.next/standalone/public`, { recursive: true });
 const server = spawn('node', ['server.js'], { cwd: `${ROOT}.next/standalone`, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_ENV: 'production', PORT, HOSTNAME: '127.0.0.1',
   APP_URL: BASE, DATABASE_URL: DB_APP, DATA_BACKEND: 'postgres', PB_FAKE_INTEGRATIONS: '1', PB_DEV_INSECURE_COOKIE: '1', SEARCH_SCOPE: 'full',
   PB_COOKIE_SECRET: randomBytes(32).toString('base64'), PB_IP_SALT: randomBytes(32).toString('base64'), PB_KEY_ENC: randomBytes(32).toString('base64'),
-  TELEGRAM_WEBHOOK_SECRET: WEBHOOK_SECRET, TICK_SECRET } });
+  TELEGRAM_WEBHOOK_SECRET: WEBHOOK_SECRET, TICK_SECRET,
+  // Cloudflare's published Turnstile test keys: they pass only the dummy token below, so the forms run with the bot check on, as in production
+  TURNSTILE_SITE_KEY: '1x00000000000000000000AA', TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' } });
 let log = '';
 server.stdout.on('data', (d) => { log += d; }); server.stderr.on('data', (d) => { log += d; });
 const stop = () => { try { server.kill('SIGTERM'); } catch { /* gone */ } };
@@ -80,6 +82,7 @@ async function submit(path, html, pick, fields) {
   if (!forms.length) throw new Error(`no matching form on ${path}`);
   const fd = new FormData();
   for (const m of forms[0].matchAll(/<input[^>]*type="hidden"[^>]*>/g)) { const n = /name="([^"]*)"/.exec(m[0])?.[1]; const v = /value="([^"]*)"/.exec(m[0])?.[1] ?? ''; if (n) fd.append(n, v.replace(/&quot;/g, '"').replace(/&amp;/g, '&')); }
+  if (!fd.has('cf-turnstile-response')) fd.set('cf-turnstile-response', 'XXXX.DUMMY.TOKEN.XXXX');
   for (const [k, v] of Object.entries(fields)) fd.set(k, v);
   return get(path, { method: 'POST', body: fd, headers: { origin: BASE } });
 }
