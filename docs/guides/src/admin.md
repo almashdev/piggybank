@@ -109,7 +109,9 @@ For a super admin: open **Team**.
 4. TikTok posts are tasks to post by hand until TikTok's audit passes: follow the checklist, then press **Mark as posted** with the link.
 5. Under Channels see each channel's state and press **Pause all scheduled posts** during an incident (/a_social_pause in the bot). A major outage on the status page pauses posting by itself.
 6. Paid requests: a boost or an ad is a record for the team. A second Admin approves it and a person runs it in the platform. Never the UK, EU or Australia.
-7. Results shows each channel's numbers, the top 5 posts and why next month's mix moved.
+7. Results shows each channel's numbers, the top 5 posts, **Sign-ups per post** and why next month's mix moved. Every post link is tagged, so a sign-up and a first top-up count for the post whose link the person first came from.
+8. An image or video post stays blocked until its file is added: open **Add the file** on the post, pick a JPEG, PNG or MP4 and press **Upload**. The size and length limits are in Settings. The file is private; each platform gets a link that stops working within the hour. A new file sends an approved post back to review. **Remove the file** blocks the post again.
+9. Open **Inbox** for the comments and DMs from every channel. Basic questions (fees, getting a card, top-ups, rewards, official or not) get a ready answer that says it is an AI reply. A message about someone's own balance, card or account is never answered by AI: it waits here with the time left to reply. Write the answer and press **Send the reply**, or press **No reply needed**. Switch the automatic answers off in Settings if you ever need to.
 
 ## Issuer simulator {#simulator}
 1. Open **Cards**, then Issuer simulator. It works only with the test issuer, on staging or a developer machine, never in production.

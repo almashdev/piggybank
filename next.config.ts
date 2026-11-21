@@ -8,6 +8,9 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   images: { unoptimized: true },
+  // the proxy (crawler shield, CSP) buffers a request body up to this size and cuts it off beyond it: a social video is up to the
+  // largest cap in settings (64 MB by default) and must arrive whole. The upload route checks the real cap and the signed-in role.
+  experimental: { proxyClientMaxBodySize: '72mb' },
   // the Search Console and Bing verification slot (kit 0.1.7)
   async rewrites() {
     return [

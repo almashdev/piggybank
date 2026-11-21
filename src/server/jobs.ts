@@ -9,7 +9,7 @@ import { push } from '@/integrations/push';
 import { unsubUrl } from './public';
 import { unsubscribeHeaders } from '@kit/email/outbox.ts';
 import { processIssuerEvents, reconcile, runIssuerCommands, sendCardMail, statusProbe } from './card';
-import { channelHealth, publishDue, pullMetrics, socialTick } from './social';
+import { channelHealth, publishDue, pullInbox, pullMetrics, socialTick } from './social';
 
 // The minute tick: the Node server runs it from its own timer (src/instrumentation.ts); /api/tick runs it on demand. Each
 // job is recorded; a first failure emails the admins once, a recovery emails once.
@@ -136,6 +136,7 @@ const JOBS: Job[] = [
   { name: 'social_publish', every: 1, run: publishDue },
   { name: 'social_calendar', every: 60, run: socialTick },
   { name: 'social_metrics', every: 1440, run: pullMetrics },
+  { name: 'social_inbox', every: 5, run: pullInbox },
   { name: 'reconcile', every: 1440, run: reconcile },
   { name: 'telegram', every: 1, run: () => sendTelegramQueue() },
   { name: 'email', every: 1, run: sendEmailQueue },

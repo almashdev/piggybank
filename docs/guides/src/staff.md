@@ -105,5 +105,6 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 
 1. On **Disputes** each dispute lists the files the cardholder added. Opening one is recorded in the audit log.
 2. **Physical cards** shows every order and where it is, so you can answer the cardholder. Admins ship them.
-3. On **Social** write and edit posts. If you are a social approver, press **Approve this text** or **Ask for changes**.
+3. On **Social** write and edit posts. If you are a social approver, press **Approve this text** or **Ask for changes**. Image and video posts need their file first: use **Add the file** on the post.
+4. **Inbox** (in Social) lists the comments and DMs that need a person, with the time left to reply. Answer with **Send the reply**. Never promise a refund or discuss a balance in public: ask the person to write to the bot.
 

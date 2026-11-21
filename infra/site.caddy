@@ -7,7 +7,13 @@ www.piggybank.cards {
 
 piggybank.cards {
 	import pb_common
-	request_body {
+	# a social video goes up through this one route only (the app checks the cap in settings and the signed-in role)
+	@social_media path /staff/social/media
+	request_body @social_media {
+		max_size 70MB
+	}
+	@other_paths not path /staff/social/media
+	request_body @other_paths {
 		max_size 20MB
 	}
 	import pb_app piggybank-web:3000

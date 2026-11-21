@@ -204,5 +204,6 @@ input, select, textarea { font-size: max(1rem, 16px); }
 .leaderboard li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); padding: var(--s-3) var(--s-4); border: 1px solid rgb(255 255 255 / 0.1); border-radius: var(--ui-r-tile); background: var(--surface); overflow-wrap: anywhere; }
 .leaderboard li.is-me { border-color: rgb(255 79 163 / 0.45); background: rgb(255 79 163 / 0.08); }
 .preview { white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--s-3) var(--s-4); border: 1px solid rgb(255 255 255 / 0.12); border-radius: calc(var(--ui-r-card) - var(--s-3)); background: var(--ink-3); font-size: 1rem; }
+.media-preview { display: block; max-width: 100%; width: min(100%, 320px); height: auto; max-height: 360px; object-fit: contain; border: 1px solid rgb(255 255 255 / 0.12); border-radius: calc(var(--ui-r-card) - var(--s-3)); background: var(--ink-3); margin-block: var(--s-2); }
 .preview-meta { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin: var(--s-2) 0; }
 .count--over { color: #ffc9c9; font-weight: 650; }

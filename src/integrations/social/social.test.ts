@@ -46,3 +46,48 @@ test('TikTok stays private until the audit is passed', async () => {
   assert.equal(JSON.parse(body).post_info.privacy_level, 'SELF_ONLY');
   assert.equal(JSON.parse(body).post_info.brand_content_toggle, true);
 });
+test('X uploads an image from the signed link, then posts with its media id and alt text', async () => {
+  const calls: string[] = []; let tweet = '';
+  const f = (async (u: string, i?: RequestInit) => {
+    calls.push(`${i?.method ?? 'GET'} ${u}`);
+    if (u.startsWith('https://piggybank.cards/api/social-media/')) return new Response(Uint8Array.from([0xff, 0xd8, 0xff, 0xe0]));
+    if (u.endsWith('/media/upload')) return new Response(JSON.stringify({ data: { id: 'm1' } }));
+    if (u.endsWith('/media/metadata')) return new Response('{}');
+    tweet = String(i?.body); return new Response(JSON.stringify({ data: { id: '77' } }));
+  }) as unknown as typeof fetch;
+  const r = await xAdapter({ X_USER_TOKEN: 'tok' }, f)!.publish({ ...post, format: 'image', mediaType: 'image', mediaUrl: 'https://piggybank.cards/api/social-media/abc', altText: 'A pink card' });
+  assert.equal(r.postId, '77');
+  assert.deepEqual(JSON.parse(tweet).media, { media_ids: ['m1'] });
+  assert.ok(calls[0]!.startsWith('GET https://piggybank.cards/api/social-media/') && calls.some((c) => c.endsWith('/media/metadata')));
+});
+test('X sends a video in initialize, append and finalize steps', async () => {
+  const calls: string[] = [];
+  const f = (async (u: string, i?: RequestInit) => {
+    calls.push(u.replace('https://api.x.com/2', ''));
+    if (u.includes('social-media')) return new Response(new Uint8Array(10));
+    if (u.endsWith('/initialize')) return new Response(JSON.stringify({ data: { id: 'v9' } }));
+    if (u.endsWith('/finalize')) return new Response(JSON.stringify({ data: { id: 'v9' } }));
+    if (u.endsWith('/append')) return new Response('{}');
+    return new Response(JSON.stringify({ data: { id: '78', body: String(i?.body) } }));
+  }) as unknown as typeof fetch;
+  await xAdapter({ X_USER_TOKEN: 'tok' }, f)!.publish({ ...post, format: 'video', mediaType: 'video', mediaUrl: 'https://piggybank.cards/api/social-media/abc' });
+  assert.deepEqual(calls.filter((c) => !c.includes('social-media')), ['/media/upload/initialize', '/media/upload/v9/append', '/media/upload/v9/finalize', '/tweets']);
+});
+test('Instagram posts an image or a Reel from the link; Facebook posts a photo; Threads refuses a video', async () => {
+  const seen: string[] = [];
+  const f = (async (u: string, i?: RequestInit) => { seen.push(`${u.split('/').slice(-1)[0]} ${String(i?.body)}`); return new Response(JSON.stringify({ id: 'x1', post_id: 'pg_1' })); }) as unknown as typeof fetch;
+  const img = { ...post, channel: 'instagram' as const, format: 'image', mediaType: 'image' as const, mediaUrl: 'https://piggybank.cards/api/social-media/t' };
+  await metaAdapter('instagram', { META_IG_TOKEN: 't', META_IG_USER_ID: '1' }, f)!.publish(img);
+  await metaAdapter('instagram', { META_IG_TOKEN: 't', META_IG_USER_ID: '1' }, f)!.publish({ ...img, format: 'video', mediaType: 'video' });
+  assert.ok(seen[0]!.includes('image_url=') && seen[2]!.includes('media_type=REELS') && seen[2]!.includes('video_url='));
+  const fb = await metaAdapter('facebook', { META_PAGE_TOKEN: 't', META_PAGE_ID: '2' }, f)!.publish({ ...img, channel: 'facebook' });
+  assert.equal(fb.postId, 'pg_1'); assert.ok(seen.some((s) => s.startsWith('photos ')));
+  await assert.rejects(metaAdapter('threads', { THREADS_TOKEN: 't', THREADS_USER_ID: '9' }, f)!.publish({ ...img, channel: 'threads', format: 'video', mediaType: 'video' }), /Threads takes text and images/);
+});
+test('the fake inbox gives two basic questions, an account question and a comment, and keeps replies', async () => {
+  const f = fakeSocial('instagram'), items = await f.inbox!();
+  assert.equal(items.length, 4);
+  await f.reply!(items[0]!, 'Hello');
+  assert.equal(f.replies.get(items[0]!.externalId), 'Hello');
+  assert.equal(fakeSocial('threads').inbox, undefined);
+});
