@@ -102,6 +102,11 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     blocks: [{ h: `${v(x, 'month')} is ready to review` }, { p: `Revenue ${v(x, 'revenue')}, expenses ${v(x, 'expenses')}, net ${v(x, 'net')} (${v(x, 'currency', 'CAD')}).` },
       { p: 'Look over the GST/HST return and what is owed to partners, then close the month so it cannot change.' }, { button: { label: 'Open Accounting', href: `${BRAND.site}/admin/accounting` } }]
   }),
+  staff_alert: (x) => ({
+    category: 'staff', subject: v(x, 'title', 'Something needs the team').slice(0, 88), preheader: v(x, 'detail', 'Open it in the portal.').slice(0, 120),
+    blocks: [{ h: v(x, 'title', 'Something needs the team') }, { p: v(x, 'detail', 'Open it in the portal for the details.') }, { p: 'It is also on your to-do list, as a push notice, and in the bot if your Telegram is linked.' },
+      { button: { label: 'Open it', href: `${BRAND.site}${/^\/[a-z0-9/?=&_.-]*$/.test(v(x, 'link')) ? v(x, 'link') : '/staff/todos'}` } }]
+  }),
   staff_job_failed: (x) => ({
     category: 'staff', subject: `A background job failed: ${v(x, 'job')}`, preheader: 'It will run again on the next minute.',
     blocks: [{ h: `The job "${v(x, 'job')}" failed` }, { p: v(x, 'error', 'No detail was recorded.') }, { p: 'It runs again on the next minute. You get one email per failure, not one per minute.' },

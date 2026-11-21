@@ -30,6 +30,8 @@ const S: Record<string, Spec> = {
   tier_down: { subject: (x) => `You are ${v(x, 'tier')} now`, pre: () => 'All your points stay yours.', h: (x) => `You are ${v(x, 'tier')} now`, p: (x) => [`You earn ${v(x, 'rate')} points per dollar from now on. Every point you have stays yours.`], button: ['See your tier', '/account/tier'] },
   card_security: { subject: () => 'Security notice from PiggyBank', pre: (x) => v(x, 'what'), h: () => 'A security change on your account', p: (x) => [v(x, 'what', 'Something changed on your account.'), 'If this was not you, freeze your cards in the bot with /freeze and message /support.'], button: ['Open security', '/account/security'] },
   case_update: { subject: (x) => `Case ${v(x, 'case')}: ${v(x, 'status')}`, pre: (x) => v(x, 'detail').slice(0, 90), h: (x) => `Case ${v(x, 'case')}: ${v(x, 'status')}`, p: (x) => [v(x, 'detail', 'There is news on your case.')], button: ['Open the case', '/account/cases'] },
+  referral_update: { subject: (x) => `Referral payout ${v(x, 'amount')}: ${v(x, 'status')}`, pre: (x) => v(x, 'detail').slice(0, 90), h: (x) => `Your referral payout is ${v(x, 'status')}`, p: (x) => [`${v(x, 'amount')} from a friend's card spend.`, v(x, 'detail')], button: ['See your referrals', '/account/referral'] },
+  physical_order: { subject: () => 'Your physical card is ordered', pre: (x) => v(x, 'detail').slice(0, 90), h: () => 'Your physical card is on the way to being made', p: (x) => [v(x, 'detail', 'We make it and send it.'), 'Your address is sealed as soon as you send it and deleted 90 days after delivery.'], button: ['Follow it', '/account/cards/physical'] },
   dispute_update: { subject: (x) => `Dispute for ${v(x, 'merchant')}: ${v(x, 'status')}`, pre: (x) => v(x, 'detail').slice(0, 90), h: (x) => `Your dispute: ${v(x, 'status')}`, p: (x) => [`${v(x, 'amount')} at ${v(x, 'merchant')}.`, v(x, 'detail'), 'Disputes are free. The money comes back only if the dispute is won.'], button: ['Follow it', '/account/cases'] }
 };
 export const CARD_TEMPLATES: Record<string, (x: Vars) => Mail> = Object.fromEntries(Object.entries(S).map(([code, s]) => [code, (x: Vars): Mail => ({
@@ -42,12 +44,12 @@ export const CARD_EVENTS: Record<string, string> = {
   fund_rate_moved: 'A late top-up needs the cardholder to choose', card_status: 'A card is frozen, unfrozen or ended', card_issued: 'A new card is ready', card_shipping: 'A physical card ships, arrives or is activated',
   card_3ds: 'An online payment check waits in the bot', points_available: 'Points become usable', points_redeemed: 'Points are redeemed', points_expiry: 'Points will expire soon',
   points_hold: 'Points are put on review', tier_up: 'The tier goes up', tier_notice: 'A tier change is coming in 30 days', tier_down: 'The tier goes down',
-  card_security: 'A security change (PIN, recovery codes, sessions, card details viewed)', case_update: 'A case opens, gets a reply or a decision', dispute_update: 'A dispute changes status'
+  card_security: 'A security change (PIN, recovery codes, sessions, card details viewed)', referral_update: 'A referral payout is held for review, approved or not paid', physical_order: 'A physical card is ordered', case_update: 'A case opens, gets a reply or a decision', dispute_update: 'A dispute changes status'
 };
 export const CARD_VARS: Record<string, string[]> = {
   card_auth_ok: ['amount', 'merchant', 'card', 'balance'], card_declined: ['amount', 'merchant', 'card', 'reason', 'fix'], card_refund: ['amount', 'merchant', 'balance', 'points'], card_reversal: ['amount', 'merchant', 'balance'],
   card_low_balance: ['balance', 'threshold'], fund_detected: ['sent', 'confirmations', 'needed', 'eta'], fund_credited: ['net', 'sent', 'fee', 'balance'], fund_held: ['sent', 'case'], fund_rate_moved: ['moved', 'net'],
   card_status: ['card', 'status', 'who'], card_issued: ['card', 'kind'], card_shipping: ['card', 'status', 'detail'], card_3ds: ['amount', 'merchant', 'card', 'minutes'], points_available: ['points', 'value'],
   points_redeemed: ['points', 'value', 'where'], points_expiry: ['days', 'points'], points_hold: ['reason'], tier_up: ['tier', 'rate'], tier_notice: ['tier', 'next', 'date', 'needed'], tier_down: ['tier', 'rate'],
-  card_security: ['what'], case_update: ['case', 'status', 'detail'], dispute_update: ['merchant', 'amount', 'status', 'detail']
+  card_security: ['what'], referral_update: ['amount', 'status', 'detail'], physical_order: ['detail'], case_update: ['case', 'status', 'detail'], dispute_update: ['merchant', 'amount', 'status', 'detail']
 };
