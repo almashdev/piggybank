@@ -21,7 +21,8 @@ select test.eq('odd cents are kept when an amount is split', (select sum((x ->> 
 
 -- a manual entry through the door, then its reversal
 select app.door((select adm from t_l), 'admin_do', 'ledger_entry', '{"memo":"Opening float","account_1":"1100","debit_1":"10.00","account_2":"3000","credit_2":"10.00"}');
-select test.eq('the manual entry is in the journal view', (select count(*) from jsonb_array_elements(app.door((select adm from t_l), 'admin_read', 'accounting', '{"view":"journal"}') -> 'rows')), 1::bigint);
+-- (the earlier test entry is dated by the database clock and the view runs on Toronto's date, so the two agree only part of the day: count this entry by its memo)
+select test.eq('the manual entry is in the journal view', (select count(*) from jsonb_array_elements(app.door((select adm from t_l), 'admin_read', 'accounting', '{"view":"journal"}') -> 'rows') r where r ->> 'memo' = 'Opening float'), 1::bigint);
 select test.throws('debits must equal credits', format($$select app.door(%L, 'admin_do', 'ledger_entry', '{"memo":"Off","account_1":"1100","debit_1":"10","account_2":"3000","credit_2":"9"}')$$, (select adm from t_l)), 'must be equal');
 select app.door((select adm from t_l), 'admin_do', 'ledger_entry', jsonb_build_object('action', 'reverse', 'id', (select id from app.journal where memo = 'Opening float')));
 select test.eq('a reversed entry nets to zero', (select sum(debit_cents) - sum(credit_cents) from app.journal_line l join app.journal j on j.id = l.journal_id where j.memo like '%Opening float%' and l.account_code = '1100'), 0::numeric);

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Do, Head, Table, Tabs, Tiles, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
 import { label, usd } from '@/features/card/format';
+import { MediaUpload } from '@/features/social/client';
 
 // The Social module (CARD_SPEC 7) for the Admin portal and the staff portal: the approval queue with each channel's
 // exact preview, the calendar, a new post, manual TikTok tasks, channels and the kill switch, paid requests and the
@@ -9,11 +10,14 @@ import { label, usd } from '@/features/card/format';
 interface Finding { code: string; msg: string }
 interface V { id: string; post: string; title: string; pillar: string; format: string; kind: string; channel: string; channel_name: string; caption: string; hashtags: string; alt_text: string | null;
   final_text: string; hash: string; chars: number; max: number; lint: { errors: Finding[]; warnings: Finding[] }; disclaimers: string[]; disclaimer_off: string[]; override: boolean;
-  second_needed: boolean; status: string; at: string; media_brief: string | null; url: string | null; mine_approved: boolean;
+  second_needed: boolean; status: string; at: string; media_brief: string | null; media: { type: 'image' | 'video'; bytes: number; secs: number | null } | null; signups: number; url: string | null; mine_approved: boolean;
   approvals: Array<{ by: string; decision: string; second: boolean; note: string | null; at: string; current: boolean }> }
+interface Msg { id: string; channel: string; channel_name: string; kind: 'comment' | 'dm'; author: string; body: string; at: string; route: 'auto' | 'staff'; why: string; status: string; reply_text: string | null; auto: boolean;
+  by: string | null; replied_at: string | null; due_at: string | null; mins_left: number | null; error: string | null }
+interface Rules { image_mb: number; video_mb: number; video_secs: number }
 interface Ch { id: string; name: string; handle: string | null; status: string; mode: string; audited: boolean; token_expires_at: string | null; quota_left: number | null; last_publish_at: string | null; last_error: string | null; spend_cents: number | null }
 interface Paid { id: string; variant: string; channel: string; title: string; kind: string; budget_cents: number; days: number; geo: string; status: string; spent_cents: number; note: string | null; by: string; mine: boolean; at: string }
-interface Report { month: string; published: number; by_pillar: Array<{ pillar: string; posts: number; engagements: number; signups: number }>; by_channel: Array<{ channel: string; posts: number; impressions: number; engagements: number; signups: number; best_hour: number | null; best_format: string | null }>;
+interface Report { month: string; published: number; signups: number; topups: number; posts: Array<{ id: string; title: string; channel: string; at: string; signups: number; topups: number; url: string | null }>; by_pillar: Array<{ pillar: string; posts: number; engagements: number; signups: number }>; by_channel: Array<{ channel: string; posts: number; impressions: number; engagements: number; signups: number; best_hour: number | null; best_format: string | null }>;
   top: Array<{ title: string; channel: string; engagements: number; signups: number; url: string | null }>; drop: Array<{ title: string; channel: string; engagements: number }>; x_spend_cents: number | null; cost_per_signup_cents: number | null;
   calendar: { month: string; why: string; mix: Record<string, number> } | null }
 const PILLARS: Array<[string, string]> = [['product', 'Product and how-to'], ['rewards', 'Rewards and perks'], ['trust', 'Trust and transparency'], ['culture', 'Culture and the pig'], ['community', 'Community and referral']];
@@ -21,20 +25,21 @@ const CHANNELS: Array<[string, string]> = [['x', 'X'], ['telegram_channel', 'Tel
 const STATUSES: Array<[string, string]> = [['open', 'Waiting'], ['scheduled', 'Scheduled'], ['manual_task', 'Post by hand'], ['published', 'Published'], ['failed', 'Failed'], ['missed', 'Missed'], ['all', 'All']];
 
 export async function SocialPage({ base, admin, view, status, id }: { base: string; admin: boolean; view: string; status: string; id?: string }) {
-  const tabs: Array<[string, string]> = [['queue', 'Approval queue'], ['new', 'New post'], ['channels', 'Channels'], ['report', 'Results'], ...(admin ? [['paid', 'Paid requests'] as [string, string]] : [])];
+  const tabs: Array<[string, string]> = [['queue', 'Approval queue'], ['new', 'New post'], ['channels', 'Channels'], ['inbox', 'Inbox'], ['report', 'Results'], ...(admin ? [['paid', 'Paid requests'] as [string, string]] : [])];
   return (<>
     <Head title="Social" purpose="The monthly calendar, approval per post and per channel, publishing to X, Telegram, Instagram, Facebook, Threads and TikTok, paid requests and results. Nothing posts without an approval of its exact text." topics={['social']} />
     <Tabs base={base} name="view" value={view} options={tabs} />
     {view === 'queue' && <Queue base={base} status={status} id={id} />}
     {view === 'new' && <NewPost base={base} />}
     {view === 'channels' && <Channels base={base} admin={admin} />}
+    {view === 'inbox' && <InboxView base={base} status={status} />}
     {view === 'report' && <ReportView />}
     {view === 'paid' && admin && <PaidView base={base} />}
   </>);
 }
 
 async function Queue({ base, status, id }: { base: string; status: string; id?: string }) {
-  const rows = await read<V[]>('staff', 'social_queue', { status, ...(id ? { id } : {}) });
+  const [rows, rules] = await Promise.all([read<V[]>('staff', 'social_queue', { status, ...(id ? { id } : {}) }), read<Rules>('staff', 'social_media_rules')]);
   const path = `${base}?view=queue&status=${status}`;
   return (<>
     <nav className="tabs" aria-label="Status">{STATUSES.map(([v, l]) => <Link key={v} href={`${base}?view=queue&status=${v}`} aria-current={v === status ? 'page' : undefined}>{l}</Link>)}</nav>
@@ -48,6 +53,18 @@ async function Queue({ base, status, id }: { base: string; status: string; id?: 
       <div className="preview-meta"><span className={v.chars > v.max ? 'count--over' : 'hint'}>{v.chars} of {v.max} characters</span>
         {v.disclaimers.map((d) => <span key={d} className="badge">Disclaimer: {label(d)}</span>)}</div>
       {v.media_brief && <p className="hint">Media brief: {v.media_brief}</p>}
+      {(v.format === 'image' || v.format === 'video' || v.media) && <div className="card" aria-label="The file of this post">
+        <h3>{v.format === 'video' ? 'Video' : v.format === 'image' ? 'Image' : 'Image or video'}</h3>
+        {v.media ? <>
+          {/* a private file served by the app after a permission check: the image optimiser cannot fetch it */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {v.media.type === 'image' ? <img className="media-preview" src={`/staff/social/media/${v.post}`} alt={v.alt_text ?? `Image for ${v.title}`} width={320} height={320} loading="lazy" /> : <video className="media-preview" src={`/staff/social/media/${v.post}`} controls preload="metadata" aria-label={`Video for ${v.title}`} />}
+          <p className="hint">{label(v.media.type)}, {(v.media.bytes / 1048576).toFixed(1)} MB{v.media.secs ? `, ${v.media.secs} seconds` : ''}. <a href={`/staff/social/media/${v.post}`} download>Download</a></p>
+        </> : <p className="alert" role="alert">No file yet. This post stays blocked until the {v.format === 'video' ? 'video' : 'image'} is added.</p>}
+        {!['publishing', 'published'].includes(v.status) && <details><summary>{v.media ? 'Replace or remove the file' : 'Add the file'}</summary>
+          <MediaUpload postId={v.post} format={v.format} hasFile={!!v.media} imageMb={rules.image_mb} videoMb={rules.video_mb} videoSecs={rules.video_secs} /></details>}
+      </div>}
+      {v.status === 'published' && <p className="hint">Sign-ups from this post: {v.signups}</p>}
       {v.lint.errors.map((e, i) => <p key={`e${i}`} className="alert" role="alert">{e.msg}</p>)}
       {v.lint.warnings.map((w, i) => <p key={`w${i}`} className="hint">Note: {w.msg}</p>)}
       {v.approvals.length > 0 && <ul aria-label="Decisions">{v.approvals.map((a, i) => <li key={i} className="hint">{a.by} {a.decision === 'approve' ? (a.second ? 'gave the second approval' : 'approved') : `asked for changes: ${a.note ?? ''}`} {when(a.at)}{a.current ? '' : ' (an earlier text)'}</li>)}</ul>}
@@ -123,12 +140,43 @@ async function PaidView({ base }: { base: string }) {
 async function ReportView() {
   const r = await read<Report>('staff', 'social_report');
   return (<>
-    <Tiles items={[{ k: 'Published this month', v: r.published }, { k: 'X spend', v: usd(r.x_spend_cents ?? 0) }, { k: 'X cost per sign-up', v: r.cost_per_signup_cents === null ? 'none yet' : usd(r.cost_per_signup_cents) }]} />
+    <Tiles items={[{ k: 'Published this month', v: r.published }, { k: 'Sign-ups from posts', v: r.signups }, { k: 'First top-ups from posts', v: r.topups }, { k: 'X spend', v: usd(r.x_spend_cents ?? 0) }, { k: 'X cost per sign-up', v: r.cost_per_signup_cents === null ? 'none yet' : usd(r.cost_per_signup_cents) }]} />
+    <section className="panel"><h2>Sign-ups per post</h2><p className="hint">Each post link carries its own tag. A sign-up counts for the post whose link the person first came from; a first top-up counts when that person tops up.</p>
+      <Table rows={r.posts} rowKey={(p) => p.id} empty="No published posts this month yet." cols={[{ label: 'Post', cell: (p) => (p.url ? <a href={p.url} rel="noopener noreferrer" target="_blank">{p.title}</a> : p.title) }, { label: 'Channel', cell: (p) => label(p.channel) },
+        { label: 'Day', cell: (p) => when(p.at) }, { label: 'Sign-ups', cell: (p) => p.signups }, { label: 'First top-ups', cell: (p) => p.topups }]} /></section>
     <section className="panel"><h2>By channel</h2><Table rows={r.by_channel} rowKey={(c) => c.channel} empty="No published posts this month yet." cols={[{ label: 'Channel', cell: (c) => label(c.channel) }, { label: 'Posts', cell: (c) => c.posts },
       { label: 'Seen', cell: (c) => c.impressions }, { label: 'Engaged', cell: (c) => c.engagements }, { label: 'Sign-ups', cell: (c) => c.signups }, { label: 'Peak hour', cell: (c) => (c.best_hour === null ? '' : `${c.best_hour}:00`) }, { label: 'Leading format', cell: (c) => label(c.best_format ?? '') }]} /></section>
     <section className="panel"><h2>By pillar</h2><Table rows={r.by_pillar} rowKey={(p) => p.pillar} empty="No results yet." cols={[{ label: 'Pillar', cell: (p) => label(p.pillar) }, { label: 'Posts', cell: (p) => p.posts }, { label: 'Engaged', cell: (p) => p.engagements }, { label: 'Sign-ups', cell: (p) => p.signups }]} /></section>
     <section className="panel"><h2>Top 5 posts</h2><Table rows={r.top} rowKey={(t) => t.title + t.channel} empty="No results yet." cols={[{ label: 'Post', cell: (t) => (t.url ? <a href={t.url} rel="noopener noreferrer" target="_blank">{t.title}</a> : t.title) }, { label: 'Channel', cell: (t) => label(t.channel) }, { label: 'Engaged', cell: (t) => t.engagements }, { label: 'Sign-ups', cell: (t) => t.signups }]} />
       {r.drop.length > 0 && <p className="hint">What to drop: {r.drop.map((d) => `${d.title} (${label(d.channel)})`).join(', ')}.</p>}</section>
     {r.calendar && <section className="panel"><h2>Why next month&apos;s calendar looks this way</h2><p>{r.calendar.why}</p><p className="hint">Mix: {Object.entries(r.calendar.mix).map(([k, v]) => `${label(k)} ${v}%`).join(' · ')}</p></section>}
+  </>);
+}
+
+const left = (m: number) => (m < 0 ? `overdue by ${Math.abs(m) >= 60 ? `${Math.floor(Math.abs(m) / 60)} h ${Math.abs(m) % 60} min` : `${Math.abs(m)} min`}` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min left` : `${m} min left`);
+
+/** Comments and DMs from every channel in one list (CARD_SPEC 7.4). Basic questions get a labelled AI answer; the rest wait here
+ *  with the time left to reply. */
+async function InboxView({ base, status }: { base: string; status: string }) {
+  const st = ['open', 'auto', 'all'].includes(status) ? status : 'open';
+  const rows = await read<Msg[]>('staff', 'social_inbox', { status: st });
+  const path = `${base}?view=inbox&status=${st}`;
+  return (<>
+    <nav className="tabs" aria-label="Messages">{([['open', 'Waiting for a person'], ['auto', 'Answered by AI'], ['all', 'All']] as const).map(([v, l]) => <Link key={v} href={`${base}?view=inbox&status=${v}`} aria-current={v === st ? 'page' : undefined}>{l}</Link>)}</nav>
+    <p className="hint">Basic questions about fees, getting a card, top-ups, rewards and whether we are official get a ready answer that says it is an AI reply. A message about a person&apos;s own balance, card or account is never answered by AI: it waits here for a person, with the time left to reply.</p>
+    {!rows.length && <p className="empty">{st === 'open' ? 'No messages waiting for a reply.' : 'Nothing here.'}</p>}
+    {rows.map((m) => <article key={m.id} className="panel" id={m.id}>
+      <h2>{m.channel_name} · {m.kind === 'dm' ? 'Direct message' : 'Comment'} · {m.author}</h2>
+      <p className="hint">{when(m.at)}{m.status === 'open' && m.mins_left !== null && <> · <strong className={m.mins_left < 0 ? 'count--over' : undefined}>Reply by {when(m.due_at ?? m.at)}, {left(m.mins_left)}</strong></>}</p>
+      <p className="preview">{m.body}</p>
+      {m.status === 'open' && <><p className="hint">Why it is here: {m.why}</p>
+        <div className="row">
+          <Do name="social_inbox_reply" path={path} set={{ id: m.id }} submit="Send the reply" done="Queued. It goes out within a few minutes." inline={false}>
+            <label className="label" htmlFor={`r-${m.id}`}>Your reply</label><textarea className="input" id={`r-${m.id}`} name="body" rows={3} maxLength={1000} enterKeyHint="send" required /></Do>
+          <Do name="social_inbox_close" path={path} set={{ id: m.id }} submit="No reply needed" done="Closed." /></div></>}
+      {m.reply_text && <div className="card"><p className="hint">{m.auto ? 'AI reply' : `Reply by ${m.by ?? 'staff'}`}{m.replied_at ? `, sent ${when(m.replied_at)}` : ', waiting to be sent'}</p><p>{m.reply_text}</p></div>}
+      {m.status === 'closed' && !m.reply_text && <p className="hint">Closed by {m.by ?? 'staff'}, no reply needed.</p>}
+      {m.error && <p className="hint">Last send problem: {m.error}</p>}
+    </article>)}
   </>);
 }

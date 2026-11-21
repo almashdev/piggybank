@@ -87,6 +87,7 @@ select test.ok('a token failure backs off and marks the channel expired', (pg_te
 select test.ok('and tells the team to reconnect', exists (select 1 from pb.todo where dedupe = 'socfail:' || (pg_temp.var('p2', 'telegram_channel')).id));
 -- TikTok before its audit: a task for a person, then "mark as posted"
 select pg_temp.sp('p3', app._adm_social_post_new(test.id('staff:SocWriter'), jsonb_build_object('pillar', 'culture', 'format', 'video', 'caption', 'When the coffee is paid before you finish ordering.', 'channels', '["tiktok"]'::jsonb, 'at', (now() + interval '20 minutes')::text)) ->> 'post');
+select app._adm_social_media_set(test.id('staff:SocAdmin'), jsonb_build_object('id', pg_temp.s('p3'), 'key', 'social/2027/03/00000000-0000-4000-8000-000000000003.mp4', 'type', 'video', 'bytes', 1000000, 'secs', 20, 'sha256', repeat('a', 64)));
 select app._adm_social_decide(test.id('staff:SocApprover'), jsonb_build_object('id', (pg_temp.var('p3', 'tiktok')).id, 'hash', (pg_temp.var('p3', 'tiktok')).text_hash));
 update pb.social_variant set scheduled_at = now() - interval '1 minute' where id = (pg_temp.var('p3', 'tiktok')).id;
 select app.social_due(10);
