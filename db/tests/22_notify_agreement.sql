@@ -54,15 +54,15 @@ select test.throws('a wrong name cannot sign', format($$select app.door(%L, 'sta
 select test.throws('signing needs the box ticked', format($$select app.door(%L, 'staff_do', 'agreement_sign', '{"typed_name":"Suzy"}')$$, (select sup from t_a)), 'Tick');
 select app.door((select sup from t_a), 'staff_do', 'agreement_sign', '{"typed_name":"suzy","agree":"true"}');
 select app.door((select sup from t_a), 'staff_do', 'agreement_sign', '{"typed_name":"Suzy","agree":"true"}');
-select test.eq('signed once, however often it is pressed', (select count(*) from pb.staff_agreement where staff_id = (select sup from t_a)), 1::bigint);
+select test.eq('signed once, however often it is pressed', (select count(*) from pb.staff_agreement where staff_id = (select id from pb.staff where name = 'Suzy')), 1::bigint);
 select test.eq('the agreement now reads signed', (select app.door((select sup from t_a), 'staff_read', 'agreement') ->> 'signed'), 'true');
 update pb.setting set value = '"2099-01"' where key = 'staff_agreement_version';
 select test.eq('a new version asks again', (select app.door((select sup from t_a), 'staff_read', 'agreement') ->> 'signed'), 'false');
 select test.throws('support cannot list the signatures', format($$select app.door(%L, 'admin_read', 'agreements')$$, (select sup from t_a)), 'administrators');
 select test.ok('an admin lists who has signed', jsonb_array_length(app.door((select adm from t_a), 'admin_read', 'agreements')) >= 3);
-select test.throws('only the super admin sets the engagement', format($$select app.door(%L, 'super_do', 'staff_engagement_set', %L)$$, (select adm from t_a), jsonb_build_object('id', (select sup from t_a), 'engagement', 'employee')), 'super admin');
-select app.door((select sup2 from t_a), 'super_do', 'staff_engagement_set', jsonb_build_object('id', (select sup from t_a), 'engagement', 'employee'));
-select test.eq('the engagement is kept', (select engagement from pb.staff where id = (select sup from t_a)), 'employee');
+select test.throws('only the super admin sets the engagement', format($$select app.door(%L, 'super_do', 'staff_engagement_set', %L)$$, (select adm from t_a), jsonb_build_object('id', (select id from pb.staff where name = 'Suzy'), 'engagement', 'employee')), 'super admin');
+select app.door((select sup2 from t_a), 'super_do', 'staff_engagement_set', jsonb_build_object('id', (select id from pb.staff where name = 'Suzy'), 'engagement', 'employee'));
+select test.eq('the engagement is kept', (select engagement from pb.staff where name = 'Suzy'), 'employee');
 -- the hub's card: numbers only
 select test.eq('the hub summary names the brand', app.hub_summary() ->> 'brand', 'piggybank');
 select test.ok('the hub summary carries no email address', app.hub_summary()::text !~ '@');
