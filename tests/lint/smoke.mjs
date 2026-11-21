@@ -306,7 +306,7 @@ try {
   ok('account messages to the bot make no lead and stay out of the inbox', sql(`select (select count(*) from pb.lead where telegram_user_id = 555010088) + (select count(*) from pb.tg_message where chat_id = 555010088 and direction = 'in')`) === '0');
   // change of email: the card stays on the account
   as(benJar);
-  const ben4 = /•••• •••• •••• (\d{4})/.exec((await get('/account')).body)?.[1];
+  const ben4 = /•••• (\d{4})/.exec((await get('/account')).body)?.[1];
   set = await get('/account/settings');
   await submit('/account/settings', set.body, (f) => f.includes('id="new-email"'), { email: 'ben2@example.test' });
   const mail = sql(`select html from pb.notification_outbox where code = 'cardholder_email_change' and to_address = 'ben2@example.test'`);
@@ -316,7 +316,7 @@ try {
   ok('the link changes the address and ends every session', (x.headers.get('location') ?? '').includes('email=changed') && sql(`select count(*) from pb.cardholder where email in ('ben@example.test')`) === '0' && ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in'));
   ok('the link works once', ((await get(elink)).headers.get('location') ?? '').includes('email=bad'));
   await signInAs('ben2@example.test');
-  ok('after the change the same card is on the account', !!ben4 && (await get('/account')).body.includes(`•••• •••• •••• ${ben4}`));
+  ok('after the change the same card is on the account', !!ben4 && (await get('/account')).body.includes(`•••• ${ben4}`));
 
   // ---------------------------------------------------------------- 4e. referral link, promo code, tax, invoice, review, partner page
   const post = (path, body, o = {}) => get(path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', origin: BASE, ...(o.headers ?? {}) } });
