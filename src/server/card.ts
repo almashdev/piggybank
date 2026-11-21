@@ -2,9 +2,10 @@ import 'server-only';
 import { call } from '@/lib/db/repo';
 import { env } from '@/lib/server/env';
 import { issuerAdapter, fakeIssuer, IssuerDown, IssuerRefused, type AuthDecisionHandler, type AuthRequest, type IssuerAdapter, type FakeBlowfish } from '@/integrations/issuer';
-import { fundingFor, type FundingProvider } from '@/integrations/funding';
+import { chain, fallbackProviders, issuerFunding, type FundingProvider } from '@/integrations/funding';
 import { issuerState } from './account';
 import { queueEmail } from './mail';
+import { simulatorAllowed, stageOf } from '@/lib/stage';
 
 // The card platform's server side: it runs what the database asks of the issuer (the command outbox), stores and
 // applies issuer webhooks, answers JIT authorizations, and sends the card emails. The database decides every rule;
@@ -20,14 +21,21 @@ const decide: AuthDecisionHandler = {
 const wire = { decide, deliver: async (headers: Record<string, string>, body: string) => { await handleIssuerWebhook(headers, Buffer.from(body)); } };
 
 export async function cardIssuer(): Promise<IssuerAdapter | null> { return issuerAdapter((await issuerState()).mode, wire); }
-/** The simulator: only with the fake issuer, and in production only when PB_SIMULATOR=1 is set on purpose. */
+/** The simulator: only with the fake issuer, and only on staging or dev (never in production, see src/lib/stage.ts). */
 export async function simulator(): Promise<FakeBlowfish | null> {
-  if ((await issuerState()).mode !== 'fake') return null;
-  if (process.env.NODE_ENV === 'production' && process.env.PB_SIMULATOR !== '1') return null;
-  return fakeIssuer(wire);
+  return simulatorAllowed(stageOf(), (await issuerState()).mode) ? fakeIssuer(wire) : null;
+}
+/** The fake issuer's own card view (the stand-in for a live issuer's secure iframe): whenever the test issuer is on. */
+export async function fakeDisplay(): Promise<FakeBlowfish | null> {
+  return (await issuerState()).mode === 'fake' ? fakeIssuer(wire) : null;
 }
 export const authDecision = decide;
-export async function funding(): Promise<FundingProvider | null> { return fundingFor((await issuerState()).mode); }
+/** Funding: the issuer's own deposit addresses and rate first (Blowfish), the optional fallbacks after it (off by default). */
+export async function funding(): Promise<FundingProvider | null> {
+  const a = await cardIssuer();
+  const mine = a ? issuerFunding(a, (holder) => call<string | null>('holder_issuer_ref', { p_holder: holder })) : null;
+  return chain([...(mine ? [mine] : []), ...((await issuerState()).mode === 'live' ? fallbackProviders() : [])]);
+}
 
 type Cmd = { id: number; key: string; op: string; args: Record<string, unknown>; cardholder_ref: string | null; holder: string | null; tier: string | null; card_ref: string | null; card_kind: string | null; design: string | null };
 /** Send what the database queued for the issuer; each result goes back so the database stays the record. */
@@ -85,6 +93,14 @@ export async function handleIssuerWebhook(headers: Record<string, string>, raw: 
   if (!a || !a.verifyWebhook(headers, raw)) return { status: 401 };
   let event;
   try { event = a.parseWebhook(raw); } catch { return { status: 400 }; }
+  // a crypto deposit at the issuer's address: screened and credited through the funding path, not the card event queue
+  if (event.type === 'deposit.seen') {
+    const { depositSeen } = await import('./deposits');
+    const r = await depositSeen({ asset: event.asset, address: event.address, tx_hash: event.txHash, amount: event.amount, confirmations: event.confirmations, from: event.from, issuerScreening: event.screening }, a.name, liveRate);
+    const { sendTelegramQueue } = await import('./jobs');
+    await sendTelegramQueue(10).catch(() => 0);
+    return { status: 200, stored: !!r.status };
+  }
   const r = await call<{ stored: boolean }>('issuer_event_put', { p_issuer: a.name.replace(/-/g, '_'), p_event: event });
   await processIssuerEvents(20).catch(() => 0);
   await runIssuerCommands(10).catch(() => 0);

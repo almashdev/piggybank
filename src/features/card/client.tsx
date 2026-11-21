@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { revealAction, type RevealState } from '@/server/actions/card';
 
 /** Minutes and seconds left until a time; "ended" after it. */
@@ -53,5 +54,33 @@ export function RevealPanel({ cardId, label }: { cardId: string; label: string }
       {st?.url && left === 0 && <p className="ok-note" role="status">Hidden again.</p>}
       <button className="btn btn--primary" type="submit" disabled={pending}>{pending ? 'Checking' : 'Show card details'}</button>
       <p className="hint">PiggyBank will never ask for your PIN, CVV or Telegram code in a chat or by email.</p>
+    </form>);
+}
+
+/** Add a file to a dispute: sent to /account/evidence, where the size and the type (read from the bytes) are checked. */
+export function EvidenceUpload({ disputeId, maxMb }: { disputeId: string; maxMb: number }) {
+  const [st, setSt] = useState<{ ok?: string; error?: string } | null>(null);
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  const submit = (fd: FormData) => start(async () => {
+    const f = fd.get('file');
+    if (!(f instanceof File) || f.size === 0) { setSt({ error: 'Choose a file first.' }); return; }
+    if (f.size > maxMb * 1048576) { setSt({ error: `The file is larger than ${maxMb} MB.` }); return; }
+    try {
+      const r = await fetch('/account/evidence', { method: 'POST', body: fd });
+      const j = (await r.json().catch(() => ({ error: 'The upload did not finish. Try again.' }))) as { ok?: string; error?: string };
+      setSt(j);
+      if (j.ok) router.refresh();
+    } catch { setSt({ error: 'The upload did not finish. Check your connection and try again.' }); }
+  });
+  return (
+    <form action={submit} className="stack" encType="multipart/form-data">
+      <input type="hidden" name="id" value={disputeId} />
+      <div className="field"><label className="label" htmlFor={`ev-${disputeId}`}>Add evidence (JPEG, PNG or PDF, up to {maxMb} MB)</label>
+        <input className="input" id={`ev-${disputeId}`} name="file" type="file" accept="image/jpeg,image/png,application/pdf" required /></div>
+      <div className="field"><label className="label" htmlFor={`evl-${disputeId}`}>What is it? (optional)</label><input className="input" id={`evl-${disputeId}`} name="label" maxLength={80} placeholder="Receipt, chat with the shop, tracking page" /></div>
+      {st?.error && <p className="alert" role="alert">{st.error}</p>}
+      {st?.ok && <p className="ok-note" role="status">{st.ok}</p>}
+      <button className={`btn btn--sm${st?.ok ? ' is-done' : ''}`} type="submit" disabled={pending}>{pending ? 'Uploading' : 'Upload the file'}</button>
     </form>);
 }

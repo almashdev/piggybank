@@ -69,6 +69,14 @@ export function normalizeEvent(raw: unknown): IssuerEvent {
     case 'card.shipped': case 'card.delivered': case 'card.activated': return { ...base, type, cardId: id(r.cardId), ...(str(r.tracking, 60) ? { tracking: str(r.tracking, 60) } : {}) };
     case '3ds.challenge': return { ...base, type, challengeId: id(r.challengeId), cardId: id(r.cardId), amount: cents(r.amount), merchant: merchant(r.merchant), expiresAt: iso(r.expiresAt) };
     case 'balance.adjusted': return { ...base, type, cardholderId: id(r.cardholderId), amount: cents(r.amount), reason: str(r.reason, 120) ?? '' };
+    case 'deposit.seen': {
+      const asset = str(r.asset, 30) ?? '', amount = typeof r.amount === 'string' || typeof r.amount === 'number' ? String(r.amount) : '';
+      if (!/^[a-z0-9]{2,10}-[a-z0-9]{2,12}$/.test(asset) || !/^\d{1,20}(\.\d{1,18})?$/.test(amount) || Number(amount) <= 0) throw new Error('bad deposit');
+      const sc = ['clear', 'review', 'blocked'].includes(r.screening as string) ? (r.screening as 'clear') : undefined;
+      return { ...base, type, depositId: id(r.depositId), cardholderId: id(r.cardholderId), asset, address: str(r.address, 140) ?? '', txHash: str(r.txHash, 140) ?? '', amount,
+        confirmations: typeof r.confirmations === 'number' && Number.isInteger(r.confirmations) && r.confirmations >= 0 ? r.confirmations : 0,
+        ...(str(r.from, 140) ? { from: str(r.from, 140) } : {}), ...(sc ? { screening: sc } : {}) };
+    }
     case 'fee.charged': return { ...base, type, cardholderId: id(r.cardholderId), amount: cents(r.amount), kind: str(r.kind, 30) ?? 'fee' };
   }
 }

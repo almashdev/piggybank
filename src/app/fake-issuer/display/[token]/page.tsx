@@ -1,12 +1,12 @@
 import { notFound } from 'next/navigation';
-import { simulator } from '@/server/card';
+import { fakeDisplay } from '@/server/card';
 
 // The fake issuer's own hosted card view (what the real issuer's secure iframe is). It exists only with the fake
 // issuer, shows a test number once, and is never indexed. With a real issuer this page is not used.
 export const metadata = { title: 'Test card details', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
-  const sim = await simulator();
+  const sim = await fakeDisplay();
   const { token } = await params;
   if (!sim || !/^[0-9a-f]{36}$/.test(token)) notFound();
   const d = sim.takeDisplay(token);

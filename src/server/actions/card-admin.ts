@@ -1,18 +1,17 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { call } from '@/lib/db/repo';
 import { requireAdmin, read, write } from '@/lib/server/session';
 import { DECLINE_CODES } from '@/integrations/issuer';
 import { ensureAddress, runIssuerCommands, simulator } from '../card';
 import { sendTelegramQueue } from '../jobs';
 import type { FormState } from '@/components/client';
 
-// The issuer simulator (Admin only, fake issuer only, and in production only with PB_SIMULATOR=1). Each run sends real
+// The issuer simulator (Admin only, test issuer only, staging and dev only: never in production). Each run sends real
 // signed webhooks through the normal route code, so the platform is tested end to end. Every run is in the audit log.
 export async function simulateAction(_: FormState, fd: FormData): Promise<FormState> {
   await requireAdmin('/admin/cards/simulator');
   const sim = await simulator();
-  if (!sim) return { error: 'The simulator works only with the test issuer, and in production only when it is switched on for a test.' };
+  if (!sim) return { error: 'The simulator works only with the test issuer on staging or a developer machine. It is never available in production.' };
   const kind = String(fd.get('kind') ?? ''), holder = String(fd.get('holder') ?? ''), amount = Math.round(Number(fd.get('usd') ?? 0) * 100);
   if (!/^[0-9a-f-]{36}$/.test(holder)) return { error: 'Choose a cardholder first.' };
   // the issuer's own ids for this person (the issuer knows only its own): first live card, latest pending and settled payment
@@ -37,12 +36,14 @@ export async function simulateAction(_: FormState, fd: FormData): Promise<FormSt
       case 'out_of_order': if (!r.card_ref) return { error: 'No issued card.' }; await sim.outOfOrder(r.card_ref, amount || 900); note = 'Clearing sent before its authorization.'; break;
       case 'replay': { const last = [...sim.s.sent.keys()].pop(); if (!last) return { error: 'Nothing sent yet to replay.' }; await sim.replay(last); note = `Replayed ${last}.`; break; }
       case 'deposit': {
+        // through the issuer's own deposit webhook, as a live Blowfish deposit arrives
+        if (!r.cardholder_ref) return { error: 'This person is not at the issuer yet.' };
         const asset = String(fd.get('asset') || 'usdt-trc20');
         await ensureAddress(holder, asset);
-        const addr = await read<string | null>('admin', 'card_sim_address', { holder, asset });
-        const res = await call<{ status: string }>('fund_deposit_seen', { p: { asset, address: addr, tx_hash: `testhash${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, amount: String(fd.get('coins') || '100'),
-          confirmations: Number(fd.get('confirmations') || 99), screening: String(fd.get('screening') || 'clear'), live_rate: '1', provider: 'fake' } });
-        note = `Deposit ${res.status}.`; break;
+        const sc = String(fd.get('screening') || 'clear');
+        await sim.deposit({ cardholderId: r.cardholder_ref, asset, amount: String(fd.get('coins') || '100'), confirmations: Number(fd.get('confirmations') || 99),
+          screening: sc === 'review' ? 'review' : 'clear', ...(fd.get('from') ? { from: String(fd.get('from')).slice(0, 100) } : {}) });
+        note = 'Deposit sent by the test issuer.'; break;
       }
       default: return { error: 'Choose what to send.' };
     }

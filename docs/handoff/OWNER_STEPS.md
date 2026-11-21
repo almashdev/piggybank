@@ -55,6 +55,7 @@ Nothing for you to click for web push: at the first deploy Claude runs `scripts/
 
 ## Card platform (R5)
 - Blowfish: ask for the API documentation, sandbox keys and the webhook signing secret; send them `docs/product/ISSUER_REQUIREMENTS.md`. Keys go to the server with `pb secret set BLOWFISH_API_URL`, `BLOWFISH_API_KEY`, `BLOWFISH_WEBHOOK_SECRET` (never in chat). Until then the card platform runs on the test issuer.
-- Choose the crypto funding processor and the chain-screening provider (open question 2). Nothing to click until then.
+- Funding is Blowfish's own deposit addresses (decided 2026-11-21): nothing to set up beyond the Blowfish keys above. (Optional fallbacks BTCPay, NOWPayments and OxaPay are built but switched off.)
+- Chain screening: open an AMLBot account (pay per check) and store `pb secret set AMLBOT_ACCESS_ID` and `AMLBOT_ACCESS_KEY`. Until then deposits rely on Blowfish's own screening, or wait as pending if it gives none.
 - BotFather: nothing to click; Claude sets the webhook and the command list at the first deploy with the bot token you already stored.
-- Optional for a test day on the server: `pb secret set PB_SIMULATOR 1` opens the Admin issuer simulator; unset it after.
+- The issuer simulator never runs in production. Test days use the staging server (`PB_STAGE=staging`).

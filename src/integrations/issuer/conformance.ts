@@ -116,6 +116,9 @@ export function issuerConformance(name: string, make: () => Promise<Harness>) {
     assert.equal(last(h).type, 'card.status_changed');
     await h.sim.feeCharged(cardholderId, 150);
     assert.equal(last(h).type, 'fee.charged');
+    await h.sim.deposit({ cardholderId, asset: 'usdt-trc20', amount: '104.17' });
+    const dep = last(h);
+    assert.equal(dep.type, 'deposit.seen');
     const all = events(h);
     for (const e of all) { assert.ok(EVENT_TYPES.includes(e.type)); noPan(e); }
     noPan(h.received.map((r) => r.body));
@@ -138,5 +141,21 @@ export function issuerConformance(name: string, make: () => Promise<Harness>) {
     h.received.length = 0;
     await h.sim.outOfOrder(c.cardId, 900);
     assert.equal(events(h)[0]!.type, 'transaction.cleared');
+  });
+  test(`${name}: crypto funding: one deposit address per person and coin, a rate, a signed deposit notice`, async (t) => {
+    const h = await make();
+    const caps = await h.adapter.capabilities();
+    if (!caps.cryptoFunding || !h.adapter.depositAddress || !h.adapter.depositRate) return t.skip('the issuer does not take crypto itself');
+    const { cardholderId } = await card(h, 'dep');
+    const a = await h.adapter.depositAddress({ cardholderId, asset: 'usdt-trc20' }), b = await h.adapter.depositAddress({ cardholderId, asset: 'usdt-trc20' });
+    assert.equal(a.address, b.address, 'the same address every time');
+    assert.notEqual((await h.adapter.depositAddress({ cardholderId, asset: 'btc-bitcoin' })).address, a.address, 'a different address per coin');
+    assert.ok((await h.adapter.depositRate('USDT')).usd > 0);
+    if (!h.sim) return;
+    h.received.length = 0;
+    await h.sim.deposit({ cardholderId, asset: 'usdt-trc20', amount: '50', from: 'TSENDER000000000000000000000000001' });
+    const e = last(h);
+    assert.equal(e.type, 'deposit.seen');
+    if (e.type === 'deposit.seen') { assert.equal(e.address, a.address); assert.equal(e.amount, '50'); assert.equal(e.cardholderId, cardholderId); }
   });
 }
