@@ -54,7 +54,15 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
       }
       case 'POST /auth/sign-out': { const h = await holder(req); await call('ch_sign_out', { p_sid: h.sid }); data = {}; break; }
       case 'GET /me': { const h = await holder(req); data = { id: h.id, email: h.email, terms_ok: h.terms_ok, has_telegram: h.telegram, read_only: h.view_as, deletion_requested: h.deletion_requested }; break; }
-      case 'GET /card': { const h = await holder(req); data = await hGet(h, 'home'); break; }
+      case 'GET /card': {
+        // the app's card screen (shape kept for builds in the stores); the full view is GET /home
+        const h = await holder(req);
+        const d = h.view_as ? null : await hGet<{ balance_cents: number; cards: Array<{ id: string; status: string; last4: string | null }> }>(h, 'home');
+        const c = d?.cards.find((x) => x.status === 'active' || x.status === 'frozen') ?? null;
+        data = { card: c && d ? { ref: c.id, status: c.status === 'frozen' ? 'frozen' : 'active', last4: c.last4 ?? undefined, balance: (d.balance_cents / 100).toFixed(2), currency: 'USD' } : null, routes: [], as_of: new Date().toISOString(), stale: false, reason: h.view_as ? 'view_as' : c ? null : 'none' };
+        break;
+      }
+      case 'GET /home': { const h = await holder(req); data = h.view_as ? null : await hGet(h, 'home'); break; }
       case 'GET /updates': { const h = await holder(req); const n = await call<{ unread: number; rows: unknown[] }>('ch_notices', { p_sid: h.sid, p_limit: 30 }); if (url.searchParams.get('mark_read') === '1' && n.unread && !h.view_as) await call('ch_notices_read', { p_sid: h.sid }); data = n; break; }
       case 'GET /notifications': { const h = await holder(req); data = await call('ch_notify_get', { p_sid: h.sid }); break; }
       case 'POST /notifications': { const h = await holder(req); if (h.view_as) throw new ApiRefusal('refused', 'This is a read-only view.', 403); await call('ch_notify_set', { p_sid: h.sid, p: { frequency: str(body.frequency, 10), quiet_from: str(String(body.quiet_from ?? ''), 2), quiet_to: str(String(body.quiet_to ?? ''), 2), prefs: obj(body.prefs) } }); data = {}; break; }
