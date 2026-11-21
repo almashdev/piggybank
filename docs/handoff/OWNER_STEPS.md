@@ -19,6 +19,16 @@ was created, no DNS was touched, no browser was opened. Your laptop is not neede
 | 10 | Existing site | Give Claude read access to the current piggybank.cards repository (or its export). | Porting the exact old look and copy, and 301s for old addresses |
 | 11 | Legal text | Have the privacy, terms and cookie pages read by a lawyer; they are marked as working drafts. | Removing the draft line |
 
+## Added by the R48 port (2026-11-20)
+
+| # | Step | Exact thing to do | Unlocks |
+|---|---|---|---|
+| 18 | Hub read key | Say "go": Claude makes the key and stores its hash as `HUB_READ_KEY_SHA256` on the server and the key in the hub. No click. | The PiggyBank card on the Almash hub |
+| 19 | Books | Check `ledger_currency` in Admin, Settings. Ask the accountant: are concierge sales PiggyBank's revenue or an agent's, which tax rule per region, who closes each month. | Correct books |
+| 20 | Staff agreement | Have a lawyer read `src/content/staff-agreement.ts` before the first hire signs. | The academy for new staff |
+| 21 | BIMI and Apple Business Connect | Trademark and a Verified Mark Certificate for the logo (`public/bimi.svg`); claim the brand in Apple Business Connect with a PiggyBank Apple Account. | The logo in inboxes |
+| 22 | Phone app accounts | D-U-N-S, Apple Developer Program (Organization), Google Play Console, an Expo account, Firebase (APNs key, FCM) in PiggyBank's own name. | Store builds and phone alerts |
+
 ## Later releases
 
 | # | Step | For |

@@ -15,7 +15,9 @@
   "deckUpdates": "src/content/deck-updates.json",
   "deck": "src/content/deck.ts",
   "ui": [
-    "src"
+    "src",
+    "packages/ledger/src",
+    "apps/piggybank-native/src"
   ],
   "ignoreLabels": [],
   "sql": {

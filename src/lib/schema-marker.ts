@@ -1,1 +1,1 @@
-export const SCHEMA_MARKER = '0020';
+export const SCHEMA_MARKER = '0024';
