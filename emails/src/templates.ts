@@ -91,6 +91,11 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     category: 'staff', subject: 'PiggyBank is healthy again', preheader: 'The health check passes again.',
     blocks: [{ h: 'All clear' }, { p: 'The health check passes again. Nothing more to do.' }, { button: { label: 'Open the health page', href: `${BRAND.site}/admin/health` } }]
   }),
+  cardholder_digest: (x) => ({
+    category: 'transactional', subject: `Your PiggyBank updates: ${v(x, 'count')} new`, preheader: 'The updates you chose to receive in one email.',
+    blocks: [{ h: `${v(x, 'count')} new updates` }, { p: v(x, 'titles', 'Open your account to read them.') }, { p: 'You chose a digest. Security notices, prices and payments always reach you straight away.' },
+      { button: { label: 'Open your updates', href: `${BRAND.site}/account/updates` } }]
+  }),
   staff_ledger_statement: (x) => ({
     category: 'staff', subject: `Books for ${v(x, 'month')}: ready to review`, preheader: 'The month has ended. Review it, then close it.',
     blocks: [{ h: `${v(x, 'month')} is ready to review` }, { p: `Revenue ${v(x, 'revenue')}, expenses ${v(x, 'expenses')}, net ${v(x, 'net')} (${v(x, 'currency', 'CAD')}).` },
