@@ -1,7 +1,8 @@
 import 'server-only';
 import { call } from '@/lib/db/repo';
 import { env } from '@/lib/server/env';
-import { issuerAdapter, fakeIssuer, IssuerDown, IssuerRefused, type AuthDecisionHandler, type AuthRequest, type IssuerAdapter, type FakeBlowfish } from '@/integrations/issuer';
+import { issuerAdapter, fakeIssuer, IssuerDown, IssuerRefused, type Address, type AuthDecisionHandler, type AuthRequest, type IssuerAdapter, type FakeBlowfish } from '@/integrations/issuer';
+import { openAddress } from '@/features/card/address';
 import { chain, fallbackProviders, issuerFunding, type FundingProvider } from '@/integrations/funding';
 import { issuerState } from './account';
 import { queueEmail } from './mail';
@@ -56,8 +57,17 @@ export async function runIssuerCommands(limit = 20): Promise<number> {
         case 'cardholder': { const ref = (await a.createCardholder({ externalUserId: c.holder!, tier: c.tier ?? 'piglet' })).cardholderId; madeRef.set(c.holder!, ref); result = { cardholder_ref: ref }; break; }
         case 'issue': {
           if (!c.cardholder_ref) throw new IssuerDown('waiting for the cardholder at the issuer');
-          const k = await a.issueCard({ cardholderId: c.cardholder_ref, type: (c.card_kind ?? 'virtual') as 'virtual', design: c.design ?? 'piglet', limits: { perTx: n('tx'), daily: n('day'), monthly: n('month') }, idempotencyKey: c.key });
-          result = { card_ref: k.cardId, last4: k.last4, exp_m: String(k.expMonth), exp_y: String(k.expYear) }; break;
+          // a physical card: the sealed address is opened here, for this one call, and never stored open
+          let shipping: Address | undefined;
+          if (c.card_kind === 'physical') {
+            const sealed = await call<string | null>('shipment_sealed', { p_card: c.key.replace(/^issue:/, '') });
+            if (!sealed) throw new IssuerDown('waiting for the shipping address');
+            shipping = openAddress(env.keyEnc(), c.holder!, sealed);
+          }
+          const k = await a.issueCard({ cardholderId: c.cardholder_ref, type: (c.card_kind ?? 'virtual') as 'virtual', design: c.design ?? 'piglet', limits: { perTx: n('tx'), daily: n('day'), monthly: n('month') }, idempotencyKey: c.key, ...(shipping ? { shipping } : {}) });
+          // the issuer's card fingerprint (when it gives one) is the payout-card signal of the self-referral check
+          const fp = k.fingerprint;
+          result = { card_ref: k.cardId, last4: k.last4, exp_m: String(k.expMonth), exp_y: String(k.expYear), ...(fp && /^[A-Za-z0-9_-]{8,128}$/.test(fp) ? { fingerprint: fp } : {}) }; break;
         }
         case 'freeze': if (c.card_ref) await a.freezeCard(c.card_ref, c.args.reason === 'admin' ? 'admin' : 'user'); break;
         case 'unfreeze': if (c.card_ref) await a.unfreezeCard(c.card_ref); break;

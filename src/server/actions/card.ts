@@ -6,6 +6,8 @@ import { sha256hex } from '@/lib/crypto/enc';
 import { ipHash } from '@/lib/server/session';
 import { getHolder, hDo, setHolderCookie, type Holder } from '../account';
 import { cardIssuer, ensureAddress, liveRate } from '../card';
+import { addressFrom, sealAddress } from '@/features/card/address';
+import { env } from '@/lib/server/env';
 import { formGuard } from '../form-guard';
 import type { FormState } from '@/components/client';
 
@@ -15,7 +17,7 @@ const PATH = /^\/account(\/[a-z0-9/_-]*)?$/;
 const refusal = (e: unknown): FormState => ((e as { code?: string }).code === 'PB401' ? { error: 'Enter your 6-digit PIN to continue.', code: 'pin' } : { error: dbMessage(e) });
 const OPS = new Set(['card_freeze', 'card_unfreeze', 'card_rename', 'card_limits', 'card_controls', 'merchant_block', 'card_new', 'card_delete', 'lost_freeze', 'lost_found', 'lost_gone',
   'pause_set', 'pause_end', 'low_balance', 'pin_set', 'sessions_end', 'quote_cancel', 'deposit_accept', 'deposit_refund', 'redeem', 'redeem_undo', 'redeem_merch', 'tier_buy',
-  'concierge_pay', 'dispute_open', 'dispute_withdraw', 'case_reply', 'support_open', 'not_me']);
+  'concierge_pay', 'dispute_open', 'dispute_withdraw', 'case_reply', 'support_open', 'not_me', 'leaderboard_set']);
 
 /** Hidden fields _op, _path, _done; n:x is a number, b:x a boolean; the rest are text. */
 function params(fd: FormData): Record<string, unknown> {
@@ -105,4 +107,20 @@ export async function recoverAction(_: FormState, fd: FormData): Promise<FormSta
   if (!sid) return { error: 'That code does not work. Each code works once.' };
   await setHolderCookie(sid, 86400);
   redirect('/account/security?recovered=1');
+}
+
+/** The physical card order: the address is sealed here (never stored open), then the database decides (one order at a
+ *  time, the country list, the price from the balance, the Vault number). */
+export async function physicalAction(_: FormState, fd: FormData): Promise<FormState> {
+  const h = await need();
+  if (h.view_as) return { error: 'This is a read-only view. Nothing was changed.' };
+  const f = Object.fromEntries([...fd.entries()].filter(([, v]) => typeof v === 'string')) as Record<string, string>;
+  const a = addressFrom(f);
+  if ('error' in a) return { error: a.error };
+  try {
+    const r = await hDo<{ ok?: boolean; error?: string; say?: string }>(h, 'physical_order', { country: a.country, address: sealAddress(env.keyEnc(), h.id, a), ...(f.number ? { number: Number(f.number) } : {}), ...(f.pin ? { pin: f.pin } : {}) });
+    if (r?.ok === false) return { error: r.error ?? 'That did not work.' };
+    revalidatePath('/account/cards/physical');
+    return { ok: r?.say ?? 'Ordered.' };
+  } catch (e) { return refusal(e); }
 }

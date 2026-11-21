@@ -76,10 +76,10 @@ textarea.input { min-height: 96px; resize: vertical; }
 
 /* sign-in and portals */
 .auth { max-width: 26rem; margin: 10vh auto; padding: 0 var(--gutter); }
-.portal { display: grid; min-height: 100vh; grid-template-columns: 1fr; }
+.portal { display: grid; min-height: 100dvh; grid-template-columns: 1fr; }
 @media (min-width: 60rem) { .portal { grid-template-columns: 15rem 1fr; } }
 .side { background: var(--ink-2); border-bottom: 1px solid var(--line); padding: var(--s-4); }
-@media (min-width: 60rem) { .side { border-bottom: 0; border-right: 1px solid var(--line); position: sticky; top: 0; height: 100vh; overflow: auto; } }
+@media (min-width: 60rem) { .side { border-bottom: 0; border-right: 1px solid var(--line); position: sticky; top: 0; height: 100dvh; overflow: auto; } }
 .side nav { display: flex; gap: var(--s-1); flex-wrap: wrap; margin-top: var(--s-4); } @media (min-width: 60rem) { .side nav { flex-direction: column; flex-wrap: nowrap; } }
 .side nav a { padding: var(--s-2) var(--s-3); border-radius: 10px; color: var(--text-2); text-decoration: none; font-weight: 550; } .side nav a:hover { background: var(--ink-3); color: var(--text); }
 .side nav strong { margin-top: var(--s-4); font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--coin); padding: 0 var(--s-3); width: 100%; }
@@ -198,3 +198,11 @@ input, select, textarea { font-size: max(1rem, 16px); }
 .uptime { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; height: 22px; } .uptime span { border-radius: 2px; background: var(--c-ok); } .uptime span.is-low { background: var(--c-warn); } .uptime span.is-bad { background: var(--c-bad); }
 .peak { animation: peak var(--t-3) var(--ease-in-out); } @keyframes peak { 30% { transform: scale(1.06) rotate(-2deg); } 60% { transform: scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .peak, .progress > span { animation: none; transition: none; } }
+
+/* Referral leaderboard and the social preview (R6). Tokens only; alpha borders; motion stays on the rare moments. */
+.leaderboard { list-style: none; padding: 0; margin: var(--s-3) 0; display: grid; gap: var(--s-2); }
+.leaderboard li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); padding: var(--s-3) var(--s-4); border: 1px solid rgb(255 255 255 / 0.1); border-radius: var(--ui-r-tile); background: var(--surface); overflow-wrap: anywhere; }
+.leaderboard li.is-me { border-color: rgb(255 79 163 / 0.45); background: rgb(255 79 163 / 0.08); }
+.preview { white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--s-3) var(--s-4); border: 1px solid rgb(255 255 255 / 0.12); border-radius: calc(var(--ui-r-card) - var(--s-3)); background: var(--ink-3); font-size: 1rem; }
+.preview-meta { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin: var(--s-2) 0; }
+.count--over { color: #ffc9c9; font-weight: 650; }

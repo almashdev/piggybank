@@ -72,12 +72,13 @@ async function CardsBody({ h }: { h: Holder }) {
         {!ro && <details style={{ marginTop: 8 }}><summary>Lost it?</summary>
           <p className="hint">Freeze first: one tap, no PIN. Then either unfreeze when you find it, or end it for good and get a new virtual card at once.</p>
           {c.status === 'active' && <ActionForm action={cardAct} submit="Freeze now" className="inline" small><Hidden op="lost_freeze" extra={{ card: c.id, why: 'lost' }} /></ActionForm>}
-          <ActionForm action={cardAct} submit="It is gone: end it and give me a new card" className="stack"><Hidden op="lost_gone" extra={{ card: c.id }} /><p className="hint">After this, check your recent payments and dispute any you do not know. A physical replacement costs {usd(d.physical_usd * 100)}.</p></ActionForm>
+          <ActionForm action={cardAct} submit="It is gone: end it and give me a new card" className="stack"><Hidden op="lost_gone" extra={{ card: c.id }} /><p className="hint">After this, check your recent payments and dispute any you do not know. A physical replacement costs {usd(d.physical_usd * 100)}: <Link href="/account/cards/physical">order one</Link>.</p></ActionForm>
         </details>}
         {!ro && c.kind !== 'physical' && <details style={{ marginTop: 8 }}><summary>End this card</summary>
           <ActionForm action={cardAct} submit="End this card for good"><Hidden op="card_delete" extra={{ card: c.id }} />
             <div className="field"><label className="label" htmlFor={`term-${c.id}`}>Type terminate to confirm</label><input className="input" id={`term-${c.id}`} name="confirm" required pattern="terminate" autoComplete="off" /></div></ActionForm></details>}
       </section>))}
+    {!ro && <Section title="Physical card"><p>Your tier&apos;s numberless card, sent to you. <Link className="btn btn--sm" href="/account/cards/physical">Order a physical card</Link></p></Section>}
     {!ro && <Section title="New card">
       <p className="muted">{d.tier.name} includes {d.tier.virtual_max} virtual cards. You have {virtuals}.{d.tier.disposable ? ' Single-use cards end on their own after their first payment.' : ' Single-use cards come with Truffle and Vault.'}</p>
       <ActionForm action={cardAct} submit="Make the card"><Hidden op="card_new" />

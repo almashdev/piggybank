@@ -2,14 +2,18 @@ import Link from 'next/link';
 import { Do, Head, Table, Tabs, Tiles, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
 import { future, label, pts, usd } from '@/features/card/format';
+import { ActionForm } from '@/components/client';
+import type { Ship } from '@/features/card/types';
+import { broadcastPreviewAction, shipmentAddressAction } from '@/server/actions/card-admin';
 
 export const metadata = { title: 'Cards' };
 interface O { holders: number; signups_today: number; cards: Record<string, number>; balances_cents: number; holds_cents: number; fees_cents: number; topups_today_cents: number; volume_today_cents: number; approval_pct: number | null;
   declines: Array<{ code: string; n: number }>; declines_by_mcc: Array<{ mcc: number; category: string; pct: number; n: number }>; cases_open: number; cases_late: number; referrals_due: number; issuer_failed: number; events_failed: number; events_waiting: number;
-  approvals_open: number; deposits_held: number; vault_left: number; issuer_mode: string; last_recon: { at: string; mismatches: number } | null;
+  approvals_open: number; deposits_held: number; shipments_open?: number; vault_left: number; issuer_mode: string; last_recon: { at: string; mismatches: number } | null;
   holders_list: Array<{ id: string; name: string; tier: string; balance_cents: number; restricted: boolean; created_at: string }> }
 type Appr = { id: string; kind: string; summary: string; at: string; by: string; mine: boolean; decided_at: string | null; approved: boolean | null; decider: string | null };
 type Ref = { id: number; referrer: string; referred: string; cents: number; status: string; pay_after: string; due_at: string; paid_at: string | null; late: boolean; note: string | null };
+type Bc = { id: string; body: string; audience: string; status: string; recipients: number; sent: number; via: string; at: string; by: string; decider: string | null; finished_at: string | null; mine: boolean };
 type Red = { id: string; holder: string; kind: string; points: number; value_cents: number; status: string; item: string | null; at: string };
 interface Tiers { tiers: Array<Record<string, unknown>>; exclusions: Array<{ mcc: number; reason: string; active: boolean }>; declines: Array<{ code: string; reason: string; fix: string }>; vault: Array<{ number: number; status: string; holder: string | null }> }
 
@@ -18,11 +22,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   return (<>
     <Head title="Cards" purpose="The card program: balances, approvals, declines, cases, referral payouts, tiers and rules. Rules that move money or change tiers need a second Admin." topics={['cases', 'settings']}>
       <p><Link href="/admin/cards/simulator">Issuer simulator</Link> · <Link href="/admin/status">Status page</Link> · <Link href="/staff/cases">Cases</Link> · <Link href="/staff/disputes">Disputes</Link></p></Head>
-    <Tabs base={path} name="view" value={view} options={[['overview', 'Overview'], ['approvals', 'Second Admin'], ['referrals', 'Referral payouts'], ['redemptions', 'Redemptions'], ['rules', 'Tiers and rules']]} />
+    <Tabs base={path} name="view" value={view} options={[['overview', 'Overview'], ['approvals', 'Second Admin'], ['referrals', 'Referral payouts'], ['leaderboard', 'Leaderboard'], ['broadcasts', 'Broadcasts'], ['shipments', 'Physical cards'], ['redemptions', 'Redemptions'], ['rules', 'Tiers and rules']]} />
     {view === 'overview' && <Overview q={sp.q ?? ''} />}
     {view === 'approvals' && <Approvals path={`${path}?view=approvals`} />}
     {view === 'referrals' && <Referrals path={`${path}?view=referrals`} />}
     {view === 'redemptions' && <Redemptions path={`${path}?view=redemptions`} />}
+    {view === 'leaderboard' && <Leaderboard />}
+    {view === 'broadcasts' && <Broadcasts path={`${path}?view=broadcasts`} />}
+    {view === 'shipments' && <Shipments path={`${path}?view=shipments`} />}
     {view === 'rules' && <Rules path={`${path}?view=rules`} />}
   </>);
 }
@@ -36,7 +43,7 @@ async function Overview({ q }: { q: string }) {
       { k: 'Open cases', v: o.cases_open, href: '/staff/cases', warn: o.cases_late > 0 }, { k: 'Late cases', v: o.cases_late, href: '/staff/cases', warn: o.cases_late > 0 },
       { k: 'Referral payouts due soon', v: o.referrals_due, href: '/admin/cards?view=referrals', warn: o.referrals_due > 0 }, { k: 'Waiting for a second Admin', v: o.approvals_open, href: '/admin/cards?view=approvals', warn: o.approvals_open > 0 },
       { k: 'Deposits on hold', v: o.deposits_held, warn: o.deposits_held > 0 }, { k: 'Issuer commands failed', v: o.issuer_failed, warn: o.issuer_failed > 0 }, { k: 'Issuer events failed', v: o.events_failed, warn: o.events_failed > 0 },
-      { k: 'Vault cards left', v: o.vault_left }]} />
+      { k: 'Vault cards left', v: o.vault_left }, { k: 'Physical cards to send', v: o.shipments_open ?? 0, href: '/admin/cards?view=shipments', warn: (o.shipments_open ?? 0) > 0 }]} />
     <p className="hint">Cards: {Object.entries(o.cards).map(([k, v]) => `${label(k)} ${v}`).join(' · ') || 'none'} · Last reconciliation: {o.last_recon ? `${when(o.last_recon.at)}, ${o.last_recon.mismatches} mismatches` : 'not run yet'}</p>
     <section className="panel"><h2>Declines (7 days)</h2><Table rows={o.declines} rowKey={(d) => d.code ?? 'x'} empty="No declines." cols={[{ label: 'Reason', cell: (d) => label(d.code) }, { label: 'Count', cell: (d) => d.n }]} />
       <h3>Decline rate by kind of shop (30 days)</h3><Table rows={o.declines_by_mcc} rowKey={(d) => String(d.mcc)} empty="Not enough payments yet." cols={[{ label: 'MCC', cell: (d) => `${d.mcc} ${d.category}` }, { label: 'Declined', cell: (d) => `${d.pct}% of ${d.n}` }]} /></section>
@@ -89,4 +96,48 @@ async function Rules({ path }: { path: string }) {
       <Table rows={t.vault.filter((v) => v.holder)} rowKey={(v) => String(v.number)} empty="No numbered card is taken yet." cols={[{ label: 'No.', cell: (v) => String(v.number).padStart(3, '0') }, { label: 'Status', cell: (v) => label(v.status) },
         { label: 'Holder', cell: (v) => <Link href={`/staff/cardholders/${v.holder}`}>{String(v.holder).slice(0, 8)}</Link> }, { label: 'Move to', cell: (v) => <span className="row">{['engraving', 'shipped', 'activated'].map((s) => <Do key={s} tier="admin" name="card_vault_set" path={path} set={{ number: v.number, status: s }} submit={label(s)} done="Saved." />)}</span> }]} /></section>
   </>);
+}
+
+const AUDIENCES: Array<[string, string]> = [['all', 'Everyone who switched news on'], ['active_30d', 'Paid with the card in the last 30 days'], ['piglet', 'Piglet'], ['truffle', 'Truffle'], ['vault', 'Vault']];
+async function Leaderboard() {
+  const d = await read<{ month: string; rows: Array<{ rank: number; name: string; active: number; earned: string; holder: string }> }>('staff', 'card_leaderboard');
+  return (<section className="panel"><h2>Referral leaderboard, {d.month}</h2><p className="hint">Opt-in only, under the names people chose. Prizes (default): number 1 a free Vault upgrade while numbered cards last, numbers 2 to 5 get 50,000 points. Social posts may name only these people.</p>
+    <Table rows={d.rows} rowKey={(r) => r.holder} empty="Nobody has opted in with an active friend this month." cols={[{ label: 'Rank', cell: (r) => r.rank }, { label: 'Name', cell: (r) => r.name }, { label: 'Active friends', cell: (r) => r.active },
+      { label: 'Earned', cell: (r) => r.earned }, { label: '', cell: (r) => <Link href={`/staff/cardholders/${r.holder}`}>Cardholder</Link> }]} /></section>);
+}
+async function Broadcasts({ path }: { path: string }) {
+  const rows = await read<Bc[]>('admin', 'card_broadcasts');
+  return (<>
+    <section className="panel"><h2>New broadcast</h2><p className="hint">A Telegram message to cardholders who switched news on. See the audience and the exact text first; a second Admin approves it; it goes out at the per-minute cap. Three a day at most. The same works in the bot: /a_broadcast.</p>
+      <Do tier="admin" name="card_broadcast_new" path={path} submit="Ask a second Admin to approve" done="Waiting for a second Admin." inline={false}>
+        <label className="label" htmlFor="bc-aud">Audience</label><select className="input" id="bc-aud" name="audience" defaultValue="all">{AUDIENCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <label className="label" htmlFor="bc-body">Message (10 to 1,500 characters)</label><textarea className="input" id="bc-body" name="body" required minLength={10} maxLength={1500} rows={5} />
+        <p className="hint">Links only to piggybank.cards or the official bot. No promises of returns. The opt-out line and the safety line are added for you.</p></Do>
+      <BroadcastPreview /></section>
+    <section className="panel"><h2>Broadcasts</h2>
+      <Table rows={rows} rowKey={(b) => b.id} empty="No broadcasts yet." cols={[{ label: 'When', cell: (b) => when(b.at) }, { label: 'Message', cell: (b) => <span style={{ overflowWrap: 'anywhere' }}>{b.body.slice(0, 140)}</span> },
+        { label: 'Audience', cell: (b) => label(b.audience) }, { label: 'Status', cell: (b) => `${label(b.status)}${b.status === 'sending' || b.status === 'sent' ? `: ${b.sent} of ${b.recipients}` : ` (${b.recipients} people)`}` },
+        { label: 'By', cell: (b) => `${b.by}${b.decider ? `, decided by ${b.decider}` : ''}` },
+        { label: '', cell: (b) => (['waiting', 'approved', 'sending'].includes(b.status) ? <Do tier="admin" name="card_broadcast_cancel" path={path} set={{ id: b.id }} submit="Stop" done="Stopped." /> : '') }]} /></section>
+  </>);
+}
+/** The audience preview: how many people, and the exact text, before asking for approval. */
+async function BroadcastPreview() {
+  return (<details style={{ marginTop: 16 }}><summary>Preview the audience and the text</summary>
+    <ActionForm action={broadcastPreviewAction} submit="Preview">
+      <label className="label" htmlFor="bp-aud">Audience</label><select className="input" id="bp-aud" name="audience" defaultValue="all">{AUDIENCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+      <label className="label" htmlFor="bp-body">Message</label><textarea className="input" id="bp-body" name="body" required minLength={10} maxLength={1500} rows={4} /></ActionForm></details>);
+}
+async function Shipments({ path }: { path: string }) {
+  const rows = await read<Ship[]>('staff', 'card_shipments');
+  return (<section className="panel"><h2>Physical cards</h2><p className="hint">Each order moves ordered, engraving (Vault only), shipped (with tracking), delivered. Opening an address is logged; it is deleted 90 days after delivery. The cardholder hears at every step.</p>
+    <Table rows={rows} rowKey={(r) => r.id} empty="No physical card orders yet." cols={[{ label: 'Ordered', cell: (r) => when(r.at) }, { label: 'Card', cell: (r) => `${label(r.tier)}${r.vault_number ? ` No. ${String(r.vault_number).padStart(3, '0')}` : ''}` },
+      { label: 'To', cell: (r) => r.country ?? '' }, { label: 'Status', cell: (r) => `${label(r.status)}${r.tracking ? ` · ${r.tracking}` : ''}` }, { label: 'Paid', cell: (r) => (r.fee_cents ? usd(r.fee_cents) : 'Free') },
+      { label: 'Next', cell: (r) => <span className="stack">
+        {r.has_address && <ActionForm action={shipmentAddressAction} submit="Open the address" className="inline" small><input type="hidden" name="id" value={r.id} /></ActionForm>}
+        {r.status === 'ordered' && r.tier === 'vault' && <Do tier="admin" name="card_shipment_set" path={path} set={{ id: r.id, status: 'engraving' }} submit="Engraving" done="Saved." />}
+        {['ordered', 'engraving'].includes(r.status) && <Do tier="admin" name="card_shipment_set" path={path} set={{ id: r.id, status: 'shipped' }} submit="Shipped" done="Saved. The cardholder is told."><label className="sr" htmlFor={`tr-${r.id}`}>Tracking</label><input className="input" id={`tr-${r.id}`} name="tracking" placeholder="Tracking number" required minLength={4} maxLength={80} /></Do>}
+        {r.status === 'shipped' && <Do tier="admin" name="card_shipment_set" path={path} set={{ id: r.id, status: 'delivered' }} submit="Delivered" done="Saved." />}
+        {['ordered', 'engraving'].includes(r.status) && <Do tier="admin" name="card_shipment_set" path={path} set={{ id: r.id, status: 'cancelled' }} submit="Cancel and refund" done="Cancelled." />}
+      </span> }]} /></section>);
 }

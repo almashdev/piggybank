@@ -30,7 +30,7 @@ export interface Limits { perTx: Cents; daily: Cents; monthly: Cents }
 export interface Controls { online: boolean; inStore: boolean; contactless: boolean; atm: boolean; foreign: boolean; blockedMccs: number[]; blockedMerchantIds: string[] }
 export interface Address { name: string; line1: string; line2?: string; city: string; region: string; postal: string; country: string }
 /** What an issuer may tell us about a card: the last four digits and the expiry, never the number. */
-export interface IssuedCard { cardId: string; last4: string; expMonth: number; expYear: number; status: 'active' | 'frozen' | 'terminated' | 'pending_ship' | 'shipped'; kind: CardKind }
+export interface IssuedCard { cardId: string; last4: string; expMonth: number; expYear: number; status: 'active' | 'frozen' | 'terminated' | 'pending_ship' | 'shipped'; kind: CardKind; /** the issuer's stable fingerprint of the card number, if it gives one (never the number) */ fingerprint?: string }
 export interface Merchant { name: string; id?: string; country?: string }
 export interface IssuerTransaction { txId: string; authId?: string; cardId: string; amount: Cents; merchant: Merchant; mcc: number; status: 'pending' | 'settled' | 'declined' | 'reversed' | 'refund'; at: string }
 export interface IssuerDispute { disputeId: string; txId: string; status: 'open' | 'representment' | 'won' | 'lost'; amount: Cents }
