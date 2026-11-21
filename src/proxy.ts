@@ -9,6 +9,10 @@ import { PROGRAMMATIC } from '@/lib/site';
 const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'partners'], queryViewPattern: /^\/(spend|top-up|compare|alternatives)(\/|$)/, outOfScope: (p) => PROGRAMMATIC.test(p) });
 const SIGNED = ['/api/webhooks/', '/api/tick', '/api/unsubscribe'];
 const CORE = process.env.SEARCH_SCOPE !== 'full';
+// Cardholder pages that open without a session (sign-in and the links that make one). Everything else under /account
+// needs the session cookie: no cookie answers a real 307 here, before any page code runs (the page checks the session again).
+const ACCOUNT_OPEN = /^\/account\/(sign-in|verify|email|tg|recover)(\/|$)/;
+const hasAccountCookie = (req: NextRequest) => !!(req.cookies.get('__Host-pb_acct')?.value || req.cookies.get('pb_acct_dev')?.value);
 
 export function proxy(req: NextRequest) {
   const ua = req.headers.get('user-agent');
@@ -19,6 +23,12 @@ export function proxy(req: NextRequest) {
   const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? req.nextUrl.host;
   if (crossSiteWriteRefused(req.method, `https://${host}${req.nextUrl.pathname}`, req.headers.get('origin'), req.headers.get('sec-fetch-site'), SIGNED)) {
     return new NextResponse(CROSS_SITE_REFUSAL, { status: 403, headers: { 'cache-control': 'no-store' } });
+  }
+  if ((req.nextUrl.pathname === '/account' || req.nextUrl.pathname.startsWith('/account/')) && !ACCOUNT_OPEN.test(req.nextUrl.pathname) && req.method === 'GET' && !hasAccountCookie(req)) {
+    const h = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? req.nextUrl.host;
+    const to = new URL('/account/sign-in', `${/^(127\.|localhost)/.test(h) ? 'http' : 'https'}://${h}`);
+    if (req.nextUrl.pathname !== '/account') to.searchParams.set('next', req.nextUrl.pathname);
+    return NextResponse.redirect(to, 307);
   }
   const nonce = newNonce();
   const dev = process.env.NODE_ENV === 'development';

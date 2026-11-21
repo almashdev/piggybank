@@ -8,6 +8,7 @@ import { explorerFor } from '@/integrations/explorer';
 import { push } from '@/integrations/push';
 import { unsubUrl } from './public';
 import { unsubscribeHeaders } from '@kit/email/outbox.ts';
+import { processIssuerEvents, reconcile, runIssuerCommands, sendCardMail, statusProbe } from './card';
 
 // The minute tick: the Node server runs it from its own timer (src/instrumentation.ts); /api/tick runs it on demand. Each
 // job is recorded; a first failure emails the admins once, a recovery emails once.
@@ -15,10 +16,12 @@ interface Job { name: string; every: number; run: () => Promise<unknown> }
 
 /** Bot messages waiting to go out (staff replies, the welcome, auto replies). */
 export async function sendTelegramQueue(limit = 20): Promise<number> {
-  const due = await call<Array<{ id: number; chat_id: number; body: string }>>('tg_outbox_due', { p_limit: limit });
-  const tg = telegram();
+  const due = await call<Array<{ id: number; chat_id: number; body: string; buttons: Array<Array<{ text: string; data?: string; url?: string }>> | null; edit: number | null }>>('tg_outbox_due', { p_limit: limit });
+  const tg = telegram(), origin = env.origin();
   for (const m of due) {
-    const r = await tg.sendMessage(m.chat_id, m.body);
+    // link buttons carry a path on this site; callback buttons carry a single-use nonce made by the database
+    const buttons = m.buttons?.map((row) => row.map((b) => (b.url ? { text: b.text, url: `${origin}${b.url}` } : { text: b.text, data: b.data ?? '' })));
+    const r = await tg.sendMessage(m.chat_id, m.body, { ...(buttons?.length ? { buttons } : {}), ...(m.edit ? { editMessageId: m.edit } : {}) });
     await call('tg_outbox_done', { p_id: m.id, p_ok: r.ok, p_tg_message_id: r.messageId ?? null, p_error: r.error ?? null });
   }
   return due.length;
@@ -115,6 +118,12 @@ async function health(): Promise<string> {
 }
 
 const JOBS: Job[] = [
+  { name: 'issuer_events', every: 1, run: () => processIssuerEvents() },
+  { name: 'issuer_commands', every: 1, run: () => runIssuerCommands() },
+  { name: 'card', every: 1, run: () => call('card_tick') },
+  { name: 'card_mail', every: 1, run: sendCardMail },
+  { name: 'status_probe', every: 1, run: statusProbe },
+  { name: 'reconcile', every: 1440, run: reconcile },
   { name: 'telegram', every: 1, run: () => sendTelegramQueue() },
   { name: 'email', every: 1, run: sendEmailQueue },
   { name: 'payments', every: 1, run: watchPayments },

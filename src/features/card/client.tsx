@@ -1,0 +1,52 @@
+'use client';
+import { useActionState, useEffect, useState } from 'react';
+import { revealAction, type RevealState } from '@/server/actions/card';
+
+/** Minutes and seconds left until a time; "ended" after it. */
+export function Countdown({ until, ended = 'ended' }: { until: string; ended?: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const s = Math.max(0, Math.floor((Date.parse(until) - now) / 1000));
+  return <span className="money" aria-live="off">{s === 0 ? ended : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`}</span>;
+}
+
+/** Copy to the clipboard with a visible confirmation. */
+export function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
+  const [done, setDone] = useState(false);
+  return <button type="button" className={`btn btn--sm${done ? ' is-done' : ''}`} onClick={async () => { try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); } catch { setDone(false); } }}>{done ? 'Copied' : label}</button>;
+}
+
+/** The card details view: the PIN first, then the issuer's own secure page for 60 seconds. It blurs when the app goes
+ *  to the background and closes itself when the time is up. Nothing here ever holds the number. */
+export function RevealPanel({ cardId, label }: { cardId: string; label: string }) {
+  const [st, run, pending] = useActionState<RevealState, FormData>(revealAction, null);
+  const [until, setUntil] = useState<number | null>(null);
+  const [hidden, setHidden] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { if (st?.url) { setUntil(Date.now() + (st.seconds ?? 60) * 1000); setHidden(false); } }, [st]);
+  useEffect(() => {
+    const vis = () => { if (document.visibilityState !== 'visible') setHidden(true); };
+    document.addEventListener('visibilitychange', vis);
+    const t = setInterval(() => setNow(Date.now()), 500);
+    return () => { document.removeEventListener('visibilitychange', vis); clearInterval(t); };
+  }, []);
+  const left = until ? Math.max(0, Math.ceil((until - now) / 1000)) : 0;
+  if (st?.url && left > 0) return (
+    <div className={`reveal-view stage${hidden ? ' is-hidden' : ''}`}>
+      <p className="hint">🔒 Only you can see this. Hides in {left}s.</p>
+      {!hidden && <iframe src={st.url} title={`Card details for ${label}`} sandbox="allow-scripts" referrerPolicy="no-referrer" />}
+      {hidden && <p>Hidden while the app was in the background. Open the details again to see them.</p>}
+      <button className="btn btn--sm" type="button" onClick={() => setUntil(Date.now())}>Hide now</button>
+    </div>);
+  return (
+    <form action={run} className="stack stage" autoComplete="off">
+      <input type="hidden" name="card" value={cardId} />
+      <p className="hint">🔒 Enter your PIN to see the number, expiry and code of {label}. They show for 60 seconds, only on this screen, and are never stored or sent by PiggyBank.</p>
+      <div className="field"><label className="label" htmlFor="pin">Your 6-digit PIN</label>
+        <input className="input" id="pin" name="pin" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="off" required /></div>
+      {st?.error && <p className="alert" role="alert">{st.error}</p>}
+      {st?.url && left === 0 && <p className="ok-note" role="status">Hidden again.</p>}
+      <button className="btn btn--primary" type="submit" disabled={pending}>{pending ? 'Checking' : 'Show card details'}</button>
+      <p className="hint">PiggyBank will never ask for your PIN, CVV or Telegram code in a chat or by email.</p>
+    </form>);
+}

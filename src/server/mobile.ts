@@ -4,7 +4,7 @@ import { readSid, signSid } from '@/lib/auth/cookie';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
-import { loadCard, type Holder } from './account';
+import { hGet, type Holder } from './account';
 import { queueEmail } from './mail';
 
 // The mobile API for the PiggyBank app (apps/piggybank-native). One catch-all route. The bearer token is the same signed
@@ -54,7 +54,7 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
       }
       case 'POST /auth/sign-out': { const h = await holder(req); await call('ch_sign_out', { p_sid: h.sid }); data = {}; break; }
       case 'GET /me': { const h = await holder(req); data = { id: h.id, email: h.email, terms_ok: h.terms_ok, has_telegram: h.telegram, read_only: h.view_as, deletion_requested: h.deletion_requested }; break; }
-      case 'GET /card': { const h = await holder(req); const c = await loadCard(h); data = { card: c.card, routes: c.routes, as_of: c.asOf, stale: c.stale, reason: c.reason ?? null }; break; }
+      case 'GET /card': { const h = await holder(req); data = await hGet(h, 'home'); break; }
       case 'GET /updates': { const h = await holder(req); const n = await call<{ unread: number; rows: unknown[] }>('ch_notices', { p_sid: h.sid, p_limit: 30 }); if (url.searchParams.get('mark_read') === '1' && n.unread && !h.view_as) await call('ch_notices_read', { p_sid: h.sid }); data = n; break; }
       case 'GET /notifications': { const h = await holder(req); data = await call('ch_notify_get', { p_sid: h.sid }); break; }
       case 'POST /notifications': { const h = await holder(req); if (h.view_as) throw new ApiRefusal('refused', 'This is a read-only view.', 403); await call('ch_notify_set', { p_sid: h.sid, p: { frequency: str(body.frequency, 10), quiet_from: str(String(body.quiet_from ?? ''), 2), quiet_to: str(String(body.quiet_to ?? ''), 2), prefs: obj(body.prefs) } }); data = {}; break; }
