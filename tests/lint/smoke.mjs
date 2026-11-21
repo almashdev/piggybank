@@ -155,6 +155,9 @@ try {
 
   // ---------------------------------------------------------------- 4b. cardholder portal (test issuer)
   ok('the account page sends a stranger to its sign-in', ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in'));
+  for (const p of ['/account/cards', '/account/topup', '/account/rewards']) { const r = await get(p); ok(`${p} answers a real 307 to sign-in for a stranger`, r.status === 307 && (r.headers.get('location') ?? '').includes('/account/sign-in'), String(r.status)); }
+  for (const p of ['/status', '/transparency']) { const r = await get(p); ok(`${p} is public and answers 200`, r.status === 200 && (r.body.match(/<h1[\s>]/g) ?? []).length === 1, String(r.status)); }
+  ok('a missing card page answers a real 404', (await get('/spend/no-such-coin')).status === 404);
   const signInAs = async (email) => {
     for (const k of [...jar.keys()]) if (k.startsWith('pb_acct')) jar.delete(k);
     const f = await get('/account/sign-in');

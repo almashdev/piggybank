@@ -1,0 +1,108 @@
+'use server';
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { call, dbMessage } from '@/lib/db/repo';
+import { sha256hex } from '@/lib/crypto/enc';
+import { ipHash } from '@/lib/server/session';
+import { getHolder, hDo, setHolderCookie, type Holder } from '../account';
+import { cardIssuer, ensureAddress, liveRate } from '../card';
+import { formGuard } from '../form-guard';
+import type { FormState } from '@/components/client';
+
+// Every cardholder card action. The database decides (limits, tiers, the PIN, rate limits); these only carry the form.
+async function need(): Promise<Holder> { const h = await getHolder(); if (!h) redirect('/account/sign-in'); return h; }
+const PATH = /^\/account(\/[a-z0-9/_-]*)?$/;
+const refusal = (e: unknown): FormState => ((e as { code?: string }).code === 'PB401' ? { error: 'Enter your 6-digit PIN to continue.', code: 'pin' } : { error: dbMessage(e) });
+const OPS = new Set(['card_freeze', 'card_unfreeze', 'card_rename', 'card_limits', 'card_controls', 'merchant_block', 'card_new', 'card_delete', 'lost_freeze', 'lost_found', 'lost_gone',
+  'pause_set', 'pause_end', 'low_balance', 'pin_set', 'sessions_end', 'quote_cancel', 'deposit_accept', 'deposit_refund', 'redeem', 'redeem_undo', 'redeem_merch', 'tier_buy',
+  'concierge_pay', 'dispute_open', 'dispute_withdraw', 'case_reply', 'support_open', 'not_me']);
+
+/** Hidden fields _op, _path, _done; n:x is a number, b:x a boolean; the rest are text. */
+function params(fd: FormData): Record<string, unknown> {
+  const p: Record<string, unknown> = {};
+  for (const [k, raw] of fd.entries()) {
+    if (k.startsWith('_') || k.startsWith('$') || typeof raw !== 'string') continue;
+    if (k.startsWith('n:')) { if (raw.trim() !== '') p[k.slice(2)] = Number(raw); }
+    else if (k.startsWith('b:')) p[k.slice(2)] = raw === 'true' || raw === 'on';
+    else p[k] = raw;
+  }
+  return p;
+}
+export async function cardAct(_: FormState, fd: FormData): Promise<FormState> {
+  const h = await need(), op = String(fd.get('_op') ?? ''), path = String(fd.get('_path') ?? '/account');
+  if (!OPS.has(op)) return { error: 'That action is not available.' };
+  try {
+    const r = await hDo<{ ok?: boolean; error?: string; say?: string }>(h, op, params(fd));
+    if (r && r.ok === false) return { error: r.error ?? r.say ?? 'That did not work.' };
+    if (PATH.test(path)) revalidatePath(path);
+    return { ok: String(fd.get('_done') || r?.say || 'Done.') };
+  } catch (e) { return refusal(e); }
+}
+
+/** A top-up quote: the rate comes from the rate provider here (never from the form), the address is made first. */
+export async function quoteAction(_: FormState, fd: FormData): Promise<FormState> {
+  const h = await need(), asset = String(fd.get('asset') ?? ''), sym = asset.split('-')[0]?.toUpperCase() ?? '';
+  if (!/^[a-z0-9]{2,10}-[a-z0-9]{2,12}$/.test(asset)) return { error: 'Choose a coin and a network.' };
+  const rate = await liveRate(sym);
+  if (!rate) return { error: 'We cannot get a rate for that coin right now. Try again in a minute, or pick another coin.' };
+  try {
+    await ensureAddress(h.id, asset);
+    await hDo(h, 'quote_new', { asset, mode: String(fd.get('mode') ?? 'target_usd'), amount: String(fd.get('amount') ?? ''), purpose: String(fd.get('purpose') ?? 'topup'), rate: String(rate.usd), rate_source: rate.source });
+  } catch (e) { return refusal(e); }
+  revalidatePath('/account/topup');
+  return { ok: 'Here is your quote. The rate is locked for 15 minutes.' };
+}
+export async function quoteConfirmAction(_: FormState, fd: FormData): Promise<FormState> {
+  const h = await need();
+  try { await hDo(h, 'quote_confirm', { id: String(fd.get('id') ?? '') }); } catch (e) { return refusal(e); }
+  revalidatePath('/account/topup');
+  return { ok: 'Your deposit address is below. Send only the coin and network it names.' };
+}
+
+export type RevealState = { url?: string; seconds?: number; label?: string; error?: string; code?: string } | null;
+/** Card details: the PIN and the limits in the database, then the issuer's own secure view. The number never comes here. */
+export async function revealAction(_: RevealState, fd: FormData): Promise<RevealState> {
+  const h = await need();
+  if (h.view_as) return { error: 'Card details are never shown in a read-only view.' };
+  try {
+    const r = await hDo<{ ok: boolean; error?: string; card_ref?: string; seconds?: number; label?: string }>(h, 'reveal', { card: String(fd.get('card') ?? ''), pin: String(fd.get('pin') ?? '') });
+    if (!r.ok || !r.card_ref) return { error: r.error ?? 'That did not work.' };
+    const a = await cardIssuer();
+    if (!a) return { error: 'The card service is not connected right now.' };
+    const s = await a.createSecureDisplaySession(r.card_ref, { userId: h.id, ttlSeconds: r.seconds ?? 60 });
+    if (!s.url) return { error: 'The card issuer cannot show details here yet.' };
+    return { url: s.url, seconds: r.seconds ?? 60, label: r.label };
+  } catch (e) { const x = refusal(e); return { error: x?.error, code: x?.code }; }
+}
+
+export async function recoveryCodesAction(_: FormState, fd: FormData): Promise<FormState> {
+  const h = await need();
+  try {
+    const r = await hDo<{ ok: boolean; error?: string; codes?: string[] }>(h, 'recovery_new', { pin: String(fd.get('pin') ?? '') });
+    if (!r.ok || !r.codes) return { error: r.error ?? 'That did not work.' };
+    return { ok: 'Your 10 recovery codes. Each works once. Save them somewhere safe now; they are not shown again:', secret: r.codes.join('  ') };
+  } catch (e) { return refusal(e); }
+}
+
+/** The page behind a bot's "confirm on the website" link. */
+export async function confirmRunAction(_: FormState, fd: FormData): Promise<FormState> {
+  const h = await need(), t = String(fd.get('t') ?? '');
+  if (!/^[0-9a-f]{36}$/.test(t)) return { error: 'This link does not work. Start again in the bot.' };
+  try {
+    const r = await call<{ ok?: boolean; error?: string; say?: string }>('ch_confirm_run', { p_sid: h.sid, p_token_hash: sha256hex(t), p_pin: String(fd.get('pin') ?? '') });
+    if (r?.ok === false) return { error: r.error ?? r.say ?? 'That did not work.' };
+    return { ok: r?.say ?? 'Done. You can go back to Telegram.' };
+  } catch (e) { return refusal(e); }
+}
+
+/** Recovery sign-in, when the Telegram account is lost. */
+export async function recoverAction(_: FormState, fd: FormData): Promise<FormState> {
+  const bad = await formGuard(fd);
+  if (bad) return { error: bad };
+  const code = String(fd.get('code') ?? '').trim().toLowerCase().replace(/\s+/g, '');
+  if (!/^[0-9a-f]{5}-?[0-9a-f]{5}$/.test(code)) return { error: 'A recovery code looks like ab12c-34de5.' };
+  const sid = await call<string | null>('ch_recovery_sign_in', { p_code_hash: sha256hex(code.includes('-') ? code : `${code.slice(0, 5)}-${code.slice(5)}`), p_ip_key: await ipHash() }).catch(() => null);
+  if (!sid) return { error: 'That code does not work. Each code works once.' };
+  await setHolderCookie(sid, 86400);
+  redirect('/account/security?recovered=1');
+}

@@ -8,8 +8,7 @@ import { burnPasswordCheck, hashPassword, passwordOk, verifyPassword } from '@/l
 import { botLink } from '@/integrations/telegram';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
-import { issuerFor } from '@/integrations/issuer';
-import { accountOptions, clearHolderCookie, getHolder, issuerState, setHolderCookie, tgCode, TG_BROWSER, TG_TOKEN } from '../account';
+import { accountOptions, clearHolderCookie, getHolder, setHolderCookie, tgCode, TG_BROWSER, TG_TOKEN } from '../account';
 import { formGuard } from '../form-guard';
 import { queueEmail } from '../mail';
 import type { FormState } from '@/components/client';
@@ -34,17 +33,6 @@ export async function supportAction(_: FormState, fd: FormData): Promise<FormSta
   const h = await need();
   try { await call('ch_support_send', { p_sid: h.sid, p_body: String(fd.get('body') ?? '') }); } catch (e) { return { error: dbMessage(e) }; }
   return done('Sent. A person will reply here and by email.');
-}
-/** Freeze or unfreeze, at the issuer. The card reference comes from the issuer's answer for this person, never the form. */
-export async function freezeAction(_: FormState, fd: FormData): Promise<FormState> {
-  const h = await need(), st = await issuerState(), issuer = issuerFor(st.mode, st.fake_down);
-  if (!issuer) return { error: 'Card controls are not available right now.' };
-  try {
-    const card = await issuer.cardFor(h.email, h.issuer_ref);
-    if (!card) return { error: 'We could not find your card.' };
-    await issuer.setFrozen(card.ref, fd.get('freeze') === 'true');
-  } catch { return { error: 'The card service did not answer. Nothing changed. Try again in a minute.' }; }
-  return done(fd.get('freeze') === 'true' ? 'Your card is frozen. Payments are refused until you unfreeze it.' : 'Your card works again.');
 }
 export async function deleteRequestAction(): Promise<void> { const h = await need(); await call('ch_delete_request', { p_sid: h.sid }); revalidatePath('/account'); }
 export async function accountSignOutAction(): Promise<void> {
@@ -87,7 +75,7 @@ export async function setPasswordAction(_: FormState, fd: FormData): Promise<For
 }
 export async function removePasswordAction(): Promise<FormState> {
   const h = await need();
-  try { await call('ch_password_remove', { p_sid: h.sid }); await queueEmail('cardholder_security_notice', h.email, { what: 'The password of your account was removed. The email link still signs you in.' }); } catch (e) { return { error: dbMessage(e) }; }
+  try { await call('ch_password_remove', { p_sid: h.sid }); if (h.email) await queueEmail('cardholder_security_notice', h.email, { what: 'The password of your account was removed. The email link still signs you in.' }); } catch (e) { return { error: dbMessage(e) }; }
   return doneAt(S, 'Password removed. Sign in with the email link.');
 }
 // ---------------------------------------------------------------- change of email
