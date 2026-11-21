@@ -30,6 +30,17 @@ sort: 12
 1. Open the settings page. Connect your Telegram with **Connect Telegram**, or **Disconnect Telegram**.
 2. Change your email address with **Send the confirmation link**.
 
+## Choose how we reach you {#notifications}
+1. Open the settings page and find **Notifications**. For each kind of update (your card, concierge orders, support replies, your account) tick email, push or Telegram.
+2. Under **How often**, pick **Straight away**, **One email a day** or **One email a week**. The held updates are still in your account under **Updates**.
+3. Pick **Quiet from** and **Quiet until** to hold push and Telegram messages overnight. Press **Save notification settings**.
+
+> Important: security notices, prices and payments always reach you at once, whatever you choose.
+
+## Use the phone app {#app}
+1. Install the PiggyBank app, press **Email me a sign-in link** and open the link on the same phone. The app opens signed in.
+2. The **Card**, **Updates**, **Support** and **Settings** tabs match the website. Turn on Face ID or fingerprint unlock in **Settings**.
+
 ## Delete your account {#delete}
 1. Press **Request deletion**. A person confirms by email once the card is closed.
 

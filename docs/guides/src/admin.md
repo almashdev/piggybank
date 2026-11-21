@@ -18,6 +18,8 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 | **Emails** | The catalogue and the outbox |
 | **Concierge** | Businesses, widget origins, receiving addresses, requests |
 | **Tax, codes and invoices** | Tax rules, promo codes and invoices |
+| **Accounting** | The books: trial balance, profit and loss, GST/HST return, what partners are owed |
+| **Staff agreements** | Who has signed the staff agreement |
 | **Referral partners** | Partners, their rates and payouts |
 | **Campaigns** | Marketing emails |
 | **Usage** | The last 30 days |
@@ -25,6 +27,16 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 | **Prize game** | Prizes and redeeming codes |
 | **Health and owner steps** | Background jobs, bug reports and what the owner still has to do |
 | **Audit log** | Every sensitive change, by person |
+
+## Accounting {#accounting}
+1. Open **Accounting**. Every concierge invoice, referral commission and commission payment is posted by itself within a minute, once, on its Toronto date.
+2. Pick a view (**Trial balance**, **Profit and loss**, **Balance sheet**, **General ledger**, **GST/HST return**, **Payouts owed**, **Manual entries**), set the dates and press **Show**. **Download CSV** and **Download PDF** give the same tables to your accountant.
+3. Under **Manual entries**, write an entry for what the site does not post (a bank fee, GST/HST paid on a bill, a remittance). Debits must equal credits. An entry is never changed: use **Reverse it** with its number.
+4. When a month has ended and matches your records, close it under **Close a month**. On the 1st you get an email titled Books for the month.
+
+## Staff agreements {#agreements}
+1. Open **Staff agreements** to see who has signed the current version. The academy stays closed to a team member until they sign.
+2. To ask everyone to sign again after changing the wording, change the staff agreement version in **Settings**.
 
 ## Settings {#settings}
 1. Open **Settings**. Change a value and press **Save** on its row.

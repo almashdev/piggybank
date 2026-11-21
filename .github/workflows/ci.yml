@@ -42,8 +42,22 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with: { name: next-build, path: ".next/standalone\n.next/static\npublic\ninfra/Dockerfile", include-hidden-files: true, retention-days: 3 }
+  # The Expo app is type-checked and its API client tests run on every pull request (no store build here: that is the apps workflow).
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/piggybank-native/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/piggybank-native
+      - run: npm run typecheck
+        working-directory: apps/piggybank-native
+      - run: npm test
+        working-directory: apps/piggybank-native
   deploy:
-    needs: check
+    needs: [check, native]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20

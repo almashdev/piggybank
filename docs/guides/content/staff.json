@@ -64,6 +64,22 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Alerts</b> and press <b class=\"gd-ui\">Mark all as seen</b> when you have read them.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Something broken? Open <b class=\"gd-ui\">Report a bug</b>, say which page and what happened, and press <b class=\"gd-ui\">Send report</b>.</div></li></ol></div>"
     },
     {
+      "slug": "agreement",
+      "kind": "chapter",
+      "title": "Sign the staff agreement, then open the academy",
+      "blurb": "",
+      "body_md": "1. Open **Academy**. If you have not signed the current staff agreement, the **Staff agreement** page opens first.\n2. Read each clause, type your full name exactly as it is on your account, tick the box and press **Sign the agreement**. The academy opens once you have signed.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Academy</b>. If you have not signed the current staff agreement, the <b class=\"gd-ui\">Staff agreement</b> page opens first.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Read each clause, type your full name exactly as it is on your account, tick the box and press <b class=\"gd-ui\">Sign the agreement</b>. The academy opens once you have signed.</div></li></ol></div>"
+    },
+    {
+      "slug": "notifications",
+      "kind": "chapter",
+      "title": "Your own alerts",
+      "blurb": "",
+      "body_md": "1. Open **My notifications**. Turn **Push alerts** and the **Daily summary email** on or off, and pick **Quiet from** and **Quiet until** so push stays silent overnight. Press **Save**.\n2. Sign-in codes and security notices always arrive.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">My notifications</b>. Turn <b class=\"gd-ui\">Push alerts</b> and the <b class=\"gd-ui\">Daily summary email</b> on or off, and pick <b class=\"gd-ui\">Quiet from</b> and <b class=\"gd-ui\">Quiet until</b> so push stays silent overnight. Press <b class=\"gd-ui\">Save</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Sign-in codes and security notices always arrive.</div></li></ol></div>"
+    },
+    {
       "slug": "problems",
       "kind": "reference",
       "title": "If something goes wrong",
