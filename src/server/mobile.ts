@@ -5,7 +5,6 @@ import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import { loadCard, type Holder } from './account';
-import { refAttach } from './referral';
 import { queueEmail } from './mail';
 
 // The mobile API for the PiggyBank app (apps/piggybank-native). One catch-all route. The bearer token is the same signed
@@ -43,7 +42,7 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
         // same answer for every address, so nobody learns who has an account
         const token = randomToken(32);
         const r = await call<{ send: boolean; email?: string }>('ch_login_start', { p_email: str(body.email, 254), p_token_hash: sha256hex(token), p_ip_key: await ipHash() });
-        if (r.send && r.email) { await refAttach('account', r.email); await queueEmail('cardholder_magic_link', r.email, { link: `${env.origin()}/account/verify?t=${token}` }); }
+        if (r.send && r.email) { await queueEmail('cardholder_magic_link', r.email, { link: `${env.origin()}/account/verify?t=${token}` }); }
         data = { sent: true }; break;
       }
       case 'POST /auth/exchange': {

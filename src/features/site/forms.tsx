@@ -4,8 +4,9 @@ import { env } from '@/lib/server/env';
 import { ActionForm } from '@/components/client';
 import { applyAction, leadAction, playAction } from '@/server/actions/public';
 
-/** The bot check on public forms, when a site key is configured. A hidden honeypot field catches simple bots either way. */
-async function Guard() {
+/** The bot check on every form that `formGuard` checks (public forms and the cardholder sign-in), when a site key is
+ *  configured. A hidden honeypot field catches simple bots either way. */
+export async function Guard() {
   const nonce0 = (await headers()).get('x-nonce') ?? undefined;  // reading headers makes this render at run time, so the key is never baked into the build
   const key = env.turnstileSiteKey();
   const nonce = nonce0;

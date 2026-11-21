@@ -1,14 +1,14 @@
 [
   {
-    "id": "r48",
-    "title": "R48 port: books, preferences, app",
+    "id": "r48-port",
+    "title": "R48 port",
     "date": "2026-11-20",
-    "summary": "PiggyBank now keeps its own books, lets every cardholder and team member choose how alerts reach them, has a native phone app, and gates the academy behind a signed staff agreement.",
+    "summary": "PiggyBank keeps its own books, every cardholder and team member chooses how alerts reach them, and the phone app is built.",
     "points": [
-      "Books: Every concierge invoice, referral commission and commission payment is posted to a double-entry ledger once, on its Toronto date, with CSV and PDF reports and a monthly statement",
-      "Notifications: Each cardholder picks email, push and Telegram per topic, quiet hours and a daily or weekly digest; security, price and payment notices always arrive",
-      "Phone app: An Expo app for iPhone and Android with the card, updates, support and settings",
-      "Team: A staff agreement is signed before the academy opens; staff choose their own alert and quiet hours"
+      "Choose email, push or Telegram for each kind of update, set quiet hours, and pick a daily or weekly digest. Security, price and payment notices always arrive.",
+      "A phone app (iPhone and Android) with your card, updates, support and settings.",
+      "Accounting: the books post themselves; CSV and PDF reports; a monthly statement email.",
+      "A staff agreement is signed before the academy opens; staff set their own alert and quiet hours."
     ]
   },
   {

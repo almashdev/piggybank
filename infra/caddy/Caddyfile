@@ -9,7 +9,8 @@
 	servers {
 		# the visitor's address and Cloudflare's headers are believed only from Cloudflare's ranges (read at deploy)
 		trusted_proxies static {$CF_RANGES}
-		client_ip_headers CF-Connecting-IP X-Forwarded-For
+		# only Cloudflare's own header: X-Forwarded-For can carry anything a caller wrote before Cloudflare appended to it
+		client_ip_headers CF-Connecting-IP
 	}
 }
 
@@ -36,6 +37,8 @@
 		lb_try_duration 30s
 		lb_try_interval 500ms
 		header_up CF-Connecting-IP {client_ip}
+		# the host Caddy matched, never one a caller sent: redirects and the cross-site write guard read it
+		header_up X-Forwarded-Host {host}
 		transport http {
 			read_timeout 120s
 			write_timeout 120s

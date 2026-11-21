@@ -50,18 +50,20 @@ async function sendIndexNow(): Promise<number> {
   return paths.length;
 }
 
-/** Concierge payments: look at each open quote's address on the chain (test chain in fake mode) and record what arrived. */
+/** Crypto payments: look once at each receiving address that has an open quote or licence invoice (test chain in fake
+ *  mode) and let the database match every transfer by route and exact amount (`pay_match`). The addresses are shared
+ *  between quotes, so a transfer is never offered to a quote it was not sent for. */
 async function watchPayments(): Promise<number> {
-  const open = await call<Array<{ id: string; address: string; token: string; network: string }>>('pay_watch');
-  if (!open.length) return 0;
+  const routes = await call<Array<{ address: string; token: string; network: string }>>('pay_routes');
+  if (!routes.length) return 0;
   const explorer = explorerFor((await call<{ mode: string }>('concierge_state')).mode);
-  for (const q of open) {
+  for (const q of routes) {
     for (const t of await explorer.transfers(q.address, q.token, q.network)) {
-      const r = await call<{ paid_now?: boolean; email?: string; offer?: string }>('pay_seen', { p_request: q.id, p_txid: t.txid, p_amount: Number(t.amount), p_confirmations: t.confirmations });
-      if (r.paid_now && r.email) await queueEmail('concierge_paid', r.email, { offer: r.offer }, `paid:${q.id}`);
+      const r = await call<{ kind?: string; request_id?: string; paid_now?: boolean; email?: string; offer?: string }>('pay_match', { p_token: q.token, p_network: q.network, p_txid: t.txid, p_amount: Number(t.amount), p_confirmations: t.confirmations });
+      if (r.kind === 'request' && r.paid_now && r.email) await queueEmail('concierge_paid', r.email, { offer: r.offer }, `paid:${r.request_id}`);
     }
   }
-  return open.length;
+  return routes.length;
 }
 
 /** Reminders and the daily team summary: the database says what is due, each once; the emails go through the outbox. */

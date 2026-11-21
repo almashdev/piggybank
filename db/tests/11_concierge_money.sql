@@ -16,10 +16,12 @@ select test.throws('support cannot add a partner', format($$select app.door(%L, 
 select app.door((select mona from t_ms), 'admin_do', 'referral_partner_save', jsonb_build_object('code', 'pal01', 'name', 'Pal One', 'rate_pct', 10, 'key_hash', repeat('7', 64)));
 select test.eq('a click on an active partner counts', app.ref_click('PAL01', 'c1') ->> 'ok', 'true');
 select test.eq('an unknown code does not', app.ref_click('nope1', 'c1') ->> 'ok', 'false');
-select test.eq('a new account is tied to the partner', app.ref_attach('pal01', 'account', 'eve@example.test'), true);
-select test.eq('and only once, to the first partner', app.ref_attach('pal01', 'account', 'eve@example.test'), false);
+select test.eq('an account whose address is not proven yet is not tied', app.ref_attach('pal01', 'account', 'eve@example.test'), false);
 create temp table t_m as select app.ch_login_finish(repeat('e', 63) || '1') as eve, app.ch_login_finish(repeat('e', 63) || '2') as fay, app.ch_login_finish(repeat('e', 63) || '3') as gus;
-select test.eq('an account that already signed in is not tied later', app.ref_attach('pal01', 'account', 'fay@example.test'), false);
+select test.eq('a new account is tied to the partner after its first sign-in', app.ref_attach('pal01', 'account', 'eve@example.test'), true);
+select test.eq('and only once, to the first partner', app.ref_attach('pal01', 'account', 'eve@example.test'), false);
+update pb.cardholder set created_at = now() - interval '2 hours' where email = 'fay@example.test';
+select test.eq('an older account is not tied later', app.ref_attach('pal01', 'account', 'fay@example.test'), false);
 insert into pb.business_member (business_id, cardholder_id) select test.id('mb'), id from pb.cardholder where email = 'gus@example.test';
 -- tax rule and promo code
 select test.throws('support cannot set a tax rule', format($$select app.door(%L, 'admin_do', 'tax_save', '{}')$$, (select sid from t_ms)), 'administrators');
