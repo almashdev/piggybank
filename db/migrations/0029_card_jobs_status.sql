@@ -526,7 +526,34 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- the simulator's lookups: only with the test issuer
+create function app._sim_on() returns void language plpgsql stable security definer set search_path = pg_catalog, public, pg_temp as $$
+begin
+  if app._setting_text('issuer_mode', 'off') <> 'fake' then raise exception 'The simulator works only with the test issuer.' using errcode = '42501'; end if;
+end $$;
+create function app._adm_card_sim_ref(p_staff uuid, p jsonb) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public, pg_temp as $$
+declare h uuid := nullif(p ->> 'holder', '')::uuid;
+begin
+  perform app._sim_on();
+  if not exists (select 1 from pb.cardholder where id = h) then return null; end if;
+  return jsonb_build_object('card_ref', (select issuer_card_id from pb.card where cardholder_id = h and status in ('active', 'frozen', 'shipped', 'pending_ship') and issuer_card_id is not null order by created_at limit 1),
+    'cardholder_ref', (select issuer_ref from pb.cardholder where id = h),
+    'auth_id', (select auth_id from pb.card_tx where cardholder_id = h and status = 'pending' and auth_id is not null order by auth_at desc limit 1),
+    'tx_ref', (select issuer_tx_id from pb.card_tx where cardholder_id = h and status = 'settled' and kind = 'purchase' and issuer_tx_id is not null order by settled_at desc limit 1));
+end $$;
+create function app._adm_card_sim_address(p_staff uuid, p jsonb) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public, pg_temp as $$
+begin
+  perform app._sim_on();
+  return to_jsonb((select address from pb.deposit_address where cardholder_id = nullif(p ->> 'holder', '')::uuid and asset_id = p ->> 'asset'));
+end $$;
+create function app._adm_card_sim_log(p_staff uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+begin
+  perform app._sim_on();
+  return jsonb_build_object('ok', true);
+end $$;
+
 insert into app.door_entry (call, name, fn) values
+  ('admin_read', 'card_sim_ref', '_adm_card_sim_ref'), ('admin_read', 'card_sim_address', '_adm_card_sim_address'), ('admin_do', 'card_sim_log', '_adm_card_sim_log'),
   ('admin_read', 'card_overview', '_adm_card_overview'), ('staff_read', 'card_holder', '_adm_card_holder'), ('staff_read', 'card_cases', '_adm_card_cases'),
   ('staff_do', 'card_case_reply', '_adm_card_case_reply'), ('staff_do', 'card_freeze_holder', '_adm_card_freeze_holder'), ('admin_do', 'card_case_decide', '_adm_card_case_decide'),
   ('admin_do', 'card_case_returned', '_adm_card_case_returned'), ('admin_do', 'card_points_hold', '_adm_card_points_hold'), ('admin_do', 'card_adjust', '_adm_card_adjust'),

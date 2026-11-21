@@ -185,6 +185,7 @@ create function app._tier_buy_from_balance(p_holder uuid, p_tier text, p_by text
 create function app.fund_deposit_seen(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare ad pb.deposit_address; a pb.funding_asset; d pb.fund_deposit; q pb.fund_quote; v_live numeric := nullif(p ->> 'live_rate', '')::numeric; v_rate numeric; v_moved numeric; v_dust numeric; v_case uuid; r jsonb;
 begin
+  if p ->> 'provider' = 'fake' and app._setting_text('issuer_mode', 'off') <> 'fake' then raise exception 'A test deposit is refused outside test mode.' using errcode = '42501'; end if;
   select * into a from pb.funding_asset where id = p ->> 'asset';
   select * into ad from pb.deposit_address where asset_id = a.id and address = p ->> 'address';
   if ad.id is null then return jsonb_build_object('ok', false, 'why', 'unknown address'); end if;
