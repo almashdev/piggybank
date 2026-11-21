@@ -587,6 +587,9 @@ begin
       jsonb_build_array(jsonb_build_object('k', 'holder', 'h', h.id, 'c', -v_amt), jsonb_build_object('k', 'hold', 'h', h.id, 'c', v_amt))); end if;
     v_pts := app._earn_pts(h, v_amt, v_mcc);
     if v_pts > 0 then insert into pb.points_lot (cardholder_id, source, tx_id, pts, state) values (h.id, 'spend', t.id, v_pts, 'pending'); end if;
+    perform app._notify_auth(t);
+  else
+    perform app._notify_decline(t);
   end if;
   return jsonb_build_object('approve', v_code is null, 'decline_code', v_code, 'hold_id', t.id);
 end $$;
@@ -630,6 +633,9 @@ begin
       select * into h from pb.cardholder where id = t.cardholder_id;
       v_pts := app._earn_pts(h, v_amt, t.mcc);
       if v_pts > 0 then insert into pb.points_lot (cardholder_id, source, tx_id, pts, state) values (h.id, 'spend', t.id, v_pts, 'pending') on conflict do nothing; end if;
+      perform app._notify_auth(t);
+    elsif t.status = 'declined' then
+      perform app._notify_decline(t);
     end if;
   when 'authorization.reversed' then
     select * into t from pb.card_tx where auth_id = p ->> 'authId' for update;

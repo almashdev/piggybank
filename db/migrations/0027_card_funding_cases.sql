@@ -151,7 +151,7 @@ begin
     v_net := v_gross - v_fee;
   end if;
   if v_net <= 0 then raise exception 'That amount is too small to top up.' using errcode = '22023'; end if;
-  return jsonb_build_object('send', v_send, 'gross_cents', v_gross, 'fee_cents', v_fee, 'net_cents', v_net, 'fee_bps', p_bps);
+  return jsonb_build_object('send', trim_scale(v_send), 'gross_cents', v_gross, 'fee_cents', v_fee, 'net_cents', v_net, 'fee_bps', p_bps);
 end $$;
 
 -- Credit a deposit at a rate: the fee from what arrived, the rest to the balance. Once.
