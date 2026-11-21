@@ -1,0 +1,18 @@
+# PiggyBank's own site file (installed by `pb deploy` as caddy/sites/piggybank.caddy). One app, no Supabase API host.
+# The /internal rule (only the hub's read-only summary passes) is in the global Caddyfile's pb_common.
+
+www.piggybank.cards {
+	redir https://piggybank.cards{uri} permanent
+}
+
+piggybank.cards {
+	import pb_common
+	request_body {
+		max_size 20MB
+	}
+	import pb_app piggybank-web:3000
+	log {
+		output stdout
+		format console
+	}
+}
