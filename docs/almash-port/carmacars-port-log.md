@@ -4,6 +4,18 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 
 **Ported through CarmaCars `carmacars/carmacars` origin/main `ac859ff3` (2026-11-24): hotfix 3420, hotfix 3430 and release 49.** Before this: release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
 
+## 2026-11-25 port, round 4 (academy visuals and jokes, calendar invites, calls, townhall slides)
+
+**Round 4 ported CarmaCars origin/r50-int `adb3c5c2` (4000 to 4002, 4201, 4510 to 4513, 4600, 4620, 5000, 5010, 5011) and the owner's joke rule of 2026-11-24, 2026-11-25.** The kit (vendored from the almash repo, kit 0.1.8, `packages/kit/VENDORED_FROM`) now has the academy visuals (`learn/visuals.tsx`, `learn/icons.ts`, the See it check, pictures of 150 KB or less) and the joke rule in `learn/content.ts` (optional, written for its own question, never shared, under 90 characters).
+
+| Item | Here |
+|---|---|
+| Academy: a See it visual in every section (4201) | done: every section (6) ends with a See it lesson: a simple SVG flow, Do and Do not pairs and an icon list, each with alt text, in this brand's colours through the portal tokens; content migration `0041_learn_content.sql`. No annotated screen yet: those need webp captures of the running build (150 KB or less, checked by `learn check`), added when the build runs. |
+| Academy jokes per question (owner rule 2026-11-24) | done: the shared pool is gone; 5 of 30 questions have a wrong, light answer written for that question (about one in three, none on safety, legal, money, ID or damage). |
+| Calendar invites, in-site calls, townhall slides (5000, 5010, 4600, 4620) | n/a here: PiggyBank stays out of the hub by rule (no membership, no data), so its staff are not in the hub's weekly meeting, and the build has no staff meeting or interview calls of its own. |
+| Owner/supplier step pipeline, check-ins, connector tools | n/a. |
+| Checks | `learn check` passed; vendored learn unit tests 9 passed. |
+
 ## 2026-11-25 port, round 3 (Guide me)
 
 | Item | Here |
