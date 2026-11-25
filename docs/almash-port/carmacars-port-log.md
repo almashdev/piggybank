@@ -4,6 +4,10 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 
 **Ported through CarmaCars `carmacars/carmacars` origin/main `ac859ff3` (2026-11-24): hotfix 3420, hotfix 3430 and release 49.** Before this: release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
 
+## 2026-11-24 port, round 2 (the rest of release 50)
+
+Read through CarmaCars origin/main `376600b3`. Nothing changed here this round: PiggyBank takes no card payments (no Stripe in the build) and has no payouts; its vendored kit predates the card processor seam, so the kit's Report a bug, Guide me and photo modules come with its next re-vendor. Pending (next pass): Guide me step files for its portals, Report a bug, the academy upgrades, the investor Documents library (r50-investor-docs `609d10db`), the disabled-button hints and the 300 ms animation sweep.
+
 ## 2026-11-24 port (hotfix 3420, 3430, R49)
 
 - CSP and Stripe domains: Stripe.js frames on `*.js.stripe.com`, Link on `link.com`, and the Permissions-Policy payment grant, in the vendored kit `security/csp.ts` (kept in step; no Stripe page on this site). A kit patch note is in `packages/kit/VENDORED_FROM`; the same change goes upstream in the platform repo.
