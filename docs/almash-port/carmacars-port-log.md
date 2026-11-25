@@ -11,6 +11,21 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 | Guide me (engine, button, preference, runs, step files) | done: the kit's `guide-me/` vendored (`packages/kit/VENDORED_FROM`), `0039_guide_me.sql` (kit `sql/guide-me.sql.tmpl` on `pb.staff`, no table grant, the three functions on the pinned list), `/api/guide-me` (staff, or `?as=holder`), the coach in the staff side menu for every role and on the cardholder home, three step files with their `data-guide` anchors (`ActionForm` and `Do` take a `guide` name for their button), checked by `src/features/guide-me/flows.test.ts`; `docs/guide-me-coverage.md`. DB suite on a fresh database: all pass. |
 | Report a bug (kit module), card processor seam | pending: the kit's bug-report and payments modules come with the next full re-vendor; the staff bug page is this build's own. |
 
+## 2026-11-25 port, round 3 (investor portal, academy, sweeps)
+
+**Round 3 ported CarmaCars origin/r50-investor-docs `609d10db` (4300, 4301), origin/main `424b8e28` (300 ms), `243ac107` (disabled hints) and `a810549a` (4200: academy jokes), 2026-11-25.** The kit (vendored, `packages/kit/VENDORED_FROM`) now has `investor/` with `sql/investor-portal.sql.tmpl` and its SQL test, the academy joke check in `learn/content.ts`, and `disabledHint` on the `ui/Act.tsx` button.
+
+| Item | Here |
+|---|---|
+| Investor portal: Documents library and What's new for investors (4300, 4301) | done: migration `0038_investor_portal.sql` (kit `sql/investor-portal.sql.tmpl`), `/investor` (sign-in by a one-time emailed link, dashboard, **Documents**, **Updates**), Admin > **Investors** (documents and people), emails in PiggyBank branding (sign-in link, invitation, New document / New version once per version to every active investor), portal notices, PDFs (under 20 MB, read from their bytes) through 5-minute signed links, decks as https links, versions kept, hide and show. What's new for investors from `src/content/deck-updates.json` with the deny list (no sister business, vendor, cost or build talk). Emails go through `app.email_queue`, audit rows through the hash chain. Owner step: `FILE_LINK_SECRET` (32 characters or more) in the server env, or documents do not open. The ready documents (`investor-docs/PiggyBank/`) are not committed (the repo is public and there is no safe local seed path): an Admin uploads them in the Documents section after deploy. |
+| Monthly check-in visits for long rentals (4000 to 4002) | n/a: only Ajar (EJAR) and Boook have long rentals. |
+| Academy: one joke option per question (4200) | done: every quiz question has one funny wrong option (`joke`, its index; `learn check` refuses a question without one), content migration `0040_learn_content.sql`. |
+| Academy: a visual (See it lesson) in every section (4201) | pending: needs screenshots of the live screens (a running build); the scenes already take an image. |
+| Admin connector read tools (3870, 3871) | n/a: no Admin connector in this build. |
+| Every disabled button has a hint (site-wide) | done: every disabled button in `src` says why (one moment while it works, or what to do first); the kit `Act` button takes `disabledHint`. Left to the helper doing them: the card pages, Report a bug and Guide me. The prize games keep their own state. |
+| Every animation at or under 300 ms (site-wide) | done: every UI transition and animation at or under 300 ms, line draws included; ambient loops (spinners, skeleton shimmer, marquees) and the prize games keep their own timing. |
+| EJAR photo pipeline (renders, gate, retries) | unchanged (see round 2). |
+
 ## 2026-11-24 port, round 2 (the rest of release 50)
 
 Read through CarmaCars origin/main `376600b3`. Nothing changed here this round: PiggyBank takes no card payments (no Stripe in the build) and has no payouts; its vendored kit predates the card processor seam, so the kit's Report a bug, Guide me and photo modules come with its next re-vendor. Pending (next pass): Guide me step files for its portals, Report a bug, the academy upgrades, the investor Documents library (r50-investor-docs `609d10db`), the disabled-button hints and the 300 ms animation sweep.
