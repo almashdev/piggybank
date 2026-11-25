@@ -26,50 +26,60 @@
       "options": [
         "Stop sending",
         "Discard",
+        "Ask the office plant",
         "Save draft"
       ],
       "answer": 0,
-      "explain": "It stops at once."
+      "explain": "It stops at once.",
+      "joke": 2
     },
     {
       "prompt": "How do you record a commission paid to a partner?",
       "options": [
         "Save rate",
         "Add partner",
-        "Mark paid"
+        "Mark paid",
+        "Do a little dance and hope it fixes itself"
       ],
       "answer": 2,
-      "explain": "The payout is kept with the partner."
+      "explain": "The payout is kept with the partner.",
+      "joke": 3
     },
     {
       "prompt": "Who can open the Team page?",
       "options": [
+        "Draw it in the sand at the beach",
         "Every team member",
         "Cardholders",
         "A super admin"
       ],
-      "answer": 2,
-      "explain": "Admins see the rest of the Admin section."
+      "answer": 3,
+      "explain": "Admins see the rest of the Admin section.",
+      "joke": 0
     },
     {
       "prompt": "What does Suspend do?",
       "options": [
         "Deletes them",
         "Ends a person access at once",
-        "Nothing until tomorrow"
+        "Nothing until tomorrow",
+        "Ask a pigeon in the park"
       ],
       "answer": 1,
-      "explain": "Reactivate gives it back."
+      "explain": "Reactivate gives it back.",
+      "joke": 3
     },
     {
       "prompt": "Where are the owner steps still open?",
       "options": [
         "Settings",
         "Careers",
-        "Health and owner steps"
+        "Health and owner steps",
+        "Hide under the desk until it goes away"
       ],
       "answer": 2,
-      "explain": "Mark done when one is done."
+      "explain": "Mark done when one is done.",
+      "joke": 3
     }
   ]
 }

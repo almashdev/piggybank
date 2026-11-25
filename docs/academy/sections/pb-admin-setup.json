@@ -25,51 +25,61 @@
       "prompt": "Can a fact be published without a source?",
       "options": [
         "Yes",
+        "Turn the screen upside down",
         "No",
         "Only fees"
       ],
-      "answer": 1,
-      "explain": "Every fact names its source."
+      "answer": 2,
+      "explain": "Every fact names its source.",
+      "joke": 1
     },
     {
       "prompt": "A widget does not load on a business site. What do you check?",
       "options": [
+        "Ask the office plant",
         "Its allowed origins on Concierge",
         "The tax rules",
         "Campaigns"
       ],
-      "answer": 0,
-      "explain": "Only listed origins may embed it."
+      "answer": 1,
+      "explain": "Only listed origins may embed it.",
+      "joke": 0
     },
     {
       "prompt": "Where do you set the receiving address for a token?",
       "options": [
         "Settings",
+        "Ask a pigeon in the park",
         "Referral partners",
         "Concierge, Save address"
       ],
-      "answer": 2,
-      "explain": "One address per token and network."
+      "answer": 3,
+      "explain": "One address per token and network.",
+      "joke": 1
     },
     {
       "prompt": "Where do you find who changed a setting?",
       "options": [
         "Usage",
         "Audit log",
+        "Restart the whole internet",
         "Emails"
       ],
       "answer": 1,
-      "explain": "Every sensitive change is audited."
+      "explain": "Every sensitive change is audited.",
+      "joke": 2
     },
     {
       "prompt": "How do you add a promo code?",
       "options": [
         "Campaigns",
+        "Ask the coffee machine for advice",
         "Prize game",
         "Tax, codes and invoices, Add code"
       ],
-      "answer": 2,
-      "explain": "With its percent off, uses and last day."
+      "answer": 3,
+      "explain": "With its percent off, uses and last day.",
+      "joke": 1
     }
   ]
 }

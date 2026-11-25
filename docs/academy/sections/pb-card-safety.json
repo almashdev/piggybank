@@ -32,52 +32,62 @@
     {
       "prompt": "A cardholder offers to send their PIN so you can check something. What do you say?",
       "options": [
+        "Ask the office plant",
         "Never send it to anyone, including us",
         "Yes, send it",
         "Send only the last four digits of the PIN"
       ],
-      "answer": 0,
-      "explain": "We never need it and never store it."
+      "answer": 1,
+      "explain": "We never need it and never store it.",
+      "joke": 0
     },
     {
       "prompt": "A cardholder pasted their full card number in chat. What do you do?",
       "options": [
         "Copy it to a note",
         "Forward it to the issuer",
+        "Let the office cat decide",
         "Do not repeat it and ask them to delete it"
       ],
-      "answer": 2,
-      "explain": "Card data never stays in our records."
+      "answer": 3,
+      "explain": "Card data never stays in our records.",
+      "joke": 2
     },
     {
       "prompt": "Where do fee and limit answers come from?",
       "options": [
+        "Write a sad poem about it",
         "The cardholder terms and the sourced facts",
         "Memory",
         "A competitor site"
       ],
-      "answer": 0,
-      "explain": "Never promise what the terms do not say."
+      "answer": 1,
+      "explain": "Never promise what the terms do not say.",
+      "joke": 0
     },
     {
       "prompt": "Can a team member write a review for the site?",
       "options": [
         "No, only real customers write reviews",
+        "Ask a pigeon in the park",
         "Yes",
         "Only a short one"
       ],
       "answer": 0,
-      "explain": "Reviews are published only from real customers."
+      "explain": "Reviews are published only from real customers.",
+      "joke": 1
     },
     {
       "prompt": "What does View account (read only) show?",
       "options": [
         "The portal as the cardholder sees it, without card data",
         "The full card number",
-        "The PIN"
+        "The PIN",
+        "Flip a coin and hope for the best"
       ],
       "answer": 0,
-      "explain": "Card data is not shown in a read-only view."
+      "explain": "Card data is not shown in a read-only view.",
+      "joke": 3
     }
   ]
 }

@@ -24,52 +24,62 @@
     {
       "prompt": "How do you answer a Telegram message?",
       "options": [
+        "Let the office cat decide",
         "Send in Telegram",
         "Send reply",
         "Send to support"
       ],
-      "answer": 0,
-      "explain": "It goes out through the bot."
+      "answer": 1,
+      "explain": "It goes out through the bot.",
+      "joke": 0
     },
     {
       "prompt": "A Telegram chat is spam. What do you press?",
       "options": [
         "Close chat",
+        "Hide under the desk until it goes away",
         "Reopen",
         "Block"
       ],
-      "answer": 2,
-      "explain": "Blocking stops it reaching the inbox."
+      "answer": 3,
+      "explain": "Blocking stops it reaching the inbox.",
+      "joke": 1
     },
     {
       "prompt": "What happens to the automatic answers while you talk with someone?",
       "options": [
         "They wait, for 30 minutes after your reply",
         "They keep answering",
+        "Write a sad poem about it",
         "They are deleted"
       ],
       "answer": 0,
-      "explain": "The person hears from you only."
+      "explain": "The person hears from you only.",
+      "joke": 2
     },
     {
       "prompt": "A website chat is answered. What do you press?",
       "options": [
         "Block",
         "Publish",
+        "Put it in a time capsule for next year",
         "Close chat"
       ],
-      "answer": 2,
-      "explain": "It leaves your open list."
+      "answer": 3,
+      "explain": "It leaves your open list.",
+      "joke": 2
     },
     {
       "prompt": "Where do people reach us most?",
       "options": [
         "The phone",
         "Post",
+        "Do a little dance and hope it fixes itself",
         "The Telegram bot"
       ],
-      "answer": 2,
-      "explain": "Telegram is the main call to action."
+      "answer": 3,
+      "explain": "Telegram is the main call to action.",
+      "joke": 2
     }
   ]
 }

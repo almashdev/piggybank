@@ -25,51 +25,61 @@
       "prompt": "How do you answer a cardholder on their account?",
       "options": [
         "Send in Telegram",
+        "Ask a pigeon in the park",
         "Save public reply",
         "Send reply"
       ],
-      "answer": 2,
-      "explain": "The answer shows in their portal."
+      "answer": 3,
+      "explain": "The answer shows in their portal.",
+      "joke": 1
     },
     {
       "prompt": "When do you press Close this account?",
       "options": [
         "When they are rude",
+        "Blame the printer",
         "After the card is closed, for a deletion request",
         "When they have no balance"
       ],
-      "answer": 1,
-      "explain": "Deletion follows the card closing."
+      "answer": 2,
+      "explain": "Deletion follows the card closing.",
+      "joke": 1
     },
     {
       "prompt": "A cardholder cannot see their payments. A likely reason?",
       "options": [
         "The card service is not answering",
         "They are blocked",
+        "Mail a postcard to the moon",
         "They never had a card"
       ],
       "answer": 0,
-      "explain": "The portal says so when it happens."
+      "explain": "The portal says so when it happens.",
+      "joke": 2
     },
     {
       "prompt": "Where do you find a person, a chat or a lead quickly?",
       "options": [
         "Search",
         "Usage",
-        "Campaigns"
+        "Campaigns",
+        "Read the manual for a toaster"
       ],
       "answer": 0,
-      "explain": "Search looks across all of them."
+      "explain": "Search looks across all of them.",
+      "joke": 3
     },
     {
       "prompt": "A lead you claimed is not for you. What do you press?",
       "options": [
         "Release",
         "Close this account",
+        "Wait for a sign from the stars",
         "Block"
       ],
       "answer": 0,
-      "explain": "It goes back for someone else."
+      "explain": "It goes back for someone else.",
+      "joke": 2
     }
   ]
 }
