@@ -69,7 +69,7 @@ export function ActionForm({ action, children, submit, className = 'stack', smal
       {st?.error && <p className="alert" role="alert">{st.error}</p>}
       {st?.ok && <p className="ok-note" role="status">{st.ok}{st.secret ? <> <strong className="mono">{st.secret}</strong></> : null}</p>}
       {st?.code && <p className="ok-note mono" role="status">{st.code}</p>}
-      <button className={`btn btn--primary${small ? ' btn--sm' : ''}${st?.ok ? ' is-done' : ''}`} type="submit" disabled={pending} data-guide={guide}>{pending ? 'Working' : submit}</button>
+      <button className={`btn btn--primary${small ? ' btn--sm' : ''}${st?.ok ? ' is-done' : ''}`} type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} data-guide={guide}>{pending ? 'Working' : submit}</button>
     </form>
   );
 }

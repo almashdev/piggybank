@@ -11,7 +11,7 @@ export function SignInForm({ next }: { next: string }) {
       <div className="field"><label className="label" htmlFor="email">Email</label><input className="input" id="email" name="email" type="email" autoComplete="username" required /></div>
       <div className="field"><label className="label" htmlFor="password">Password</label><input className="input" id="password" name="password" type="password" autoComplete="current-password" required /></div>
       {st?.error && <p className="alert" role="alert">{st.error}</p>}
-      <button className="btn btn--primary" type="submit" disabled={pending}>{pending ? 'Checking' : 'Continue'}</button>
+      <button className="btn btn--primary" type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined}>{pending ? 'Checking' : 'Continue'}</button>
     </form>
   );
 }
@@ -27,7 +27,7 @@ export function CodeForm({ next, stepUp }: { next: string; stepUp?: boolean }) {
         <p className="hint">Lost your phone? Enter one of your recovery codes instead. The super admin can reset your authenticator.</p>
       </div>
       {st?.error && <p className="alert" role="alert">{st.error}</p>}
-      <button className="btn btn--primary" type="submit" disabled={pending}>{pending ? 'Checking' : 'Confirm'}</button>
+      <button className="btn btn--primary" type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined}>{pending ? 'Checking' : 'Confirm'}</button>
     </form>
   );
 }
@@ -49,7 +49,7 @@ export function EnrolForm({ next }: { next: string }) {
       <input type="hidden" name="next" value={next} />
       <p>Team sign-in always needs a second step. Install an authenticator app (Google Authenticator, 1Password, Authy, Microsoft Authenticator) on your phone, then continue.</p>
       {st?.error && <p className="alert" role="alert">{st.error}</p>}
-      <button className="btn btn--primary" type="submit" disabled={starting}>Set up my authenticator</button>
+      <button className="btn btn--primary" type="submit" disabled={starting} title={starting ? 'One moment: this is still working.' : undefined}>Set up my authenticator</button>
     </form>
   );
   return (
@@ -61,7 +61,7 @@ export function EnrolForm({ next }: { next: string }) {
       <div className="field"><label className="label" htmlFor="code">The 6-digit code the app shows</label>
         <input className="input" id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required /></div>
       {done?.error && <p className="alert" role="alert">{done.error}</p>}
-      <button className="btn btn--primary" type="submit" disabled={confirming}>Confirm</button>
+      <button className="btn btn--primary" type="submit" disabled={confirming} title={confirming ? 'One moment: this is still working.' : undefined}>Confirm</button>
     </form>
   );
 }
