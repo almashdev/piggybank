@@ -56,14 +56,14 @@ async function Body({ h, purpose }: { h: Holder; purpose: string }) {
     {open && !confirmed && <section className="card stage" aria-label="Quote">
       <h2>Your quote</h2><QuoteBox q={open} />
       <p className="hint">Nothing is sent yet. Confirm to see the address.</p>
-      {!h.view_as && <ActionForm action={quoteConfirmAction} submit={`Confirm · ${usd(open.net_cents)} to card`}><input type="hidden" name="id" value={open.id} /></ActionForm>}
+      {!h.view_as && <ActionForm action={quoteConfirmAction} guide="topup-confirm" submit={`Confirm · ${usd(open.net_cents)} to card`}><input type="hidden" name="id" value={open.id} /></ActionForm>}
     </section>}
     {!h.view_as && <Section title={purpose === 'topup' ? 'Get a quote' : `Pay for ${label(purpose.slice(5))} with crypto`}>
       {purpose !== 'topup' && <p className="muted">The tier price arrives on your card and pays for the tier at once. The {f.fee_bps / 100}% funding fee applies to crypto, as on every top-up, and is shown in the quote.</p>}
-      <ActionForm action={quoteAction} submit="Show my quote">
+      <ActionForm action={quoteAction} submit="Show my quote" guide="topup-quote">
         <input type="hidden" name="purpose" value={purpose} />
         <div className="field"><label className="label" htmlFor="asset">Coin and network</label>
-          <select className="input" id="asset" name="asset" required>{f.assets.map((a) => <option key={a.id} value={a.id} disabled={!!a.maintenance}>{a.symbol} on {a.network_label}{a.maintenance ? ' (paused)' : ''} · from {a.min} {a.symbol}</option>)}</select></div>
+          <select className="input" id="asset" name="asset" data-guide="topup-asset" required>{f.assets.map((a) => <option key={a.id} value={a.id} disabled={!!a.maintenance}>{a.symbol} on {a.network_label}{a.maintenance ? ' (paused)' : ''} · from {a.min} {a.symbol}</option>)}</select></div>
         {purpose === 'topup' && <><div className="field"><label className="label" htmlFor="mode">I want to</label>
           <select className="input" id="mode" name="mode"><option value="target_usd">Get an exact dollar amount on my card</option><option value="send_amount">Send an exact amount of coin</option></select></div>
         <div className="field"><label className="label" htmlFor="amount">Amount (dollars on the card, or coins to send)</label><input className="input" id="amount" name="amount" inputMode="decimal" required pattern="[0-9]+(\.[0-9]{1,18})?" placeholder="100" /></div></>}

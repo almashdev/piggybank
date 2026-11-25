@@ -19,8 +19,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       <p className="hint">{label(k.status)} · {label(k.reason)} · opened {when(k.created_at)} · first reply {k.first_reply_at ? `sent ${when(k.first_reply_at)}` : `due ${when(k.first_reply_due)}`} · decision due {when(k.decision_due)}{k.assignee ? ` · ${k.assignee}` : ''} · <Link href={`/staff/cardholders/${k.holder}`}>cardholder</Link></p>
       <p><strong>Restricted:</strong> {k.restricted} <strong>We need:</strong> {k.needs}</p>
       <div role="log" aria-label={`Messages on ${k.number}`}>{k.messages.map((m, i) => <p key={i} className={`bubble${m.author === 'user' ? '' : ' bubble--out'}`}>{m.body}<small>{m.author === 'user' ? 'Cardholder' : m.staff ?? 'System'} · {when(m.at)}</small></p>)}</div>
-      {k.status !== 'closed' && <Do name="card_case_reply" path={path} set={{ id: k.id }} submit="Send reply" done="Sent. The bot delivers it with your first name." inline={false}>
-        <label className="label" htmlFor={`b-${k.id}`}>Reply (the person sees it)</label><textarea className="input" id={`b-${k.id}`} name="body" required maxLength={4000} />
+      {k.status !== 'closed' && <Do name="card_case_reply" guide="case-reply-send" path={path} set={{ id: k.id }} submit="Send reply" done="Sent. The bot delivers it with your first name." inline={false}>
+        <label className="label" htmlFor={`b-${k.id}`}>Reply (the person sees it)</label><textarea className="input" id={`b-${k.id}`} name="body" data-guide="case-reply" required maxLength={4000} />
         <label className="label" htmlFor={`n-${k.id}`}>What we need now (optional)</label><input className="input" id={`n-${k.id}`} name="needs" maxLength={500} />
         <label className="label" htmlFor={`w-${k.id}`}>Waiting on them?</label><select className="input" id={`w-${k.id}`} name="b:waiting" defaultValue="false"><option value="false">No</option><option value="true">Yes</option></select></Do>}
       {admin && ['open', 'waiting_on_you'].includes(k.status) && <Do tier="admin" name="card_case_decide" path={path} set={{ id: k.id }} submit="Decide" done="Decided. The person sees it now." inline={false}>

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { HolderGuide } from '@/features/guide-me/Help';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ActionForm } from '@/components/client';
@@ -52,7 +53,7 @@ async function Dashboard({ h }: { h: Holder }) {
     <div className="card" data-testid="balance">
       <p className="hint">Available</p><p><Money cents={d.balance_cents} big /></p>
       <p className="muted">Pending <Money cents={d.pending_cents} /> · Points {pts(d.points_available)} ({usd(d.points_value_cents)}) · {d.tier_name}</p>
-      <p className="row"><Link className="btn btn--primary" href="/account/topup">Top up</Link><Link className="btn" href="/account/cards">Cards</Link><Link className="btn" href="/account/rewards">Rewards</Link></p>
+      <p className="row"><Link className="btn btn--primary" href="/account/topup" data-guide="holder-topup">Top up</Link><Link className="btn" href="/account/cards">Cards</Link><Link className="btn" href="/account/rewards">Rewards</Link><HolderGuide /></p>
       <p className="hint">The only fee is {d.fee_bps / 100}% on each top-up, shown before you send. No PiggyBank fees on spending.</p>
     </div>
     {d.next_tier && <Progress value={d.spend_90d_cents} max={d.next_tier_cents ?? 1} text={`${usd(d.spend_90d_cents)} spent in 90 days. ${toNext > 0 ? `${usd(toNext)} more for ${d.next_tier_name}.` : `You qualify for ${d.next_tier_name}.`}`} />}

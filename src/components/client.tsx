@@ -56,7 +56,7 @@ export type FormState = { ok?: string; error?: string; detail?: string; code?: s
 type Action = (s: FormState, fd: FormData) => Promise<FormState>;
 
 /** A form that keeps what was typed, says what is missing beside the button, and shows the server's answer in plain words. */
-export function ActionForm({ action, children, submit, className = 'stack', small }: { action: Action; children: React.ReactNode; submit: string; className?: string; small?: boolean }) {
+export function ActionForm({ action, children, submit, className = 'stack', small, guide }: { action: Action; children: React.ReactNode; submit: string; className?: string; small?: boolean; guide?: string }) {
   const [st, run, pending] = useActionState<FormState, FormData>(action, null);
   const [missing, setMissing] = useState<string[]>([]);
   return (
@@ -69,7 +69,7 @@ export function ActionForm({ action, children, submit, className = 'stack', smal
       {st?.error && <p className="alert" role="alert">{st.error}</p>}
       {st?.ok && <p className="ok-note" role="status">{st.ok}{st.secret ? <> <strong className="mono">{st.secret}</strong></> : null}</p>}
       {st?.code && <p className="ok-note mono" role="status">{st.code}</p>}
-      <button className={`btn btn--primary${small ? ' btn--sm' : ''}${st?.ok ? ' is-done' : ''}`} type="submit" disabled={pending}>{pending ? 'Working' : submit}</button>
+      <button className={`btn btn--primary${small ? ' btn--sm' : ''}${st?.ok ? ' is-done' : ''}`} type="submit" disabled={pending} data-guide={guide}>{pending ? 'Working' : submit}</button>
     </form>
   );
 }

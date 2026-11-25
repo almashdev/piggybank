@@ -4,6 +4,13 @@ Each time CarmaCars ships, the fixes that belong to the shared platform are port
 
 **Ported through CarmaCars `carmacars/carmacars` origin/main `ac859ff3` (2026-11-24): hotfix 3420, hotfix 3430 and release 49.** Before this: release 48 (`docs/changes/*r48*`, `docs/almash-port/progress.md`).
 
+## 2026-11-25 port, round 3 (Guide me)
+
+| Item | Here |
+|---|---|
+| Guide me (engine, button, preference, runs, step files) | done: the kit's `guide-me/` vendored (`packages/kit/VENDORED_FROM`), `0039_guide_me.sql` (kit `sql/guide-me.sql.tmpl` on `pb.staff`, no table grant, the three functions on the pinned list), `/api/guide-me` (staff, or `?as=holder`), the coach in the staff side menu for every role and on the cardholder home, three step files with their `data-guide` anchors (`ActionForm` and `Do` take a `guide` name for their button), checked by `src/features/guide-me/flows.test.ts`; `docs/guide-me-coverage.md`. DB suite on a fresh database: all pass. |
+| Report a bug (kit module), card processor seam | pending: the kit's bug-report and payments modules come with the next full re-vendor; the staff bug page is this build's own. |
+
 ## 2026-11-24 port, round 2 (the rest of release 50)
 
 Read through CarmaCars origin/main `376600b3`. Nothing changed here this round: PiggyBank takes no card payments (no Stripe in the build) and has no payouts; its vendored kit predates the card processor seam, so the kit's Report a bug, Guide me and photo modules come with its next re-vendor. Pending (next pass): Guide me step files for its portals, Report a bug, the academy upgrades, the investor Documents library (r50-investor-docs `609d10db`), the disabled-button hints and the 300 ms animation sweep.

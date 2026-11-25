@@ -1,0 +1,6 @@
+{ "id": "pb-answer-case", "title": "Answer a card case", "summary": "Reply to a cardholder's open case and say what we need from them now.", "who": ["admin", "super_admin", "support"], "start": "/staff/cases",
+  "steps": [
+    { "id": "open", "text": "Open Cases: the open ones are listed first, with their messages.", "on": "/staff/cases", "href": "/staff/cases", "done": { "route": "/staff/cases" }, "skipIfDone": true },
+    { "id": "reply", "target": "case-reply", "text": "Write your reply. The cardholder reads it in the bot, signed with your first name.", "on": "/staff/cases", "done": { "filled": "case-reply" } },
+    { "id": "send", "target": "case-reply-send", "text": "Say what we need next if anything, then press Send reply.", "on": "/staff/cases", "done": { "clicked": "case-reply-send" } }
+  ] }
