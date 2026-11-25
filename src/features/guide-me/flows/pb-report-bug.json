@@ -1,0 +1,5 @@
+{ "id": "pb-report-bug", "title": "Report a bug", "summary": "Tell an admin what broke or confused you.", "who": ["admin", "super_admin", "support"], "start": "/staff/bug",
+  "steps": [
+    { "id": "what", "target": "bug-what", "text": "Say what you did and what happened.", "on": "/staff/bug", "href": "/staff/bug", "done": { "filled": "bug-what" } },
+    { "id": "send", "target": "bug-send", "text": "Press Send report. An admin gets it at once.", "on": "/staff/bug", "done": { "clicked": "bug-send" } }
+  ] }

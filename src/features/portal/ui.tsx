@@ -1,4 +1,5 @@
 import { whenUtc } from '@/lib/dates';
+import { StaffGuide } from '@/features/guide-me/Help';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ActionForm, Live } from '@/components/client';
@@ -21,6 +22,7 @@ export function PortalShell({ s, children }: { s: Session; children: ReactNode }
           {STAFF.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}
           {isAdmin(s) && <><strong>Admin</strong>{ADMIN.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}{s.role === 'super_admin' && <Link href="/admin/staff">Team</Link>}</>}
         </PortalMenu>
+        <p style={{ marginTop: 16 }}><StaffGuide role={s.role} admin={isAdmin(s)} /></p>
         <form action={signOutAction} style={{ marginTop: 16 }}><button className="btn btn--sm" type="submit">Sign out</button></form>
       </aside>
       <main className="main" id="main">{children}</main>
@@ -48,9 +50,9 @@ export function Tiles({ items }: { items: Array<{ k: string; v: ReactNode; href?
 }
 
 /** A door write as a form. Hidden values go in `set`; visible fields are the children. The database decides. */
-export function Do({ tier = 'staff', name, path, set = {}, submit, done, children, inline = true }: { tier?: 'staff' | 'admin' | 'super'; name: string; path: string; set?: Record<string, string | number | boolean>; submit: string; done?: string; children?: ReactNode; inline?: boolean }) {
+export function Do({ tier = 'staff', name, path, set = {}, submit, done, children, inline = true, guide }: { tier?: 'staff' | 'admin' | 'super'; name: string; path: string; set?: Record<string, string | number | boolean>; submit: string; done?: string; children?: ReactNode; inline?: boolean; guide?: string }) {
   return (
-    <ActionForm action={act} submit={submit} className={inline ? 'inline' : 'stack'} small={inline}>
+    <ActionForm action={act} submit={submit} className={inline ? 'inline' : 'stack'} small={inline} guide={guide}>
       <input type="hidden" name="_tier" value={tier} /><input type="hidden" name="_name" value={name} /><input type="hidden" name="_path" value={path} />{done && <input type="hidden" name="_done" value={done} />}
       {Object.entries(set).map(([k, v]) => <input key={k} type="hidden" name={typeof v === 'number' ? `n:${k}` : typeof v === 'boolean' ? `b:${k}` : k} value={String(v)} />)}
       {children}
