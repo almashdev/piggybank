@@ -28,51 +28,61 @@
       "prompt": "A task must wait until tomorrow. What do you press?",
       "options": [
         "Done",
+        "Blame the printer",
         "Tomorrow",
         "Mark all as seen"
       ],
-      "answer": 1,
-      "explain": "Tomorrow keeps your list honest."
+      "answer": 2,
+      "explain": "Tomorrow keeps your list honest.",
+      "joke": 1
     },
     {
       "prompt": "Where do you report something broken?",
       "options": [
+        "Wait until the rubber duck answers",
         "Report a bug",
         "A Telegram chat",
         "A review"
       ],
-      "answer": 0,
-      "explain": "Bug reports reach the Admins on the health page."
+      "answer": 1,
+      "explain": "Bug reports reach the Admins on the health page.",
+      "joke": 0
     },
     {
       "prompt": "What does a second sign-in step protect?",
       "options": [
         "Your account, even if your password leaks",
+        "Put it in a time capsule for next year",
         "Nothing",
         "Only the Admins"
       ],
       "answer": 0,
-      "explain": "Every team account uses one."
+      "explain": "Every team account uses one.",
+      "joke": 1
     },
     {
       "prompt": "You lost your second sign-in step. Who can help?",
       "options": [
+        "Write it on a sticky note, then lose the sticky note",
         "A super admin, with Reset second step",
         "Any cardholder",
         "Nobody"
       ],
-      "answer": 0,
-      "explain": "It is on the Team page."
+      "answer": 1,
+      "explain": "It is on the Team page.",
+      "joke": 0
     },
     {
       "prompt": "A page shows an error once. What first?",
       "options": [
         "Reload the page once",
+        "Whisper it to a houseplant",
         "Sign out",
         "Clear every setting"
       ],
       "answer": 0,
-      "explain": "A reload fixes a page left open across an update."
+      "explain": "A reload fixes a page left open across an update.",
+      "joke": 1
     }
   ]
 }
