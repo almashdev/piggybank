@@ -37,8 +37,8 @@ export function MediaUpload({ postId, format, hasFile, imageMb, videoMb, videoSe
       {st?.error && <p className="alert" role="alert">{st.error}</p>}
       {st?.ok && <p className="ok-note" role="status">{st.ok}</p>}
       <div className="row">
-        <button className={`btn btn--sm${st?.ok ? ' is-done' : ''}`} type="submit" disabled={pending}>{pending ? 'Uploading' : hasFile ? 'Replace' : 'Upload'}</button>
-        {hasFile && <button className="btn btn--sm btn--ghost" type="button" onClick={remove} disabled={pending}>Remove the file</button>}
+        <button className={`btn btn--sm${st?.ok ? ' is-done' : ''}`} type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined}>{pending ? 'Uploading' : hasFile ? 'Replace' : 'Upload'}</button>
+        {hasFile && <button className="btn btn--sm btn--ghost" type="button" onClick={remove} disabled={pending} title={pending ? 'One moment: this is still working.' : undefined}>Remove the file</button>}
       </div>
     </form>);
 }

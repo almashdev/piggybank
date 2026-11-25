@@ -52,7 +52,7 @@ export function RevealPanel({ cardId, label }: { cardId: string; label: string }
         <input className="input" id="pin" name="pin" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="off" required /></div>
       {st?.error && <p className="alert" role="alert">{st.error}</p>}
       {st?.url && left === 0 && <p className="ok-note" role="status">Hidden again.</p>}
-      <button className="btn btn--primary" type="submit" disabled={pending}>{pending ? 'Checking' : 'Show card details'}</button>
+      <button className="btn btn--primary" type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined}>{pending ? 'Checking' : 'Show card details'}</button>
       <p className="hint">PiggyBank will never ask for your PIN, CVV or Telegram code in a chat or by email.</p>
     </form>);
 }
@@ -81,6 +81,6 @@ export function EvidenceUpload({ disputeId, maxMb }: { disputeId: string; maxMb:
       <div className="field"><label className="label" htmlFor={`evl-${disputeId}`}>What is it? (optional)</label><input className="input" id={`evl-${disputeId}`} name="label" maxLength={80} placeholder="Receipt, chat with the shop, tracking page" /></div>
       {st?.error && <p className="alert" role="alert">{st.error}</p>}
       {st?.ok && <p className="ok-note" role="status">{st.ok}</p>}
-      <button className={`btn btn--sm${st?.ok ? ' is-done' : ''}`} type="submit" disabled={pending}>{pending ? 'Uploading' : 'Upload the file'}</button>
+      <button className={`btn btn--sm${st?.ok ? ' is-done' : ''}`} type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined}>{pending ? 'Uploading' : 'Upload the file'}</button>
     </form>);
 }
