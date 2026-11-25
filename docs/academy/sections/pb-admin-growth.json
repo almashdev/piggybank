@@ -18,6 +18,77 @@
           "caption": "A super admin invites, suspends and reactivates people and resets a second step."
         }
       ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A campaign, safely.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Sending a campaign",
+            "alt": "Three steps: Save draft, check who it goes to, send; Stop sending stops it at once",
+            "steps": [
+              {
+                "icon": "pen",
+                "label": "Save draft"
+              },
+              {
+                "icon": "search",
+                "label": "Check the audience"
+              },
+              {
+                "icon": "mail",
+                "label": "Send, or Stop sending"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Partners and the team.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Growth habits",
+            "alt": "Do record a paid commission with Mark paid; do not leave a departed person's access on",
+            "pairs": [
+              {
+                "do": "Press Mark paid when a commission is paid",
+                "dont": "Track it in your head"
+              },
+              {
+                "do": "Suspend a person who left, at once",
+                "dont": "Leave their access on"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Who can do what.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Team roles",
+            "alt": "A super admin invites, suspends, reactivates and resets a second step",
+            "items": [
+              {
+                "icon": "users",
+                "text": "Invite"
+              },
+              {
+                "icon": "lock",
+                "text": "Suspend: access ends at once"
+              },
+              {
+                "icon": "check",
+                "text": "Reactivate"
+              },
+              {
+                "icon": "key",
+                "text": "Reset second step"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "questions": [
@@ -26,60 +97,52 @@
       "options": [
         "Stop sending",
         "Discard",
-        "Ask the office plant",
         "Save draft"
       ],
       "answer": 0,
-      "explain": "It stops at once.",
-      "joke": 2
+      "explain": "It stops at once."
     },
     {
       "prompt": "How do you record a commission paid to a partner?",
       "options": [
         "Save rate",
         "Add partner",
-        "Mark paid",
-        "Do a little dance and hope it fixes itself"
+        "Mark paid"
       ],
       "answer": 2,
-      "explain": "The payout is kept with the partner.",
-      "joke": 3
+      "explain": "The payout is kept with the partner."
     },
     {
       "prompt": "Who can open the Team page?",
       "options": [
-        "Draw it in the sand at the beach",
         "Every team member",
         "Cardholders",
         "A super admin"
       ],
-      "answer": 3,
-      "explain": "Admins see the rest of the Admin section.",
-      "joke": 0
+      "answer": 2,
+      "explain": "Admins see the rest of the Admin section."
     },
     {
       "prompt": "What does Suspend do?",
       "options": [
         "Deletes them",
         "Ends a person access at once",
-        "Nothing until tomorrow",
-        "Ask a pigeon in the park"
+        "Nothing until tomorrow"
       ],
       "answer": 1,
-      "explain": "Reactivate gives it back.",
-      "joke": 3
+      "explain": "Reactivate gives it back."
     },
     {
       "prompt": "Where are the owner steps still open?",
       "options": [
         "Settings",
+        "In the piggy bank, under the coins",
         "Careers",
-        "Health and owner steps",
-        "Hide under the desk until it goes away"
+        "Health and owner steps"
       ],
-      "answer": 2,
+      "answer": 3,
       "explain": "Mark done when one is done.",
-      "joke": 3
+      "joke": 1
     }
   ]
 }

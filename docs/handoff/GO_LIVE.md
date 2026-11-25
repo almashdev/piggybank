@@ -92,3 +92,7 @@ Never set in production: `PB_DEV_INSECURE_COOKIE`, `PB_FAKE_INTEGRATIONS`.
 | 16 Security audit | Pending (Opus) |
 | Ledger | Done: `packages/ledger`, migration 0021, Accounting page, CSV and PDF, monthly statement email, Toronto dates |
 | Hub card | Done: `/internal/v1/summary` (bearer key, constant-time compare, rate limited) |
+
+## Round 4 (2026-11-25)
+
+No new owner step for this build.
