@@ -19,6 +19,8 @@ PG_CONTAINER="${PB_PG_CONTAINER:-postgres}"
 PG_SUPERUSER="${PB_PG_SUPERUSER:-supabase_admin}"
 
 say() { echo "[pb] $*" >&2; }
+# mask_sql_errors: stdin to stdout with the value part of a database error hidden (the deploy log is public: infra/mask-sql-errors.sed)
+mask_sql_errors() { sed -E -f "$SHARE/mask-sql-errors.sed"; }
 die() { echo "[pb] ERROR: $*" >&2; exit 1; }
 need() { local c; for c in "$@"; do command -v "$c" > /dev/null || die "missing command: $c"; done; }
 now_stamp() { date -u +%Y-%m-%dT%H%MZ; }
