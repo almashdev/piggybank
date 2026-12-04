@@ -1,0 +1,150 @@
+{
+  "slug": "pb-card-safety",
+  "title": "Card data and honest answers",
+  "blurb": "What we never ask for and never promise.",
+  "lessons": [
+    {
+      "title": "Card data",
+      "scenes": [
+        {
+          "caption": "The full card number, security code and PIN are never shown or stored on the site. Never ask for them.",
+          "points": [
+            "Not in chat",
+            "Not in Telegram",
+            "Not by email"
+          ]
+        },
+        {
+          "caption": "If someone sends card data, do not repeat it; ask them to delete the message."
+        }
+      ]
+    },
+    {
+      "title": "Honest answers",
+      "scenes": [
+        {
+          "caption": "Answer fees, limits and rules only from the cardholder terms and the facts page, each with its source."
+        }
+      ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "When card data lands in a chat.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Card data in chat",
+            "alt": "Three steps: do not repeat it, ask them to delete the message, carry on safely",
+            "steps": [
+              {
+                "icon": "alert",
+                "label": "Card data arrives"
+              },
+              {
+                "icon": "x",
+                "label": "Do not repeat it"
+              },
+              {
+                "icon": "check",
+                "label": "Ask them to delete it"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Honest answers.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Answers with sources",
+            "alt": "Do answer from the terms and the sourced facts; do not ask for a PIN or card number",
+            "pairs": [
+              {
+                "do": "Answer from the cardholder terms",
+                "dont": "Guess a fee or a limit"
+              },
+              {
+                "do": "Say never to send a PIN",
+                "dont": "Ask for the card number"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Never shown, never stored.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Card data",
+            "alt": "The full card number, the security code and the PIN",
+            "items": [
+              {
+                "icon": "card",
+                "text": "The full card number"
+              },
+              {
+                "icon": "lock",
+                "text": "The security code"
+              },
+              {
+                "icon": "key",
+                "text": "The PIN"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "A cardholder offers to send their PIN so you can check something. What do you say?",
+      "options": [
+        "Never send it to anyone, including us",
+        "Yes, send it",
+        "Send only the last four digits of the PIN"
+      ],
+      "answer": 0,
+      "explain": "We never need it and never store it."
+    },
+    {
+      "prompt": "A cardholder pasted their full card number in chat. What do you do?",
+      "options": [
+        "Copy it to a note",
+        "Forward it to the issuer",
+        "Do not repeat it and ask them to delete it"
+      ],
+      "answer": 2,
+      "explain": "Card data never stays in our records."
+    },
+    {
+      "prompt": "Where do fee and limit answers come from?",
+      "options": [
+        "The cardholder terms and the sourced facts",
+        "Memory",
+        "A competitor site"
+      ],
+      "answer": 0,
+      "explain": "Never promise what the terms do not say."
+    },
+    {
+      "prompt": "Can a team member write a review for the site?",
+      "options": [
+        "No, only real customers write reviews",
+        "Yes",
+        "Only a short one"
+      ],
+      "answer": 0,
+      "explain": "Reviews are published only from real customers."
+    },
+    {
+      "prompt": "What does View account (read only) show?",
+      "options": [
+        "The portal as the cardholder sees it, without card data",
+        "The full card number",
+        "The PIN"
+      ],
+      "answer": 0,
+      "explain": "Card data is not shown in a read-only view."
+    }
+  ]
+}

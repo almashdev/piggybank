@@ -9,6 +9,10 @@ import { PROGRAMMATIC } from '@/lib/site';
 const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'partners'], queryViewPattern: /^\/(spend|top-up|compare|alternatives)(\/|$)/, outOfScope: (p) => PROGRAMMATIC.test(p) });
 const SIGNED = ['/api/webhooks/', '/api/tick', '/api/unsubscribe'];
 const CORE = process.env.SEARCH_SCOPE !== 'full';
+// Cardholder pages that open without a session (sign-in and the links that make one). Everything else under /account
+// needs the session cookie: no cookie answers a real 307 here, before any page code runs (the page checks the session again).
+const ACCOUNT_OPEN = /^\/account\/(sign-in|verify|email|tg|recover)(\/|$)/;
+const hasAccountCookie = (req: NextRequest) => !!(req.cookies.get('__Host-pb_acct')?.value || req.cookies.get('pb_acct_dev')?.value);
 
 export function proxy(req: NextRequest) {
   const ua = req.headers.get('user-agent');
@@ -20,10 +24,21 @@ export function proxy(req: NextRequest) {
   if (crossSiteWriteRefused(req.method, `https://${host}${req.nextUrl.pathname}`, req.headers.get('origin'), req.headers.get('sec-fetch-site'), SIGNED)) {
     return new NextResponse(CROSS_SITE_REFUSAL, { status: 403, headers: { 'cache-control': 'no-store' } });
   }
+  if ((req.nextUrl.pathname === '/account' || req.nextUrl.pathname.startsWith('/account/')) && !ACCOUNT_OPEN.test(req.nextUrl.pathname) && req.method === 'GET' && !hasAccountCookie(req)) {
+    const h = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? req.nextUrl.host;
+    const to = new URL('/account/sign-in', `${/^(127\.|localhost)/.test(h) ? 'http' : 'https'}://${h}`);
+    if (req.nextUrl.pathname !== '/account') to.searchParams.set('next', req.nextUrl.pathname);
+    return NextResponse.redirect(to, 307);
+  }
   const nonce = newNonce();
   const dev = process.env.NODE_ENV === 'development';
-  let csp = cspHeader(nonce, { turnstile: !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY, upgrade: req.nextUrl.protocol === 'https:' });
+  let csp = cspHeader(nonce, { turnstile: !!process.env.TURNSTILE_SITE_KEY, upgrade: req.nextUrl.protocol === 'https:' });
   if (dev) csp = csp.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'");
+  // card details: the reveal screen frames the issuer's own secure view (the fake issuer's is on this site, a live
+  // issuer's on its origin, set in ISSUER_DISPLAY_ORIGIN); only that view may be framed, and only by this site
+  const reveal = /^\/account\/cards\/[^/]+\/reveal$/.test(req.nextUrl.pathname), display = req.nextUrl.pathname.startsWith('/fake-issuer/');
+  if (reveal) csp = csp.replace(/frame-src [^;]+/, `frame-src 'self'${/^https:\/\/[a-z0-9.-]+$/.test(process.env.ISSUER_DISPLAY_ORIGIN ?? '') ? ` ${process.env.ISSUER_DISPLAY_ORIGIN}` : ''}`);
+  if (display) csp = csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
   const h = new Headers(req.headers);
   h.set('x-nonce', nonce);
   h.set('x-path', req.nextUrl.pathname);
@@ -34,9 +49,10 @@ export function proxy(req: NextRequest) {
   if (req.nextUrl.pathname.startsWith('/widget/')) { res.headers.set('strict-transport-security', 'max-age=63072000; includeSubDomains; preload'); return res; }
   res.headers.set('content-security-policy', csp);
   for (const [k, v] of Object.entries(securityHeaders())) res.headers.set(k, v);
+  if (display) res.headers.set('x-frame-options', 'SAMEORIGIN');
   res.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
   const seg = req.nextUrl.pathname.split('/')[1] ?? '';
-  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'r', 'search'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); res.headers.set('cache-control', 'no-store'); }
+  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'r', 'search', 'fake-issuer'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); res.headers.set('cache-control', 'no-store'); }
   return res;
 }
 

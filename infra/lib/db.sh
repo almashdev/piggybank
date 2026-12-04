@@ -4,7 +4,6 @@
 # the login roles a slug has, by suffix
 db_role_suffixes() {
   local s="$1" out="migrator app backup"
-  [ "$(reg_get "$s" kind)" = biz ] && out="$out internal_ro"
   reg_has_service "$s" rest && out="$out authenticator"
   reg_has_service "$s" auth && out="$out auth"
   reg_has_service "$s" storage && out="$out storage"
@@ -15,7 +14,7 @@ db_role_suffixes() {
 db_render() {
   local s="$1" code db conn kind data_role tags
   code=$(reg_get "$s" code); db=$(reg_get "$s" db); conn=$(reg_get "$s" conn); kind=$(reg_get "$s" kind)
-  if [ "$kind" = hub ]; then data_role="${code}_app"; tags="hub"; else data_role=service_role; tags="biz"; fi
+  data_role=service_role; tags="biz"
   local svc; for svc in auth rest storage; do reg_has_service "$s" "$svc" && tags="$tags $svc"; done
   awk -v tags=" $tags " '
     match($0, /^-- \[\/[a-z]+\]$/) { skip = 0; next }
@@ -85,7 +84,6 @@ db_passwords() {
   for r in $(db_role_suffixes "$s"); do ensure_secret "$pg" "$(role_pw_key "$s" "$r")" 32; done
   url() { echo "postgres://${code}_$1:$(role_password "$s" "$1")@postgres:5432/$db"; }
   env_set "$app" DATABASE_URL "$(url app)"
-  [ "$(reg_get "$s" kind)" = biz ] && env_set "$app" INTERNAL_DATABASE_URL "$(url internal_ro)"
   reg_has_service "$s" auth && env_set "$supa" GOTRUE_DB_DATABASE_URL "$(url auth)?search_path=auth"
   reg_has_service "$s" rest && env_set "$supa" PGRST_DB_URI "$(url authenticator)"
   reg_has_service "$s" storage && env_set "$supa" DATABASE_URL "$(url storage)"

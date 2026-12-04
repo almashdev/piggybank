@@ -3,9 +3,9 @@
 -- also how settings are re-applied after `pb backup restore` swaps a database in.
 --
 -- Placeholders: {{DB}} database, {{CODE}} role prefix, {{CONN}} connection limit, {{DATA_ROLE}} the group role that
--- holds data privileges (service_role for a business, hub_app for the hub).
--- Blocks between `-- [tag]` and `-- [/tag]` are kept only when the tag applies: biz (not the hub), auth, rest,
--- storage (the slim Supabase services the business runs), hub.
+-- holds data privileges (service_role).
+-- Blocks between `-- [tag]` and `-- [/tag]` are kept only when the tag applies: biz, auth, rest,
+-- storage (the slim Supabase services the app runs).
 -- Passwords arrive as psql variables (:'pw_<suffix>'), never in this file or on a command line.
 set log_statement = 'none';
 set client_min_messages = warning;
@@ -38,9 +38,6 @@ alter role {{CODE}}_backup login bypassrls password :'pw_backup';
 grant {{CODE}}_owner to {{CODE}}_migrator;
 
 -- [biz]
-select format('create role %I login', '{{CODE}}_internal_ro')
- where not exists (select 1 from pg_roles where rolname = '{{CODE}}_internal_ro') \gexec
-alter role {{CODE}}_internal_ro login password :'pw_internal_ro';
 grant service_role to {{CODE}}_app;
 -- [/biz]
 
@@ -74,9 +71,6 @@ select format('create database %I owner %I template template0 encoding %L', '{{D
 alter database {{DB}} owner to {{CODE}}_owner;
 revoke all on database {{DB}} from public;
 grant connect on database {{DB}} to {{CODE}}_migrator, {{CODE}}_app, {{CODE}}_backup;
--- [biz]
-grant connect on database {{DB}} to {{CODE}}_internal_ro;
--- [/biz]
 -- [rest]
 grant connect on database {{DB}} to {{CODE}}_authenticator;
 -- [/rest]
@@ -95,8 +89,6 @@ alter role {{CODE}}_backup set statement_timeout = 0;
 alter role {{CODE}}_migrator set lock_timeout = '10s';
 alter role {{CODE}}_migrator set statement_timeout = '15min';
 -- [biz]
-alter role {{CODE}}_internal_ro set statement_timeout = '3s';
-alter role {{CODE}}_internal_ro set default_transaction_read_only = on;
 alter role anon in database {{DB}} set statement_timeout = '5s';
 -- [/biz]
 -- [rest]
@@ -123,15 +115,12 @@ grant usage on schema public to {{DATA_ROLE}}, {{CODE}}_backup;
 -- [biz]
 grant usage on schema public to anon, authenticated, service_role;
 -- [/biz]
--- [hub]
-grant usage on schema public to {{CODE}}_app;
--- [/hub]
 
 create schema if not exists extensions authorization {{CODE}}_owner;
 revoke all on schema extensions from public;
 grant usage on schema extensions to {{DATA_ROLE}}, {{CODE}}_backup;
 -- [biz]
-grant usage on schema extensions to anon, authenticated, service_role, {{CODE}}_internal_ro;
+grant usage on schema extensions to anon, authenticated, service_role;
 -- [/biz]
 
 -- Extensions are made here by the superuser from the allow-list (pg/extensions-allowed.txt); a migration may not
@@ -145,9 +134,6 @@ create extension if not exists pg_stat_statements schema extensions;
 create schema if not exists app authorization {{CODE}}_owner;
 revoke all on schema app from public;
 grant usage on schema app to {{DATA_ROLE}}, {{CODE}}_backup;
--- [hub]
-grant usage on schema app to {{CODE}}_app;
--- [/hub]
 
 -- applied migrations (spec 4); written only by `pb migrate` as <code>_migrator after `set role <code>_owner`
 create table if not exists app.schema_migrations (
@@ -160,19 +146,6 @@ create table if not exists app.schema_migrations (
 alter table app.schema_migrations owner to {{CODE}}_owner;
 revoke all on app.schema_migrations from public;
 grant select on app.schema_migrations to {{DATA_ROLE}}, {{CODE}}_backup;
--- [biz]
-grant select on app.schema_migrations to {{CODE}}_internal_ro;
--- [/biz]
-
--- [biz]
--- the internal API's data shape (spec 7.1): <code>_internal_ro reads these views and nothing else
-create schema if not exists internal_api authorization {{CODE}}_owner;
-revoke all on schema internal_api from public;
-grant usage on schema internal_api to {{CODE}}_internal_ro, {{CODE}}_backup;
-grant select on all tables in schema internal_api to {{CODE}}_internal_ro;
-alter default privileges for role {{CODE}}_owner in schema internal_api grant select on tables to {{CODE}}_internal_ro;
--- [/biz]
-
 -- [auth]
 create schema if not exists auth authorization supabase_auth_admin;
 grant usage on schema auth to anon, authenticated, service_role, {{CODE}}_backup;
@@ -199,9 +172,6 @@ alter default privileges for role {{CODE}}_owner grant select on tables to {{COD
 alter default privileges for role {{CODE}}_owner grant select on sequences to {{CODE}}_backup;
 grant select on all tables in schema public, app, extensions to {{CODE}}_backup;
 grant select on all sequences in schema public, app to {{CODE}}_backup;
--- [biz]
-grant select on all tables in schema internal_api to {{CODE}}_backup;
--- [/biz]
 -- [auth]
 alter default privileges for role {{CODE}}_auth in schema auth grant select on tables to {{CODE}}_backup;
 alter default privileges for role {{CODE}}_auth in schema auth grant select on sequences to {{CODE}}_backup;

@@ -53,7 +53,7 @@ export function ChatWidget({ greeting, path }: { greeting: string; path: string 
       {error && <p className="alert" role="alert">{error}</p>}
       <form onSubmit={send}><label className="sr" htmlFor="chat-text">Your message</label>
         <textarea className="input" id="chat-text" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} rows={2} placeholder="Type your question" required />
-        <button className="btn btn--primary btn--sm" type="submit" disabled={busy}>{busy ? 'Sending' : 'Send'}</button></form>
+        <button className="btn btn--primary btn--sm" type="submit" disabled={busy} title={busy ? 'One moment: this is still working.' : undefined}>{busy ? 'Sending' : 'Send'}</button></form>
     </section>
   );
 }

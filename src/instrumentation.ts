@@ -12,3 +12,20 @@ export async function register() {
   }, 60_000);
   g.__pbTick.unref?.();
 }
+
+/** The server's own request errors (migration 0042): kept with the browser's crashes, one quiet To do per error, read by
+ *  self-healing. Not-found and redirect signals are left out (kit serverErrorRow). The kit row does not mask the message,
+ *  so e-mail addresses and phone numbers are taken out here before it is written. */
+export async function onRequestError(err: unknown, request: { path?: string }) {
+  if (process.env.NEXT_RUNTIME !== 'nodejs') return;
+  try {
+    const { serverErrorRow } = await import('@kit/client-error/server.ts');
+    // a refusal written for a person (a role that may not open the page) is not a fault of the site
+    if ((err as { code?: unknown } | null)?.code === '42501') return;
+    const row = serverErrorRow(err, request);
+    if (!row) return;
+    const { maskPersonal } = await import('@kit/db/friendly.ts');
+    const { call } = await import('@/lib/db/repo');
+    await call('site_error_log', { p: { ...row, message: maskPersonal(row.message) } });
+  } catch { /* an error report never causes an error */ }
+}

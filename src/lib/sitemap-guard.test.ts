@@ -18,3 +18,15 @@ test('a failing sitemap answers 503 with Retry-After and its reason, a good one 
   } finally { console.error = log; }
   assert.equal((await guarded(async () => new Response('ok'))).status, 200);
 });
+test('a failing sitemap is reported with its file name and reason, and a failing report changes nothing', async () => {
+  const log = console.error; console.error = () => {};
+  try {
+    const seen: string[] = [];
+    const r = await guarded(async () => { throw new Error('boom'); }, '/sitemap.xml', async (p, why) => { seen.push(`${p}:${why}`); });
+    assert.equal(r.status, 503); assert.deepEqual(seen, ['/sitemap.xml:error']);
+    assert.equal((await guarded(async () => { throw new Error('boom'); }, '/sitemap.xml', async () => { throw new Error('db away'); })).status, 503);
+    const ok: string[] = [];
+    await guarded(async () => new Response('ok'), '/sitemap.xml', async (p) => { ok.push(p); });
+    assert.deepEqual(ok, []);
+  } finally { console.error = log; }
+});

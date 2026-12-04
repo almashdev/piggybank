@@ -9,3 +9,4 @@ test-results/
 reports/
 emails/preview/
 !infra/compose/pg/.env
+screens/

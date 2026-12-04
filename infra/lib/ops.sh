@@ -19,9 +19,26 @@ cmd_net() {
 # ---------------------------------------------------------------- secrets (spec 10.2)
 # pb secret new <file>/<NAME> [--bytes N] [--rotate]: 32 random bytes (hex) into env/<file>.env, mode 0600.
 # Kept when it exists; --rotate keeps the old value as <NAME>_PREVIOUS (receivers accept both during a rotation).
+# pb secret set <file>/<NAME>: a value someone else issued (an API key), read from the terminal without echo or from
+# stdin, never from the command line (so it is not in the shell history). A name alone means file piggybank.
+# pb secret unset <file>/<NAME>: removes it (for example the hub key's hash, which ends the hub's read access).
 cmd_secret() {
-  local sub="${1:-}" target="${2:-}" bytes=32 rotate="" file name f old
-  [ "$sub" = new ] || die "usage: pb secret new <file>/<NAME> [--bytes N] [--rotate]"
+  local sub="${1:-}" target="${2:-}" bytes=32 rotate="" file name f old v
+  [[ "$target" == */* ]] || target="piggybank/$target"
+  if [ "$sub" = set ] || [ "$sub" = unset ]; then
+    file="${target%%/*}"; name="${target#*/}"
+    [[ "$file" =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]] && [[ "$name" =~ ^[A-Z][A-Z0-9_]{1,60}$ ]] || die "secret: give <file>/<NAME>, e.g. piggybank/BLOWFISH_API_KEY"
+    f=$(env_file "$file")
+    if [ "$sub" = unset ]; then
+      [ -f "$f" ] && { install -m 600 /dev/null "$f.tmp"; grep -v "^$name=" "$f" > "$f.tmp" || true; mv "$f.tmp" "$f"; }
+      say "$file/$name removed; restart what reads env/$file.env"; return 0
+    fi
+    if [ -t 0 ]; then read -r -s -p "Value for $file/$name (not shown): " v; echo; else IFS= read -r v; fi
+    [ -n "$v" ] || die "secret: no value given"
+    env_set "$f" "$name" "$v"; chmod 600 "$f"
+    say "$file/$name set (not shown); restart what reads env/$file.env"; return 0
+  fi
+  [ "$sub" = new ] || die "usage: pb secret new|set|unset <file>/<NAME> [--bytes N] [--rotate]"
   shift 2 || true
   while [ $# -gt 0 ]; do case "$1" in --bytes) bytes="$2"; shift 2 ;; --rotate) rotate=1; shift ;; *) die "secret: unknown $1" ;; esac; done
   file="${target%%/*}"; name="${target#*/}"
@@ -36,9 +53,9 @@ cmd_secret() {
 }
 
 # ---------------------------------------------------------------- compose projects
-# compose_dir <project>: pg, edge, hub or a business slug
+# compose_dir <project>: pg, edge or the app slug
 compose_dir() {
-  case "$1" in pg | edge | hub) echo "$A/compose/$1" ;; *) echo "$A/compose/biz/$1" ;; esac
+  case "$1" in pg | edge) echo "$A/compose/$1" ;; *) echo "$A/compose/biz/$1" ;; esac
 }
 compose_project() { # <project> <compose args...>
   local p="$1" d; shift; d=$(compose_dir "$p")
@@ -76,7 +93,7 @@ pg_first_start() { [ ! -f "$A/data/pg/PG_VERSION" ]; }
 
 cmd_up() {
   local p="${1:-}" color svc=() s
-  [ -n "$p" ] || die "usage: pb up <pg|edge|hub|slug> [--domain example.com]"
+  [ -n "$p" ] || die "usage: pb up <pg|edge|slug> [--domain example.com]"
   case "$p" in
     pg)
       cmd_net
@@ -102,11 +119,6 @@ cmd_up() {
       install -d -m 755 "$A/caddy" "$A/caddy/sites" "$A/data/caddy"
       edge_cloudflare_ranges
       compose_project edge up -d --wait --wait-timeout 120 ;;
-    hub)
-      cmd_net
-      color=$(web_color hub); [ -n "$color" ] && svc=("web-$color")
-      [ "${#svc[@]}" -gt 0 ] || { say "hub: no image deployed yet (pb deploy hub ...)"; return 0; }
-      compose_project hub up -d --wait --wait-timeout 120 "${svc[@]}" ;;
     *)
       reg_check "$p"; [ "$(reg_get "$p" kind)" = biz ] || die "$p is not a business"
       if [ "${2:-}" = --domain ]; then

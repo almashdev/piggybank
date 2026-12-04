@@ -63,10 +63,10 @@ test('json-ld: nodes link by @id, empty values are dropped, ratings need real re
   assert.ok(!ld.jsonLdScript({ a: '</script><script>alert(1)' }).includes('</script>'));
 });
 
-test('robots.txt: private trees out, scrapers named, sitemaps listed; a closed site blocks all', () => {
+test('robots.txt: private trees out, no crawler named, refused or paced, sitemaps listed; a closed site blocks all', () => {
   const t = robotsTxt({ origin: C.origin, privatePaths: ['/vip'], sitemaps: ['/sitemap.xml', '/sitemap-news.xml'], allow: ['/guides/a$'] });
-  assert.match(t, /User-agent: AhrefsBot\n(User-agent: [^\n]+\n)+Disallow: \//); assert.match(t, /User-agent: \*\nAllow: \/guides\/a\$\nDisallow: \/admin/); assert.match(t, /Disallow: \/vip/);
-  assert.match(t, /User-agent: Bytespider\nCrawl-delay: 10/); assert.match(t, /Sitemap: https:\/\/shop\.example\.test\/sitemap\.xml\nSitemap: https:\/\/shop\.example\.test\/sitemap-news\.xml/);
+  assert.match(t, /^User-agent: \*\nAllow: \/guides\/a\$\nDisallow: \/admin/); assert.match(t, /Disallow: \/vip/);
+  assert.equal((t.match(/User-agent:/g) ?? []).length, 1); assert.ok(!/Crawl-delay|Disallow: \/\n/.test(t)); assert.match(t, /Sitemap: https:\/\/shop\.example\.test\/sitemap\.xml\nSitemap: https:\/\/shop\.example\.test\/sitemap-news\.xml/);
   assert.deepEqual(auditRobots(t, { origin: C.origin }), []);
   assert.equal(robotsTxt({ origin: C.origin, closed: true }), 'User-agent: *\nDisallow: /\n');
   assert.ok(auditRobots('User-agent: *\nDisallow: /\n', { origin: C.origin }).some((p) => /whole site/.test(p.message)));
@@ -156,6 +156,27 @@ test('the full audit against a fake site: passes when right, names every leak wh
   const ok = await site(false); assert.deepEqual(ok.problems, []); assert.equal(ok.pages, 3); assert.equal(ok.sitemapUrls, 3);
   const bad = (await site(true)).problems.map((p) => p.message).join(' | ');
   for (const re of [/title is 2/, /noindex leak/, /must not be indexed/, /soft 404/, /private page|must be noindex/]) assert.match(bad, re);
+});
+
+test('private names: a hashed word is found on a page and in a sitemap, plain copy passes (Almash REQ-026)', async () => {
+  const { privateName, PRIVATE_NAME_HASHES } = await import('./private-names.ts');
+  const { createHash } = await import('node:crypto');
+  const fake = new Set([createHash('sha256').update('zorblax').digest('hex')]);
+  assert.equal(PRIVATE_NAME_HASHES.size, 4);
+  assert.equal(privateName('Signed by the team, Toronto'), null);
+  assert.equal(privateName('Our team wrote to you', fake), null);
+  assert.match(privateName('Written by Zorblax, Director of Sales', fake) ?? '', /Zorblax, Director/);
+  const page = '<html><head><title>About us</title></head><body><p>Founded by Zorblax in Toronto.</p></body></html>';
+  const fetcher = async (p: string) => {
+    if (p === '/robots.txt') return { status: 200, body: robotsTxt({ origin: C.origin }), headers: {} as Record<string, string> };
+    if (p === '/sitemap.xml') return { status: 200, body: urlset(C.origin, [{ path: '/' }]), headers: {} };
+    if (p === '/') return { status: 200, body: page, headers: {} };
+    return { status: 404, body: '', headers: {} };
+  };
+  const named = (await runAudit({ base: C.origin, fetcher, privateNames: fake })).problems.filter((x) => /names an owner/.test(x.message));
+  assert.deepEqual(named.map((x) => x.where), ['/']);
+  const plain = (await runAudit({ base: C.origin, fetcher })).problems.filter((x) => /names an owner/.test(x.message));
+  assert.deepEqual(plain, []);
 });
 
 test('llms.txt and llms-full.txt come from the facts', () => {

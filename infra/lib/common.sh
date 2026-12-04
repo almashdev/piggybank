@@ -29,7 +29,7 @@ now_stamp() { date -u +%Y-%m-%dT%H%MZ; }
 REGISTRY="${PB_REGISTRY:-$SHARE/businesses.conf}"
 
 reg_lines() { grep -vE '^[[:space:]]*(#|$)' "$REGISTRY"; }
-# all slugs, hub first; `reg_slugs biz` only the businesses
+# all slugs; `reg_slugs biz` the apps (PiggyBank has one)
 reg_slugs() {
   if [ "${1:-}" = biz ]; then reg_lines | awk '$7 == "biz" {print $1}'; else reg_lines | awk '{print $1}'; fi
 }
@@ -203,31 +203,17 @@ cleanup_all() {
 }
 
 # ---------------------------------------------------------------- job results and alerts
-# job_run <job> <slug> <ok|failed> <detail-json>: appends to log/jobs.jsonl (ids and counts only, no personal data)
-# and, when the hub's job endpoint is configured (env/ops.env HUB_URL and BIZ_TO_HUB_SECRET), sends a signed call
-# (spec 5.2, 7.1).
+# job_run <job> <slug> <ok|failed> <detail-json>: appends to log/jobs.jsonl (ids and counts only, no personal data).
 job_run() {
   local line
   line=$(jq -nc --arg job "$1" --arg biz "$2" --arg status "$3" --argjson detail "${4:-{\}}" --arg at "$(date -u +%FT%TZ)" \
     '{job: $job, biz: $biz, status: $status, at: $at, detail: $detail}')
   install -d -m 750 "$LOG_DIR"
   echo "$line" >> "$LOG_DIR/jobs.jsonl"
-  hub_call POST /internal/v1/job-runs "$line" > /dev/null 2>&1 || true
-}
-# hub_call <method> <path> <body>: signed request to the hub (spec 7.1), from the hub-web container's network
-hub_call() {
-  local ops url key secret ts body_sha sig rid
-  ops=$(env_file ops)
-  url=$(env_get "$ops" HUB_INTERNAL_URL); key=$(env_get "$ops" OPS_TO_HUB_KEY_ID); secret=$(env_get "$ops" OPS_TO_HUB_SECRET)
-  [ -n "$url" ] && [ -n "$secret" ] || return 1
-  ts=$(date +%s); rid=$(cat /proc/sys/kernel/random/uuid)
-  body_sha=$(printf '%s' "$3" | sha256sum | cut -d' ' -f1)
-  sig=$(printf '%s\n%s\n%s\n%s' "$ts" "$1" "$2" "$body_sha" | openssl dgst -sha256 -hmac "$secret" | awk '{print $NF}')
-  curl -sS -m 10 -X "$1" "$url$2" -H 'content-type: application/json' -H "x-pb-key: $key" \
-    -H "x-pb-timestamp: $ts" -H "x-pb-signature: v1=$sig" -H "x-pb-request-id: $rid" --data "$3"
 }
 # alert <key> <fault|clear> <message>: once per fault, again when cleared, at most every 30 minutes (spec 11).
-# Goes to the hub's alert endpoint; ALERT_WEBHOOK_URL in env/ops.env is the fallback when the hub is down.
+# Goes to PiggyBank's own team: the bot to ALERT_TELEGRAM_CHAT (env/ops.env, with the bot token from env/piggybank.env),
+# and ALERT_WEBHOOK_URL when set. Nothing leaves for another company's host.
 alert() {
   local key="$1" kind="$2" msg="$3" f last now body hook
   install -d -m 700 "$STATE/alerts"
@@ -244,7 +230,9 @@ alert() {
   body=$(jq -nc --arg k "$key" --arg kind "$kind" --arg m "$msg" --arg host "$(hostname)" \
     '{key: $k, kind: $kind, message: $m, host: $host, severity: (if $kind == "fault" then "urgent" else "info" end)}')
   say "alert $kind: $msg"
-  hub_call POST /internal/v1/alerts "$body" > /dev/null 2>&1 && return 0
+  local chat tok
+  chat=$(env_get "$(env_file ops)" ALERT_TELEGRAM_CHAT); tok=$(env_get "$(env_file piggybank)" TELEGRAM_BOT_TOKEN)
+  [ -n "$chat" ] && [ -n "$tok" ] && curl -sS -m 10 -X POST "https://api.telegram.org/bot$tok/sendMessage" --data-urlencode "chat_id=$chat" --data-urlencode "text=PiggyBank server $kind: $msg" > /dev/null 2>&1
   hook=$(env_get "$(env_file ops)" ALERT_WEBHOOK_URL)
   [ -n "$hook" ] && curl -sS -m 10 -X POST "$hook" -H 'content-type: application/json' --data "$body" > /dev/null 2>&1
   return 0

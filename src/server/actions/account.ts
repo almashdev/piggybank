@@ -8,11 +8,9 @@ import { burnPasswordCheck, hashPassword, passwordOk, verifyPassword } from '@/l
 import { botLink } from '@/integrations/telegram';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
-import { issuerFor } from '@/integrations/issuer';
-import { accountOptions, clearHolderCookie, getHolder, issuerState, setHolderCookie, tgCode, TG_BROWSER, TG_TOKEN } from '../account';
+import { accountOptions, clearHolderCookie, getHolder, setHolderCookie, tgCode, TG_BROWSER, TG_TOKEN } from '../account';
 import { formGuard } from '../form-guard';
 import { queueEmail } from '../mail';
-import { refAttach } from '../referral';
 import type { FormState } from '@/components/client';
 
 const SENT = 'If that address can sign in, a link is on its way. It works once, for 20 minutes.';
@@ -23,7 +21,6 @@ export async function requestLinkAction(_: FormState, fd: FormData): Promise<For
   const token = randomToken(32);
   try {
     const r = await call<{ send: boolean; email?: string }>('ch_login_start', { p_email: String(fd.get('email') ?? ''), p_token_hash: sha256hex(token), p_ip_key: await ipHash() });
-    if (r.send && r.email) await refAttach('account', r.email);
     if (r.send && r.email) await queueEmail('cardholder_magic_link', r.email, { link: `${env.origin()}/account/verify?t=${token}` });
   } catch (e) { return { error: dbMessage(e) }; }
   return { ok: SENT };
@@ -36,17 +33,6 @@ export async function supportAction(_: FormState, fd: FormData): Promise<FormSta
   const h = await need();
   try { await call('ch_support_send', { p_sid: h.sid, p_body: String(fd.get('body') ?? '') }); } catch (e) { return { error: dbMessage(e) }; }
   return done('Sent. A person will reply here and by email.');
-}
-/** Freeze or unfreeze, at the issuer. The card reference comes from the issuer's answer for this person, never the form. */
-export async function freezeAction(_: FormState, fd: FormData): Promise<FormState> {
-  const h = await need(), st = await issuerState(), issuer = issuerFor(st.mode, st.fake_down);
-  if (!issuer) return { error: 'Card controls are not available right now.' };
-  try {
-    const card = await issuer.cardFor(h.email, h.issuer_ref);
-    if (!card) return { error: 'We could not find your card.' };
-    await issuer.setFrozen(card.ref, fd.get('freeze') === 'true');
-  } catch { return { error: 'The card service did not answer. Nothing changed. Try again in a minute.' }; }
-  return done(fd.get('freeze') === 'true' ? 'Your card is frozen. Payments are refused until you unfreeze it.' : 'Your card works again.');
 }
 export async function deleteRequestAction(): Promise<void> { const h = await need(); await call('ch_delete_request', { p_sid: h.sid }); revalidatePath('/account'); }
 export async function accountSignOutAction(): Promise<void> {
@@ -89,7 +75,7 @@ export async function setPasswordAction(_: FormState, fd: FormData): Promise<For
 }
 export async function removePasswordAction(): Promise<FormState> {
   const h = await need();
-  try { await call('ch_password_remove', { p_sid: h.sid }); await queueEmail('cardholder_security_notice', h.email, { what: 'The password of your account was removed. The email link still signs you in.' }); } catch (e) { return { error: dbMessage(e) }; }
+  try { await call('ch_password_remove', { p_sid: h.sid }); if (h.email) await queueEmail('cardholder_security_notice', h.email, { what: 'The password of your account was removed. The email link still signs you in.' }); } catch (e) { return { error: dbMessage(e) }; }
   return doneAt(S, 'Password removed. Sign in with the email link.');
 }
 // ---------------------------------------------------------------- change of email
@@ -134,4 +120,19 @@ export async function tgLoginFinishAction(): Promise<FormState> {
   jar.set(TG_BROWSER, '', { ...tgCookie(), maxAge: 0 });
   jar.set(TG_TOKEN, '', { ...tgCookie(), maxAge: 0 });
   redirect('/account');
+}
+
+const TOPICS = ['card', 'concierge', 'support', 'account', 'transactions', 'funding', 'rewards', 'cases', 'news'] as const;
+const CHANNELS = ['email', 'push', 'telegram'] as const;
+/** The cardholder's notification choices: a switch for each topic and channel, quiet hours, instant, daily or weekly. Locked notices ignore them. */
+export async function notifySaveAction(_: FormState, fd: FormData): Promise<FormState> {
+  const h = await need();
+  if (h.view_as) return { error: 'This is a read-only view.' };
+  const prefs: Record<string, boolean> = {};
+  for (const t of TOPICS) for (const c of CHANNELS) prefs[`${t}.${c}`] = fd.get(`${t}.${c}`) === 'on';
+  try {
+    await call('ch_notify_set', { p_sid: h.sid, p: { frequency: String(fd.get('frequency') ?? 'instant'), quiet_from: String(fd.get('quiet_from') ?? ''), quiet_to: String(fd.get('quiet_to') ?? ''), prefs } });
+  } catch (e) { return { error: dbMessage(e) }; }
+  revalidatePath('/account/settings');
+  return { ok: 'Saved. Security, price and payment notices always reach you.' };
 }

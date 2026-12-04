@@ -6,6 +6,7 @@ import { env } from '@/lib/server/env';
 export async function formGuard(fd: FormData): Promise<string | null> {
   if (String(fd.get('website') ?? '') !== '') return 'Something went wrong. Try again.';
   const secret = env.turnstileSecret();
-  if (secret && !(await verifyTurnstile({ secret, token: String(fd.get('cf-turnstile-response') ?? '') }))) return 'Tick the check box above the button, then send again.';
+  // fail closed: in production a form is never accepted without a configured bot check
+  if (!(await verifyTurnstile({ secret, token: String(fd.get('cf-turnstile-response') ?? ''), allowMissingSecret: process.env.NODE_ENV !== 'production' }))) return 'Tick the check box above the button, then send again.';
   return null;
 }

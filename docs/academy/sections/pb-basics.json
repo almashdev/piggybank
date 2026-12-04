@@ -1,0 +1,149 @@
+{
+  "slug": "pb-basics",
+  "title": "The team portal in five minutes",
+  "blurb": "Sign in, Today, to-dos, alerts and bugs.",
+  "lessons": [
+    {
+      "title": "Signing in",
+      "scenes": [
+        {
+          "caption": "You sign in with your own account and a second sign-in step. Today shows what needs you."
+        },
+        {
+          "caption": "To do: Done when finished, Tomorrow to move it, Add for your own task."
+        }
+      ]
+    },
+    {
+      "title": "Alerts and bugs",
+      "scenes": [
+        {
+          "caption": "Mark all as seen once you read your alerts. Report a bug with the page and what happened."
+        }
+      ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "Your first minute.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Starting the day",
+            "alt": "Three steps: sign in with your second step, open Today, Done or Tomorrow",
+            "steps": [
+              {
+                "icon": "lock",
+                "label": "Sign in, second step"
+              },
+              {
+                "icon": "calendar",
+                "label": "Open Today"
+              },
+              {
+                "icon": "check",
+                "label": "Done or Tomorrow"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "When something breaks.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Bugs",
+            "alt": "Do report a bug with the page and what happened; do not reload over and over",
+            "pairs": [
+              {
+                "do": "Report a bug with the page",
+                "dont": "Keep it to yourself"
+              },
+              {
+                "do": "Reload once",
+                "dont": "Reload ten times"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Your account's guards.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Signing in",
+            "alt": "Your own account, a second step, a super admin to reset it",
+            "items": [
+              {
+                "icon": "user",
+                "text": "Your own account"
+              },
+              {
+                "icon": "lock",
+                "text": "A second step"
+              },
+              {
+                "icon": "key",
+                "text": "Reset by a super admin"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "A task must wait until tomorrow. What do you press?",
+      "options": [
+        "Done",
+        "Tell the task a bedtime story",
+        "Tomorrow",
+        "Mark all as seen"
+      ],
+      "answer": 2,
+      "explain": "Tomorrow keeps your list honest.",
+      "joke": 1
+    },
+    {
+      "prompt": "Where do you report something broken?",
+      "options": [
+        "Report a bug",
+        "A Telegram chat",
+        "A review"
+      ],
+      "answer": 0,
+      "explain": "Bug reports reach the Admins on the health page."
+    },
+    {
+      "prompt": "What does a second sign-in step protect?",
+      "options": [
+        "Your account, even if your password leaks",
+        "Nothing",
+        "Only the Admins"
+      ],
+      "answer": 0,
+      "explain": "Every team account uses one."
+    },
+    {
+      "prompt": "You lost your second sign-in step. Who can help?",
+      "options": [
+        "A super admin, with Reset second step",
+        "Any cardholder",
+        "Nobody"
+      ],
+      "answer": 0,
+      "explain": "It is on the Team page."
+    },
+    {
+      "prompt": "A page shows an error once. What first?",
+      "options": [
+        "Reload the page once",
+        "Blow on the screen like an old game cartridge",
+        "Sign out",
+        "Clear every setting"
+      ],
+      "answer": 0,
+      "explain": "A reload fixes a page left open across an update.",
+      "joke": 1
+    }
+  ]
+}

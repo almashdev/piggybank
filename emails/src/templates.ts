@@ -1,5 +1,6 @@
 import { BRAND, type BrandFacts } from './brand.ts';
 import { render, type Mail, type Rendered } from './layout.ts';
+import { CARD_TEMPLATES } from './card.ts';
 
 // Every email this business sends, by code. emails/catalogue.json lists the same codes with who gets each and why;
 // emails/check.mjs fails when the two differ or when a template leaves the brand theme.
@@ -91,12 +92,36 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     category: 'staff', subject: 'PiggyBank is healthy again', preheader: 'The health check passes again.',
     blocks: [{ h: 'All clear' }, { p: 'The health check passes again. Nothing more to do.' }, { button: { label: 'Open the health page', href: `${BRAND.site}/admin/health` } }]
   }),
+  cardholder_digest: (x) => ({
+    category: 'transactional', subject: `Your PiggyBank updates: ${v(x, 'count')} new`, preheader: 'The updates you chose to receive in one email.',
+    blocks: [{ h: `${v(x, 'count')} new updates` }, { p: v(x, 'titles', 'Open your account to read them.') }, { p: 'You chose a digest. Security notices, prices and payments always reach you straight away.' },
+      { button: { label: 'Open your updates', href: `${BRAND.site}/account/updates` } }]
+  }),
+  staff_ledger_statement: (x) => ({
+    category: 'staff', subject: `Books for ${v(x, 'month')}: ready to review`, preheader: 'The month has ended. Review it, then close it.',
+    blocks: [{ h: `${v(x, 'month')} is ready to review` }, { p: `Revenue ${v(x, 'revenue')}, expenses ${v(x, 'expenses')}, net ${v(x, 'net')} (${v(x, 'currency', 'CAD')}).` },
+      { p: 'Look over the GST/HST return and what is owed to partners, then close the month so it cannot change.' }, { button: { label: 'Open Accounting', href: `${BRAND.site}/admin/accounting` } }]
+  }),
+  staff_alert: (x) => ({
+    category: 'staff', subject: v(x, 'title', 'Something needs the team').slice(0, 88), preheader: v(x, 'detail', 'Open it in the portal.').slice(0, 120),
+    blocks: [{ h: v(x, 'title', 'Something needs the team') }, { p: v(x, 'detail', 'Open it in the portal for the details.') }, { p: 'It is also on your to-do list, as a push notice, and in the bot if your Telegram is linked.' },
+      { button: { label: 'Open it', href: `${BRAND.site}${/^\/[a-z0-9/?=&_.-]*$/.test(v(x, 'link')) ? v(x, 'link') : '/staff/todos'}` } }]
+  }),
   staff_job_failed: (x) => ({
     category: 'staff', subject: `A background job failed: ${v(x, 'job')}`, preheader: 'It will run again on the next minute.',
     blocks: [{ h: `The job "${v(x, 'job')}" failed` }, { p: v(x, 'error', 'No detail was recorded.') }, { p: 'It runs again on the next minute. You get one email per failure, not one per minute.' },
       { button: { label: 'Open the health page', href: `${BRAND.site}/admin/health` } }]
+  }),
+  // The Admin's daily email (migration 0042): the staff emails held back since the last one, one line per kind.
+  admin_digest: (x) => ({
+    category: 'staff', subject: `Your PiggyBank daily summary: ${v(x, 'count', '0')} ${Number(v(x, 'count', '0')) === 1 ? 'update' : 'updates'}`, preheader: 'Nothing here needed you at once.',
+    blocks: [{ h: 'Your daily summary' }, { p: `${v(x, 'name') ? `Hi ${v(x, 'name').split(/\s+/)[0]}, ` : ''}${v(x, 'count', '0')} ${Number(v(x, 'count', '0')) === 1 ? 'update' : 'updates'} since the last summary. Nothing here needed you at once.` },
+      ...v(x, 'lines').split('\n').filter(Boolean).map((l) => ({ p: l })), { p: 'Choose which emails come at once under Settings, Emails to you.' },
+      { button: { label: 'Open the Admin portal', href: `${BRAND.site}/admin` } }]
   })
 };
+
+Object.assign(TEMPLATES, CARD_TEMPLATES);
 
 export function renderEmail(code: string, vars: Vars, facts: BrandFacts = {}, unsubscribeUrl?: string): Rendered & { category: Mail['category'] } {
   const t = TEMPLATES[code];
