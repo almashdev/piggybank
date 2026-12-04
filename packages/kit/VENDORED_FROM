@@ -1,2 +1,2 @@
-almash platform repo main @ bcce2479fed9873eacd6385fed9e14d9189289ca (kit 0.2.0), vendored 2026-12-04. Do not edit here; changes go to the almash repo (the master copy).
-Replaces kit 0.1.7 and its local patches of Nov 24 to Nov 25 (Stripe CSP, investor portal, guide me, academy jokes and visuals): each one is in the master copy, so none is kept here.
+almash platform repo main @ ead64df (kit 0.2.1), vendored 2026-12-04. Do not edit here; changes go to the almash repo (the master copy).
+Replaces kit 0.2.0 (REQ-026 owner-name check in the SEO audit, REQ-181, REQ-182).
