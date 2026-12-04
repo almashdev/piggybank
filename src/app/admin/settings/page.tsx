@@ -1,13 +1,17 @@
+import '@kit/learn/learn.css';
+import { AdminEmailRules, type EmailRuleRow } from '@kit/ui/AdminEmailRules.tsx';
 import { Do, Head, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
+import { emailRuleSet } from '@/server/actions/heal';
 
 interface Row { key: string; value: unknown; label: string; grp: string; kind: string; updated_at: string }
 interface W { kind: string; points: number; label: string }
 export default async function Page() {
-  const [rows, weights] = await Promise.all([read<Row[]>('admin', 'settings'), read<W[]>('admin', 'signal_weights')]);
+  const [rows, weights, emailRules] = await Promise.all([read<Row[]>('admin', 'settings'), read<W[]>('admin', 'signal_weights'), read<EmailRuleRow[]>('admin', 'email_rules')]);
   const groups = [...new Set(rows.map((r) => r.grp))];
   return (<>
     <Head title="Settings" purpose="Wording, switches and limits. Each change is saved at once and written to the audit log." topics={['settings']} />
+    <AdminEmailRules rows={emailRules} set={emailRuleSet} />
     {groups.map((g) => <section className="panel" key={g}><h2>{g.charAt(0).toUpperCase() + g.slice(1)}</h2><div className="stack">
       {rows.filter((r) => r.grp === g).map((r) => (
         <Do key={r.key} tier="admin" name="setting_set" path="/admin/settings" set={{ key: r.key }} submit="Save" inline={r.kind !== 'longtext'}>

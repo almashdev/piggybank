@@ -26,6 +26,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 | **Careers** | Roles and applications |
 | **Prize game** | Prizes and redeeming codes |
 | **Health and owner steps** | Background jobs, bug reports and what the owner still has to do |
+| **Self-healing** | What the site fixed by itself, what needs you, the fix library and site errors |
 | **Audit log** | Every sensitive change, by person |
 
 ## Accounting {#accounting}
@@ -72,6 +73,16 @@ For a super admin: open **Team**.
 ## Health and owner steps {#health}
 1. Open **Health and owner steps**. Owner steps still open are listed; press **Mark done** when one is done, **Undo** if not.
 2. Background jobs show their last run. Bug reports take a status: press **Set**.
+
+## Self-healing {#self-healing}
+> blurb: What the site fixed by itself, and what needs you.
+
+**Self-healing** shows what the site fixed by itself and what it could not. **Needs you** lists each problem no fix cleared, with what was tried. Fix the cause, then press **Resolve** with one line on what fixed it, or **Save as fix** to add the fix to the library so the site runs it next time. A fix that fails 4 times in a row switches itself off: switch it on again once the cause is fixed. Money is never fixed automatically: a card top-up, the ledger, a payout or a concierge payment always comes to you. Below the fixes, **Site errors, last 3 days** lists the real errors of the site's own code, with no names, addresses or numbers.
+
+## Emails to you {#emails-to-you}
+> blurb: Which staff emails come at once.
+
+Staff emails to an Admin come in one daily email at 07:00, except the kinds you set to come at once (at most 3 an hour). Set each kind under **Settings**, **Emails to you**: at once, daily email or off. Security codes, legal notices, pay and receipts always come at once.
 
 ## If something goes wrong {#problems}
 > kind: reference

@@ -111,6 +111,13 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     category: 'staff', subject: `A background job failed: ${v(x, 'job')}`, preheader: 'It will run again on the next minute.',
     blocks: [{ h: `The job "${v(x, 'job')}" failed` }, { p: v(x, 'error', 'No detail was recorded.') }, { p: 'It runs again on the next minute. You get one email per failure, not one per minute.' },
       { button: { label: 'Open the health page', href: `${BRAND.site}/admin/health` } }]
+  }),
+  // The Admin's daily email (migration 0042): the staff emails held back since the last one, one line per kind.
+  admin_digest: (x) => ({
+    category: 'staff', subject: `Your PiggyBank daily summary: ${v(x, 'count', '0')} ${Number(v(x, 'count', '0')) === 1 ? 'update' : 'updates'}`, preheader: 'Nothing here needed you at once.',
+    blocks: [{ h: 'Your daily summary' }, { p: `${v(x, 'name') ? `Hi ${v(x, 'name').split(/\s+/)[0]}, ` : ''}${v(x, 'count', '0')} ${Number(v(x, 'count', '0')) === 1 ? 'update' : 'updates'} since the last summary. Nothing here needed you at once.` },
+      ...v(x, 'lines').split('\n').filter(Boolean).map((l) => ({ p: l })), { p: 'Choose which emails come at once under Settings, Emails to you.' },
+      { button: { label: 'Open the Admin portal', href: `${BRAND.site}/admin` } }]
   })
 };
 
