@@ -12,10 +12,13 @@ export function busyReason(e: unknown): 'timeout' | 'database' | 'error' {
 export function busyXml(retryAfter = 120, reason?: string): Response {
   return new Response('Busy, try again shortly', { status: 503, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'retry-after': String(retryAfter), ...(reason ? { 'x-pb-reason': reason } : {}) } });
 }
-export async function guarded(make: () => Promise<Response>, path = '/sitemap.xml'): Promise<Response> {
+/** `report` writes the failure to the site's errors (REQ-148, REQ-167: a sitemap that fails is loud, and names the file). It never
+ *  changes the answer: a failing report is ignored. The message holds the file and the reason only, never the error text. */
+export async function guarded(make: () => Promise<Response>, path = '/sitemap.xml', report?: (path: string, reason: string) => Promise<unknown>): Promise<Response> {
   try { return await make(); } catch (e) {
     const reason = busyReason(e);
     console.error(`sitemap ${path} failed: ${reason}: ${String((e as Error)?.message ?? e).replace(/\s+/g, ' ').slice(0, 300)}`);
+    try { await report?.(path, reason); } catch { /* the answer does not wait on the report */ }
     return busyXml(120, reason);
   }
 }

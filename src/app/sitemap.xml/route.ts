@@ -1,5 +1,6 @@
 import { urlset } from '@kit/seo/sitemap.ts';
 import { FIXED_PAGES, ORIGIN } from '@/lib/site';
+import { call } from '@/lib/db/repo';
 import { guarded } from '@/lib/sitemap-guard';
 import { careers, gameOn, reviewsPublic, seoHub, seoSitemap } from '@/server/seo';
 
@@ -18,4 +19,4 @@ export const GET = () => guarded(async () => {
     ...rows.map((r) => ({ path: r.path, lastmod: r.lastmod ?? BUILT }))
   ];
   return new Response(urlset(ORIGIN, urls), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
-}, '/sitemap.xml');
+}, '/sitemap.xml', (path, reason) => call('site_error_log', { p: { kind: 'server', path: '/sitemap.xml', message: `Sitemap file ${path} failed: ${reason}` } }));
