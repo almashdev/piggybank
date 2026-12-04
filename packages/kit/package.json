@@ -1,11 +1,13 @@
 {
   "name": "@almash/kit",
-  "version": "0.1.7",
+  "version": "0.2.0",
   "description": "Shared Almash services: staff SSO, internal API, security, email, tracking, UI shell, guides, academy and investor deck, SQL and CI helpers. Used by every business app as a git dependency.",
   "type": "module",
   "private": true,
   "license": "UNLICENSED",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./sso": "./src/sso/index.ts",
@@ -16,6 +18,7 @@
     "./email": "./src/email/index.ts",
     "./comms": "./src/comms/index.ts",
     "./payments": "./src/payments/index.ts",
+    "./payments/helcim-browser": "./src/payments/helcim-browser.ts",
     "./voice": "./src/voice/index.ts",
     "./voice/client": "./src/voice/client.ts",
     "./voice/voice.css": "./src/voice/voice.css",
@@ -33,22 +36,36 @@
     "./learn": "./src/learn/index.ts",
     "./learn/build": "./src/learn/build.ts",
     "./learn/ui": "./src/learn/ui.tsx",
-    "./guide-me": "./src/guide-me/index.ts",
-    "./guide-me/coach": "./src/guide-me/GuideMe.tsx",
-    "./guide-me/link": "./src/guide-me/GuideMeLink.tsx",
-    "./guide-me/guide-me.css": "./src/guide-me/guide-me.css",
-    "./investor": "./src/investor/index.ts",
-    "./investor/ui": "./src/investor/ui.tsx",
-    "./investor/investor.css": "./src/investor/investor.css",
     "./learn/learn.css": "./src/learn/learn.css",
     "./forms": "./src/forms/index.ts",
     "./time": "./src/time/index.ts",
     "./platform": "./src/platform/index.ts",
     "./lint": "./src/lint/index.ts",
     "./ui": "./src/ui/index.ts",
+    "./ui/bug-over-popup": "./src/ui/BugOverPopup.tsx",
     "./ui/*.css": "./src/ui/*.css",
+    "./bug-report": "./src/bug-report/index.ts",
+    "./bug-report/button": "./src/bug-report/BugReport.tsx",
+    "./bug-report/bug-report.css": "./src/bug-report/bug-report.css",
+    "./guide-me": "./src/guide-me/index.ts",
+    "./guide-me/coach": "./src/guide-me/GuideMe.tsx",
+    "./guide-me/link": "./src/guide-me/GuideMeLink.tsx",
+    "./guide-me/guide-me.css": "./src/guide-me/guide-me.css",
+    "./photos": "./src/photos/index.ts",
+    "./investor": "./src/investor/index.ts",
+    "./investor/ui": "./src/investor/ui.tsx",
+    "./investor/investor.css": "./src/investor/investor.css",
     "./sql/*": "./src/sql/*",
-    "./ci/*": "./src/ci/*"
+    "./ci/*": "./src/ci/*",
+    "./calendar": "./src/calendar/ics.ts",
+    "./calls": "./src/calls/index.ts",
+    "./calls/server": "./src/calls/token.ts",
+    "./calls/room": "./src/calls/CallRoom.tsx",
+    "./calls/calls.css": "./src/calls/calls.css",
+    "./learn/visuals": "./src/learn/visuals.tsx",
+    "./steps": "./src/steps/index.ts",
+    "./heal": "./src/heal/index.ts",
+    "./heal/ui": "./src/heal/ui.tsx"
   },
   "bin": {
     "almash-contract-test": "./bin/contract-test.mjs",
@@ -67,11 +84,19 @@
     "react": ">=19",
     "react-dom": ">=19",
     "postgres": ">=3.4",
-    "pdf-lib": ">=1.17"
+    "pdf-lib": ">=1.17",
+    "livekit-client": ">=2.5"
   },
   "peerDependenciesMeta": {
-    "postgres": { "optional": true },
-    "pdf-lib": { "optional": true }
+    "postgres": {
+      "optional": true
+    },
+    "pdf-lib": {
+      "optional": true
+    },
+    "livekit-client": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/node": "^22",
