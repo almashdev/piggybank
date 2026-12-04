@@ -69,7 +69,8 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 
 ## Sign the staff agreement, then open the academy {#agreement}
 1. Open **Academy**. If you have not signed the current staff agreement, the **Staff agreement** page opens first.
-2. Read each clause, type your full name exactly as it is on your account, tick the box and press **Sign the agreement**. The academy opens once you have signed.
+2. Read each clause, type your full name exactly as it is on your account, draw your signature in the box, tick the box and press **Sign the agreement**. The academy opens once you have signed.
+3. When a new version comes out and you signed an earlier one, the **Staff agreement** page opens at your next sign-in. Read what is new, then press **Accept new terms**. Nothing else is asked.
 
 ## Your own alerts {#notifications}
 1. Open **My notifications**. Turn **Push alerts** and the **Daily summary email** on or off, and pick **Quiet from** and **Quiet until** so push stays silent overnight. Press **Save**.

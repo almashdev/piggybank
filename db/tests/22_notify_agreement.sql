@@ -54,8 +54,9 @@ select test.throws('half a staff quiet window is refused', format($$select app.d
 select test.eq('the agreement is unsigned at first', (select app.door((select sup from t_a), 'staff_read', 'agreement') ->> 'signed'), 'false');
 select test.throws('a wrong name cannot sign', format($$select app.door(%L, 'staff_do', 'agreement_sign', '{"typed_name":"Someone Else","agree":"true"}')$$, (select sup from t_a)), 'exactly');
 select test.throws('signing needs the box ticked', format($$select app.door(%L, 'staff_do', 'agreement_sign', '{"typed_name":"Suzy"}')$$, (select sup from t_a)), 'Tick');
-select app.door((select sup from t_a), 'staff_do', 'agreement_sign', '{"typed_name":"suzy","agree":"true"}');
-select app.door((select sup from t_a), 'staff_do', 'agreement_sign', '{"typed_name":"Suzy","agree":"true"}');
+select test.throws('a typed name alone is refused: the signature is drawn (REQ-186)', format($$select app.door(%L, 'staff_do', 'agreement_sign', '{"typed_name":"Suzy","agree":"true"}')$$, (select sup from t_a)), 'Draw your signature');
+select app.door((select sup from t_a), 'staff_do', 'agreement_sign', jsonb_build_object('typed_name', 'suzy', 'agree', 'true', 'drawn', 'data:image/png;base64,' || repeat('A', 300)));
+select app.door((select sup from t_a), 'staff_do', 'agreement_sign', jsonb_build_object('typed_name', 'Suzy', 'agree', 'true', 'drawn', 'data:image/png;base64,' || repeat('A', 300)));
 select test.eq('signed once, however often it is pressed', (select count(*) from pb.staff_agreement where staff_id = (select id from pb.staff where name = 'Suzy')), 1::bigint);
 select test.eq('the agreement now reads signed', (select app.door((select sup from t_a), 'staff_read', 'agreement') ->> 'signed'), 'true');
 update pb.setting set value = '"2099-01"' where key = 'staff_agreement_version';
