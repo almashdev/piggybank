@@ -58,8 +58,15 @@ $$;
 -- an error message with e-mail addresses and phone numbers taken out (the kit's server error row does not do it)
 create function app._site_error_mask(p_message text) returns text
 language sql immutable set search_path = pg_catalog, public, pg_temp as $$
-  select regexp_replace(regexp_replace(coalesce(p_message, ''), '[^\s@()''"=,<>]+@[^\s@()''"=,<>]+\.[A-Za-z]{2,}', '[email]', 'g'),
-                        '\+?\d[\d\s().-]{7,}\d', '[number]', 'g')
+  select regexp_replace(regexp_replace(regexp_replace(coalesce(p_message, ''), '[^\s@()''"=,<>]+@[^\s@()''"=,<>]+\.[A-Za-z]{2,}', '[email]', 'g'),
+                        '\+?\d[\d\s().-]{7,}\d', '[number]', 'g'),
+                        '[A-Za-z0-9_+/=.-]{24,}', '[token]', 'g')
+$$;
+
+-- a page path with any segment that looks like an id, token or address turned into /:id (a path can hold a link token)
+create function app._site_error_path(p_path text) returns text
+language sql immutable set search_path = pg_catalog, public, pg_temp as $$
+  select regexp_replace(p_path, '/([^/]*[@%=][^/]*|[0-9a-fA-F-]{36}|[A-Za-z]{1,4}-[0-9]{3,}|[0-9]{3,}|[A-Za-z0-9_.~+-]{20,})(?=/|$)', '/:id', 'g')
 $$;
 
 -- the To do's title from its group
@@ -94,6 +101,7 @@ begin
   -- a flood (a loop in one browser, a bot) is cut at 300 an hour
   if (select count(*) from pb.site_error where at > now() - interval '1 hour') >= 300 then return 'limited'; end if;
   delete from pb.site_error where at < now() - interval '30 days';
+  v_path := app._site_error_path(v_path);
   insert into pb.site_error (kind, path, message, digest, signature) values (v_kind, v_path, v_msg, left(p ->> 'digest', 100), v_sig);
   select g.todo_id into v_todo from pb.crash_group g join pb.todo t on t.id = g.todo_id
    where g.signature = v_sig and t.done_at is null order by g.first_at desc limit 1;
@@ -358,7 +366,7 @@ begin
         select 'outbox_backlog', 'Emails not going out', 'backlog', count(*), min(o.send_after) from pb.notification_outbox o
          where o.status = 'queued' and o.send_after < p_now - interval '60 minutes' and o.created_at > p_now - interval '2 days'
       ) q where q.n >= case when q.st = 'backlog' then 5 else 1 end;
-  -- error spikes: real errors (the server's, and crashes in the browser) on one page in the window
+  -- error spikes on one page in the window: only with a server error among them (browser crash reports come from a public beacon and cannot be forged into an urgent alert)
   if true then
     return query execute $q$
       with e as (
@@ -370,7 +378,7 @@ begin
              case when bool_or(e.kind = 'server') then 'server' else 'crash' end, e.pg,
              jsonb_build_object('count', count(*), 'window_minutes', $2, 'kinds', to_jsonb(array_agg(distinct e.kind)),
                'messages', (select jsonb_agg(m) from (select distinct left(y.message, 200) m from e y where y.pg = e.pg limit 5) mm))
-        from e group by e.pg having count(*) >= $3$q$ using p_now, s.error_window_minutes, s.error_spike_count;
+        from e group by e.pg having count(*) >= $3 and bool_or(e.kind = 'server')$q$ using p_now, s.error_window_minutes, s.error_spike_count;
   end if;
 end $$;
 
