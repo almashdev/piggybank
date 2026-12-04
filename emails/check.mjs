@@ -5,6 +5,7 @@ import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { TEMPLATES, renderEmail } from './src/templates.ts';
 import { BRAND } from './src/brand.ts';
+import { privateName } from '../packages/kit/src/seo/private-names.ts';
 
 const here = new URL('.', import.meta.url);
 const catalogue = JSON.parse(readFileSync(new URL('catalogue.json', here), 'utf8'));
@@ -22,6 +23,7 @@ for (const row of catalogue) {
   if (r.category !== row.category) problems.push(`${row.code}: category ${r.category}, catalogue says ${row.category}`);
   if (!r.html.includes(BRAND.pink) || !r.html.includes('Piggy</span>Bank')) problems.push(`${row.code}: the brand theme is missing`);
   if (namesOther(`${r.html} ${r.text} ${r.subject}`)) problems.push(`${row.code}: names another brand`);
+  const pn = privateName(`${r.html} ${r.text} ${r.subject}`); if (pn) problems.push(`${row.code}: names an owner: "${pn}"`);
   if (/[\u2014\u2013]/.test(r.html + r.subject)) problems.push(`${row.code}: has a long dash`);
   if (r.subject.length < 5 || r.subject.length > 90) problems.push(`${row.code}: subject length ${r.subject.length}`);
   if (r.text.length < 40) problems.push(`${row.code}: the text part is too short`);
