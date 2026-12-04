@@ -926,3 +926,32 @@ Owner request (2026-11-13): a very large number of search pages, built the way C
 Rows this brings into the first family's release (inventory section 13, if not already placed there): Search terms x places (programmatic), Places gazetteer pipeline (world tier of `@almash/kit/places`, vendored), Region and scope switches, Place pages mechanics, Writing kit and Writing kit quality gates, Longer pages from real data, Sitemaps at scale, IndexNow + crawl speed, IndexNow and sitemap limits, Search Console API, Search growth loop settings, Index coverage tracking, Service synonyms: 'Also searched as', Programmatic page counts and sitemap limits, Search scope Full/Core and the crawler CPU guard, Edge page cache + last-good copy (as the Node + Cloudflare translation in SEO_PAGES.md section 2).
 
 Acceptance added to that release: every item of SEO_PAGES.md section 5, starting with: `/spend/usdt/trc20` answers 200 with the issuer's minimum top-up, fees and limits and the live network fee with its date, at least 8 page-specific facts, Breadcrumb + FAQPage JSON-LD; the copy check refuses "legal in", "no ID required" and "guaranteed".
+
+
+## Owner requirements queue (Nov 28)
+
+This repo has no docs/owner/requirements.md; its backlog is this build plan, so the entry sits here. Queue it into the next release.
+
+### Port the the source Nov 28 hotfixes
+- Status: ported Nov 28 except the design kit guard (waits for the source to merge it); struck items carry their reason
+- Proof: see the checklist lines below
+- Test: src/lib/infra.test.ts, src/lib/sitemap-guard.test.ts, src/app/portal-css.test.ts, db/tests/02_security.sql
+- Asked: Nov 28 14:01
+- Owner: "Apply every single one of these changes to the Almash builds as well, and make sure you haven't left any changes hanging."
+- Source: the owner's sister-platform commits of Nov 28 (ids below; the source repo is read-only). Owner, Nov 28 18:52: "For the Almash builds, just copy the relevant code. Don't build from scratch." So copy each item's source code (and its tests) and adapt only what must differ here: names, branding, the business's words and data. No source-platform name or wording stays in anything a user sees.
+- Checklist (each: the source commit, what, why):
+  - [~] 411ae7e7 settings cache: STRUCK. app._setting() and its siblings read pb.setting directly (db/migrations/0001_foundation.sql:191-202); there is no cached settings row, so no migration can read a stale one.
+  - [x] 411ae7e7 mask SQL values in the deploy log. Proof: infra/mask-sql-errors.sed, infra/lib/common.sh:23 (mask_sql_errors), infra/lib/migrate.sh:108 (migration psql errors pass through it). Test: src/lib/infra.test.ts 'sql errors in the deploy log'.
+  - [x] ddfd7354 to-do raised twice: already correct here. Proof: db/migrations/0003_ops_signals_leads.sql:28 (app._todo inserts with on conflict do nothing on the open-dedupe index, line 24). Test: db/tests/02_security.sql (a to-do raised twice by one key stays one open row), added now.
+  - [~] ddfd7354 live refresh on an error panel: STRUCK. No error panel here; Live checks /api/live every 10 s and does nothing when it fails (src/components/client.tsx:86), so it never re-renders a failing page.
+  - [x] ddfd7354 deploy says whether email uses Amazon SES. Proof: infra/lib/deploy.sh:117-132 (ses_report, called after verify at line 196): names a missing AWS_SES key or RESEND_API_KEY, never a value; no deploy line says Cloudflare first. Test: src/lib/infra.test.ts 'the deploy says whether email goes through Amazon SES'. No SES enabled setting exists here (providerOrder is by category, src/integrations/mail/index.ts:16).
+  - [x] ee7f4cfc sitemap fails with a reason. Proof: src/lib/sitemap-guard.ts, src/app/sitemap.xml/route.ts (503, Retry-After, x-pb-reason, logged on the server). Test: src/lib/sitemap-guard.test.ts. Trimmed hub queries: no counterpart (one route, one query set).
+  - [x] b7ac4b3f phone menu and tiles. Account menu part STRUCK: no account menu or hidden panel here, Sign out is a visible button in the portal side bar (src/features/portal/ui.tsx:22). Tiles part done. Proof: src/app/globals.css:90 (portal tiles 3 a row on a phone). Test: src/app/portal-css.test.ts.
+  - [~] 14892176 top bar direct buttons: STRUCK. The portal has no Account or Alerts icon hiding pages; every page is a link in the always-visible side bar (src/features/portal/ui.tsx:12-21).
+  - [ ] 2ed6b22f design kit guard: OPEN, waiting. Still WIP in the source (not merged to its live branch, checked Nov 28); port it when it merges.
+  - [x] 7d669f9e and 088cdae2 usage notices and Cloudflare wording: nothing stale. Admin Usage (src/app/admin/usage/page.tsx) meters only this site's own counters (AI, chat, campaign and all email, push); there is no Worker CPU, Cloudflare Email or Resend-limit notice. Wording check: no Worker or Cloudflare Email text in src, emails, infra, scripts or .github (Cloudflare appears only as DNS proxy and R2 backup, which are real here). Proof: grep Nov 28. Test: GAP (a wording test is not added: YAGNI).
+  - [x] 34c6e64d pg_temp last. Proof: db/tests/02_security.sql:25 now checks every SECURITY DEFINER function in public and app and names any that lacks it. Test: that assertion (database suite passes).
+  - [~] 86471cf3 academy quiz: STRUCK. No academy or quiz screen exists here.
+  - [x] 40f1160f process: hotfixes, no new release number. Proof: CLAUDE.md:21 (rule 11). Test: not testable, a written rule.
+- Not applicable here: insurer rentals, referral credits, partner e-sign, car/field-shift items, WhatsApp group names, ads facts. This repo shares nothing with other businesses, so this entry names only the generic pieces. Items 'cache', 'pg' and 'race' apply only where this repo has the matching function or setting; if not, strike them with the reason.
+- Done when: every box above is ticked with a Proof (file and line) and a Test, or struck out with a one-line reason, the change is on the default branch, and source items that were still pending (kit guard, usage notices) are re-checked against the source once they ship.
