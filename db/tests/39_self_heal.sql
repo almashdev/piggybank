@@ -76,3 +76,5 @@ select test.throws('one tap is refused with no earlier signature', $$select app.
 select test.eq('one tap signs the current version', (app._agreement_sign('00000000-0000-4000-8000-0000000000a1', '{"again": true}') ->> 'ok')::boolean, true);
 select test.eq('the one-tap acceptance carries the drawing on file', (select drawn_png is not null from pb.staff_agreement where staff_id = '00000000-0000-4000-8000-0000000000a1' and version = app._setting_text('staff_agreement_version', '1')), true);
 select test.eq('and stores it with the version and the person', (select count(*) from pb.staff_agreement where staff_id = '00000000-0000-4000-8000-0000000000a1' and version = app._setting_text('staff_agreement_version', '1')), 1::bigint);
+select test.eq('a link token in a path is not kept', app.site_error_log('{"kind":"crash","path":"/unsubscribe/abcdefghijklmnopqrstuvwxyz0123","message":"Boom with abcdefghijklmnopqrstuvwxyz0123456789 inside","ip_key":"ipt"}'), 'ok');
+select test.eq('the stored path and message hold no token', (select count(*) from pb.site_error where path ~ 'abcdefghij' or message ~ 'abcdefghij'), 0::bigint);
