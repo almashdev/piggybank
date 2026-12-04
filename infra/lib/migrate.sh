@@ -105,7 +105,7 @@ cmd_migrate() {
       printf "insert into app.schema_migrations (number, name, sha256, applied_by) values (%d, '%s', '%s', session_user || ' via %s');\n" \
         "$n" "$name" "${MIG_SHA[$n]}" "$actor"
       printf 'commit;\n'
-    } | pg_as "$s" migrator psql > /dev/null; then
+    } | pg_as "$s" migrator psql > /dev/null 2> >(mask_sql_errors >&2); then
       job_run migrate "$s" failed "{\"number\":$n}"
       die "$base failed; it was rolled back and nothing after it ran"
     fi

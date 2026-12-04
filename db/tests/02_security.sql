@@ -21,6 +21,14 @@ select test.eq('schema marker equals the newest migration', (select version from
 select test.eq('every app function ends its search_path with pg_temp', (
   select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'app' and p.prokind = 'f' and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%pg_temp')), 0::bigint);
+-- a SECURITY DEFINER function in public or app that replaces or adds one must keep pg_temp last; the failing names are listed
+select test.eq('every security definer function in public and app has a search_path that ends with pg_temp (names any other)', (
+  select string_agg(p.oid::regprocedure::text, ', ' order by 1) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where p.prosecdef and n.nspname in ('public', 'app') and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c ~ '^search_path=.*, pg_temp$')), null::text);
+-- a to-do raised twice with one dedupe key is one open to-do and no error (the second call gives way)
+select app._todo('Check the wallet', null, 'test', 'hotfix:dedupe');
+select app._todo('Check the wallet', null, 'test', 'hotfix:dedupe');
+select test.eq('a to-do raised twice by one key stays one open row', (select count(*) from pb.todo where dedupe = 'hotfix:dedupe' and done_at is null), 1::bigint);
 select test.throws('the audit log refuses TRUNCATE', $$truncate pb.audit_log$$, 'append only');
 select test.eq('browser roles can execute nothing in app', (
   select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);
