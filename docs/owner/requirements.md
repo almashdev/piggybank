@@ -35,7 +35,11 @@ How to use this file:
 - Asked: Nov 20 10:52, Nov 26, Nov 28 18:52
 - Owner: "all of this gets done across ALL businesses" / "For the Almash builds, just copy the relevant code. Don't build from scratch."
 - Rule: Every CarmaCars upgrade and fix (releases and hotfixes) is ported to PiggyBank by copying the CarmaCars code and its tests, changing only names, branding, words and data. Only the parts that fit PiggyBank (see the brand port map, platform repo almashdev/almash REQ-002). No CarmaCars name, data or car wording reaches a user here. The porting work is done, not only written up.
+- Asked (added, recorded Dec 4 from the chat audit): Nov 12 and Nov 13
+- Owner (Dec 4 audit): "I want you to use what you built with Karma Cars to make everything better and to implement all the cool features that we've done with Karma Cars that are relevant to each business, and not just copy Karma Cars" / "Signals, leads. Just the building and layout of different pages. Usability. Speed. Security. The structure with the server and stuff. And way more." / "Yes, using the code from carmacars is 100% okay." / "It should include all of the processes from start to finish that we have implemented with karmacars.ca, such as the emails, SEO, Search Console, server, sign-ins, notifications, reviews, portals ... the self-healing stuff, the lead stuff, the games. The phone number stuff for salespeople. The integration with the phone software."
+- Added Rule (Dec 4 audit): Port CarmaCars features into every build, adapted, by copying code. Each build gets every relevant CarmaCars feature, copied from the CarmaCars code and adapted to the business (not a car rental clone). "Games" means public prize games for leads, not staff games. Keep a feature catalog per business.
 - Done when: the latest CarmaCars release and every hotfix since have a ledger line in docs/almash-port, each built here with its tests or struck with a one-line reason.
+- Added Done when (Dec 4 audit): each repo has a catalog with each CarmaCars feature marked ported or not relevant, and the ported ones pass tests.
 
 ### REQ-004 SEO pages built from the CarmaCars SEO spec as the template
 - Status: not started
@@ -44,7 +48,11 @@ How to use this file:
 - Asked: Nov 30 (after the usage reset); earlier: "billions" of pages for every Almash site
 - Owner: (recorded wording, Nov 30) give every Almash business its own SEO page multipliers and per-page information, as thorough as the CarmaCars spec, using it as the base template; figure out the relevant multipliers and info for each business
 - Rule: PiggyBank gets programmatic SEO pages with its own multipliers (card use case x country or city x crypto asset, plus guides) and per-page data sections as deep as the CarmaCars vehicle page spec: every service and synonym, every place in the enabled regions, real cited data only, charts and icons, a human-written paragraph on why each section matters, every offering of the business on every page, the design kit look. Bloat pages outside the market are not built. The exact number of pages to submit is reported before submission. SEO, AEO and GEO (FAQ blocks, llms.txt, schema) on every page.
+- Asked (added, recorded Dec 4 from the chat audit): Nov 13, Nov 15 and Nov 30
+- Owner (Dec 4 audit): "Make sure the SEO is really good across all of the Almash websites, even the almash one itself." / "Make a fuck ton of seo pages for each Almash page, like billions" / "make sure every single seo page and every notification is setup for all of the other pages" / "make sure every single Almash build has a relevant multiplier for the SEO pages for all sorts of different features and information built in for each build. ... Use what I gave you as a base template and add in as many multipliers just the same way that I did but for each other business."
+- Added Rule (Dec 4 audit): SEO: very thorough pages and multipliers per business. Each business gets the CarmaCars SEO system (multipliers, page sections as thorough as the CarmaCars vehicle page spec, sitemaps, Search Console) and the full notification set.
 - Done when: docs/handoff/SEO_PAGES.md lists the multipliers and sections mapped to the CarmaCars template, the pages are live and indexable with real data, the sitemaps are submitted in Search Console, and the exact page count was reported to the owner.
+- Added Done when (Dec 4 audit): each repo lists its multipliers and page sections, pages exist, and a notification registry exists.
 
 ### REQ-005 An app launched on the App Store and Google Play, ranking high
 - Status: not started
@@ -53,7 +61,11 @@ How to use this file:
 - Asked: Nov 13, Nov 28 21:33, Dec 4
 - Owner: "Don't forget that we want to launch apps for everything." (Nov 28) / "make sure we rank high on the app store when we launch." / "Yeah, you're supposed to launch that ... And you're supposed to be launching it for each Almash business." (Dec 4)
 - Rule: PiggyBank ships a real iOS and Android app (copied from the CarmaCars store app, not written from scratch, not a bare web wrapper), published under its own developer accounts (separate from Almash and CarmaCars), with a full store listing (keywords, screenshots, review plan) built to rank high at launch. Push, deep links, camera and account deletion included.
+- Asked (added, recorded Dec 4 from the chat audit): Nov 13
+- Owner (Dec 4 audit): "Also all are going to be apps"
+- Added Rule (Dec 4 audit): Every build is also an app. Each business ships an app as well as a website.
 - Done when: the PiggyBank app is live on the App Store and Google Play with a full listing and opens every portal of the business.
+- Added Done when (Dec 4 audit): each repo has an app build.
 
 ### REQ-006 Live, with every part of the setup working
 - Status: not started
@@ -62,7 +74,15 @@ How to use this file:
 - Asked: Nov 24, Nov 28 19:39, Nov 30, Dec 1
 - Owner: "Get everything live and get me to the final clicks for everything" (Nov 28) / "Work as fast as possible ... all Almash builds live and functional" (Nov 24)
 - Rule: PiggyBank is live with the full Almash setup checklist (queue doc section 8): domain on Cloudflare (WAF, caching, crawler settings); the Almash server with CI, deploy and backups; subdomains; own database from migrations in GitHub; the server's own AI for chat and auto-replies (Gemini only for image generation); Google Workspace mailbox and aliases; Amazon SES with DKIM, SPF and DMARC (Resend for marketing only); its own support channels (Telegram first); not the Almash line; the payment provider; Google Search Console and Bing; analytics with bot filtering and the visitor map. Every owner step is taken to his last click in the Almash Chrome profile.
+- Asked (added, recorded Dec 4 from the chat audit): Nov 30
+- Owner (Dec 4 audit): "There's a lot you have to do for the Almash builds once they go live ... like Google Search Console setup and doing the QUO setup and the Amazon SES. And Cloudflare and the server. And the Google Workspace emails. And the aliases. And if Supabase is needed, then that too. And Gemini, if that's necessary. And putting an AI into the server for Almash. And the subdomain stuff. And the payment processor."
+- Added Rule (Dec 4 audit): Setup checklist when each build goes live. Each build has a go-live checklist covering every item named, done by Claude up to the owner's final clicks.
+- Asked (added, recorded Dec 4 from the chat audit): Dec 1
+- Owner (Dec 4 audit): "bring every single Almash build live. and every component of them too. All integrations, all connections, and full tests."
+- Added Rule (Dec 4 audit): Bring every Almash build live, fully tested. After the CarmaCars work (owner, Nov 29: "do carmacars for now and then we'll do almash builds later once theyre live"), every build goes live with all integrations and full tests.
 - Done when: the site answers from the Almash server through Cloudflare, every checklist item is checked live, full tests pass, and the laptop list shows only the final clicks.
+- Added Done when (Dec 4 audit): each repo's checklist is complete with proof per item.
+- Added Done when (Dec 4 audit): each site is live and its full test suite passes.
 
 ### REQ-007 Own branding everywhere; the owner's name never public
 - Status: in progress
@@ -89,7 +109,15 @@ How to use this file:
 - Asked: Nov 18, Nov 20, Nov 29, Nov 30, Dec 2
 - Owner: "This will have to get done across all businesses." (backlinks, Nov 30) / Growth operator: "Roll it out to every Almash business" (Nov 30) / "an auto-generated CONTENT CALENDAR per business, approved by staff before anything goes live" (Nov 20)
 - Rule: PiggyBank gets a Growth operator portal (marketing, ads, SEO, backlinks, promos, campaigns, reviews), a repeatable backlink and listings tracker, a claimed ChatGPT business profile checked weekly, a monthly social content calendar per channel that staff approve before anything posts, and promos scheduled ahead of every holiday and event.
+- Asked (added, recorded Dec 4 from the chat audit): Nov 16, Nov 17 and Nov 19
+- Owner (Dec 4 audit): "Are all of the businesses, including Karma Cars, generating social media content automatically?" / "Connect all brands to Instagram and TikTok and WhatsApp and Facebook directly" / "Every page is auto generating social content in video, photo, and carousel formats with captions and auto replies and music and everything right?"
+- Added Rule (Dec 4 audit): Social content and direct social connections for every brand. Each brand connects to its Instagram, TikTok, WhatsApp and Facebook and auto-generates video, photo and carousel posts with captions, music and auto replies (follow the CarmaCars REQ-615 strategy rules).
+- Asked (added, recorded Dec 4 from the chat audit): Dec 2
+- Owner (Dec 4 audit): "Make sure that ChatGPT business profile is checked on a regular basis for each business and set up for each business."
+- Added Rule (Dec 4 audit): ChatGPT business profile per business, checked regularly. Each business has a ChatGPT business profile that is set up and checked on a regular basis.
 - Done when: the role, the tracker, the profile and the calendar exist and are in use.
+- Added Done when (Dec 4 audit): each brand has the four connections live and a scheduled job proving posts in three formats.
+- Added Done when (Dec 4 audit): each business has a profile and a weekly check log.
 
 ### REQ-010 Investor portal and self-healing site
 - Status: not started
@@ -125,7 +153,11 @@ How to use this file:
 - Asked: Nov 27, Dec 2
 - Owner: "Nothing lives only in chat." / "Every instruction from this chat written into each repo's docs/owner/requirements.md ... committed and pushed." (Dec 2)
 - Rule: Every new owner instruction for this business is added here (his words, date, Done when) before work starts, and docs/owner/master-spec.md is kept current.
+- Asked (added, recorded Dec 4 from the chat audit): Dec 2
+- Owner (Dec 4 audit): "I need an extremely, like, super thorough document, like a master spec doc about each business to be sent to it for reference as to memory."
+- Added Rule (Dec 4 audit): A master spec per business. Each business has an extremely thorough master spec document, kept as its reference memory.
 - Done when: every owner instruction about this business has a REQ here.
+- Added Done when (Dec 4 audit): each business has a master spec in the shared Claude Code project.
 
 ### REQ-014 PiggyBank card platform rules
 - Status: not started
@@ -143,7 +175,11 @@ How to use this file:
 - Asked: Nov 2026
 - Owner: piggybank.cards redone on a fully separate build, account and codebase; lowest priority / PiggyBank should also get the CarmaCars-derived features, built later as its own separate build
 - Rule: PiggyBank is built after the other Almash builds, on its own server and accounts, with the CarmaCars-derived features that fit a card business.
+- Asked (added, recorded Dec 4 from the chat audit): Nov 12 and Nov 13
+- Owner (Dec 4 audit): "Piggybank would have to be separate" / "You should build them for piggy bank as well. They'll have to get built later on into a separate thing."
+- Added Rule (Dec 4 audit): Built too, as a separate setup. PiggyBank gets the ported features, built later, in its own separate setup.
 - Done when: the separate build is live on its own server.
+- Added Done when (Dec 4 audit): PiggyBank gets the ported features in its own separate setup.
 
 ### REQ-016 No KYC wording; legal check
 - Status: not started
@@ -153,3 +189,39 @@ How to use this file:
 - Owner: no KYC at all; copy never says KYC is required
 - Rule: Site copy never says KYC is required. Before launch the lawyer confirms the card programme, the wording and the issuer's terms meet the rules that apply (Canadian anti-money-laundering rules and the issuer's own obligations).
 - Done when: the lawyer's sign-off on the programme and copy is on file.
+
+### REQ-017 Guide, academy and investor deck per business
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Nov 14 (recorded Dec 4 from the chat audit)
+- Owner: "Make an academy and guide and investor deck for each of those businesses"
+- Rule: Every business has its own guide, academy and investor deck, kept accurate per release.
+- Done when: each repo has all three and a check that every guide button exists.
+
+### REQ-018 Mobile text fits; What's new and Report a bug on every build
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Nov 14 (recorded Dec 4 from the chat audit)
+- Owner: "on mobile, there’s a bunch of things that don’t show up properly, like the what’s new and report a bug thing. The text is just going off on the sides. Make sure to implement all of these for all the Elmash builds."
+- Rule: Each build has the What's new and Report a bug features, with no text off the screen on phones.
+- Done when: an e2e test at 360 px shows both with no overflow on each build.
+
+### REQ-019 Accounting on the sites, no Xero
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Nov 16 (recorded Dec 4 from the chat audit)
+- Owner: "Fuck xero, do the accounting locally on the sites."
+- Rule: No Xero or QuickBooks link; each site keeps its own books.
+- Done when: no Xero code in any repo; each site has a books page.
+
+### REQ-020 AI agents per VA role, supervised
+- Status: not started
+- Proof: not started
+- Test: to be added with the work
+- Asked: Nov 30 (recorded Dec 4 from the chat audit)
+- Owner: "they should exist for every business. But for the Almash businesses, they can probably be shared, or they could be supervised by a Almash master agent maybe, or something."
+- Rule: After the builds, VA-role agents exist for the Almash businesses, shared or under an Almash master agent, supervised by an Admin or a full-time VA.
+- Done when: the setup is chosen with the owner and a test escalation is handled.
