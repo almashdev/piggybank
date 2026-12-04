@@ -1,0 +1,144 @@
+{
+  "slug": "pb-cardholders",
+  "title": "Helping cardholders",
+  "blurb": "Messages, the read-only view and closing an account.",
+  "lessons": [
+    {
+      "title": "Answering",
+      "scenes": [
+        {
+          "caption": "Open the cardholder, answer and press Send reply. View account (read only) shows their portal."
+        }
+      ]
+    },
+    {
+      "title": "Deleting",
+      "scenes": [
+        {
+          "caption": "A deletion request is confirmed by email once the card is closed; then press Close this account."
+        }
+      ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "Closing an account.",
+          "visual": {
+            "kind": "flow",
+            "heading": "A deletion request",
+            "alt": "Three steps: the request arrives, the card is closed and confirmed by email, press Close this account",
+            "steps": [
+              {
+                "icon": "mail",
+                "label": "The request arrives"
+              },
+              {
+                "icon": "card",
+                "label": "The card is closed"
+              },
+              {
+                "icon": "check",
+                "label": "Close this account"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Helping a cardholder.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Help",
+            "alt": "Do look at View account (read only); do not keep a lead that is not for you",
+            "pairs": [
+              {
+                "do": "Use View account (read only)",
+                "dont": "Ask for their password"
+              },
+              {
+                "do": "Press Release on a lead not for you",
+                "dont": "Sit on it"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Quick tools.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Tools",
+            "alt": "Search for a person, chat or lead; Send reply on the account",
+            "items": [
+              {
+                "icon": "search",
+                "text": "Search"
+              },
+              {
+                "icon": "chat",
+                "text": "Send reply"
+              },
+              {
+                "icon": "eye",
+                "text": "View account (read only)"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "How do you answer a cardholder on their account?",
+      "options": [
+        "Send in Telegram",
+        "Save public reply",
+        "Send reply"
+      ],
+      "answer": 2,
+      "explain": "The answer shows in their portal."
+    },
+    {
+      "prompt": "When do you press Close this account?",
+      "options": [
+        "When they are rude",
+        "After the card is closed, for a deletion request",
+        "When they have no balance"
+      ],
+      "answer": 1,
+      "explain": "Deletion follows the card closing."
+    },
+    {
+      "prompt": "A cardholder cannot see their payments. A likely reason?",
+      "options": [
+        "The card service is not answering",
+        "They are blocked",
+        "They never had a card"
+      ],
+      "answer": 0,
+      "explain": "The portal says so when it happens."
+    },
+    {
+      "prompt": "Where do you find a person, a chat or a lead quickly?",
+      "options": [
+        "Search",
+        "Usage",
+        "Campaigns",
+        "Ask the office goldfish"
+      ],
+      "answer": 0,
+      "explain": "Search looks across all of them.",
+      "joke": 3
+    },
+    {
+      "prompt": "A lead you claimed is not for you. What do you press?",
+      "options": [
+        "Release",
+        "Close this account",
+        "Block"
+      ],
+      "answer": 0,
+      "explain": "It goes back for someone else."
+    }
+  ]
+}

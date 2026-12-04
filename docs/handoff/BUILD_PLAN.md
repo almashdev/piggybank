@@ -32,6 +32,19 @@ The inventory has no PiggyBank column (it is outside the Almash platform). The l
 2. Copy the Almash repo's `infra/` (bootstrap, compose `pg`, `biz`, `edge`, Caddy, systemd backup, WAL, files backup and health timers, `bin/almash` as `bin/pb`, `pg/create-db.sql.tmpl`) into this repo's `infra/`, cut to one app and one database (code `pb`). Copy the hub's sign-in (password, TOTP, sessions, recovery codes) for staff.
 3. Vendor the kit modules listed in CLAUDE.md into `src/kit/`.
 
+
+## Release 44 port (reference platform releases 43 and 44, 2026-11-13)
+
+PiggyBank stays separate from the Almash backend: nothing here uses the hub, the shared line or central hiring.
+
+| Piece | From | PiggyBank change | Status |
+|---|---|---|---|
+| AI auto-reply waits when a person replied (matched by person; a staff message in the live chat hands it over) | `2814`, r43 | Telegram out-of-hours reply and website chat AI wait 30 minutes after a staff reply on either channel | Done (R4 part 1, 0015) |
+| Phone menu stays closable when long | `GroupNav.tsx`, `admin.css` | Menu button on phones, overlay, Esc closes | Done (R4 part 1) |
+| Payment capture asks the processor first | `s/portal/payment.ts` | Kit `captureChecked` for card payments on the issuer's API | R2 (issuer API) |
+| Calls in the browser, Sales own leads, hiring defaults, staff terms by country | `2790`, `2791`, `2820` | Not used: no shared line, no Sales role, no central hiring here | Not needed |
+| Owner statements, rental history, availability, check-in lists, insurer documents, listing photos | r44 | None at PiggyBank | Not needed |
+
 ## R1: marketing site and Telegram-first leads (L)
 
 - **Branded email theme** (CLAUDE.md, "Email branding"): every email in this business's own brand from the first send.

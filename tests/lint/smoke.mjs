@@ -8,11 +8,13 @@
 //      every portal page renders for the role, and a suspended person is out on the next request
 // Needs: `next build` done, PB_PGURL (a superuser URL on a Postgres you run), PORT (default 3109).
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, existsSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { runAudit } from '../../packages/kit/src/seo/audit.ts';
 import { codeAt } from '../../packages/kit/src/auth/totp.ts';
 import { hashPassword } from '../../src/lib/auth/password.ts';
+import { signMediaToken } from '../../src/integrations/social/media.ts';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
 const ADMIN = process.env.PB_PGURL ?? 'postgresql://postgres@127.0.0.1:55409/postgres';
@@ -25,6 +27,8 @@ const DB_APP = `postgresql://pb_server@${u.host}/${DB}`;
 const WEBHOOK_SECRET = randomBytes(24).toString('hex'), TICK_SECRET = randomBytes(24).toString('hex');
 const PASSWORD = `smoke-${randomBytes(9).toString('hex')}`;
 const PARTNER_KEY = `partner-${randomBytes(12).toString('hex')}`;
+const ISSUER_SECRET = randomBytes(32).toString('hex');
+const COOKIE_SECRET = randomBytes(32).toString('base64');
 
 let failed = 0, passed = 0;
 const ok = (name, cond, detail = '') => { if (cond) passed++; else { failed++; console.log(`FAIL ${name} ${detail}`); } };
@@ -58,8 +62,10 @@ cpSync(`${ROOT}.next/static`, `${ROOT}.next/standalone/.next/static`, { recursiv
 cpSync(`${ROOT}public`, `${ROOT}.next/standalone/public`, { recursive: true });
 const server = spawn('node', ['server.js'], { cwd: `${ROOT}.next/standalone`, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_ENV: 'production', PORT, HOSTNAME: '127.0.0.1',
   APP_URL: BASE, DATABASE_URL: DB_APP, DATA_BACKEND: 'postgres', PB_FAKE_INTEGRATIONS: '1', PB_DEV_INSECURE_COOKIE: '1', SEARCH_SCOPE: 'full',
-  PB_COOKIE_SECRET: randomBytes(32).toString('base64'), PB_IP_SALT: randomBytes(32).toString('base64'), PB_KEY_ENC: randomBytes(32).toString('base64'),
-  TELEGRAM_WEBHOOK_SECRET: WEBHOOK_SECRET, TICK_SECRET } });
+  PB_COOKIE_SECRET: COOKIE_SECRET, PB_IP_SALT: randomBytes(32).toString('base64'), PB_KEY_ENC: randomBytes(32).toString('base64'),
+  TELEGRAM_WEBHOOK_SECRET: WEBHOOK_SECRET, TICK_SECRET, ISSUER_WEBHOOK_SECRET: ISSUER_SECRET,
+  // Cloudflare's published Turnstile test keys: they pass only the dummy token below, so the forms run with the bot check on, as in production
+  TURNSTILE_SITE_KEY: '1x00000000000000000000AA', TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' } });
 let log = '';
 server.stdout.on('data', (d) => { log += d; }); server.stderr.on('data', (d) => { log += d; });
 const stop = () => { try { server.kill('SIGTERM'); } catch { /* gone */ } };
@@ -80,6 +86,7 @@ async function submit(path, html, pick, fields) {
   if (!forms.length) throw new Error(`no matching form on ${path}`);
   const fd = new FormData();
   for (const m of forms[0].matchAll(/<input[^>]*type="hidden"[^>]*>/g)) { const n = /name="([^"]*)"/.exec(m[0])?.[1]; const v = /value="([^"]*)"/.exec(m[0])?.[1] ?? ''; if (n) fd.append(n, v.replace(/&quot;/g, '"').replace(/&amp;/g, '&')); }
+  if (!fd.has('cf-turnstile-response')) fd.set('cf-turnstile-response', 'XXXX.DUMMY.TOKEN.XXXX');
   for (const [k, v] of Object.entries(fields)) fd.set(k, v);
   return get(path, { method: 'POST', body: fd, headers: { origin: BASE } });
 }
@@ -88,7 +95,7 @@ try {
   // ---------------------------------------------------------------- 1. pages
   const health = JSON.parse((await get('/api/health')).body);
   ok('health is ok and the schema matches', health.ok === true && health.schema === health.db_schema, JSON.stringify(health));
-  const PUBLIC = ['/', '/how-it-works', '/fees', '/faq', '/contact', '/play', '/careers', '/careers/support-agent', '/legal/privacy', '/legal/terms', '/legal/cookies', '/spend', '/spend/usdt', '/spend/usdt/trc20', '/compare', '/reviews', '/search', '/search?q=fees'];
+  const PUBLIC = ['/', '/how-it-works', '/fees', '/faq', '/about', '/guide', '/contact', '/play', '/careers', '/careers/support-agent', '/legal/privacy', '/legal/terms', '/legal/cookies', '/spend', '/spend/usdt', '/spend/usdt/trc20', '/compare', '/reviews', '/search', '/search?q=fees'];
   for (const p of PUBLIC) {
     const r = await get(p);
     ok(`${p} answers 200`, r.status === 200, String(r.status));
@@ -106,7 +113,7 @@ try {
   for (const p of ['/staff', '/admin', '/staff/leads', '/admin/settings']) { const r = await get(p); ok(`${p} sends a stranger to sign-in`, r.status === 307 && (r.headers.get('location') ?? '').includes('/sign-in'), String(r.status)); }
   ok('the tick refuses a call without its secret', (await get('/api/tick', { method: 'POST' })).status === 401);
   ok('a cross-site form post is refused', (await get('/contact', { method: 'POST', body: 'x=1', headers: { origin: 'https://evil.example.test', 'content-type': 'application/x-www-form-urlencoded' } })).status === 403);
-  ok('a scraper bot is refused', (await get('/', { headers: { 'user-agent': 'AhrefsBot/7.0' } })).status === 403);
+  ok('an SEO tool reads the public pages (no crawler is refused)', (await get('/', { headers: { 'user-agent': 'AhrefsBot/7.0' } })).status === 200);
   ok('a crawler cannot fetch a portal page', (await get('/staff', { headers: { 'user-agent': 'Googlebot/2.1' } })).status === 403);
   ok('the IndexNow key file is served', (await get('/indexnow.txt')).body === '0123456789abcdef0123456789abcdef');
   const feed = JSON.parse((await get('/careers/feed.json')).body);
@@ -152,6 +159,9 @@ try {
 
   // ---------------------------------------------------------------- 4b. cardholder portal (test issuer)
   ok('the account page sends a stranger to its sign-in', ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in'));
+  for (const p of ['/account/cards', '/account/topup', '/account/rewards']) { const r = await get(p); ok(`${p} answers a real 307 to sign-in for a stranger`, r.status === 307 && (r.headers.get('location') ?? '').includes('/account/sign-in'), String(r.status)); }
+  for (const p of ['/status', '/transparency']) { const r = await get(p); ok(`${p} is public and answers 200`, r.status === 200 && (r.body.match(/<h1[\s>]/g) ?? []).length === 1, String(r.status)); }
+  ok('a missing card page answers a real 404', (await get('/spend/no-such-coin')).status === 404);
   const signInAs = async (email) => {
     for (const k of [...jar.keys()]) if (k.startsWith('pb_acct')) jar.delete(k);
     const f = await get('/account/sign-in');
@@ -166,24 +176,90 @@ try {
   let acct = await get('/account');
   ok('new terms must be accepted first', acct.body.includes('I accept the terms') && !acct.body.includes('data-testid="card"'));
   await submit('/account', acct.body, (x) => x.includes('I accept the terms'), {});
+  ok('accepting the terms makes the first virtual card, waiting for the issuer', sql(`select count(*) from pb.card c join pb.cardholder h on h.id = c.cardholder_id where h.email = 'amy@example.test' and c.kind = 'virtual'`) === '1');
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   acct = await get('/account');
-  const amy4 = /•••• •••• •••• (\d{4})/.exec(acct.body)?.[1];
-  ok('the cardholder sees a masked card, balance, top-up route and payments', !!amy4 && acct.body.includes('TEST-ADDRESS-') && acct.body.includes('Test merchant one'));
-  ok('no full card number or security code reaches the browser', !/\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}/.test(acct.body) && !/cvv|"pin"/i.test(acct.body));
-  await submit('/account', acct.body, (x) => x.includes('name="freeze"'), {});
-  ok('freezing the card shows at once', (await get('/account')).body.includes('Unfreeze card'));
+  const amy4 = /•••• (\d{4})/.exec(acct.body)?.[1];
+  ok('the cardholder sees a masked card and the balance', !!amy4 && acct.body.includes('Available') && acct.body.includes('data-testid="balance"'), acct.body.slice(0, 200));
+  // the anti-phishing footer names the CVV and the PIN in words; no field or value of them may be on the page
+  ok('no full card number or security code reaches the browser', !/\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}/.test(acct.body) && !/name="cvv"|"cvv"\s*:|"pin"\s*:/i.test(acct.body));
+  await submit('/account', acct.body, (x) => x.includes('value="card_freeze"'), {});
+  ok('freezing the card shows at once', (await get('/account/cards')).body.includes('Unfreeze'));
+  ok('the freeze is sent to the issuer', sql(`select count(*) from pb.issuer_cmd where op = 'freeze'`) !== '0');
   await submit('/account', acct.body, (x) => x.includes('id="sup"'), { body: 'Smoke: my top-up has not arrived.' });
   const amyJar = jar.get('pb_acct_dev');
   await signInAs('ben@example.test');
   acct = await get('/account');
   await submit('/account', acct.body, (x) => x.includes('I accept the terms'), {});
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   acct = await get('/account');
-  ok('a second cardholder sees only their own data', !acct.body.includes('amy@example.test') && !acct.body.includes('Smoke: my top-up') && acct.body.includes('ben@example.test') && /•••• •••• •••• \d{4}/.test(acct.body));
-  sql(`update pb.setting set value = 'true' where key = 'issuer_fake_down'`);
+  ok('a second cardholder sees only their own data', !acct.body.includes('amy@example.test') && !acct.body.includes('Smoke: my top-up') && acct.body.includes('ben@example.test') && /•••• \d{4}/.test(acct.body));
+  // a top-up through the real funding path (test provider): the 4% fee on its own line, the rest on the card
+  const benId = sql(`select id from pb.cardholder where email = 'ben@example.test'`);
+  sql(`select app.fund_address_put('${benId}', 'usdt-trc20', 'TESTSMOKEADDRESS000000000000000001', 'fake');
+       select app.fund_deposit_seen('{"asset": "usdt-trc20", "address": "TESTSMOKEADDRESS000000000000000001", "tx_hash": "smokehash0000001", "amount": "100", "confirmations": 30, "screening": "clear", "live_rate": "1", "provider": "fake"}')`);
   acct = await get('/account');
-  ok('with the issuer down the portal shows the last good copy with its time', acct.body.includes('This is the last copy we have, from') && /•••• •••• •••• \d{4}/.test(acct.body) && acct.status === 200);
-  sql(`update pb.setting set value = 'false' where key = 'issuer_fake_down'`);
-  ok('no card number is stored or logged', sql(`select count(*) from pb.card_snapshot where data::text ~ '[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}'`) === '0' && !/\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4}/.test(log));
+  ok('a credited top-up shows on the card, after the 4% fee', acct.body.includes('$96.00'), acct.body.match(/money--big[^<]*<\/span>|\$[0-9,.]+/)?.[0] ?? '');
+  const topup = await get('/account/topup');
+  ok('the top-up page names the one fee and lists the deposit with its fee', topup.status === 200 && topup.body.includes('One fee: 4%') && topup.body.includes('$96.00 (fee $4.00)'), String(topup.status));
+  ok('the credit is queued as a branded email and a portal update', sql(`select count(*) from pb.card_mail where code = 'fund_credited'`) === '1' && sql(`select count(*) from pb.holder_notice where code = 'fund_credited'`) === '1');
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  ok('the card email goes out in the brand theme', sql(`select count(*) from pb.notification_outbox where code = 'fund_credited' and to_address = 'ben@example.test' and html like '%Piggy</span>Bank%'`) === '1');
+  // issuer webhooks: a JIT decision and a clearing, signed like the issuer signs them; a wrong signature is refused
+  const benCard = sql(`select issuer_card_id from pb.card c where cardholder_id = '${benId}' and status = 'active' limit 1`);
+  const signed = (path, payload, secret = ISSUER_SECRET) => { const body = JSON.stringify(payload), t = Math.floor(Date.now() / 1000);
+    return get(path, { method: 'POST', body, headers: { 'content-type': 'application/json', 'x-pb-issuer-signature': `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${body}`).digest('hex')}` } }); };
+  let w = await signed('/api/issuer/authorize', { authId: 'auth_smoke_1', cardId: benCard, amount: 4218, currency: 'USD', merchant: { name: 'SMOKE CAFE', id: 'm_smoke' }, mcc: 5812, channel: 'contactless', country: 'US' });
+  ok('the JIT endpoint approves a payment the rules allow', w.status === 200 && JSON.parse(w.body).approve === true, w.body.slice(0, 120));
+  w = await signed('/api/issuer/authorize', { authId: 'auth_smoke_2', cardId: benCard, amount: 999999, currency: 'USD', merchant: { name: 'BIG SHOP' }, mcc: 5411, channel: 'pos', country: 'US' });
+  ok('and declines one over the limit with the reason code', JSON.parse(w.body).declineCode === 'limit_exceeded', w.body.slice(0, 120));
+  ok('a webhook with a wrong signature is refused', (await signed('/api/webhooks/issuer', { eventId: 'evt_bad', type: 'card.shipped', cardId: benCard, at: new Date().toISOString() }, 'x'.repeat(40))).status === 401);
+  ok('an unsigned webhook is refused', (await get('/api/webhooks/issuer', { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } })).status === 401);
+  w = await signed('/api/webhooks/issuer', { eventId: 'evt_smoke_c1', type: 'transaction.cleared', txId: 'tx_smoke_1', authId: 'auth_smoke_1', cardId: benCard, amount: 4218, at: new Date().toISOString() });
+  ok('a signed clearing is stored and applied', w.status === 200 && sql(`select status from pb.card_tx where auth_id = 'auth_smoke_1'`) === 'settled');
+  ok('the same webhook again changes nothing', (await signed('/api/webhooks/issuer', { eventId: 'evt_smoke_c1', type: 'transaction.cleared', txId: 'tx_smoke_1', authId: 'auth_smoke_1', cardId: benCard, amount: 4218, at: new Date().toISOString() })).status === 200
+    && sql(`select count(*) from pb.money_txn where key = 'clear:tx_smoke_1'`) === '1');
+  ok('the payment alert went to the bot queue with no card number', sql(`select count(*) from pb.holder_notice where code = 'card_auth_ok'`) === '1' && sql(`select count(*) from pb.tg_message where body ~ '[0-9]([ -]?[0-9]){12,18}'`) === '0');
+  // R6: a crypto deposit through the issuer's own deposit webhook (Blowfish funding, the default path), screened first
+  const benRef = sql(`select issuer_ref from pb.cardholder where id = '${benId}'`);
+  const depAddr = `TEST${createHash('sha256').update(`fake-blowfish:dep:${benRef}:usdt-trc20`).digest('hex').toUpperCase().slice(0, 30)}`;
+  // the person's USDT address is now the issuer's own (one address per person and coin)
+  sql(`update pb.deposit_address set address = '${depAddr}', provider_ref = 'bfdep_smoke' where cardholder_id = '${benId}' and asset_id = 'usdt-trc20'`);
+  const dep = (id, amount, from) => signed('/api/webhooks/issuer', { eventId: `evt_dep_${id}`, type: 'deposit.seen', depositId: `dep_${id}`, cardholderId: benRef, asset: 'usdt-trc20', address: depAddr, txHash: `smokedephash${id}`, amount, confirmations: 30, from, screening: 'clear', at: new Date().toISOString() });
+  w = await dep('flag1', '25', 'TESTFLAGMIXER00000000000000000001');
+  ok('a deposit from a flagged wallet is held by our second-layer check, with a case', w.status === 200 && sql(`select status from pb.fund_deposit where tx_hash = 'smokedephashflag1'`) === 'held' && sql(`select count(*) from pb.card_case where cardholder_id = '${benId}' and type = 'funds_review'`) === '1');
+  w = await dep('ok1', '50', 'TCLEANSENDER000000000000000000001');
+  ok('a clean deposit at the issuer address is credited after the fee', sql(`select status || ':' || net_cents from pb.fund_deposit where tx_hash = 'smokedephashok1'`) === 'credited:4800');
+  ok('the sending wallet is kept only as a hash for the self-referral check', sql(`select count(*) from pb.holder_signal where cardholder_id = '${benId}' and kind = 'wallet' and value_hash ~ '^[0-9a-f]{64}$'`) === '2');
+  ok('a device signal was recorded at sign-in', sql(`select count(*) from pb.holder_signal where cardholder_id = '${benId}' and kind = 'device'`) === '1');
+  // R6: dispute evidence through the upload route (type read from the bytes, private store)
+  const txSmoke = sql(`select id from pb.card_tx where auth_id = 'auth_smoke_1'`);
+  const dispId = sql(`insert into pb.dispute (cardholder_id, tx_id, reason, amount_cents, deadline_at) values ('${benId}', '${txSmoke}', 'not_received', 4218, now() + interval '100 days') returning id`);
+  const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
+  const up = (bytes, name, type) => { const fd = new FormData(); fd.set('id', dispId); fd.set('label', 'Receipt'); fd.set('file', new Blob([bytes], { type }), name); return get('/account/evidence', { method: 'POST', body: fd, headers: { origin: BASE } }); };
+  let u = await up(png, 'receipt.png', 'image/png');
+  ok('an evidence image is stored privately and added to the dispute', u.status === 200 && sql(`select count(*) from pb.dispute_evidence where dispute_id = '${dispId}' and content_type = 'image/png'`) === '1', u.body.slice(0, 120));
+  u = await up(Buffer.from('<script>alert(1)</script>'), 'evil.png', 'image/png');
+  ok('a file that is not what it says is refused', u.status === 400 && sql(`select count(*) from pb.dispute_evidence where dispute_id = '${dispId}'`) === '1');
+  const evId = sql(`select id from pb.dispute_evidence where dispute_id = '${dispId}' limit 1`);
+  const evGet = await get(`/account/evidence/${evId}`);
+  ok('the owner downloads it with no sniffing and no framing', evGet.status === 200 && evGet.headers.get('x-content-type-options') === 'nosniff' && /attachment/.test(evGet.headers.get('content-disposition') ?? ''));
+  ok('a cross-site upload is refused', (await get('/account/evidence', { method: 'POST', body: new FormData(), headers: { origin: 'https://evil.example.test' } })).status === 403);
+  // R6: the physical card order form: the address is sealed before it reaches the database
+  let phys = await get('/account/cards/physical');
+  ok('the physical card order form renders', phys.status === 200 && phys.body.includes('Where should we send it?'), String(phys.status));
+  await submit('/account/cards/physical', phys.body, (x) => x.includes('name="line1"'), { name: 'Test Person', line1: '1 Example Street', city: 'Exampletown', region: 'ON', postal: 'A1A 1A1', country: 'CA' });
+  ok('a physical card is ordered with a sealed address', sql(`select count(*) from pb.card_shipment s join pb.card k on k.id = s.card_id where k.cardholder_id = '${benId}' and s.address_enc like 'v1.%' and s.address_enc not like '%Example%'`) === '1');
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  ok('the issuer got the physical card with the opened address (the card is issued)', sql(`select count(*) from pb.card where cardholder_id = '${benId}' and kind = 'physical' and issuer_card_id is not null`) === '1');
+  ok('the order email and the team alert are queued', sql(`select count(*) from pb.card_mail where code = 'physical_order'`) === '1' && sql(`select count(*) from pb.todo where title like 'Physical card to send%'`) === '1');
+  ok('the ledger balances', sql(`select coalesce(sum(cents), 0) from pb.money_entry`) === '0');
+  for (const pth of ['/account/cards', '/account/cards/physical', '/account/transactions', '/account/rewards', '/account/tier', '/account/referral', '/account/cases', '/account/security']) {
+    const x = await get(pth); ok(`${pth} renders for the cardholder`, x.status === 200 && (x.body.match(/<h1[\s>]/g) ?? []).length === 1, String(x.status));
+  }
+  const csv = await get(`/account/statement?month=${new Date().toISOString().slice(0, 7)}&format=csv`);
+  ok('the statement CSV downloads with its columns and no card number', csv.status === 200 && csv.body.startsWith('"date","posted_date","merchant"') && !/\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}/.test(csv.body), String(csv.status));
+  ok('no card number is stored or logged', sql(`select count(*) from pb.card where last4 !~ '^[0-9]{4}$'`) === '0' && !/\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4}/.test(log));
   ok('the cardholder session cookie is set and distinct per person', !!amyJar && amyJar !== jar.get('pb_acct_dev'));
 
   // ---------------------------------------------------------------- 4c. concierge: request, quote, crypto payment (test chain), widget
@@ -266,7 +342,7 @@ try {
   ok('account messages to the bot make no lead and stay out of the inbox', sql(`select (select count(*) from pb.lead where telegram_user_id = 555010088) + (select count(*) from pb.tg_message where chat_id = 555010088 and direction = 'in')`) === '0');
   // change of email: the card stays on the account
   as(benJar);
-  const ben4 = /•••• •••• •••• (\d{4})/.exec((await get('/account')).body)?.[1];
+  const ben4 = /•••• (\d{4})/.exec((await get('/account')).body)?.[1];
   set = await get('/account/settings');
   await submit('/account/settings', set.body, (f) => f.includes('id="new-email"'), { email: 'ben2@example.test' });
   const mail = sql(`select html from pb.notification_outbox where code = 'cardholder_email_change' and to_address = 'ben2@example.test'`);
@@ -276,7 +352,7 @@ try {
   ok('the link changes the address and ends every session', (x.headers.get('location') ?? '').includes('email=changed') && sql(`select count(*) from pb.cardholder where email in ('ben@example.test')`) === '0' && ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in'));
   ok('the link works once', ((await get(elink)).headers.get('location') ?? '').includes('email=bad'));
   await signInAs('ben2@example.test');
-  ok('after the change the same card is on the account', !!ben4 && (await get('/account')).body.includes(`•••• •••• •••• ${ben4}`));
+  ok('after the change the same card is on the account', !!ben4 && (await get('/account')).body.includes(`•••• ${ben4}`));
 
   // ---------------------------------------------------------------- 4e. referral link, promo code, tax, invoice, review, partner page
   const post = (path, body, o = {}) => get(path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', origin: BASE, ...(o.headers ?? {}) } });
@@ -378,9 +454,101 @@ try {
   ok('a wrong code does not open the portal', (await get('/staff')).status === 307 && sql(`select count(*) from pb.audit_log where action = 'second_factor_failed'`) === '1');
   r = await submit('/sign-in/second-factor?next=/staff', enrol.body, (f) => f.includes('name="code"'), { code: codeAt(secret) });
   ok('the right code shows ten recovery codes once', (r.body.match(/<li>[a-z0-9]{5}-[a-z0-9]{5}<\/li>/g) ?? []).length === 10, String(r.status));
-  const PORTAL = ['/staff', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity', '/staff/bug',
-    '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/audit', '/admin/staff'];
+  // the academy is closed until the staff agreement is signed: the page sends the person to sign first
+  r = await get('/staff/academy');
+  ok('the academy waits for the staff agreement', r.status === 307 && (r.headers.get('location') ?? '').includes('/staff/agreement'), String(r.status));
+  page = await get('/staff/agreement');
+  ok('the agreement page shows the clauses', page.status === 200 && page.body.includes('Keep PiggyBank information private') && page.body.includes('No competing work'), String(page.status));
+  sql(`insert into pb.staff_agreement (staff_id, version, engagement, typed_name) select id, app._setting_text('staff_agreement_version'), engagement, name from pb.staff on conflict do nothing`);
+  const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/shipments', '/admin/status', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity', '/staff/bug',
+    '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
+  // site errors (migration 0042): a crash beacon is kept with no address or number in it, a path that is not a site path is dropped
+  const beacon = (b) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': UA }, body: JSON.stringify(b) });
+  await beacon({ kind: 'client_error', path: '/fees', message: 'TypeError: x is undefined for kim@example.test +1 555 0100 12', filename: `${BASE}/_next/static/a.js` });
+  await beacon({ kind: 'client_error', path: 'https://x.example.test/y', message: 'TypeError: y is undefined' });
+  ok('a browser crash is kept with the address and number masked', sql(`select count(*) from pb.site_error where path = '/fees' and kind = 'crash' and message like '%[email]%' and message like '%[number]%' and message not like '%example.test%'`) === '1');
+  ok('a crash from a path that is not a site path is dropped', sql(`select count(*) from pb.site_error where path like 'http%'`) === '0');
+  // R6 social: generate, approve the exact text, publish through the channel adapters (test accounts), pull results
+  const ownerId = sql(`select id from pb.staff where email = 'owner@example.test'`);
+  // next month: its first day is at most 31 days away, inside the queue's 45-day window on any day (two months out fell outside it from Dec 1)
+  sql(`select app._social_generate((date_trunc('month', now()) + interval '1 month')::date, '${ownerId}')`);
+  let soc = await get('/admin/social');
+  ok('the approval queue shows each channel preview with its count and disclaimers', soc.status === 200 && soc.body.includes('characters') && soc.body.includes('Approve this text'));
+  const vX = sql(`select v.id from pb.social_variant v join pb.social_post p on p.id = v.post_id where v.channel_id = 'x' and p.format = 'text' and not v.second_needed and v.lint -> 'errors' = '[]'::jsonb and v.status = 'draft' order by v.scheduled_at limit 1`);
+  soc = await get(`/admin/social?view=queue&id=${vX}`);
+  await submit(`/admin/social?view=queue&id=${vX}`, soc.body, (x) => x.includes('value="social_decide"') && x.includes('value="approve"'), {});
+  ok('approving records the text hash', sql(`select count(*) from pb.social_approval a join pb.social_variant v on v.id = a.variant_id where v.id = '${vX}' and a.text_hash = v.text_hash`) === '1');
+  sql(`update pb.social_variant set scheduled_at = now() - interval '1 minute' where id = '${vX}'`);
+  sql(`update pb.social_post set scheduled_at = now() - interval '1 minute' where id = (select post_id from pb.social_variant where id = '${vX}')`);
+  sql(`update pb.social_variant set status = 'approved' where id = '${vX}'`);
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  ok('the approved post is published to the test account once', sql(`select status || ':' || (platform_post_id is not null) from pb.social_variant where id = '${vX}'`) === 'published:true');
+  ok('its results are pulled back', sql(`select count(*) from pb.social_metric where variant_id = '${vX}' and impressions > 0`) === '1');
+  ok('nothing unapproved was published', sql(`select count(*) from pb.social_variant v where v.status = 'published' and not app._social_approved(v)`) === '0');
+
+  // R7 social media: a post with its file missing stays blocked; the file is checked from its bytes, stored privately and
+  // handed to the platform through a short-lived signed link; sign-ups are counted on the post that brought them
+  const pngBytes = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
+  const mpost = JSON.parse(sql(`select app._adm_social_post_new('${ownerId}', jsonb_build_object('pillar', 'product', 'format', 'image', 'title', 'Smoke image post', 'caption', 'No number on the card. The details live behind your PIN.', 'channels', '["x"]'::jsonb, 'at', (now() + interval '3 days')::text, 'link', 'https://piggybank.cards/how-it-works'))`));
+  const mv = sql(`select id from pb.social_variant where post_id = '${mpost.post}'`);
+  soc = await get(`/admin/social?view=queue&id=${mv}`);
+  ok('a post with its file missing says so and offers the upload', soc.body.includes('No file yet') && soc.body.includes('Add the image before approving') && soc.body.includes('name="file"'));
+  ok('the post link carries the tag of its post', sql(`select final_text like '%utm_source=x&utm_medium=social&utm_campaign=%&utm_content=' || left(id::text, 8) || '%' from pb.social_variant where id = '${mv}'`) === 't');
+  const mup = (bytes, name, type) => { const fd = new FormData(); fd.set('id', mpost.post); fd.set('file', new Blob([bytes], { type }), name); return get('/staff/social/media', { method: 'POST', body: fd, headers: { origin: BASE } }); };
+  let ur = await mup(Buffer.from('<?php echo 1; ?> not an image'), 'evil.png', 'image/png');
+  ok('a file that is not an image is refused whatever its name says', ur.status === 400 && /JPEG or PNG image, or an MP4/.test(ur.body), ur.body.slice(0, 120));
+  ur = await mup(Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(9 * 1048576)]), 'big.png', 'image/png');
+  ok('an image over the size cap is refused', ur.status === 400 && /larger than 8 MB/.test(ur.body), ur.body.slice(0, 120));
+  ok('nothing was stored or attached by the refusals', sql(`select count(*) from pb.social_post where id = '${mpost.post}' and media_key is not null`) === '0');
+  const aprv = await get(`/admin/social?view=queue&id=${mv}`);
+  await submit(`/admin/social?view=queue&id=${mv}`, aprv.body, (x) => x.includes('value="social_decide"') && x.includes('value="approve"'), {});
+  ok('a post with no file cannot be approved', sql(`select count(*) from pb.social_approval where variant_id = '${mv}'`) === '0');
+  ur = await mup(pngBytes, 'card.png', 'image/png');
+  ok('a real image is accepted', ur.status === 200 && /Image added/.test(ur.body), ur.body.slice(0, 120));
+  const mkey = sql(`select media_key from pb.social_post where id = '${mpost.post}'`);
+  ok('it sits under a key the server built, with its type and size recorded', /^social\/[0-9]{4}\/[0-9]{2}\/[0-9a-f-]{36}\.png$/.test(mkey) && sql(`select media_type || ':' || media_bytes from pb.social_post where id = '${mpost.post}'`) === `image:${pngBytes.length}`);
+  const prev = await get(`/staff/social/media/${mpost.post}`);
+  ok('the team can open it, and only the team', prev.status === 200 && /image\/png/.test(prev.headers.get('content-type') ?? '') && (await fetch(`${BASE}/staff/social/media/${mpost.post}`, { redirect: 'manual' })).status !== 200);
+  soc = await get(`/admin/social?view=queue&id=${mv}`);
+  ok('the queue shows the file and no longer blocks', soc.body.includes(`/staff/social/media/${mpost.post}`) && !soc.body.includes('Add the image before approving'));
+  await submit(`/admin/social?view=queue&id=${mv}`, soc.body, (x) => x.includes('value="social_decide"') && x.includes('value="approve"'), {});
+  ok('with the file the post is approved', sql(`select count(*) from pb.social_approval where variant_id = '${mv}' and decision = 'approve'`) === '1');
+  const SECRET = `${COOKIE_SECRET}:social-media`, now = Date.now();
+  const link = await fetch(`${BASE}/api/social-media/${signMediaToken(SECRET, mkey, 600, now)}`, { headers: { 'user-agent': 'facebookexternalhit/1.1' } });
+  ok('a platform fetches the file through a signed link without signing in', link.status === 200 && /image\/png/.test(link.headers.get('content-type') ?? '') && Buffer.from(await link.arrayBuffer()).equals(pngBytes));
+  ok('a link that is expired, tampered with or signed with another secret is a plain 404',
+    (await fetch(`${BASE}/api/social-media/${signMediaToken(SECRET, mkey, 60, now - 7200_000)}`)).status === 404
+    && (await fetch(`${BASE}/api/social-media/${signMediaToken(SECRET, mkey, 600, now).replace(/.$/, (c) => (c === 'A' ? 'B' : 'A'))}`)).status === 404
+    && (await fetch(`${BASE}/api/social-media/${signMediaToken('x'.repeat(40), mkey, 600, now)}`)).status === 404);
+  ok('a range of the file can be asked for', (await fetch(`${BASE}/api/social-media/${signMediaToken(SECRET, mkey, 600, now)}`, { headers: { range: 'bytes=0-7' } })).status === 206);
+  sql(`update pb.social_variant set scheduled_at = now() - interval '1 minute' where id = '${mv}'; update pb.social_post set scheduled_at = now() - interval '1 minute' where id = '${mpost.post}'`);
+  sql(`update pb.social_variant set status = 'approved' where id = '${mv}'`);
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  ok('the post with its file is published to the test account', sql(`select status from pb.social_variant where id = '${mv}'`) === 'published');
+  const vpost = JSON.parse(sql(`select app._adm_social_post_new('${ownerId}', jsonb_build_object('pillar', 'culture', 'format', 'video', 'title', 'Smoke video post', 'caption', 'When the coffee is paid before you finish ordering.', 'channels', '["instagram"]'::jsonb, 'at', (now() + interval '3 days')::text))`));
+  ok('a video post with no video stays blocked with a message', sql(`select lint -> 'errors' -> 0 ->> 'msg' from pb.social_variant where post_id = '${vpost.post}'`) === 'Add the video before approving. A video post does not go out without its file.');
+  // sign-ups matched to the post: the first tagged visit moves from the visitor to the lead and the cardholder
+  sql(`insert into pb.visitor (id, utm) values ('vis_smoke_social1', jsonb_build_object('utm_source', 'x', 'utm_medium', 'social', 'utm_content', left('${mv}', 8)));
+       insert into pb.lead (telegram_user_id, source, form, visitor) values (555019911, 'telegram', 'bot', 'vis_smoke_social1');
+       select app.bot_start(555019911, 'smokefan', 'Fan', null)`);
+  ok('the sign-up is tied to the post', sql(`select signup_post from pb.cardholder where telegram_user_id = 555019911`) === mv.slice(0, 8));
+  soc = await get('/admin/social?view=report');
+  ok('the results list the sign-ups of each post', soc.body.includes('Sign-ups per post') && soc.body.includes('Smoke image post'));
+  // the engagement inbox: basic questions get a labelled AI reply, everything else waits with the time to reply
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  ok('comments and DMs from the four test channels are in one inbox', sql(`select count(*) from pb.social_inbox`) === '16');
+  ok('the basic questions were answered by a labelled AI reply and sent', sql(`select count(*) from pb.social_inbox where reply_auto and status = 'replied' and reply_text like 'AI reply from PiggyBank: %'`) === '8');
+  ok('the balance questions and plain comments wait for a person, never for the AI', sql(`select count(*) from pb.social_inbox where status = 'open' and route = 'staff' and not reply_auto and due_at is not null`) === '8' && sql(`select count(*) from pb.social_inbox where reply_auto and body ~* 'balance|account'`) === '0');
+  soc = await get('/admin/social?view=inbox');
+  ok('the inbox shows the waiting messages with the time to reply', soc.status === 200 && soc.body.includes('Why is my balance wrong?') && /Reply by[\s\S]{0,160}min left/.test(soc.body) && !soc.body.includes('How much does the card cost?'));
+  soc = await get('/admin/social?view=inbox&status=auto');
+  ok('and the AI answers, labelled', soc.body.includes('AI reply from PiggyBank:') && soc.body.includes('How much does the card cost?'));
+  ok('the staff portal has the same inbox', (await get('/staff/social?view=inbox')).status === 200);
+  soc = await get('/admin/social?view=inbox');
+  await submit('/admin/social?view=inbox', soc.body, (x) => x.includes('value="social_inbox_reply"'), { body: 'Sorry about that. Message the bot with /support and a person will look at your account.' });
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  ok('a staff reply is sent under the person, not the AI', sql(`select count(*) from pb.social_inbox where status = 'replied' and not reply_auto and reply_by is not null and reply_text like 'Sorry about that%'`) === '1');
   const lead = sql(`select id from pb.lead where telegram_user_id = 555010077`);
   ok('the lead page shows what the visitor did', (await get(`/staff/leads/${lead}`)).body.includes('Clicked Open the bot'));
   page = await get('/staff/inbox/555010077');
@@ -433,6 +601,38 @@ try {
   ok('the campaign goes once, only to who agreed, in the brand theme with an unsubscribe link and the code', sql(`select count(*) || ':' || bool_and(html like '%Piggy</span>Bank%' and html like '%Unsubscribe%' and html like '%SMOKE10%' and html like '%/fees%') || ':' || min(to_address) || ':' || min(status) from pb.notification_outbox where code = 'marketing_campaign'`) === '1:true:news@example.test:sent'
     && sql(`select status from pb.campaign where name = 'Smoke news'`) === 'sent');
   ok('usage is metered', sql(`select string_agg(meter, ',' order by meter) from pb.usage_day where units > 0`) === 'ai,campaign,chat,email,push' && (await get('/admin/usage')).body.includes('AI replies today'));
+
+  // screenshots at 375 and 1440 of the new card, rewards, social and broadcast screens (CI only: SCREENS=1 with the PR label full or e2e)
+  if (process.env.SCREENS === '1') {
+    const { chromium } = createRequire(`${process.env.PW_DIR ?? '/tmp/pw'}/x.js`)('playwright');
+    const browser = await chromium.launch();
+    const outDir = `${ROOT}screens`; mkdirSync(outDir, { recursive: true });
+    const staffCookies = [...jar].filter(([k]) => k !== 'pb_acct_dev').map(([name, value]) => ({ name, value, url: BASE }));
+    const SHOTS = [['card', '/account/cards', 'acct'], ['rewards', '/account/rewards', 'acct'], ['rewards-admin', '/admin/cards?view=redemptions', 'staff'], ['broadcast', '/admin/cards?view=broadcasts', 'staff'],
+      ['social-queue', '/admin/social?view=queue', 'staff'], ['social-new', '/admin/social?view=new', 'staff'], ['social-channels', '/admin/social?view=channels', 'staff'], ['social-inbox', '/admin/social?view=inbox', 'staff'],
+      ['social-results', '/admin/social?view=report', 'staff'], ['social-staff-portal', '/staff/social?view=queue', 'staff']];
+    for (const [w, h] of [[375, 812], [1440, 900]]) {
+      for (const who of ['acct', 'staff']) {
+        const ctx = await browser.newContext({ viewport: { width: w, height: h }, userAgent: UA });
+        await ctx.addCookies(who === 'acct' ? [{ name: 'pb_acct_dev', value: amyNow, url: BASE }] : staffCookies);
+        const pg = await ctx.newPage();
+        for (const [name, path] of SHOTS.filter((x) => x[2] === who)) {
+          const resp = await pg.goto(BASE + path, { waitUntil: 'load' });
+          await pg.waitForTimeout(400);   // fonts and the first paint settle; pages that update live never go quiet, so not networkidle
+          const m = await pg.evaluate(() => {
+            const over = document.documentElement.scrollWidth - window.innerWidth;
+            const wide = over > 1 ? [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).slice(0, 4).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 40)}`) : [];
+            return { over, wide, h1: document.querySelectorAll('h1').length };
+          });
+          await pg.screenshot({ path: `${outDir}/${name}-${w}.png`, fullPage: true });
+          ok(`${name} at ${w}px answers 200 with one h1`, resp?.status() === 200 && m.h1 === 1, `${resp?.status()} h1=${m.h1}`);
+          ok(`${name} at ${w}px has no sideways scroll`, m.over <= 1, `${m.over}px too wide: ${m.wide.join(' ')}`);
+        }
+        await ctx.close();
+      }
+    }
+    await browser.close();
+  }
   // view as: an Admin sees the cardholder's pages read only, with no card data, and the database refuses every write
   page = await get(`/staff/cardholders/${amyId}`);
   x = await submit(`/staff/cardholders/${amyId}`, page.body, (f) => f.includes('View account (read only)'), {});

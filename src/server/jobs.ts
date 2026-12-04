@@ -8,6 +8,10 @@ import { explorerFor } from '@/integrations/explorer';
 import { push } from '@/integrations/push';
 import { unsubUrl } from './public';
 import { unsubscribeHeaders } from '@kit/email/outbox.ts';
+import { adminDigest, type DigestLine } from '@kit/email/admin-digest.ts';
+import { maskPersonal } from '@kit/db/friendly.ts';
+import { processIssuerEvents, reconcile, runIssuerCommands, sendCardMail, statusProbe } from './card';
+import { channelHealth, publishDue, pullInbox, pullMetrics, socialTick } from './social';
 
 // The minute tick: the Node server runs it from its own timer (src/instrumentation.ts); /api/tick runs it on demand. Each
 // job is recorded; a first failure emails the admins once, a recovery emails once.
@@ -15,10 +19,12 @@ interface Job { name: string; every: number; run: () => Promise<unknown> }
 
 /** Bot messages waiting to go out (staff replies, the welcome, auto replies). */
 export async function sendTelegramQueue(limit = 20): Promise<number> {
-  const due = await call<Array<{ id: number; chat_id: number; body: string }>>('tg_outbox_due', { p_limit: limit });
-  const tg = telegram();
+  const due = await call<Array<{ id: number; chat_id: number; body: string; buttons: Array<Array<{ text: string; data?: string; url?: string }>> | null; edit: number | null }>>('tg_outbox_due', { p_limit: limit });
+  const tg = telegram(), origin = env.origin();
   for (const m of due) {
-    const r = await tg.sendMessage(m.chat_id, m.body);
+    // link buttons carry a path on this site; callback buttons carry a single-use nonce made by the database
+    const buttons = m.buttons?.map((row) => row.map((b) => (b.url ? { text: b.text, url: `${origin}${b.url}` } : { text: b.text, data: b.data ?? '' })));
+    const r = await tg.sendMessage(m.chat_id, m.body, { ...(buttons?.length ? { buttons } : {}), ...(m.edit ? { editMessageId: m.edit } : {}) });
     await call('tg_outbox_done', { p_id: m.id, p_ok: r.ok, p_tg_message_id: r.messageId ?? null, p_error: r.error ?? null });
   }
   return due.length;
@@ -31,6 +37,13 @@ async function sendEmailQueue(): Promise<number> {
       headers: m.category === 'marketing' ? unsubscribeHeaders(unsubUrl(m.to_address)) : undefined }, m.category);
     await call('email_done', { p_id: m.id, p_ok: r.ok, p_provider: r.ok && r.provider !== 'fake' ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
   }
+  return due.length;
+}
+
+/** Staff alerts by email (the to-do, the push and the bot message are made by the database with it). */
+async function sendStaffMail(): Promise<number> {
+  const due = await call<Array<{ code: string; to: string; vars: Record<string, string>; dedupe: string }>>('staff_mail_due', { p_limit: 20 });
+  for (const m of due) await queueEmail(m.code, m.to, m.vars, m.dedupe);
   return due.length;
 }
 
@@ -50,18 +63,20 @@ async function sendIndexNow(): Promise<number> {
   return paths.length;
 }
 
-/** Concierge payments: look at each open quote's address on the chain (test chain in fake mode) and record what arrived. */
+/** Crypto payments: look once at each receiving address that has an open quote or licence invoice (test chain in fake
+ *  mode) and let the database match every transfer by route and exact amount (`pay_match`). The addresses are shared
+ *  between quotes, so a transfer is never offered to a quote it was not sent for. */
 async function watchPayments(): Promise<number> {
-  const open = await call<Array<{ id: string; address: string; token: string; network: string }>>('pay_watch');
-  if (!open.length) return 0;
+  const routes = await call<Array<{ address: string; token: string; network: string }>>('pay_routes');
+  if (!routes.length) return 0;
   const explorer = explorerFor((await call<{ mode: string }>('concierge_state')).mode);
-  for (const q of open) {
+  for (const q of routes) {
     for (const t of await explorer.transfers(q.address, q.token, q.network)) {
-      const r = await call<{ paid_now?: boolean; email?: string; offer?: string }>('pay_seen', { p_request: q.id, p_txid: t.txid, p_amount: Number(t.amount), p_confirmations: t.confirmations });
-      if (r.paid_now && r.email) await queueEmail('concierge_paid', r.email, { offer: r.offer }, `paid:${q.id}`);
+      const r = await call<{ kind?: string; request_id?: string; paid_now?: boolean; email?: string; offer?: string }>('pay_match', { p_token: q.token, p_network: q.network, p_txid: t.txid, p_amount: Number(t.amount), p_confirmations: t.confirmations });
+      if (r.kind === 'request' && r.paid_now && r.email) await queueEmail('concierge_paid', r.email, { offer: r.offer }, `paid:${r.request_id}`);
     }
   }
-  return open.length;
+  return routes.length;
 }
 
 /** Reminders and the daily team summary: the database says what is due, each once; the emails go through the outbox. */
@@ -92,6 +107,31 @@ async function sendCampaigns(): Promise<number> {
   return batch.length;
 }
 
+/** Digest emails for cardholders who chose daily or weekly: one email listing what was held, once. */
+async function sendDigests(): Promise<number> {
+  const due = await call<Array<{ to: string; count: number; titles: string; day: string }>>('notify_digest_due');
+  for (const d of due) await queueEmail('cardholder_digest', d.to, { count: d.count, titles: d.titles }, `digest:${d.to}:${d.day}`);
+  return due.length;
+}
+
+/** The books: post every money event that has no entry yet, once (dated in Toronto), then send the monthly statement the database returns. */
+async function postLedger(): Promise<number> {
+  const r = await call<{ posted: number; failed: number; notices: Array<{ code: string; to: string[]; vars: Record<string, string> }> }>('ledger_sweep', { p_limit: 500 });
+  for (const n of r.notices) for (const to of n.to) await queueEmail(n.code, to, n.vars, `ledger:${n.vars.month}:${to}`);
+  return r.posted;
+}
+
+/** The Admins' daily email (migration 0042): staff mail held back by their own choice, one email per Admin from 07:00 Toronto. */
+async function sendAdminDigests(): Promise<number> {
+  const due = await call<Array<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>>('admin_digests');
+  for (const d of due) {
+    const m = adminDigest(d.lines, `${env.origin()}/admin`);
+    await queueEmail('admin_digest', d.email, { name: d.name, lines: m.items.map((i) => `${i.line}${i.more > 0 ? ` (and ${i.more} more like it)` : ''}`).join('\n'), count: d.lines.reduce((n, l) => n + (l.times ?? 1), 0) }, `admin_digest:${d.staff_id}:${Math.max(...m.ids)}`);
+    await call('admin_digest_done', { p_staff: d.staff_id, p_ids: m.ids });
+  }
+  return due.length;
+}
+
 async function health(): Promise<string> {
   const h = await call<{ ok: boolean; notes: string[] }>('health_probe');
   if (!h.ok) throw new Error(h.notes.join(' '));
@@ -99,19 +139,59 @@ async function health(): Promise<string> {
 }
 
 const JOBS: Job[] = [
+  { name: 'issuer_events', every: 1, run: () => processIssuerEvents() },
+  { name: 'issuer_commands', every: 1, run: () => runIssuerCommands() },
+  { name: 'card', every: 1, run: () => call('card_tick') },
+  { name: 'card_mail', every: 1, run: sendCardMail },
+  { name: 'status_probe', every: 1, run: statusProbe },
+  { name: 'staff_mail', every: 1, run: sendStaffMail },
+  { name: 'social_channels', every: 60, run: channelHealth },
+  { name: 'social_publish', every: 1, run: publishDue },
+  { name: 'social_calendar', every: 60, run: socialTick },
+  { name: 'social_metrics', every: 1440, run: pullMetrics },
+  { name: 'social_inbox', every: 5, run: pullInbox },
+  { name: 'reconcile', every: 1440, run: reconcile },
   { name: 'telegram', every: 1, run: () => sendTelegramQueue() },
   { name: 'email', every: 1, run: sendEmailQueue },
   { name: 'payments', every: 1, run: watchPayments },
   { name: 'leads_unassigned', every: 1, run: () => call('job_leads_unassigned') },
   { name: 'push', every: 1, run: sendPush },
   { name: 'campaigns', every: 1, run: sendCampaigns },
+  { name: 'ledger', every: 1, run: postLedger },
+  { name: 'digests', every: 60, run: sendDigests },
   { name: 'reminders', every: 5, run: sendReminders },
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'usage', every: 5, run: () => call('job_usage') },
   { name: 'indexnow', every: 5, run: sendIndexNow },
   { name: 'health', every: 5, run: health },
-  { name: 'purge', every: 1440, run: () => call('job_purge') }
+  { name: 'crash_sweep', every: 60, run: () => call('crash_todos_sweep') },
+  { name: 'admin_digest', every: 15, run: sendAdminDigests },
+  { name: 'purge', every: 1440, run: () => call('job_purge') },
+  { name: 'notices_purge', every: 1440, run: () => call('holder_notices_purge') }
 ];
+
+type JobResult = { name: string; ok: boolean; ms: number; error?: string };
+
+/** Self-healing (migration 0042), the tick's part: report each job's result, run again once the jobs a fix asked for, then run the
+ *  engine. A failing report or engine never stops the tick: it shows as the `heal` result. Messages lose emails and numbers first. */
+async function healStep(out: JobResult[]): Promise<void> {
+  const t0 = Date.now();
+  const rows = (r: JobResult[]) => r.map((x) => ({ name: x.name, ok: x.ok, error: x.error ? maskPersonal(x.error) : null }));
+  try {
+    const again = await call<string[]>('heal_tick_report', { p: rows(out) });
+    const redo: JobResult[] = [];
+    for (const j of JOBS.filter((x) => again.includes(x.name))) {
+      const t1 = Date.now();
+      try { await j.run(); redo.push({ name: j.name, ok: true, ms: Date.now() - t1 }); }
+      catch (e) { redo.push({ name: j.name, ok: false, ms: Date.now() - t1, error: (e as Error).message.slice(0, 300) }); }
+    }
+    if (redo.length) { await call('heal_tick_report', { p: rows(redo) }); out.push(...redo); }
+    await call('job_heal');
+    out.push({ name: 'heal', ok: true, ms: Date.now() - t0 });
+  } catch (e) {
+    out.push({ name: 'heal', ok: false, ms: Date.now() - t0, error: (e as Error).name });
+  }
+}
 
 /** `all` runs every job now, whatever its pace (the tick route's ?all=1, for a deploy check or a person in a hurry). */
 export async function runTick(now = new Date(), all = false): Promise<Array<{ name: string; ok: boolean; ms: number; error?: string }>> {
@@ -131,5 +211,6 @@ export async function runTick(now = new Date(), all = false): Promise<Array<{ na
       if (r.alert === 'recovered' && j.name === 'health') await queueAdmins('staff_site_recovered', {}, `ok:${j.name}:${stamp}`);
     } catch { /* the database is away: the next tick records it */ }
   }
+  await healStep(out);
   return out;
 }

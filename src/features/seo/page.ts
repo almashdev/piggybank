@@ -1,3 +1,4 @@
+import { longDate } from '../../lib/dates.ts';
 // The programmatic page builder. Pure: one database row in, the whole page out. Every number on the page is a fact row
 // (value, source, date); a missing fact drops its sentence, never a filler line. No sentence here states legality,
 // identity-check rules or a guarantee: those may only come from issuer-approved facts, and the fact writer refuses them.
@@ -16,7 +17,7 @@ export interface Built {
   trail: Array<readonly [string, string?]>;
 }
 
-const day = (iso: string) => { const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+const day = (iso: string) => longDate(iso.slice(0, 10)) || iso;
 const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const fit = (base: string, alt: string) => (base.length <= 48 ? base : alt.length <= 48 ? alt : alt.slice(0, 48));
 export const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;

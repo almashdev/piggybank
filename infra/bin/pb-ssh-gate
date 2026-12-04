@@ -3,7 +3,7 @@
 # `sudo -n /opt/pb/bin/pb-ssh-gate <slug>` whatever the client asked; the request is SSH_ORIGINAL_COMMAND.
 # The slug comes from the key, never from the request, so a key can only ever touch its own app.
 #
-# For a business or the hub (deploy-<slug>):
+# For the app (deploy-<slug>):
 #   upload <slug>-<commit>.tar.zst         stdin -> /opt/pb/images/<slug>/ (the image archive)
 #   upload <slug>-<commit>.bundle.tar      stdin -> /opt/pb/images/<slug>/<slug>-<commit>.bundle/ (unpacked)
 #   deploy <slug> <slug>-<commit>.tar.zst  pb deploy (the bundle beside it is used when present)

@@ -1,6 +1,9 @@
 import { cookies } from 'next/headers';
 import { call } from '@/lib/db/repo';
 import { isBot, deviceOf, MAX_BEACON_BYTES } from '@kit/track/shared.ts';
+import { clientErrorKind } from '@kit/client-error/index.ts';
+import { maskPersonal } from '@kit/db/friendly.ts';
+import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import { dailyKey, visitorId } from '@/server/public';
 
@@ -13,6 +16,15 @@ export async function POST(req: Request) {
     if (isBot(ua) || raw.length > MAX_BEACON_BYTES) return done;
     const b = JSON.parse(raw) as { kind?: unknown; path?: unknown; referrer?: unknown; utm?: unknown; detail?: unknown };
     if (typeof b.kind !== 'string' || typeof b.path !== 'string') return done;
+    // A real crash of the site's own code in a browser (migration 0042): a path of the site only, at most 300 characters, the
+    // message without addresses or numbers, and at most 10 an hour from one address (the database counts, by the salted hash).
+    if (b.kind === 'client_error') {
+      const message = typeof (b as { message?: unknown }).message === 'string' ? (b as { message: string }).message : '';
+      const path = b.path.split(/[?#]/)[0]!;
+      if (path.length <= 300 && /^\/[A-Za-z0-9._~%/@+=,:;!$&*()-]*$/.test(path) && clientErrorKind({ message, filename: typeof (b as { filename?: unknown }).filename === 'string' ? (b as { filename: string }).filename : null, origin: env.origin() }) === 'crash')
+        await call('site_error_log', { p: { kind: 'crash', path, message: maskPersonal(message).slice(0, 300), ip_key: await ipHash() } });
+      return done;
+    }
     const declined = (await cookies()).get('pb_c')?.value === 'no';
     await call('track', { p: {
       vid: (declined ? null : await visitorId()) ?? (await dailyKey()), ip_key: await ipHash(), kind: b.kind.slice(0, 40), path: b.path.split(/[?#]/)[0]!.slice(0, 500),

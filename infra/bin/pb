@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # The PiggyBank server helper (spec 2.3). Installed to /opt/pb/bin/pb by infra/bootstrap.sh; runs as root.
 #
-#   pb up <pg|edge|hub|slug>                 docker compose up -d for one project, waits for healthy
+#   pb up <pg|edge|slug>                     docker compose up -d for one project, waits for healthy
 #   pb net                                   creates the per-business Docker networks (spec 2.2)
 #   pb secret new <file>/<NAME> [--bytes N] [--rotate]
 #                                                makes a random secret in env/<file>.env, never prints it
+#   pb secret set|unset <file>/<NAME>        stores (from a hidden prompt or stdin) or removes an issued key
 #   pb db create <slug>                      database, roles, grants, pg_hba (spec 3), idempotent
 #   pb db psql <slug> [psql args]            psql as <code>_migrator, as the owner, read only
 #   pb db hba                                regenerates pg_hba.conf from businesses.conf and reloads

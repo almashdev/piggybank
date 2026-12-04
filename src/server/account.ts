@@ -3,12 +3,11 @@ import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { call } from '@/lib/db/repo';
 import { readSid, signSid } from '@/lib/auth/cookie';
-import { hmacHex } from '@/lib/crypto/enc';
+import { hmacHex, randomToken } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
-import { issuerFor, type Card, type TopUpRoute } from '@/integrations/issuer';
 
 export const ACCT_COOKIE = () => (env.secureCookie() ? '__Host-pb_acct' : 'pb_acct_dev');
-export interface Holder { sid: string; id: string; email: string; issuer_ref: string | null; terms_ok: boolean; deletion_requested: boolean; has_password: boolean; telegram: boolean; view_as: boolean }
+export interface Holder { sid: string; id: string; email: string | null; telegram_username?: string | null; tier?: string; pin_set?: boolean; issuer_ref: string | null; terms_ok: boolean; deletion_requested: boolean; has_password: boolean; telegram: boolean; view_as: boolean }
 export interface AccountOptions { password: boolean; telegram: boolean; bot: string | null }
 export const accountOptions = cache(async (): Promise<AccountOptions> => { try { return await call<AccountOptions>('account_options'); } catch { return { password: false, telegram: false, bot: null }; } });
 export interface IssuerState { mode: 'off' | 'fake' | 'live'; fake_down: boolean; terms_version: string }
@@ -22,31 +21,30 @@ export const getHolder = cache(async (): Promise<Holder | null> => {
   const h = await call<Omit<Holder, 'sid'> | null>('ch_session', { p_sid: sid });
   return h ? { ...h, sid } : null;
 });
-export async function setHolderCookie(sid: string, maxAge = 30 * 86400) {
-  (await cookies()).set(ACCT_COOKIE(), signSid(env.cookieSecret(), sid), { httpOnly: true, secure: env.secureCookie(), sameSite: 'lax', path: '/', maxAge });
+export async function setHolderCookie(sid: string, maxAge = 30 * 86400, device = true) {
+  const jar = await cookies();
+  jar.set(ACCT_COOKIE(), signSid(env.cookieSecret(), sid), { httpOnly: true, secure: env.secureCookie(), sameSite: 'lax', path: '/', maxAge });
+  if (device) await deviceSeen(sid);
+}
+/** The self-referral check's device signal: a random device cookie of this browser, kept two years. Only its keyed
+ *  hash reaches the database, never the cookie itself; a staff "view as" never records one. */
+const DEVICE_COOKIE = () => (env.secureCookie() ? '__Host-pb_dev' : 'pb_dev_dev');
+async function deviceSeen(sid: string) {
+  try {
+    const jar = await cookies();
+    let v = jar.get(DEVICE_COOKIE())?.value ?? '';
+    if (!/^[A-Za-z0-9_-]{32,64}$/.test(v)) { v = randomToken(24); jar.set(DEVICE_COOKIE(), v, { httpOnly: true, secure: env.secureCookie(), sameSite: 'lax', path: '/', maxAge: 730 * 86400 }); }
+    await call('ch_device_seen', { p_sid: sid, p_hash: hmacHex(env.cookieSecret(), `device:${v}`) });
+  } catch { /* the signal never blocks a sign-in */ }
 }
 export async function clearHolderCookie() {
   (await cookies()).set(ACCT_COOKIE(), '', { httpOnly: true, secure: env.secureCookie(), sameSite: 'lax', path: '/', maxAge: 0 });
 }
 
-export interface CardView { card: Card | null; routes: TopUpRoute[]; asOf: string | null; stale: boolean; reason?: string }
-/** The card as the issuer has it now, masked. When the issuer does not answer, the last good copy with its time. */
-export async function loadCard(h: Holder): Promise<CardView> {
-  const st = await issuerState();
-  const issuer = issuerFor(st.mode, st.fake_down);
-  if (!issuer) return { card: null, routes: [], asOf: null, stale: false, reason: 'off' };
-  // a read-only view by an Admin never loads card data: staff pages hold none
-  if (h.view_as) return { card: null, routes: [], asOf: null, stale: false, reason: 'view_as' };
-  try {
-    const card = await issuer.cardFor(h.email, h.issuer_ref);
-    if (!card) return { card: null, routes: [], asOf: null, stale: false, reason: 'none' };
-    await call('ch_snapshot_put', { p_sid: h.sid, p_data: card, p_issuer_ref: card.ref });
-    return { card, routes: await issuer.topUpRoutes(card.ref), asOf: new Date().toISOString(), stale: false };
-  } catch {
-    const last = await call<{ data: Card; fetched_at: string } | null>('ch_snapshot_get', { p_sid: h.sid }).catch(() => null);
-    return { card: last?.data ?? null, routes: [], asOf: last?.fetched_at ?? null, stale: true, reason: 'down' };
-  }
-}
+/** A read for the signed-in cardholder (app.ch_get): the database checks the session again. */
+export async function hGet<T>(h: Holder, op: string, p: Record<string, unknown> = {}): Promise<T> { return call<T>('ch_get', { p_sid: h.sid, p_op: op, p }); }
+/** A write (app.ch_do). A PIN, when the action needs one, travels in p.pin and is checked by the database. */
+export async function hDo<T>(h: Holder, op: string, p: Record<string, unknown> = {}): Promise<T> { return call<T>('ch_do', { p_sid: h.sid, p_op: op, p }); }
 
 /** Telegram sign-in: the browser's secret and the bot token live in two short cookies on /account only. */
 export const TG_BROWSER = 'pb_tgl', TG_TOKEN = 'pb_tgt';

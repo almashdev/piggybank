@@ -1,0 +1,7 @@
+{ "id": "pb-holder-topup", "title": "Top up your card", "summary": "Get a quote for crypto to your card balance, then confirm and send.", "who": ["holder"], "start": "/account",
+  "steps": [
+    { "id": "open", "target": "holder-topup", "text": "Press Top up.", "on": "/account", "href": "/account/topup", "done": { "route": "/account/topup" }, "skipIfDone": true },
+    { "id": "asset", "target": "topup-asset", "text": "Choose the coin and network you send from, and the amount.", "on": "/account/topup" },
+    { "id": "quote", "target": "topup-quote", "text": "Press Show my quote. The fee and what lands on your card are shown before you send.", "on": "/account/topup", "done": { "any": [{ "clicked": "topup-quote" }, { "exists": "topup-confirm" }] } },
+    { "id": "confirm", "target": "topup-confirm", "text": "Press Confirm, then send the exact amount to the address shown.", "on": "/account/topup", "done": { "clicked": "topup-confirm" } }
+  ] }

@@ -19,6 +19,16 @@ was created, no DNS was touched, no browser was opened. Your laptop is not neede
 | 10 | Existing site | Give Claude read access to the current piggybank.cards repository (or its export). | Porting the exact old look and copy, and 301s for old addresses |
 | 11 | Legal text | Have the privacy, terms and cookie pages read by a lawyer; they are marked as working drafts. | Removing the draft line |
 
+## Added by the R48 port (2026-11-20)
+
+| # | Step | Exact thing to do | Unlocks |
+|---|---|---|---|
+| 18 | Hub read key | Say "go": Claude makes the key and stores its hash as `HUB_READ_KEY_SHA256` on the server and the key in the hub. No click. | The PiggyBank card on the Almash hub |
+| 19 | Books | Check `ledger_currency` in Admin, Settings. Ask the accountant: are concierge sales PiggyBank's revenue or an agent's, which tax rule per region, who closes each month. | Correct books |
+| 20 | Staff agreement | Have a lawyer read `src/content/staff-agreement.ts` before the first hire signs. | The academy for new staff |
+| 21 | BIMI and Apple Business Connect | Trademark and a Verified Mark Certificate for the logo (`public/bimi.svg`); claim the brand in Apple Business Connect with a PiggyBank Apple Account. | The logo in inboxes |
+| 22 | Phone app accounts | D-U-N-S, Apple Developer Program (Organization), Google Play Console, an Expo account, Firebase (APNs key, FCM) in PiggyBank's own name. | Store builds and phone alerts |
+
 ## Later releases
 
 | # | Step | For |
@@ -42,3 +52,24 @@ Nothing for you to click for web push: at the first deploy Claude runs `scripts/
 - Email: SES only for account and staff mail, Resend only for marketing, no fallback between them (kit 0.1.2).
 - Prize game: built, switched off, and with no prizes. It opens only when you add prizes you will honour.
 - Search Console: the connection is not built yet (it needs the Google sign-in of step 8 in SETUP.md); sitemap, robots, IndexNow and the quality gate are.
+
+## Card platform (R5)
+- Blowfish: ask for the API documentation, sandbox keys and the webhook signing secret; send them `docs/product/ISSUER_REQUIREMENTS.md`. Keys go to the server with `pb secret set BLOWFISH_API_URL`, `BLOWFISH_API_KEY`, `BLOWFISH_WEBHOOK_SECRET` (never in chat). Until then the card platform runs on the test issuer.
+- Funding is Blowfish's own deposit addresses (decided 2026-11-21): nothing to set up beyond the Blowfish keys above. (Optional fallbacks BTCPay, NOWPayments and OxaPay are built but switched off.)
+- Chain screening: open an AMLBot account (pay per check) and store `pb secret set AMLBOT_ACCESS_ID` and `AMLBOT_ACCESS_KEY`. Until then deposits rely on Blowfish's own screening, or wait as pending if it gives none.
+- BotFather: nothing to click; Claude sets the webhook and the command list at the first deploy with the bot token you already stored.
+- The issuer simulator never runs in production. Test days use the staging server (`PB_STAGE=staging`).
+
+## R6: social, own infrastructure (2026-11-21)
+| # | Step | Exact thing to do | Unlocks |
+|---|---|---|---|
+| 23 | Own GitHub organisation | Create the PiggyBank GitHub organisation and approve the Claude GitHub app on it (same as step 1). Claude moves the repository. | docs/handoff/SEPARATE_INFRA.md |
+| 24 | Own Cloudflare account | Same as step 3, in an account used only for PiggyBank. | DNS, SSL, Turnstile |
+| 25 | Server purchase | Approve the quote in SEPARATE_INFRA.md (about EUR 15 to 25 a month with staging and offsite backups) in PiggyBank's own provider account. | The production and staging servers |
+| 26 | X | Create the @PiggyBank developer app (pay per use), buy a small credit balance, authorise it on the brand account. Claude stores the token with `pb secret set X_USER_TOKEN`. | X posts and results |
+| 27 | Telegram channel | Create the official channel, add the bot as an admin, tell Claude its @name (`TELEGRAM_CHANNEL_ID`). | Channel posts |
+| 28 | Meta | A Meta Business account with the Facebook Page and the Instagram Business account linked, then App Review for `instagram_content_publish`, `pages_manage_posts` and `threads_content_publish`. Claude prepares the review text. | Instagram, Facebook, Threads |
+| 29 | TikTok | A TikTok developer app with the Content Posting API; apply for the audit. Until it passes, TikTok posts are tasks to post by hand. | TikTok direct posts |
+| 30 | Social approvers | Tell Claude who approves social posts and who holds the compliance role (the second approval). | The approval queue |
+| 31 | Meta paid ads (D10) | Only if you want paid crypto posts on Meta: ask Meta for written permission, then switch `social_meta_paid_ok` on. | Paid Meta posts |
+

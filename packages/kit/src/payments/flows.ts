@@ -13,6 +13,20 @@ export interface Party { id: string; email: string; name: string }
 export type FlowResult<T = Record<string, never>> = ({ ok: true } & T) | { ok: false; reason: string; message: string };
 const words = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300);
 
+/** Capture an authorization, and when the capture call fails ask the processor what became of the payment before
+ *  anyone marks it failed (ported from the reference platform's release 44): a retry or a second settlement may have
+ *  captured it already, and a paid record must never read as unpaid. Returns the intent as the processor has it; throws
+ *  the original error only when the payment really is not captured. */
+export async function captureChecked(p: PaymentsAdapter, intentId: string, key: string, amountCents?: number): Promise<Intent> {
+  try {
+    return await p.captureIntent(intentId, key, amountCents);
+  } catch (e) {
+    const now = await p.retrieveIntent(intentId).catch(() => null);
+    if (now?.status === 'succeeded') return now;
+    throw e;
+  }
+}
+
 /** The person's processor customer: read from the database, made at the processor once. */
 export async function ensureCustomer(p: PaymentsAdapter, db: PaymentsDb, party: Party, known?: string | null): Promise<string> {
   if (known) return known;
@@ -57,7 +71,7 @@ export async function settlePayLink(p: PaymentsAdapter, db: PaymentsDb, f: Pick<
     await db.rpc('payreq_attach', { p_id: f.id, p_intent: fresh.id });
     return { ok: false, reason: 'card_not_accepted', message: 'That kind of card is not accepted here. Nothing was charged: please use another card.' };
   }
-  if (step === 'capture') i = await p.captureIntent(i.id, `capture:${i.id}`);
+  if (step === 'capture') i = await captureChecked(p, i.id, `capture:${i.id}`);
   let res: { ok: boolean; reason?: string; payment_id?: string | null };
   try { res = await db.rpc('payreq_settle', { p_id: f.id, p_intent: intentFacts(i) }); }
   catch (e) {
@@ -106,7 +120,7 @@ export async function holdCardOnFile(p: PaymentsAdapter, db: PaymentsDb, i: { re
 }
 /** Capture a hold (all, or part and release the rest), or release it. The processor first, then the ledger. */
 export async function captureHold(p: PaymentsAdapter, db: PaymentsDb, intentId: string, amountCents: number): Promise<{ paymentId: string }> {
-  const i = await p.captureIntent(intentId, `capture:${intentId}`, amountCents);
+  const i = await captureChecked(p, intentId, `capture:${intentId}`, amountCents);
   return { paymentId: await db.rpc<string>('hold_captured', { p_intent: intentId, p_amount_cents: i.amountReceivedCents || amountCents }) };
 }
 export async function releaseHold(p: PaymentsAdapter, db: PaymentsDb, intentId: string): Promise<{ paymentId: string }> {
@@ -141,12 +155,20 @@ export function payoutSplit(grossCents: number, feeBps: number, fixedFeeCents = 
   const platformCents = Math.min(grossCents, Math.floor((grossCents * feeBps) / 10_000) + fixedFeeCents);
   return { payeeCents: grossCents - platformCents, platformCents };
 }
+/** Owner rule 2026-11-24: cards run on Helcim only and Helcim has no Connect, so a payout whose hold has passed becomes
+ *  an Admin To do (sql/manual-payout.sql.tmpl): the Admin sends the e-Transfer and marks the To do done, which records
+ *  the payout as sent by hand. Run it from the tick in place of runPayouts. Returns how many To dos were added. */
+export async function queueManualPayouts(db: PaymentsDb, o: { limit?: number } = {}): Promise<number> {
+  return Number((await db.rpc<number>('payouts_manual_todos', { p_limit: o.limit ?? 50 })) ?? 0);
+}
 export interface PayoutRun { sent: number; failed: number; errors: Array<{ id: string; error: string }> }
 interface ClaimedPayout { id: string; party_id: string; reference: string; amount_cents: number; currency: string; account_id: string; source_charge_id: string | null; idempotency_key: string }
 /** The tick: send every payout whose hold window has passed. The database claims each one once; the transfer's
  *  idempotency key is the payout's id, so a run that died after Stripe answered sends nothing twice. A failure is
  *  recorded on that payout and never stops the others. */
 export async function runPayouts(p: PaymentsAdapter, db: PaymentsDb, o: { limit?: number; fromCharge?: boolean } = {}): Promise<PayoutRun> {
+  // Helcim has no Connect and cards may be off: payouts stay queued (none is claimed or failed) until a Connect provider runs
+  if (p.name === 'helcim' || p.name === 'off') return { sent: 0, failed: 0, errors: [] };
   const due = (await db.rpc<ClaimedPayout[]>('payout_claim', { p_limit: o.limit ?? 20 })) ?? [];
   const out: PayoutRun = { sent: 0, failed: 0, errors: [] };
   for (const d of due) {

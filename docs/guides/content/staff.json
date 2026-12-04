@@ -1,0 +1,115 @@
+{
+  "portal": "staff",
+  "title": "PiggyBank team guide",
+  "blurb": "Leads, the Telegram inbox, website chat, cardholders and reviews, step by step.",
+  "audience": [
+    "staff"
+  ],
+  "sort": 1,
+  "sections": [
+    {
+      "slug": "getting-started",
+      "kind": "start",
+      "title": "Getting started",
+      "blurb": "Sign in and find your work.",
+      "body_md": "You sign in to the PiggyBank team portal with your own account and a second sign-in step. The menu shows your pages; an Admin also sees the Admin section.\n\n1. Sign in. You land on **Today**.\n2. Open **To do** for your list. Press **Done** when a task is finished or **Tomorrow** to move it.\n3. Add your own task under Add a to-do and press **Add**.\n4. Read this guide, then pass your path in the **Academy**.\n\n| Menu item | What it is for |\n| --- | --- |\n| **Leads** | People who showed interest on the site |\n| **Telegram inbox** | Messages from the Telegram bot |\n| **Website chat** | Chats started on the website |\n| **Cardholders** | Cardholder accounts, their card side and their messages |\n| **Cases** | Account actions and support cases, with their promised times |\n| **Disputes** | Card disputes and their timeline |\n| **Reviews** | Reviews waiting to be published |\n| **Search** | Find a person, a chat or a lead |\n| **Visitors** | Who is on the site |\n| **Alerts** | What changed that you should know |\n| **Activity** | Recent events |\n| **Report a bug** | Tell the Admins something is broken |\n\n> Important: never ask a cardholder for their full card number, security code or PIN. The site never shows or stores them.",
+      "html": "<p class=\"gd-p\">You sign in to the PiggyBank team portal with your own account and a second sign-in step. The menu shows your pages; an Admin also sees the Admin section.</p><div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Sign in. You land on <b class=\"gd-ui\">Today</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Open <b class=\"gd-ui\">To do</b> for your list. Press <b class=\"gd-ui\">Done</b> when a task is finished or <b class=\"gd-ui\">Tomorrow</b> to move it.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Add your own task under Add a to-do and press <b class=\"gd-ui\">Add</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">Read this guide, then pass your path in the <b class=\"gd-ui\">Academy</b>.</div></li></ol></div><div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Menu item</th><th scope=\"col\">What it is for</th></tr></thead><tbody><tr><td><b class=\"gd-ui\">Leads</b></td><td>People who showed interest on the site</td></tr><tr><td><b class=\"gd-ui\">Telegram inbox</b></td><td>Messages from the Telegram bot</td></tr><tr><td><b class=\"gd-ui\">Website chat</b></td><td>Chats started on the website</td></tr><tr><td><b class=\"gd-ui\">Cardholders</b></td><td>Cardholder accounts, their card side and their messages</td></tr><tr><td><b class=\"gd-ui\">Cases</b></td><td>Account actions and support cases, with their promised times</td></tr><tr><td><b class=\"gd-ui\">Disputes</b></td><td>Card disputes and their timeline</td></tr><tr><td><b class=\"gd-ui\">Reviews</b></td><td>Reviews waiting to be published</td></tr><tr><td><b class=\"gd-ui\">Search</b></td><td>Find a person, a chat or a lead</td></tr><tr><td><b class=\"gd-ui\">Visitors</b></td><td>Who is on the site</td></tr><tr><td><b class=\"gd-ui\">Alerts</b></td><td>What changed that you should know</td></tr><tr><td><b class=\"gd-ui\">Activity</b></td><td>Recent events</td></tr><tr><td><b class=\"gd-ui\">Report a bug</b></td><td>Tell the Admins something is broken</td></tr></tbody></table></div><aside class=\"gd-box gd-box--warn\"><span class=\"gd-lbl\">Important</span><div>never ask a cardholder for their full card number, security code or PIN. The site never shows or stores them.</div></aside>"
+    },
+    {
+      "slug": "inbox",
+      "kind": "chapter",
+      "title": "Answer the Telegram inbox",
+      "blurb": "The main way people reach us.",
+      "body_md": "1. Open **Telegram inbox** and open a chat.\n2. Write your answer and press **Send in Telegram**.\n3. When it is answered, press **Close chat**. A new message from that person reopens it, or press **Reopen**.\n4. A chat that is spam or abuse: press **Block**.\n\n> Good to know: while you are talking with someone, the automatic out-of-hours answer and the website AI wait, so the person hears from you only.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Telegram inbox</b> and open a chat.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Write your answer and press <b class=\"gd-ui\">Send in Telegram</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">When it is answered, press <b class=\"gd-ui\">Close chat</b>. A new message from that person reopens it, or press <b class=\"gd-ui\">Reopen</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">A chat that is spam or abuse: press <b class=\"gd-ui\">Block</b>.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Good to know</span><div>while you are talking with someone, the automatic out-of-hours answer and the website AI wait, so the person hears from you only.</div></aside>"
+    },
+    {
+      "slug": "chat",
+      "kind": "chapter",
+      "title": "Answer a website chat",
+      "blurb": "",
+      "body_md": "1. Open **Website chat** and open the chat.\n2. Write your answer and press **Send reply**. Press **Close chat** when it is done.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Website chat</b> and open the chat.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Write your answer and press <b class=\"gd-ui\">Send reply</b>. Press <b class=\"gd-ui\">Close chat</b> when it is done.</div></li></ol></div>"
+    },
+    {
+      "slug": "leads",
+      "kind": "chapter",
+      "title": "Work a lead",
+      "blurb": "",
+      "body_md": "1. Open **Leads** and open the lead.\n2. Press **Claim this lead**. If you cannot work it, press **Release**.\n3. Write what happened and press **Add note**. Set the status and press **Set status**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Leads</b> and open the lead.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Claim this lead</b>. If you cannot work it, press <b class=\"gd-ui\">Release</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Write what happened and press <b class=\"gd-ui\">Add note</b>. Set the status and press <b class=\"gd-ui\">Set status</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "cardholders",
+      "kind": "chapter",
+      "title": "Help a cardholder",
+      "blurb": "",
+      "body_md": "1. Open **Cardholders** and open the account.\n2. Read the messages, write your answer and press **Send reply**.\n3. Press **View account (read only)** to see the portal as the cardholder does. Card data is not shown in this view.\n4. When a cardholder asked to delete their account and the card is closed, press **Close this account**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Cardholders</b> and open the account.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Read the messages, write your answer and press <b class=\"gd-ui\">Send reply</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Press <b class=\"gd-ui\">View account (read only)</b> to see the portal as the cardholder does. Card data is not shown in this view.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">When a cardholder asked to delete their account and the card is closed, press <b class=\"gd-ui\">Close this account</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "reviews",
+      "kind": "chapter",
+      "title": "Reviews",
+      "blurb": "",
+      "body_md": "1. Open **Reviews**. Press **Publish** to show a real review or **Hide** to keep it off the site.\n2. To answer in public, write the reply and press **Save public reply**.\n\n> Watch out: never write or change a review. Only reviews from real customers are published.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Reviews</b>. Press <b class=\"gd-ui\">Publish</b> to show a real review or <b class=\"gd-ui\">Hide</b> to keep it off the site.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">To answer in public, write the reply and press <b class=\"gd-ui\">Save public reply</b>.</div></li></ol></div><aside class=\"gd-box gd-box--warn\"><span class=\"gd-lbl\">Watch out</span><div>never write or change a review. Only reviews from real customers are published.</div></aside>"
+    },
+    {
+      "slug": "alerts",
+      "kind": "chapter",
+      "title": "Alerts and bugs",
+      "blurb": "",
+      "body_md": "1. Open **Alerts** and press **Mark all as seen** when you have read them.\n2. Something broken? Open **Report a bug**, say which page and what happened, and press **Send report**.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Alerts</b> and press <b class=\"gd-ui\">Mark all as seen</b> when you have read them.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Something broken? Open <b class=\"gd-ui\">Report a bug</b>, say which page and what happened, and press <b class=\"gd-ui\">Send report</b>.</div></li></ol></div>"
+    },
+    {
+      "slug": "agreement",
+      "kind": "chapter",
+      "title": "Sign the staff agreement, then open the academy",
+      "blurb": "",
+      "body_md": "1. Open **Academy**. If you have not signed the current staff agreement, the **Staff agreement** page opens first.\n2. Read each clause, type your full name exactly as it is on your account, draw your signature in the box, tick the box and press **Sign the agreement**. The academy opens once you have signed.\n3. When a new version comes out and you signed an earlier one, the **Staff agreement** page opens at your next sign-in. Read what is new, then press **Accept new terms**. Nothing else is asked.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Academy</b>. If you have not signed the current staff agreement, the <b class=\"gd-ui\">Staff agreement</b> page opens first.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Read each clause, type your full name exactly as it is on your account, draw your signature in the box, tick the box and press <b class=\"gd-ui\">Sign the agreement</b>. The academy opens once you have signed.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">When a new version comes out and you signed an earlier one, the <b class=\"gd-ui\">Staff agreement</b> page opens at your next sign-in. Read what is new, then press <b class=\"gd-ui\">Accept new terms</b>. Nothing else is asked.</div></li></ol></div>"
+    },
+    {
+      "slug": "notifications",
+      "kind": "chapter",
+      "title": "Your own alerts",
+      "blurb": "",
+      "body_md": "1. Open **My notifications**. Turn **Push alerts** and the **Daily summary email** on or off, and pick **Quiet from** and **Quiet until** so push stays silent overnight. Press **Save**.\n2. Sign-in codes and security notices always arrive.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">My notifications</b>. Turn <b class=\"gd-ui\">Push alerts</b> and the <b class=\"gd-ui\">Daily summary email</b> on or off, and pick <b class=\"gd-ui\">Quiet from</b> and <b class=\"gd-ui\">Quiet until</b> so push stays silent overnight. Press <b class=\"gd-ui\">Save</b>.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Sign-in codes and security notices always arrive.</div></li></ol></div>"
+    },
+    {
+      "slug": "problems",
+      "kind": "reference",
+      "title": "If something goes wrong",
+      "blurb": "",
+      "body_md": "| Problem | What to do |\n| --- | --- |\n| A cardholder sends a card number in chat | Do not repeat it. Ask them to delete the message and never send it again. |\n| A cardholder asks about a payment you cannot see | The card service may not be answering. Tell them we will check, and add a to-do. |\n| Someone asks if the card needs ID | Answer from the cardholder terms only; never promise anything the terms do not say. |\n| A chat is spam | Press **Block** in **Telegram inbox**. |\n| A page shows an error | Reload the page once. If it stays, use **Report a bug**. |",
+      "html": "<div class=\"gd-tablewrap\"><table class=\"gd-table\"><thead><tr><th scope=\"col\">Problem</th><th scope=\"col\">What to do</th></tr></thead><tbody><tr><td>A cardholder sends a card number in chat</td><td>Do not repeat it. Ask them to delete the message and never send it again.</td></tr><tr><td>A cardholder asks about a payment you cannot see</td><td>The card service may not be answering. Tell them we will check, and add a to-do.</td></tr><tr><td>Someone asks if the card needs ID</td><td>Answer from the cardholder terms only; never promise anything the terms do not say.</td></tr><tr><td>A chat is spam</td><td>Press <b class=\"gd-ui\">Block</b> in <b class=\"gd-ui\">Telegram inbox</b>.</td></tr><tr><td>A page shows an error</td><td>Reload the page once. If it stays, use <b class=\"gd-ui\">Report a bug</b>.</td></tr></tbody></table></div>"
+    },
+    {
+      "slug": "cases",
+      "kind": "chapter",
+      "title": "Cases",
+      "blurb": "The account-action promise: a case card at once, a reply in 24 hours, a decision in 5 business days.",
+      "body_md": "1. Open **Cases**. Late ones are marked; you also get a to-do and a push an hour before a first reply is due.\n2. Write your reply and press **Send reply**. The bot delivers it with your first name. Set what we need from the person, and whether we are waiting on them.\n3. An Admin decides: restored (the cards work again), balance returned, legal hold or resolved. The person sees the decision at once.\n4. To protect an account, open the cardholder and use Freeze this account with a reason category. Every card freezes and the person sees a case card.\n\n> Important: never promise an outcome or a date the case does not show, and never ask for identity documents.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Cases</b>. Late ones are marked; you also get a to-do and a push an hour before a first reply is due.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Write your reply and press <b class=\"gd-ui\">Send reply</b>. The bot delivers it with your first name. Set what we need from the person, and whether we are waiting on them.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">An Admin decides: restored (the cards work again), balance returned, legal hold or resolved. The person sees the decision at once.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">To protect an account, open the cardholder and use Freeze this account with a reason category. Every card freezes and the person sees a case card.</div></li></ol></div><aside class=\"gd-box gd-box--warn\"><span class=\"gd-lbl\">Important</span><div>never promise an outcome or a date the case does not show, and never ask for identity documents.</div></aside>"
+    },
+    {
+      "slug": "disputes",
+      "kind": "chapter",
+      "title": "Disputes",
+      "blurb": "",
+      "body_md": "1. Open **Disputes**. Disputes are free for the cardholder. There is no credit while one is open; the money comes back only when the card network decides for the cardholder.\n2. When the issuer has no disputes connection, move a dispute along by hand with a short note the person sees.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Disputes</b>. Disputes are free for the cardholder. There is no credit while one is open; the money comes back only when the card network decides for the cardholder.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">When the issuer has no disputes connection, move a dispute along by hand with a short note the person sees.</div></li></ol></div>"
+    },
+    {
+      "slug": "r6",
+      "kind": "chapter",
+      "title": "Disputes, physical cards and social",
+      "blurb": "Evidence files, physical card orders and the Social queue.",
+      "body_md": "1. On **Disputes** each dispute lists the files the cardholder added. Opening one is recorded in the audit log.\n2. **Physical cards** shows every order and where it is, so you can answer the cardholder. Admins ship them.\n3. On **Social** write and edit posts. If you are a social approver, press **Approve this text** or **Ask for changes**. Image and video posts need their file first: use **Add the file** on the post.\n4. **Inbox** (in Social) lists the comments and DMs that need a person, with the time left to reply. Answer with **Send the reply**. Never promise a refund or discuss a balance in public: ask the person to write to the bot.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">On <b class=\"gd-ui\">Disputes</b> each dispute lists the files the cardholder added. Opening one is recorded in the audit log.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\"><b class=\"gd-ui\">Physical cards</b> shows every order and where it is, so you can answer the cardholder. Admins ship them.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">On <b class=\"gd-ui\">Social</b> write and edit posts. If you are a social approver, press <b class=\"gd-ui\">Approve this text</b> or <b class=\"gd-ui\">Ask for changes</b>. Image and video posts need their file first: use <b class=\"gd-ui\">Add the file</b> on the post.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\"><b class=\"gd-ui\">Inbox</b> (in Social) lists the comments and DMs that need a person, with the time left to reply. Answer with <b class=\"gd-ui\">Send the reply</b>. Never promise a refund or discuss a balance in public: ask the person to write to the bot.</div></li></ol></div>"
+    }
+  ]
+}

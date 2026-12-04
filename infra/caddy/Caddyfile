@@ -9,15 +9,26 @@
 	servers {
 		# the visitor's address and Cloudflare's headers are believed only from Cloudflare's ranges (read at deploy)
 		trusted_proxies static {$CF_RANGES}
-		client_ip_headers CF-Connecting-IP X-Forwarded-For
+		# only Cloudflare's own header: X-Forwarded-For can carry anything a caller wrote before Cloudflare appended to it
+		client_ip_headers CF-Connecting-IP
 	}
 }
 
-# Shared by every site: the internal API is never public, Caddy's own header goes, compression on.
+# Shared by every site: Caddy's own header goes, compression on. Under /internal only one route answers: the read-only
+# business card the Almash hub reads (GET /internal/v1/summary, with its bearer key; the app checks the key's SHA-256
+# in constant time, rate limits it and returns counts only). Every other /internal path, and any other method, is 404
+# here before the app sees it. The hub reaches PiggyBank only over the public site, never a shared network.
 (pb_common) {
 	encode zstd gzip
 	header -Server
-	@internal path /internal /internal/*
+	@internal {
+		path /internal /internal/*
+		not {
+			method GET
+			path /internal/v1/summary
+			header Authorization "Bearer *"
+		}
+	}
 	respond @internal 404
 	# Cloudflare's visitor headers from anyone else are dropped, so a visitor can never set them
 	@not_cloudflare not remote_ip {$CF_RANGES}
@@ -36,6 +47,8 @@
 		lb_try_duration 30s
 		lb_try_interval 500ms
 		header_up CF-Connecting-IP {client_ip}
+		# the host Caddy matched, never one a caller sent: redirects and the cross-site write guard read it
+		header_up X-Forwarded-Host {host}
 		transport http {
 			read_timeout 120s
 			write_timeout 120s

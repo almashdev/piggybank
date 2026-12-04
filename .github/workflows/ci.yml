@@ -4,11 +4,15 @@
 name: ci
 on:
   pull_request:
+    # `labeled` so the label `full` or `e2e` on a pull request starts the screenshot run
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
+  # gitleaks reads the pull request's commits on pull_request runs
+  pull-requests: read
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -28,6 +32,10 @@ jobs:
     env:
       PB_PGURL: postgresql://postgres@127.0.0.1:5432/postgres
       PORT: '3109'
+      # Playwright screenshots (375 and 1440) of the card, rewards, social and broadcast screens run in CI only, and only for
+      # a manual run or a pull request labelled `full` or `e2e`. They are made inside the smoke run, which has the signed-in sessions.
+      SCREENS: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full') || contains(github.event.pull_request.labels.*.name, 'e2e')) && '1' || '' }}
+      PW_DIR: /tmp/pw
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -36,14 +44,37 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund
+      - name: Playwright and its browser (screenshot runs only; kept out of the app's own dependencies)
+        if: env.SCREENS == '1'
+        run: |
+          mkdir -p "$PW_DIR" && cd "$PW_DIR" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
       - run: bash scripts/check.sh
+      - name: Keep the screenshots
+        if: always() && env.SCREENS == '1'
+        uses: actions/upload-artifact@v4
+        with: { name: piggybank-screens, path: screens, if-no-files-found: warn, retention-days: 7 }
       - run: npm audit --omit=dev --audit-level=high
       - name: Keep the build for the deploy job
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with: { name: next-build, path: ".next/standalone\n.next/static\npublic\ninfra/Dockerfile", include-hidden-files: true, retention-days: 3 }
+  # The Expo app is type-checked and its API client tests run on every pull request (no store build here: that is the apps workflow).
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/piggybank-native/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/piggybank-native
+      - run: npm run typecheck
+        working-directory: apps/piggybank-native
+      - run: npm test
+        working-directory: apps/piggybank-native
   deploy:
-    needs: check
+    needs: [check, native]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20

@@ -1,0 +1,144 @@
+{
+  "slug": "pb-inbox",
+  "title": "Telegram inbox and website chat",
+  "blurb": "Answer, close, block.",
+  "lessons": [
+    {
+      "title": "Telegram",
+      "scenes": [
+        {
+          "caption": "Open the chat, answer and press Send in Telegram. Close chat when it is done; Reopen if needed; Block spam."
+        }
+      ]
+    },
+    {
+      "title": "Website chat",
+      "scenes": [
+        {
+          "caption": "Answer with Send reply and Close chat when it is done. The automatic answers wait while you talk with someone."
+        }
+      ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A Telegram chat, start to finish.",
+          "visual": {
+            "kind": "flow",
+            "heading": "Telegram",
+            "alt": "Three steps: open the chat, Send in Telegram, Close chat when done",
+            "steps": [
+              {
+                "icon": "chat",
+                "label": "Open the chat"
+              },
+              {
+                "icon": "mail",
+                "label": "Send in Telegram"
+              },
+              {
+                "icon": "check",
+                "label": "Close chat"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Chats.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Inbox habits",
+            "alt": "Do block spam; do not leave answered chats open",
+            "pairs": [
+              {
+                "do": "Press Block on spam",
+                "dont": "Reply to spam"
+              },
+              {
+                "do": "Close chat when it is done",
+                "dont": "Leave it open"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Where people reach us.",
+          "visual": {
+            "kind": "icons",
+            "heading": "Channels",
+            "alt": "The Telegram bot most, then the website chat; automatic answers wait while you talk",
+            "items": [
+              {
+                "icon": "chat",
+                "text": "The Telegram bot"
+              },
+              {
+                "icon": "globe",
+                "text": "Website chat"
+              },
+              {
+                "icon": "clock",
+                "text": "Auto answers wait 30 minutes"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "How do you answer a Telegram message?",
+      "options": [
+        "Send in Telegram",
+        "Send reply",
+        "Send to support"
+      ],
+      "answer": 0,
+      "explain": "It goes out through the bot."
+    },
+    {
+      "prompt": "A Telegram chat is spam. What do you press?",
+      "options": [
+        "Close chat",
+        "Reopen",
+        "Block"
+      ],
+      "answer": 2,
+      "explain": "Blocking stops it reaching the inbox."
+    },
+    {
+      "prompt": "What happens to the automatic answers while you talk with someone?",
+      "options": [
+        "They wait, for 30 minutes after your reply",
+        "They keep answering",
+        "They are deleted"
+      ],
+      "answer": 0,
+      "explain": "The person hears from you only."
+    },
+    {
+      "prompt": "A website chat is answered. What do you press?",
+      "options": [
+        "Block",
+        "Publish",
+        "Close chat"
+      ],
+      "answer": 2,
+      "explain": "It leaves your open list."
+    },
+    {
+      "prompt": "Where do people reach us most?",
+      "options": [
+        "The phone",
+        "By carrier pigeon with a tiny piggy bank",
+        "Post",
+        "The Telegram bot"
+      ],
+      "answer": 3,
+      "explain": "Telegram is the main call to action.",
+      "joke": 1
+    }
+  ]
+}

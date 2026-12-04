@@ -1,12 +1,15 @@
+import { whenUtc } from '@/lib/dates';
+import { StaffGuide } from '@/features/guide-me/Help';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ActionForm, Live } from '@/components/client';
 import { act } from '@/server/actions/portal';
 import { signOutAction } from '@/app/sign-in/actions';
 import { isAdmin, type Session } from '@/lib/server/session';
+import { PortalMenu } from './PortalMenu';
 
-const STAFF: Array<[string, string]> = [['/staff', 'Today'], ['/staff/leads', 'Leads'], ['/staff/inbox', 'Telegram inbox'], ['/staff/chat', 'Website chat'], ['/staff/cardholders', 'Cardholders'], ['/staff/reviews', 'Reviews'], ['/staff/search', 'Search'], ['/staff/visitors', 'Visitors'], ['/staff/todos', 'To do'], ['/staff/alerts', 'Alerts'], ['/staff/activity', 'Activity'], ['/staff/bug', 'Report a bug']];
-const ADMIN: Array<[string, string]> = [['/admin', 'Overview'], ['/admin/settings', 'Settings'], ['/admin/seo', 'SEO and facts'], ['/admin/emails', 'Emails'], ['/admin/concierge', 'Concierge'], ['/admin/money', 'Tax, codes and invoices'], ['/admin/referrals', 'Referral partners'], ['/admin/campaigns', 'Campaigns'], ['/admin/usage', 'Usage'], ['/admin/careers', 'Careers'], ['/admin/games', 'Prize game'], ['/admin/health', 'Health and owner steps'], ['/admin/audit', 'Audit log']];
+const STAFF: Array<[string, string]> = [['/staff', 'Today'], ['/staff/leads', 'Leads'], ['/staff/inbox', 'Telegram inbox'], ['/staff/chat', 'Website chat'], ['/staff/cardholders', 'Cardholders'], ['/staff/cases', 'Cases'], ['/staff/disputes', 'Disputes'], ['/staff/shipments', 'Physical cards'], ['/staff/social', 'Social'], ['/staff/reviews', 'Reviews'], ['/staff/search', 'Search'], ['/staff/visitors', 'Visitors'], ['/staff/todos', 'To do'], ['/staff/alerts', 'Alerts'], ['/staff/activity', 'Activity'], ['/staff/notifications', 'My notifications'], ['/staff/guide', 'Guide'], ['/staff/academy', 'Academy'], ['/staff/bug', 'Report a bug']];
+const ADMIN: Array<[string, string]> = [['/admin', 'Overview'], ['/admin/cards', 'Cards'], ['/admin/social', 'Social'], ['/admin/status', 'Status page'], ['/admin/settings', 'Settings'], ['/admin/seo', 'SEO and facts'], ['/admin/emails', 'Emails'], ['/admin/concierge', 'Concierge'], ['/admin/money', 'Tax, codes and invoices'], ['/admin/accounting', 'Accounting'], ['/admin/referrals', 'Referral partners'], ['/admin/campaigns', 'Campaigns'], ['/admin/usage', 'Usage'], ['/admin/careers', 'Careers'], ['/admin/games', 'Prize game'], ['/admin/health', 'Health and owner steps'], ['/admin/self-healing', 'Self-healing'], ['/admin/audit', 'Audit log'], ['/admin/academy', 'Academy setup'], ['/admin/agreements', 'Staff agreements'], ['/admin/deck', 'Investor deck'], ['/admin/investors', 'Investors']];
 
 /** One shell for the staff portal and the Admin portal: the same pages for every role, Admin adds its own section. */
 export function PortalShell({ s, children }: { s: Session; children: ReactNode }) {
@@ -15,10 +18,11 @@ export function PortalShell({ s, children }: { s: Session; children: ReactNode }
       <aside className="side">
         <Link className="logo" href="/staff"><b>Piggy</b>Bank<i /></Link>
         <p className="hint">{s.name} · {s.role.replace('_', ' ')}</p>
-        <nav aria-label="Portal">
+        <PortalMenu className="side-nav">
           {STAFF.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}
           {isAdmin(s) && <><strong>Admin</strong>{ADMIN.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}{s.role === 'super_admin' && <Link href="/admin/staff">Team</Link>}</>}
-        </nav>
+        </PortalMenu>
+        <p style={{ marginTop: 16 }}><StaffGuide role={s.role} admin={isAdmin(s)} /></p>
         <form action={signOutAction} style={{ marginTop: 16 }}><button className="btn btn--sm" type="submit">Sign out</button></form>
       </aside>
       <main className="main" id="main">{children}</main>
@@ -29,7 +33,7 @@ export function PortalShell({ s, children }: { s: Session; children: ReactNode }
 export function Head({ title, purpose, topics, children }: { title: string; purpose: string; topics?: string[]; children?: ReactNode }) {
   return (<header><h1>{title}</h1><p className="purpose">{purpose}</p>{children}{topics && <Live topics={topics} />}</header>);
 }
-export const when = (iso: unknown): string => (typeof iso === 'string' && iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC' : '');
+export const when = (iso: unknown): string => (typeof iso === 'string' ? whenUtc(iso) : '');
 export const Badge = ({ s }: { s: string | null | undefined }) => (s ? <span className={`badge badge--${s}`}>{s.replace(/_/g, ' ')}</span> : null);
 
 export interface Col<T> { label: string; cell: (r: T) => ReactNode }
@@ -46,9 +50,9 @@ export function Tiles({ items }: { items: Array<{ k: string; v: ReactNode; href?
 }
 
 /** A door write as a form. Hidden values go in `set`; visible fields are the children. The database decides. */
-export function Do({ tier = 'staff', name, path, set = {}, submit, done, children, inline = true }: { tier?: 'staff' | 'admin' | 'super'; name: string; path: string; set?: Record<string, string | number | boolean>; submit: string; done?: string; children?: ReactNode; inline?: boolean }) {
+export function Do({ tier = 'staff', name, path, set = {}, submit, done, children, inline = true, guide }: { tier?: 'staff' | 'admin' | 'super'; name: string; path: string; set?: Record<string, string | number | boolean>; submit: string; done?: string; children?: ReactNode; inline?: boolean; guide?: string }) {
   return (
-    <ActionForm action={act} submit={submit} className={inline ? 'inline' : 'stack'} small={inline}>
+    <ActionForm action={act} submit={submit} className={inline ? 'inline' : 'stack'} small={inline} guide={guide}>
       <input type="hidden" name="_tier" value={tier} /><input type="hidden" name="_name" value={name} /><input type="hidden" name="_path" value={path} />{done && <input type="hidden" name="_done" value={done} />}
       {Object.entries(set).map(([k, v]) => <input key={k} type="hidden" name={typeof v === 'number' ? `n:${k}` : typeof v === 'boolean' ? `b:${k}` : k} value={String(v)} />)}
       {children}

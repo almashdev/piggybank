@@ -1,3 +1,4 @@
+import { numDate } from '@/lib/dates';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/client';
@@ -18,7 +19,7 @@ export default async function Page() {
     <h2>Requests</h2>
     {d.requests.length === 0 && <p className="muted">No requests yet.</p>}
     {d.requests.map((r) => <div className="card" key={r.id} style={{ marginBottom: 12 }}>
-      <h3>{r.offer}</h3><p className="muted">{`${r.who} · ${r.status}${r.pay_amount ? ` · ${r.pay_amount} ${r.token} on ${r.network}` : ''}`}</p>{r.note && <p className="bubble">{r.note}</p>}
+      <h3>{r.offer}</h3><p className="muted">{`${r.who} · ${r.status}${r.pay_amount ? ` · ${Number(r.pay_amount).toFixed(6)} ${r.token} on ${r.network}` : ''}`}</p>{r.note && <p className="bubble">{r.note}</p>}
       {r.status === 'requested' && r.promo_code && <p className="hint">{`Promo code ${r.promo_code} is on this request: its discount comes off the price you enter.`}</p>}
       {r.status === 'requested' && (d.routes.length ? <div className="row">
         <ActionForm action={bizQuoteAction} submit="Send quote" className="inline" small><input type="hidden" name="request" value={r.id} />
@@ -29,7 +30,7 @@ export default async function Page() {
     </div>)}
     <h2 style={{ marginTop: 32 }}>Invoices</h2>
     {inv.length === 0 ? <p className="muted">An invoice is issued when an order is paid.</p> : <div className="scroll"><table className="tbl"><thead><tr><th scope="col">Number</th><th scope="col">Date</th><th scope="col">Buyer</th><th scope="col">For</th><th scope="col">Total</th></tr></thead>
-      <tbody>{inv.map((i) => <tr key={i.id}><td>{i.number}</td><td>{new Date(i.issued_at).toLocaleDateString('en-GB', { timeZone: 'UTC' })}</td><td>{i.buyer}</td><td>{i.description}</td><td>{`${Number(i.total).toFixed(2)} ${i.token}`}</td></tr>)}</tbody></table></div>}
+      <tbody>{inv.map((i) => <tr key={i.id}><td>{i.number}</td><td>{numDate(i.issued_at)}</td><td>{i.buyer}</td><td>{i.description}</td><td>{`${Number(i.total).toFixed(2)} ${i.token}`}</td></tr>)}</tbody></table></div>}
     <h2 style={{ marginTop: 32 }}>Your offers</h2>
     {d.offers.map((o) => <div className="card" key={o.id} style={{ marginBottom: 12 }}><h3>{o.title}</h3><p>{o.summary}</p>
       <ActionForm action={bizOfferAction} submit={o.active ? 'Hide offer' : 'Show offer'} className="inline" small><input type="hidden" name="id" value={o.id} /><input type="hidden" name="active" value={String(!o.active)} /></ActionForm></div>)}

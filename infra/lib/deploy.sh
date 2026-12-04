@@ -15,7 +15,7 @@
 # instead of failing. A rollback is the same switch back to the image recorded as previous.
 
 # keys made on the server: a deploy's env.add may not replace them (spec 10.2)
-SERVER_KEYS_RE='^(DATABASE_URL|INTERNAL_DATABASE_URL|SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY|JWT_SECRET|HUB_.*|.*_SECRET|.*_PASSWORD)$'
+SERVER_KEYS_RE='^(DATABASE_URL|SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY|JWT_SECRET|HUB_READ_KEY_SHA256|.*_SECRET|.*_PASSWORD)$'
 
 deploy_lock() { install -d -m 700 "$STATE"; exec 7> "$STATE/deploy-$1.lock"; flock -w 600 7 || die "another deploy of $1 is running"; }
 web_image() { echo "pb/$1-web"; }
@@ -25,7 +25,7 @@ web_start() {
   local p="$1" tag="$2" old new d i st
   old=$(web_color "$p"); if [ "$old" = blue ]; then new=green; else new=blue; fi
   d=$(compose_dir "$p")
-  [ "$p" = hub ] || biz_render "$p"
+  biz_render "$p"
   touch "$d/.env"; chmod 644 "$d/.env"
   env_set "$d/.env" "WEB_IMAGE_$(echo "$new" | tr '[:lower:]' '[:upper:]')" "$(web_image "$p"):$tag"
   chmod 644 "$d/.env"
@@ -66,8 +66,7 @@ caddy_install_site() {
 # site_render <slug> <out>: the template, when the bundle brings no site.caddy
 site_render() {
   local s="$1" domain tmpl=biz
-  [ "$s" = hub ] && tmpl=hub
-  domain=$(env_get "$(compose_dir "$s")/.env" DOMAIN); [ "$s" = hub ] && domain="${PB_HUB_DOMAIN:-piggybank.cards}"
+  domain=$(env_get "$(compose_dir "$s")/.env" DOMAIN)
   sed -e "s/__SLUG__/$s/g" -e "s/__DOMAIN__/$domain/g" "$SHARE/caddy/sites/$tmpl.caddy.tmpl" > "$2"
   if ! { reg_has_service "$s" auth || reg_has_service "$s" rest || reg_has_service "$s" storage; }; then
     # no Supabase services: the api.<domain> block is left out
@@ -99,16 +98,6 @@ verify_live() {
   if [ -n "$host" ] && [[ "$host" != *.invalid ]] && getent hosts "$host" > /dev/null 2>&1; then
     curl -fsS -m 10 --resolve "$host:443:127.0.0.1" "https://$host/api/health" > /dev/null 2>&1 ||
       say "note: https://$host/api/health through Caddy did not answer (certificate or DNS not ready?)"
-  fi
-  # the hub's signed call (spec 7.1), when the hub's secret for this business exists
-  local secret key ts sig
-  secret=$(env_get "$(env_file hub)" "HUB_TO_$(echo "$s" | tr '[:lower:]' '[:upper:]')_SECRET")
-  key=$(env_get "$(env_file hub)" "HUB_TO_$(echo "$s" | tr '[:lower:]' '[:upper:]')_KEY_ID")
-  if [ -n "$secret" ] && [ "$s" != hub ]; then
-    ts=$(date +%s)
-    sig=$(printf '%s\n%s\n%s\n%s' "$ts" GET /internal/v1/health "$(printf '' | sha256sum | cut -d' ' -f1)" | openssl dgst -sha256 -hmac "$secret" | awk '{print $NF}')
-    in_net "$s" -O /dev/null --header "x-pb-key: $key" --header "x-pb-timestamp: $ts" \
-      --header "x-pb-signature: v1=$sig" "http://$s-web:3000/internal/v1/health" 2>/dev/null || problems+=("signed /internal/v1/health refused")
   fi
   if [ "${#problems[@]}" -gt 0 ]; then printf '[pb] verify: %s\n' "${problems[@]}" >&2; return 1; fi
   say "$s: verified (version $ver, schema $schema)"

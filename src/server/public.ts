@@ -7,17 +7,26 @@ import { ipHash } from '@/lib/server/session';
 import { env } from '@/lib/server/env';
 import { hmacHex, safeEqual } from '@/lib/crypto/enc';
 
-export interface PublicSettings { brand_name?: string; telegram_bot?: string; support_email?: string; legal_entity?: string; postal_address?: string; games_on?: boolean; game_title?: string; chat_on?: boolean; chat_greeting?: string; reviews_on?: boolean; push_on?: boolean }
+export interface PublicSettings { brand_name?: string; telegram_bot?: string; support_email?: string; legal_entity?: string; postal_address?: string; games_on?: boolean; game_title?: string; chat_on?: boolean; chat_greeting?: string; reviews_on?: boolean; push_on?: boolean; card_evidence_max_mb?: number; card_physical_usd?: number }
 export interface Fact { label: string; value: string; source: string; as_of: string; subject?: string }
 
 // Public reads are cached a minute and keep a last good copy: a database blip shows slightly old facts, never an error.
 const copies = new LastGood<unknown>();
 const fetched = new Map<string, { at: number; data: unknown }>();
+// A read that failed is quiet for the visitor but not for the team (REQ-542): one site error a minute per read, naming the read
+// and what the page showed, with no error text (it could carry a value).
+const reported = new Map<string, number>();
+function readFailed(key: string, shown: 'last good copy' | 'fallback'): void {
+  if (Date.now() - (reported.get(key) ?? 0) < 60_000) return;
+  reported.set(key, Date.now());
+  void call('site_error_log', { p: { kind: 'server', path: '/', message: `Public read ${key} failed: the page showed the ${shown}` } }).catch(() => undefined);
+}
 async function fresh<T>(key: string, load: () => Promise<T>, fallback: T, ttlMs = 60_000): Promise<T> {
   const have = fetched.get(key);
   if (have && Date.now() - have.at < ttlMs) return have.data as T;
   const r = await copies.get(key, load);
-  if (!r) return fallback;
+  if (!r) { readFailed(key, 'fallback'); return fallback; }
+  if (r.stale) readFailed(key, 'last good copy');
   if (!r.stale) fetched.set(key, { at: Date.now(), data: r.data });
   return r.data as T;
 }

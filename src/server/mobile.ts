@@ -1,0 +1,80 @@
+import 'server-only';
+import { call, dbMessage } from '@/lib/db/repo';
+import { readSid, signSid } from '@/lib/auth/cookie';
+import { randomToken, sha256hex } from '@/lib/crypto/enc';
+import { env } from '@/lib/server/env';
+import { ipHash } from '@/lib/server/session';
+import { hGet, type Holder } from './account';
+import { queueEmail } from './mail';
+
+// The mobile API for the PiggyBank app (apps/piggybank-native). One catch-all route. The bearer token is the same signed
+// session id the browser cookie holds (HMAC, no JWT, so there is no algorithm to confuse), valid 30 days, revoked on
+// sign-out. Every call is rate limited per caller. Answers are { ok: true, data } or { ok: false, code, error }.
+export const API_VERSION = 1;
+export const MIN_BUILD = 1;
+type Code = 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app';
+export class ApiRefusal extends Error { constructor(public code: Code, message: string, public status: number) { super(message); } }
+const bad = (m: string) => new ApiRefusal('bad_request', m, 400);
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const str = (v: unknown, max: number) => (typeof v === 'string' && v.length <= max ? v : '');
+
+async function holder(req: Request): Promise<Holder> {
+  const m = /^Bearer ([\x21-\x7e]{36,200})$/.exec(req.headers.get('authorization') ?? '');
+  const sid = m ? readSid(env.cookieSecret(), m[1]) : null;
+  const h = sid ? await call<Omit<Holder, 'sid'> | null>('ch_session', { p_sid: sid }) : null;
+  if (!sid || !h) throw new ApiRefusal('auth', 'Sign in again.', 401);
+  return { ...h, sid };
+}
+
+export async function handle(req: Request, path: string[]): Promise<{ status: number; body: unknown }> {
+  try {
+    const build = Number(req.headers.get('x-pb-build') ?? '0');
+    if (build < MIN_BUILD) throw new ApiRefusal('update_app', 'Please update the PiggyBank app.', 426);
+    const route = `${req.method} /${path.join('/')}`;
+    const okRate = await call<boolean>('rate_check', { p_key: `m:${await ipHash()}`, p_limit: route.includes('/auth/') ? 20 : 240, p_window: '1 minute' }).catch(() => false);
+    if (!okRate) throw new ApiRefusal('rate', 'Too many tries. Wait a minute.', 429);
+    const body = req.method === 'POST' ? obj(await req.json().catch(() => null)) : {};
+    const url = new URL(req.url);
+    let data: unknown;
+    switch (route) {
+      case 'GET /meta': data = { version: API_VERSION, min_build: MIN_BUILD, site: env.origin(), help: `${env.origin()}/contact`, privacy: `${env.origin()}/legal/privacy`, terms: `${env.origin()}/legal/terms`, delete_account: `${env.origin()}/account/settings` }; break;
+      case 'POST /auth/link': {
+        // same answer for every address, so nobody learns who has an account
+        const token = randomToken(32);
+        const r = await call<{ send: boolean; email?: string }>('ch_login_start', { p_email: str(body.email, 254), p_token_hash: sha256hex(token), p_ip_key: await ipHash() });
+        if (r.send && r.email) { await queueEmail('cardholder_magic_link', r.email, { link: `${env.origin()}/account/verify?t=${token}` }); }
+        data = { sent: true }; break;
+      }
+      case 'POST /auth/exchange': {
+        const t = str(body.token, 80);
+        if (!/^[A-Za-z0-9_-]{20,80}$/.test(t)) throw new ApiRefusal('refused', 'That link does not work. Ask for a new one.', 400);
+        const sid = await call<string | null>('ch_login_finish', { p_token_hash: sha256hex(t) });
+        if (!sid) throw new ApiRefusal('refused', 'That link does not work. Ask for a new one.', 400);
+        data = { token: signSid(env.cookieSecret(), sid), expires_in_days: 30 }; break;
+      }
+      case 'POST /auth/sign-out': { const h = await holder(req); await call('ch_sign_out', { p_sid: h.sid }); data = {}; break; }
+      case 'GET /me': { const h = await holder(req); data = { id: h.id, email: h.email, terms_ok: h.terms_ok, has_telegram: h.telegram, read_only: h.view_as, deletion_requested: h.deletion_requested }; break; }
+      case 'GET /card': {
+        // the app's card screen (shape kept for builds in the stores); the full view is GET /home
+        const h = await holder(req);
+        const d = h.view_as ? null : await hGet<{ balance_cents: number; cards: Array<{ id: string; status: string; last4: string | null }> }>(h, 'home');
+        const c = d?.cards.find((x) => x.status === 'active' || x.status === 'frozen') ?? null;
+        data = { card: c && d ? { ref: c.id, status: c.status === 'frozen' ? 'frozen' : 'active', last4: c.last4 ?? undefined, balance: (d.balance_cents / 100).toFixed(2), currency: 'USD' } : null, routes: [], as_of: new Date().toISOString(), stale: false, reason: h.view_as ? 'view_as' : c ? null : 'none' };
+        break;
+      }
+      case 'GET /home': { const h = await holder(req); data = h.view_as ? null : await hGet(h, 'home'); break; }
+      case 'GET /updates': { const h = await holder(req); const n = await call<{ unread: number; rows: unknown[] }>('ch_notices', { p_sid: h.sid, p_limit: 30 }); if (url.searchParams.get('mark_read') === '1' && n.unread && !h.view_as) await call('ch_notices_read', { p_sid: h.sid }); data = n; break; }
+      case 'GET /notifications': { const h = await holder(req); data = await call('ch_notify_get', { p_sid: h.sid }); break; }
+      case 'POST /notifications': { const h = await holder(req); if (h.view_as) throw new ApiRefusal('refused', 'This is a read-only view.', 403); await call('ch_notify_set', { p_sid: h.sid, p: { frequency: str(body.frequency, 10), quiet_from: str(String(body.quiet_from ?? ''), 2), quiet_to: str(String(body.quiet_to ?? ''), 2), prefs: obj(body.prefs) } }); data = {}; break; }
+      case 'POST /terms/ack': { const h = await holder(req); await call('ch_terms_accept', { p_sid: h.sid }); data = {}; break; }
+      case 'POST /support': { const h = await holder(req); await call('ch_support_send', { p_sid: h.sid, p_body: str(body.body, 4000) }); data = {}; break; }
+      case 'POST /push': { const h = await holder(req); const pl = str(body.platform, 10); if (pl !== 'ios' && pl !== 'android') throw bad('Unknown platform.'); await call('ch_native_push_put', { p_sid: h.sid, p_token: str(body.token, 400), p_platform: pl, p_device: str(body.device, 80) }); data = {}; break; }
+      case 'POST /push/remove': { const h = await holder(req); await call('ch_native_push_remove', { p_sid: h.sid, p_token: str(body.token, 400) || null }); data = {}; break; }
+      default: throw new ApiRefusal('not_found', 'That does not exist.', 404);
+    }
+    return { status: 200, body: { ok: true, data } };
+  } catch (e) {
+    if (e instanceof ApiRefusal) return { status: e.status, body: { ok: false, code: e.code, error: e.message } };
+    return { status: 422, body: { ok: false, code: 'refused', error: dbMessage(e) } };
+  }
+}
