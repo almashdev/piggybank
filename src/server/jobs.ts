@@ -8,6 +8,8 @@ import { explorerFor } from '@/integrations/explorer';
 import { push } from '@/integrations/push';
 import { unsubUrl } from './public';
 import { unsubscribeHeaders } from '@kit/email/outbox.ts';
+import { adminDigest, type DigestLine } from '@kit/email/admin-digest.ts';
+import { maskPersonal } from '@kit/db/friendly.ts';
 import { processIssuerEvents, reconcile, runIssuerCommands, sendCardMail, statusProbe } from './card';
 import { channelHealth, publishDue, pullInbox, pullMetrics, socialTick } from './social';
 
@@ -119,6 +121,17 @@ async function postLedger(): Promise<number> {
   return r.posted;
 }
 
+/** The Admins' daily email (migration 0042): staff mail held back by their own choice, one email per Admin from 07:00 Toronto. */
+async function sendAdminDigests(): Promise<number> {
+  const due = await call<Array<{ staff_id: string; email: string; name: string; lines: DigestLine[] }>>('admin_digests');
+  for (const d of due) {
+    const m = adminDigest(d.lines, `${env.origin()}/admin`);
+    await queueEmail('admin_digest', d.email, { name: d.name, lines: m.items.map((i) => `${i.line}${i.more > 0 ? ` (and ${i.more} more like it)` : ''}`).join('\n'), count: d.lines.reduce((n, l) => n + (l.times ?? 1), 0) }, `admin_digest:${d.staff_id}:${Math.max(...m.ids)}`);
+    await call('admin_digest_done', { p_staff: d.staff_id, p_ids: m.ids });
+  }
+  return due.length;
+}
+
 async function health(): Promise<string> {
   const h = await call<{ ok: boolean; notes: string[] }>('health_probe');
   if (!h.ok) throw new Error(h.notes.join(' '));
@@ -151,9 +164,34 @@ const JOBS: Job[] = [
   { name: 'usage', every: 5, run: () => call('job_usage') },
   { name: 'indexnow', every: 5, run: sendIndexNow },
   { name: 'health', every: 5, run: health },
+  { name: 'crash_sweep', every: 60, run: () => call('crash_todos_sweep') },
+  { name: 'admin_digest', every: 15, run: sendAdminDigests },
   { name: 'purge', every: 1440, run: () => call('job_purge') },
   { name: 'notices_purge', every: 1440, run: () => call('holder_notices_purge') }
 ];
+
+type JobResult = { name: string; ok: boolean; ms: number; error?: string };
+
+/** Self-healing (migration 0042), the tick's part: report each job's result, run again once the jobs a fix asked for, then run the
+ *  engine. A failing report or engine never stops the tick: it shows as the `heal` result. Messages lose emails and numbers first. */
+async function healStep(out: JobResult[]): Promise<void> {
+  const t0 = Date.now();
+  const rows = (r: JobResult[]) => r.map((x) => ({ name: x.name, ok: x.ok, error: x.error ? maskPersonal(x.error) : null }));
+  try {
+    const again = await call<string[]>('heal_tick_report', { p: rows(out) });
+    const redo: JobResult[] = [];
+    for (const j of JOBS.filter((x) => again.includes(x.name))) {
+      const t1 = Date.now();
+      try { await j.run(); redo.push({ name: j.name, ok: true, ms: Date.now() - t1 }); }
+      catch (e) { redo.push({ name: j.name, ok: false, ms: Date.now() - t1, error: (e as Error).message.slice(0, 300) }); }
+    }
+    if (redo.length) { await call('heal_tick_report', { p: rows(redo) }); out.push(...redo); }
+    await call('job_heal');
+    out.push({ name: 'heal', ok: true, ms: Date.now() - t0 });
+  } catch (e) {
+    out.push({ name: 'heal', ok: false, ms: Date.now() - t0, error: (e as Error).name });
+  }
+}
 
 /** `all` runs every job now, whatever its pace (the tick route's ?all=1, for a deploy check or a person in a hurry). */
 export async function runTick(now = new Date(), all = false): Promise<Array<{ name: string; ok: boolean; ms: number; error?: string }>> {
@@ -173,5 +211,6 @@ export async function runTick(now = new Date(), all = false): Promise<Array<{ na
       if (r.alert === 'recovered' && j.name === 'health') await queueAdmins('staff_site_recovered', {}, `ok:${j.name}:${stamp}`);
     } catch { /* the database is away: the next tick records it */ }
   }
+  await healStep(out);
   return out;
 }
