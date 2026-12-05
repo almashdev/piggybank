@@ -1,3 +1,2 @@
-almash repo main @ f6963ac (kit 0.4.5), vendored 2026-12-05. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
-Includes chat (0.4.0), search (0.4.1), fx (0.4.2), whatsnew (0.4.3), AlertSound (0.4.4) and wallet (0.4.5).
-World-places module and data (GeoNames CC BY 4.0, OpenStreetMap ODbL, Canadian neighbourhoods with 2021 census population) copied from almash main @ 26e44f8 (kit 0.4.8): packages/kit/src/world-places and packages/kit/data/world-places, plus packages/kit/scripts/neighbourhood-facts.mjs (used by its test). No local patches.
+almash repo main @ f8ea1fa (kit 0.4.10), vendored 2026-12-05. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
+Includes chat (0.4.0), search (0.4.1), fx (0.4.2), whatsnew (0.4.3), AlertSound (0.4.4), wallet (0.4.5), world-places (0.4.8) and the Airwallex adapter and CSP option (0.4.9, 0.4.10). PiggyBank takes payments in crypto only, so the Airwallex parts are present but not wired (owner rule). No local patches.
