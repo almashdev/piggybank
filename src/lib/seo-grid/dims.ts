@@ -37,9 +37,9 @@ export const USES: readonly UseCase[] = [
 export const catBySlug = (s: string | null | undefined): Category | null => CATEGORIES.find((x) => x.slug === s) ?? null;
 export const usageBySlug = (s: string | null | undefined): UseCase | null => USES.find((x) => x.slug === s) ?? null;
 
-// What may be indexed (the long-tail gate for a financial product; docs/handoff/SEO_PAGES.md). Both sets start empty on purpose.
-// A merchant category page needs evidence of real cardholder payments in that category (3 or more in 90 days, aggregated); a place
-// page needs the country on the issuer's list and a reviewed fact set. Until a slug is added here after that evidence or review, every
-// such page is still served (noindex, follow) so people and crawlers can read it, but it is not in a sitemap and not indexed.
-export const EVIDENCED_CATEGORIES: ReadonlySet<string> = new Set<string>();
+// What may be indexed (the long-tail gate for a financial product; docs/handoff/SEO_PAGES.md).
+// Categories: decided by the database (app.seo_evidenced_categories: 3 or more settled card payments in 90 days, settings
+// seo_category_min_payments and seo_category_days), never listed here. Places: the country must be on the issuer's list and have a
+// reviewed fact set; the set starts empty and a slug is added here, with its source named, when the list arrives. Every other page is
+// still served (noindex, follow) so people and crawlers can read it, but it is not in a sitemap and not indexed.
 export const REVIEWED_PLACES: ReadonlySet<string> = new Set<string>();

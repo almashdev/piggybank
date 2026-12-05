@@ -2,10 +2,11 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { call } from '@/lib/db/repo';
+import { evidencedCategories } from '@/server/seo';
 import { Shell, TelegramButton, Faq } from '@/components/site';
 import { meta } from '@/features/site/content';
 import { buildPage, linkLabel, type Family, type SeoRow } from './page';
-import { CATEGORIES, EVIDENCED_CATEGORIES, USES, catBySlug, usageBySlug } from '@/lib/seo-grid/dims';
+import { CATEGORIES, USES, catBySlug, usageBySlug } from '@/lib/seo-grid/dims';
 import { modPath, NO_MODS, type Mods } from '@/lib/seo-grid/grid';
 import { isReviewed, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
 import { gridBlocks, gridFaq, variantH1, variantTitle, type Ctx, type Subject } from '@/lib/seo-grid/text';
@@ -34,10 +35,10 @@ const subjectOf = (family: Family, r: SeoRow): Subject & { title: string } => {
   return { phrase: `looking for an alternative to ${r.card!.name}`, short: r.card!.name, title: `${r.card!.name} alternative: PiggyBank` };
 };
 /** A variant is indexable only when its base page passes the gate, its category has evidence and its place is reviewed (the long-tail gate for a card product). */
-function gridPage(family: Family, r: SeoRow, m: Mods, c: Ctx) {
+function gridPage(family: Family, r: SeoRow, m: Mods, c: Ctx, evidenced: ReadonlySet<string>) {
   const p = buildPage(family, r), sub = subjectOf(family, r), grid = !!(c.cat || c.use || c.place);
   const path = `${r.path}${modPath(m)}`;
-  const indexable = r.indexable && (!c.cat || EVIDENCED_CATEGORIES.has(c.cat.slug)) && (!c.place || isReviewed(c.place.slug));
+  const indexable = r.indexable && (!c.cat || evidenced.has(c.cat.slug)) && (!c.place || isReviewed(c.place.slug));
   const h1 = grid ? variantH1(p.h1, c) : p.h1;
   return { p, sub, grid, path, indexable, h1, title: grid ? variantTitle(sub.title, c) : p.title, description: (grid ? `${h1}. ${p.description}` : p.description).slice(0, 158) };
 }
@@ -45,7 +46,7 @@ function gridPage(family: Family, r: SeoRow, m: Mods, c: Ctx) {
 export async function seoMetadata(family: Family, a: string, b?: string, c?: string, m: Mods = NO_MODS): Promise<Metadata> {
   const r = await load(family, a, b, c, m), ctx = gridCtx(m);
   if (!r || !ctx) return { title: 'Page not found', robots: { index: false, follow: false } };
-  const g = gridPage(family, r, m, ctx);
+  const g = gridPage(family, r, m, ctx, new Set(await evidencedCategories()));
   // below the quality gate: people can read it, search engines are told not to index it, and it has no canonical
   return meta({ title: g.title, description: g.description, path: g.path, noindex: !g.indexable });
 }
@@ -54,7 +55,7 @@ export async function SeoPage({ family, a, b, c, mods = NO_MODS }: { family: Fam
   const r = await load(family, a, b, c, mods);
   const ctx = gridCtx(mods);
   if (!r || !ctx) notFound();
-  const g = gridPage(family, r, mods, ctx), p = g.p;
+  const g = gridPage(family, r, mods, ctx, new Set(await evidencedCategories())), p = g.p;
   const extra = g.grid ? gridBlocks(g.sub, r.path, ctx) : [], extraFaq = g.grid ? gridFaq(g.sub, ctx) : [];
   const faq = [...extraFaq, ...p.faq];
   const trail = g.grid ? [...p.trail.slice(0, -1), [p.trail[p.trail.length - 1]![0], r.path] as const, ...[ctx.cat?.name, ctx.use?.name, ctx.place?.name].filter((x): x is string => !!x).map((x) => [x] as const)] : p.trail;
