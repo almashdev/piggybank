@@ -1,3 +1,3 @@
 almash repo main @ f6963ac (kit 0.4.5), vendored 2026-12-05. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
 Includes chat (0.4.0), search (0.4.1), fx (0.4.2), whatsnew (0.4.3), AlertSound (0.4.4) and wallet (0.4.5).
-World-places module and data (GeoNames CC BY 4.0, OpenStreetMap ODbL, with OSM Canadian neighbourhoods) copied from almash main @ 9c28dbf (kit 0.4.7): packages/kit/src/world-places and packages/kit/data/world-places only. No local patches.
+World-places module and data (GeoNames CC BY 4.0, OpenStreetMap ODbL, Canadian neighbourhoods with 2021 census population) copied from almash main @ 26e44f8 (kit 0.4.8): packages/kit/src/world-places and packages/kit/data/world-places, plus packages/kit/scripts/neighbourhood-facts.mjs (used by its test). No local patches.
