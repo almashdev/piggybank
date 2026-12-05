@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { negativeHits } from '../../../packages/kit/src/seo/copy-lint.ts';
-import { CATEGORIES, REVIEWED_PLACES, USES } from './dims.ts';
+import { CATEGORIES, OWNER_STATEMENT, USES } from './dims.ts';
 import { addressable, compareBases, familyFiles, familyTotal, familyUrl, modPath, parseCompare, parseMods, perBase, variantAt } from './grid.ts';
 import { childrenOf, isReviewed, nearby, placeBySlug, placeCount, placeCtx, reviewedPlaces } from './places.ts';
 import { FORBIDDEN, compareText, gridBlocks, gridFaq, unsafe, variantH1, variantTitle, type Ctx } from './text.ts';
@@ -25,11 +25,12 @@ test('coin and network comparisons: pairs in one order only', () => {
   assert.equal(parseCompare(['networks', 'erc20-vs-trc20']), null);
   assert.deepEqual(compareBases(['usdt', 'btc'], [{ coin: 'usdt', network: 'trc20' }, { coin: 'usdt', network: 'erc20' }, { coin: 'btc', network: 'bitcoin' }]), ['/compare/coins/btc-vs-usdt', '/compare/networks/usdt/erc20-vs-trc20']);
 });
-test('the indexed set is safe by default: no place until review, and categories only from the database', () => {
-  assert.equal(REVIEWED_PLACES.size, 0);
+test('the indexed set: countries by the owner statement, no region or city, categories only from the database', () => {
+  assert.equal(OWNER_STATEMENT.covers, 'country');
   const s = { cats: [], places: [] }; assert.equal(perBase(s, true), USES.length); assert.equal(perBase(s, false), USES.length);
   assert.deepEqual([0, 1].map((k) => variantAt(k, s, true)), ['/for/travel', '/for/online-shopping']);
-  assert.ok(!isReviewed('canada') && reviewedPlaces().length === 0);
+  assert.ok(isReviewed('canada') && !isReviewed('canada-ontario') && !isReviewed('canada-ontario-toronto') && !isReviewed('atlantis'));
+  assert.ok(reviewedPlaces().length > 200 && reviewedPlaces().includes('canada'));
 });
 test('every indexed address of a family is unique, parses back, and the count is arithmetic', () => {
   const s = { cats: ['groceries', 'hotels'], places: ['canada', 'japan'] };
@@ -41,14 +42,14 @@ test('every indexed address of a family is unique, parses back, and the count is
   }
   assert.equal(addressable({ spend: 2, compare: 1, places: 10 }), (2 * 21 * 6 + 1 * 6) * 11);
 });
-test('places: every place of the world set is found, served, and described as coming soon', () => {
+test('places: every place of the world set is found, served, and described as offered worldwide', () => {
   assert.ok(placeCount() > 200_000);
   assert.ok(placeBySlug('canada') && placeBySlug('canada-ontario-toronto') && placeBySlug('canada-alberta-abbottsfield'));
   assert.equal(placeBySlug('atlantis'), null); assert.equal(placeBySlug('../etc/passwd'), null);
   const t = placeBySlug('canada-ontario-toronto')!; assert.ok(nearby(t, 6).length > 0); assert.ok(childrenOf(placeBySlug('canada')!, 30).length > 0);
   assert.equal(placeCtx(t).label, 'Toronto, Ontario');
 });
-test('variant text: no forbidden claim, no acceptance claim, no filler, no long dash, no unfilled slot, nothing stated about a place beyond coming soon', () => {
+test('variant text: no forbidden claim, no acceptance claim, no filler, no long dash, no unfilled slot, nothing stated about a place beyond worldwide', () => {
   let n = 0;
   for (const sub of SUBJECTS) for (const cat of [null, ...CATEGORIES.keys()]) for (const use of [null, ...USES.keys()]) for (const pl of [null, ...PLACES]) {
     if (cat === null && use === null && pl === null) continue;
@@ -56,7 +57,7 @@ test('variant text: no forbidden claim, no acceptance claim, no filler, no long 
     const all = [...blocks.flatMap((b) => [b.heading, ...b.paragraphs]), ...faq.flatMap((q) => [q.question, q.answer])].join(' ');
     assert.ok(!unsafe(blocks, faq) && !FORBIDDEN.test(all), all.slice(0, 200)); assert.deepEqual(negativeHits(all).map((h) => h.phrase), []);
     assert.ok(!/undefined|null|NaN|\{\w+\}|\[object|\$\s| {2}/.test(all), all.slice(0, 200)); assert.ok(!new RegExp('[\\u2014\\u2013]').test(all));
-    if (pl) assert.ok(/coming soon/.test(all), 'place says coming soon');
+    if (pl) assert.ok(/offered worldwide/.test(all), 'place says offered worldwide');
     assert.ok(blocks.length === [cat, use, pl].filter((x) => x !== null).length);
     const t = variantTitle(sub.title, c); assert.ok(t.length >= 15 && t.length <= 46, t); assert.ok(variantH1('X', c).length > 1); n++;
   }
