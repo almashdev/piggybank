@@ -12,7 +12,7 @@ select test.eq('server-callable functions', (
 select test.eq('every door entry names an internal function that exists', (
   select count(*) from app.door_entry e where not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'app' and p.proname = e.fn and pg_get_function_identity_arguments(p.oid) = 'p_staff uuid, p jsonb')), 0::bigint);
-select test.eq('door entries', (select count(*) from app.door_entry), 165::bigint);
+select test.eq('door entries', (select count(*) from app.door_entry), 167::bigint);
 select test.eq('audited tables carry the trigger', (select count(*) from app.audit_tables t where not exists (
   select 1 from pg_trigger g join pg_class c on c.oid = g.tgrelid where c.relname = t.table_name and g.tgname = 'audit_row')), 0::bigint);
 select test.throws('the audit log cannot be changed', $$update pb.audit_log set action = 'x'$$, 'append only');
