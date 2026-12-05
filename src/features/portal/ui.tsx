@@ -39,7 +39,7 @@ export const Badge = ({ s }: { s: string | null | undefined }) => (s ? <span cla
 export interface Col<T> { label: string; cell: (r: T) => ReactNode }
 export function Table<T>({ rows, cols, empty, rowKey }: { rows: T[]; cols: Array<Col<T>>; empty: string; rowKey: (r: T) => string }) {
   if (!rows.length) return <div className="scroll"><p className="empty">{empty}</p></div>;
-  return (<div className="scroll"><table className="tbl"><thead><tr>{cols.map((c) => <th key={c.label} scope="col">{c.label}</th>)}</tr></thead>
+  return (<div className="scroll" tabIndex={0} role="group" aria-label={`Table: ${cols.map((c) => c.label).join(", ")}`}><table className="tbl"><thead><tr>{cols.map((c) => <th key={c.label} scope="col">{c.label}</th>)}</tr></thead>
     <tbody>{rows.map((r) => <tr key={rowKey(r)}>{cols.map((c) => <td key={c.label}>{c.cell(r)}</td>)}</tr>)}</tbody></table></div>);
 }
 export function Tabs({ base, name, value, options }: { base: string; name: string; value: string; options: Array<[string, string]> }) {
