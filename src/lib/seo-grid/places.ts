@@ -27,12 +27,18 @@ function index(): Index {
   return (cache = { set, countryName, countryRow, regionName, grid, children });
 }
 export const placeBySlug = (slug: string): WorldPlace | null => (SLUG.test(slug) && slug.length <= 120 ? index().set.bySlug(slug) ?? null : null);
-export const isReviewed = (slug: string): boolean => placeBySlug(slug)?.feature === OWNER_STATEMENT.covers;
+/** Indexable places: every country (owner statement), and Canadian neighbourhoods that have a position and a census population (kit 0.4.8,
+ *  owner's standing rule that every brand covers every Canadian neighbourhood). Everything else is served noindex, follow. */
+export const isReviewedRow = (r: WorldPlace): boolean => r.feature === OWNER_STATEMENT.covers || (r.feature === 'neighbourhood' && r.country === 'CA' && r.lat !== null && r.lng !== null && r.population !== null);
+export const isReviewed = (slug: string): boolean => { const r = placeBySlug(slug); return !!r && isReviewedRow(r); };
 /** The places the sitemaps list: only reviewed ones, in a fixed order. */
-export const reviewedPlaces = (): string[] => countries().map((c) => c.slug).sort();
+export const reviewedPlaces = (): string[] => (cacheReviewed ??= index().set.all().filter(isReviewedRow).map((r) => r.slug).sort());
+let cacheReviewed: string[] | null = null;
 export const placeCount = (): number => index().set.all().length;
 export function placeCtx(p: WorldPlace): PlaceCtx {
-  const ix = index(); const tidy = (x: string) => x.trim().replace(/\s+/g, ' '); const country = tidy(ix.countryName.get(p.country) ?? p.country); const regionRow = ix.regionName.get(`${p.country}|${p.admin1}`); const region = regionRow ? { ...regionRow, name: tidy(regionRow.name) } : undefined; const name = tidy(p.name);
+  const ix = index(); const tidy = (x: string) => x.trim().replace(/\s+/g, ' '); const country = tidy(ix.countryName.get(p.country) ?? p.country); const regionRow = ix.regionName.get(`${p.country}|${p.admin1}`); const region = regionRow ? { ...regionRow, name: tidy(regionRow.name) } : undefined; const base = tidy(p.name);
+  // two places of one name in one region: the slug of the second ends in its GeoNames id, so its position tells them apart
+  const name = /-\d{5,}$/.test(p.slug) && p.lat !== null && p.lng !== null ? `${base} (${p.lat.toFixed(2)}, ${p.lng.toFixed(2)})` : base;
   const parentRow = p.feature === 'country' ? null : p.feature === 'region' ? ix.countryRow.get(p.country) ?? null : region ?? null;
   const label = p.feature === 'country' ? name : p.feature === 'region' ? `${name}, ${country}` : region ? `${name}, ${region.name}` : `${name}, ${country}`;
   return { slug: p.slug, name, label, kind: p.feature, country, population: p.population, parent: parentRow ? { slug: parentRow.slug, name: tidy(parentRow.name) } : null };

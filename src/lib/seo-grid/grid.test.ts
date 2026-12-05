@@ -30,6 +30,9 @@ test('the indexed set: countries by the owner statement, no region or city, cate
   const s = { cats: [], places: [] }; assert.equal(perBase(s, true), USES.length); assert.equal(perBase(s, false), USES.length);
   assert.deepEqual([0, 1].map((k) => variantAt(k, s, true)), ['/for/travel', '/for/online-shopping']);
   assert.ok(isReviewed('canada') && !isReviewed('canada-ontario') && !isReviewed('canada-ontario-toronto') && !isReviewed('atlantis'));
+  assert.ok(isReviewed('canada-alberta-abbottsfield') && !isReviewed('canada-alberta-alberta-park-industrial') && !isReviewed('australia-new-south-wales-enmore-11978235'));
+  assert.notEqual(placeCtx(placeBySlug('canada-alberta-belmont')!).label, placeCtx(placeBySlug('canada-alberta-belmont-11791706')!).label);
+  assert.equal(reviewedPlaces().filter((s) => placeBySlug(s)!.feature === 'neighbourhood').length, 1475);
   assert.ok(reviewedPlaces().length > 200 && reviewedPlaces().includes('canada'));
 });
 test('every indexed address of a family is unique, parses back, and the count is arithmetic', () => {
