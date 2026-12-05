@@ -1,0 +1,11 @@
+# Only the fake test key used by the vendored kit's payment unit tests (a made-up value, not a real key).
+# Gitleaks scans history, so the old commits that hold it need this path rule; nothing else is allowed.
+title = "PiggyBank gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake sk_test_x in the vendored kit payment tests"
+paths = ['''packages/kit/src/payments/helcim\.test\.ts''']
+regexes = ['''sk_test_x[A-Za-z0-9_]*''']
