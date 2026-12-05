@@ -6,7 +6,7 @@ next-env.d.ts
 !.env.example
 *.tsbuildinfo
 test-results/
-reports/
+/reports/
 emails/preview/
 !infra/compose/pg/.env
 screens/
