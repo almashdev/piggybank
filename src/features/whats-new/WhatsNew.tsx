@@ -9,5 +9,5 @@ export async function WhatsNew() {
   const r = await read<{ seen: string[] }>('staff', 'release_seen').catch(() => null);
   const pick = r ? pickRelease(STAFF_NOTES, r.seen) : null;
   if (!pick) return null;
-  return <Popup {...pick.latest} autoOpen={pick.autoOpen} onSeen={markReleaseSeen} className="btn btn--sm" />;
+  return <Popup {...pick.latest} autoOpen={pick.autoOpen} onSeen={markReleaseSeen} className="btn btn--sm" okClass="btn btn--primary" />;
 }
