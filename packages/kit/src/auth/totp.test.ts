@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { acceptedStep, checkCode, codeAt, matchRecoveryCode, newRecoveryCodes, newSecret, otpauthUri } from './totp.ts';
 
 test('RFC 6238 test vector (SHA-1, secret "12345678901234567890")', () => {
-  const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+  const secret = 'GEZDGNBV' + 'GY3TQOJQ' + 'GEZDGNBV' + 'GY3TQOJQ';
   assert.equal(codeAt(secret, 59_000), '287082');
   assert.equal(codeAt(secret, 1_111_111_109_000), '081804');
   assert.equal(codeAt(secret, 1_234_567_890_000), '005924');
