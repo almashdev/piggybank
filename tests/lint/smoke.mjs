@@ -8,7 +8,7 @@
 //      every portal page renders for the role, and a suspended person is out on the next request
 // Needs: `next build` done, PB_PGURL (a superuser URL on a Postgres you run), PORT (default 3109).
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { runAudit } from '../../packages/kit/src/seo/audit.ts';
@@ -605,16 +605,19 @@ try {
   // screenshots at 375 and 1440 of the new card, rewards, social and broadcast screens (CI only: SCREENS=1 with the PR label full or e2e)
   if (process.env.SCREENS === '1') {
     const { chromium } = createRequire(`${process.env.PW_DIR ?? '/tmp/pw'}/x.js`)('playwright');
-    const browser = await chromium.launch();
+    const browser = await chromium.launch(process.env.PB_CHROMIUM ? { executablePath: process.env.PB_CHROMIUM } : {});
+    const AXE_SRC = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
     const outDir = `${ROOT}screens`; mkdirSync(outDir, { recursive: true });
     const staffCookies = [...jar].filter(([k]) => k !== 'pb_acct_dev').map(([name, value]) => ({ name, value, url: BASE }));
     const SHOTS = [['card', '/account/cards', 'acct'], ['rewards', '/account/rewards', 'acct'], ['rewards-admin', '/admin/cards?view=redemptions', 'staff'], ['broadcast', '/admin/cards?view=broadcasts', 'staff'],
       ['social-queue', '/admin/social?view=queue', 'staff'], ['social-new', '/admin/social?view=new', 'staff'], ['social-channels', '/admin/social?view=channels', 'staff'], ['social-inbox', '/admin/social?view=inbox', 'staff'],
-      ['social-results', '/admin/social?view=report', 'staff'], ['social-staff-portal', '/staff/social?view=queue', 'staff']];
+      ['social-results', '/admin/social?view=report', 'staff'], ['social-staff-portal', '/staff/social?view=queue', 'staff'],
+      ['public-home', '/', 'public'], ['public-fees', '/fees', 'public'], ['public-how', '/how-it-works', 'public'], ['public-faq', '/faq', 'public'], ['public-contact', '/contact', 'public'], ['public-sign-in', '/account/sign-in', 'public'],
+      ['staff-unanswered', '/staff/unanswered', 'staff'], ['staff-live-now', '/staff/live-now', 'staff'], ['staff-bug-reports', '/staff/bug-reports', 'staff'], ['admin-kpis', '/admin/kpis', 'staff'], ['admin-reports', '/admin/reports', 'staff']];
     for (const [w, h] of [[375, 812], [1440, 900]]) {
-      for (const who of ['acct', 'staff']) {
-        const ctx = await browser.newContext({ viewport: { width: w, height: h }, userAgent: UA });
-        await ctx.addCookies(who === 'acct' ? [{ name: 'pb_acct_dev', value: amyNow, url: BASE }] : staffCookies);
+      for (const who of ['acct', 'staff', 'public']) {
+        const ctx = await browser.newContext({ viewport: { width: w, height: h }, userAgent: UA, bypassCSP: true });
+        if (who !== 'public') await ctx.addCookies(who === 'acct' ? [{ name: 'pb_acct_dev', value: amyNow, url: BASE }] : staffCookies);
         const pg = await ctx.newPage();
         for (const [name, path] of SHOTS.filter((x) => x[2] === who)) {
           const resp = await pg.goto(BASE + path, { waitUntil: 'load' });
@@ -627,6 +630,10 @@ try {
           await pg.screenshot({ path: `${outDir}/${name}-${w}.png`, fullPage: true });
           ok(`${name} at ${w}px answers 200 with one h1`, resp?.status() === 200 && m.h1 === 1, `${resp?.status()} h1=${m.h1}`);
           ok(`${name} at ${w}px has no sideways scroll`, m.over <= 1, `${m.over}px too wide: ${m.wide.join(' ')}`);
+          // accessibility: axe, WCAG 2 A and AA, serious and critical findings fail the run
+          await pg.addScriptTag({ content: AXE_SRC });
+          const bad = await pg.evaluate(async () => (await globalThis.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => `${x.id} x${x.nodes.length}`));
+          ok(`${name} at ${w}px has no serious accessibility problem (axe)`, bad.length === 0, bad.join(', '));
         }
         await ctx.close();
       }
