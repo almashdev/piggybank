@@ -7,6 +7,7 @@ import { act } from '@/server/actions/portal';
 import { signOutAction } from '@/app/sign-in/actions';
 import { isAdmin, type Session } from '@/lib/server/session';
 import { PortalMenu } from './PortalMenu';
+import { WhatsNew } from '@/features/whats-new/WhatsNew';
 
 const STAFF: Array<[string, string]> = [['/staff', 'Today'], ['/staff/leads', 'Leads'], ['/staff/inbox', 'Telegram inbox'], ['/staff/unanswered', 'Unanswered'], ['/staff/live-now', 'Live now'], ['/staff/chat', 'Website chat'], ['/staff/cardholders', 'Cardholders'], ['/staff/cases', 'Cases'], ['/staff/disputes', 'Disputes'], ['/staff/shipments', 'Physical cards'], ['/staff/social', 'Social'], ['/staff/reviews', 'Reviews'], ['/staff/search', 'Search'], ['/staff/visitors', 'Visitors'], ['/staff/todos', 'To do'], ['/staff/alerts', 'Alerts'], ['/staff/activity', 'Activity'], ['/staff/notifications', 'My notifications'], ['/staff/guide', 'Guide'], ['/staff/academy', 'Academy'], ['/staff/bug', 'Report a bug'], ['/staff/bug-reports', 'My bug reports']];
 const ADMIN: Array<[string, string]> = [['/admin', 'Overview'], ['/admin/cards', 'Cards'], ['/admin/social', 'Social'], ['/admin/status', 'Status page'], ['/admin/settings', 'Settings'], ['/admin/seo', 'SEO and facts'], ['/admin/emails', 'Emails'], ['/admin/concierge', 'Concierge'], ['/admin/money', 'Tax, codes and invoices'], ['/admin/accounting', 'Accounting'], ['/admin/referrals', 'Referral partners'], ['/admin/campaigns', 'Campaigns'], ['/admin/kpis', 'KPIs'], ['/admin/reports', 'Reports'], ['/admin/usage', 'Usage'], ['/admin/careers', 'Careers'], ['/admin/games', 'Prize game'], ['/admin/health', 'Health and owner steps'], ['/admin/self-healing', 'Self-healing'], ['/admin/audit', 'Audit log'], ['/admin/academy', 'Academy setup'], ['/admin/agreements', 'Staff agreements'], ['/admin/deck', 'Investor deck'], ['/admin/investors', 'Investors']];
@@ -23,6 +24,7 @@ export function PortalShell({ s, children }: { s: Session; children: ReactNode }
           {isAdmin(s) && <><strong>Admin</strong>{ADMIN.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}{s.role === 'super_admin' && <Link href="/admin/staff">Team</Link>}</>}
         </PortalMenu>
         <p style={{ marginTop: 16 }}><StaffGuide role={s.role} admin={isAdmin(s)} /></p>
+        <p style={{ marginTop: 8 }}><WhatsNew /></p>
         <form action={signOutAction} style={{ marginTop: 16 }}><button className="btn btn--sm" type="submit">Sign out</button></form>
       </aside>
       <main className="main" id="main">{children}</main>
