@@ -90,7 +90,7 @@ export function loadWorldPlaces(dir = path.join(import.meta.dirname, '../../data
   for (const f of files) {
     let buf: Buffer;
     try { buf = readFileSync(path.join(dir, `${f}.tsv.gz`)); } catch { continue; }
-    for (const r of parseTsv(gunzipSync(buf).toString('utf8'))) rows.push(r);
+    for (const r of parseTsv(gunzipSync(buf).toString('utf8'))) rows.push(r);   // a loop: a spread of 170k rows overflows the stack
   }
   return createWorldPlaces(rows);
 }
