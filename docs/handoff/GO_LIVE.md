@@ -61,7 +61,7 @@ Server env file (names in `.env.example`). Status: **every value is missing toda
 | `HUB_READ_KEY_SHA256` | The hub's read-only card (`/internal/v1/summary`); without it the route answers 503 | Step 9 |
 | `VAPID_*` | Browser push | Claude runs `scripts/vapid.mjs` |
 | `APPLE_TEAM_ID`, `ANDROID_CERT_SHA256` | Universal links and app links for the app | Step 12 |
-| `LLM_API_*` | AI chat replies | Owner choice |
+| `LLM_URL`, `LLM_MODEL` | AI chat replies on the server's own model | Server step |
 | `SEARCH_SCOPE` | `core` at launch | Nothing |
 
 Never set in production: `PB_DEV_INSECURE_COOKIE`, `PB_FAKE_INTEGRATIONS`.
