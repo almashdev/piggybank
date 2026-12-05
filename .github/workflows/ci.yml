@@ -9,6 +9,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      lighthouse:
+        description: Also record Lighthouse mobile scores (a few minutes; recorded, not gated)
+        type: boolean
+        default: false
 permissions:
   contents: read
   # gitleaks reads the pull request's commits on pull_request runs
@@ -36,6 +41,8 @@ jobs:
       # They are made inside the smoke run, which has the signed-in sessions.
       SCREENS: '1'
       PW_DIR: /tmp/pw
+      LIGHTHOUSE: ${{ github.event_name == 'workflow_dispatch' && inputs.lighthouse && '1' || '' }}
+      LH_DIR: /tmp/lh
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -49,7 +56,16 @@ jobs:
         run: |
           mkdir -p "$PW_DIR" && cd "$PW_DIR" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1
           npx playwright install --with-deps chromium
+      - name: Lighthouse tools (kept out of the app's own dependencies)
+        if: env.LIGHTHOUSE == '1'
+        run: |
+          mkdir -p "$LH_DIR" && cd "$LH_DIR" && npm init -y >/dev/null && npm i --no-audit --no-fund lighthouse@13 chrome-launcher
+          echo "CHROME_PATH=$(cd "$PW_DIR" && node -e "console.log(require('playwright').chromium.executablePath())")" >> "$GITHUB_ENV"
       - run: bash scripts/check.sh
+      - name: Lighthouse scores (recorded)
+        if: always() && env.LIGHTHOUSE == '1'
+        run: |
+          test -f reports/lighthouse.json && jq -r 'to_entries[] | "::notice title=lighthouse::\(.key) performance \(.value.performance), accessibility \(.value.accessibility), best practices \(.value.bestPractices), SEO \(.value.seo); LCP \(.value.lcp), CLS \(.value.cls), TBT \(.value.tbt)"' reports/lighthouse.json || echo "no lighthouse report"
       - name: Keep the screenshots
         if: always() && env.SCREENS == '1'
         uses: actions/upload-artifact@v4
