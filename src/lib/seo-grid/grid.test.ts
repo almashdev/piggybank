@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { negativeHits } from '../../../packages/kit/src/seo/copy-lint.ts';
-import { CATEGORIES, EVIDENCED_CATEGORIES, REVIEWED_PLACES, USES } from './dims.ts';
+import { CATEGORIES, REVIEWED_PLACES, USES } from './dims.ts';
 import { addressable, compareBases, familyFiles, familyTotal, familyUrl, modPath, parseCompare, parseMods, perBase, variantAt } from './grid.ts';
 import { childrenOf, isReviewed, nearby, placeBySlug, placeCount, placeCtx, reviewedPlaces } from './places.ts';
 import { FORBIDDEN, compareText, gridBlocks, gridFaq, unsafe, variantH1, variantTitle, type Ctx } from './text.ts';
@@ -25,8 +25,8 @@ test('coin and network comparisons: pairs in one order only', () => {
   assert.equal(parseCompare(['networks', 'erc20-vs-trc20']), null);
   assert.deepEqual(compareBases(['usdt', 'btc'], [{ coin: 'usdt', network: 'trc20' }, { coin: 'usdt', network: 'erc20' }, { coin: 'btc', network: 'bitcoin' }]), ['/compare/coins/btc-vs-usdt', '/compare/networks/usdt/erc20-vs-trc20']);
 });
-test('the indexed set is safe by default: no category and no place until evidence or review', () => {
-  assert.equal(EVIDENCED_CATEGORIES.size, 0); assert.equal(REVIEWED_PLACES.size, 0);
+test('the indexed set is safe by default: no place until review, and categories only from the database', () => {
+  assert.equal(REVIEWED_PLACES.size, 0);
   const s = { cats: [], places: [] }; assert.equal(perBase(s, true), USES.length); assert.equal(perBase(s, false), USES.length);
   assert.deepEqual([0, 1].map((k) => variantAt(k, s, true)), ['/for/travel', '/for/online-shopping']);
   assert.ok(!isReviewed('canada') && reviewedPlaces().length === 0);
