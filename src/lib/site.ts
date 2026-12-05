@@ -22,6 +22,7 @@ export const FIXED_PAGES: ReadonlyArray<{ path: string; name: string; note: stri
   { path: '/careers', name: 'Careers', note: 'Open roles' },
   { path: '/legal/privacy', name: 'Privacy', note: 'What we collect and why' },
   { path: '/legal/terms', name: 'Terms', note: 'Terms of use for this site' },
+  { path: '/legal/cancellation', name: 'Cancellation', note: 'How to cancel and when money goes back' },
   { path: '/legal/cookies', name: 'Cookies', note: 'The cookies this site sets' }
 ];
 /** Programmatic prefixes: outside the core crawl scope until Admin opens the scope. */
