@@ -15,7 +15,7 @@ export function checkNotes(notes: ReleaseNote[]): string[] {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(n.date)) out.push(`${n.release}: the date must be YYYY-MM-DD`);
     if (!n.summary.trim()) out.push(`${n.release}: no summary`);
     if (n.items.length === 0 || n.items.some((i) => !i.trim())) out.push(`${n.release}: needs at least one non-empty item`);
-    if ([n.summary, ...n.items].some((t) => /[–—]/.test(t))) out.push(`${n.release}: no long dashes in the words`);
+    if ([n.summary, ...n.items].some((t) => /[\u2013\u2014]/.test(t))) out.push(`${n.release}: no long dashes in the words`);
   }
   return out;
 }
