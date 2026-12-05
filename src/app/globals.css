@@ -1,4 +1,5 @@
 @import '../../packages/kit/src/ui/tokens.css';
+@import '../../packages/kit/src/fx/motion.css';
 
 /* PiggyBank on the shared tokens: dark surface, pig pink accent, coin yellow highlight. One file for the public site
    and the portals; no one-off button styles. */
@@ -209,3 +210,28 @@ input, select, textarea { font-size: max(1rem, 16px); }
 .media-preview { display: block; max-width: 100%; width: min(100%, 320px); height: auto; max-height: 360px; object-fit: contain; border: 1px solid rgb(255 255 255 / 0.12); border-radius: calc(var(--ui-r-card) - var(--s-3)); background: var(--ink-3); margin-block: var(--s-2); }
 .preview-meta { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; margin: var(--s-2) 0; }
 .count--over { color: #ffc9c9; font-weight: 650; }
+
+
+/* Home hero: copy and a Telegram chat with a card (REQ-069). Decorative, so hidden from screen readers; the chat plays
+   once, bubble by bubble, and sits still with reduced motion. Transform and opacity only, fixed size, no layout shift. */
+.hero-grid { display: grid; gap: var(--s-6); align-items: center; }
+@media (min-width: 56rem) { .hero-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: var(--s-7, 3rem); } }
+.hero-visual { position: relative; display: grid; justify-items: center; padding: var(--s-5) 0; min-height: 26rem; }
+.pb-card { position: absolute; top: 0; right: 4%; width: min(15rem, 60%); aspect-ratio: 1.586; border-radius: 18px; padding: 14px 16px; z-index: 0;
+  background: linear-gradient(135deg, var(--pink) 0%, var(--pink-deep) 60%, #7a0f48 100%); box-shadow: 0 24px 50px -18px rgb(255 79 163 / 0.55); transform: rotate(7deg); display: grid; align-content: space-between; }
+.pb-card__chip { width: 34px; height: 25px; border-radius: 6px; background: linear-gradient(135deg, var(--coin), #c99a10); }
+.pb-card__pig { position: absolute; right: 16px; top: 14px; width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgb(255 255 255 / 0.85); box-shadow: 14px -10px 0 -7px var(--coin); }
+.pb-card__name { font-weight: 800; letter-spacing: -0.02em; color: #fff; font-size: 1.1rem; }
+.pb-chat { position: relative; z-index: 1; width: min(21rem, 100%); margin-top: 6.5rem; padding: var(--s-4); border-radius: 22px; background: var(--ink-2); border: 1px solid var(--line-strong); box-shadow: 0 30px 60px -24px rgb(0 0 0 / 0.8); display: grid; gap: 10px; }
+.pb-msg { margin: 0; max-width: 85%; padding: 9px 13px; border-radius: 16px; font-size: 0.9375rem; line-height: 1.35; }
+.pb-msg--me { justify-self: end; background: var(--pink); color: #14060d; border-bottom-right-radius: 4px; font-weight: 600; }
+.pb-msg--bot { justify-self: start; background: var(--ink-3); color: var(--text); border-bottom-left-radius: 4px; }
+.pb-msg--person { justify-self: start; background: rgb(255 210 63 / 0.14); border: 1px solid rgb(255 210 63 / 0.4); color: var(--text); border-bottom-left-radius: 4px; }
+.pb-msg--person b { color: var(--coin); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduced"]) .pb-msg { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.96); animation: pb-in 0.55s var(--fx-ease-spring) forwards; animation-delay: calc(0.5s + var(--i, 0) * 0.75s); }
+  @keyframes pb-in { to { opacity: 1; transform: none; } }
+  html:not([data-motion="reduced"]) .pb-card { animation: pb-card 7s ease-in-out infinite; }
+  @keyframes pb-card { 50% { transform: rotate(4deg) translate3d(0, -10px, 0); } }
+}
+@media (max-width: 55.99rem) { .hero-visual { min-height: 24rem; } .pb-card { right: 2%; } }
