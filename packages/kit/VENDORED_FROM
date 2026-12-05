@@ -1,2 +1,2 @@
-almash repo main @ ca4d085 (kit 0.4.3), vendored 2026-12-05. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
+almash repo main @ 48253ec (kit 0.4.3), vendored 2026-12-05. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
 Includes chat (0.4.0), search (0.4.1), fx (0.4.2) and whatsnew (0.4.3).
