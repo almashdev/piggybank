@@ -34,7 +34,7 @@ async function sendEmailQueue(): Promise<number> {
   const due = await call<Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string }>>('email_due', { p_limit: 20 });
   for (const m of due) {
     const r = await sendMail({ from: env.emailFrom(), to: m.to_address, subject: m.subject, html: m.html, text: m.body_text,
-      headers: m.category === 'marketing' ? unsubscribeHeaders(unsubUrl(m.to_address)) : undefined }, m.category);
+      headers: m.category === 'marketing' ? unsubscribeHeaders(unsubUrl(m.to_address)) : undefined });
     await call('email_done', { p_id: m.id, p_ok: r.ok, p_provider: r.ok && r.provider !== 'fake' ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
   }
   return due.length;
