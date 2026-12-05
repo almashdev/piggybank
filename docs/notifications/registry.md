@@ -66,7 +66,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 
 ## Gaps against the CarmaCars standard
 
-- Done (0050): concierge cancellation (`concierge_closed`) and payment problem (`concierge_payment_problem`). Card declines already had `card_declined`.
+- Done (0051): concierge cancellation (`concierge_closed`) and payment problem (`concierge_payment_problem`). Card declines already had `card_declined`.
 - Candidate: staff alerts by role (only 1 waiting/escalation code)
 - Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
