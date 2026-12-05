@@ -1,4 +1,4 @@
--- 0050 REQ-068 notification gaps: a cardholder is told when a concierge request closes without a payment (cancelled,
+-- 0051 REQ-068 notification gaps: a cardholder is told when a concierge request closes without a payment (cancelled,
 -- declined by the business, or the quote ran out) and when a payment arrived that does not match the quote (the payment
 -- problem notice). Both use the same path as every card event: portal update, push, email.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -38,4 +38,4 @@ select pg_temp.patch_fn('app.pay_seen(uuid, text, numeric, integer, numeric)'::r
   $n$perform app._todo('A concierge payment has the wrong amount', '/admin/concierge', 'payments', 'paymismatch:' || p_txid);
     perform app._cev(r.cardholder_id, 'concierge_payment_problem', jsonb_build_object('offer', coalesce((select title from pb.offer where id = r.offer_id), 'your request')), 'cgprob:' || p_txid);$n$);
 
-update app.schema_marker set version = 50, applied_at = now();
+update app.schema_marker set version = 51, applied_at = now();
