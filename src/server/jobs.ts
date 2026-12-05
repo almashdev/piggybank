@@ -6,6 +6,7 @@ import { env } from '@/lib/server/env';
 import { queueAdmins, queueEmail } from './mail';
 import { explorerFor } from '@/integrations/explorer';
 import { push } from '@/integrations/push';
+import { nativePushSender } from '@/integrations/push/native';
 import { unsubUrl } from './public';
 import { unsubscribeHeaders } from '@kit/email/outbox.ts';
 import { adminDigest, type DigestLine } from '@kit/email/admin-digest.ts';
@@ -98,6 +99,16 @@ async function sendPush(): Promise<number> {
   }
   return due.length;
 }
+/** Phone alerts of the native app: up to 50 due alerts each through Firebase, the outcomes recorded (a removed app forgets its phone). Without the Firebase key the queue waits. */
+async function sendNativePush(): Promise<number> {
+  const sender = nativePushSender();
+  if (!sender) return 0;
+  const due = await call<Array<{ id: number; token: string; platform: string; payload: Record<string, unknown> }>>('native_push_due', { p_limit: 50 });
+  const results: Array<Record<string, unknown>> = [];
+  for (const d of due) results.push({ id: d.id, ...(await sender.send(d)) });
+  if (results.length) await call('native_push_done', { p: { results } });
+  return results.filter((r) => r.outcome === 'sent').length;
+}
 /** Campaigns being sent: the next addresses (people who agreed, each once, within the day's ceiling) go to the outbox. */
 async function sendCampaigns(): Promise<number> {
   const batch = await call<Array<{ campaign_id: string; to: string; subject: string; heading: string; body: string; button_label: string | null; button_path: string | null; promo_code: string | null }>>('campaign_batch', { p_limit: 50 });
@@ -156,6 +167,7 @@ const JOBS: Job[] = [
   { name: 'payments', every: 1, run: watchPayments },
   { name: 'leads_unassigned', every: 1, run: () => call('job_leads_unassigned') },
   { name: 'push', every: 1, run: sendPush },
+  { name: 'phone_push', every: 1, run: sendNativePush },
   { name: 'campaigns', every: 1, run: sendCampaigns },
   { name: 'ledger', every: 1, run: postLedger },
   { name: 'digests', every: 60, run: sendDigests },
