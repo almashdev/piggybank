@@ -41,6 +41,6 @@ export const usageBySlug = (s: string | null | undefined): UseCase | null => USE
 // Categories: decided by the database (app.seo_evidenced_categories: 3 or more settled card payments in 90 days, settings
 // seo_category_min_payments and seo_category_days), never listed here.
 // Places: the owner stated "Piggybank is worldwide" on 2026-12-05 (Abbas, in the project chat). That covers every country, so every
-// country is reviewed and indexable. It says nothing about a region or a city, which carry no facts of their own: those pages are
-// served (noindex, follow) but not indexed or listed. Narrow this rule if the issuer's list ever excludes a country.
+// country is reviewed and indexable. Canadian neighbourhoods with a census population join them (standing rule: every brand covers
+// every Canadian neighbourhood). Other regions and cities carry no facts of their own: those pages are served (noindex, follow) but not indexed or listed. Narrow this rule if the issuer's list ever excludes a country.
 export const OWNER_STATEMENT = { text: 'Piggybank is worldwide', by: 'owner', on: '2026-12-05', covers: 'country' as const };
