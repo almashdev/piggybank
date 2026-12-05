@@ -225,3 +225,12 @@ How to use this file:
 - Owner: "they should exist for every business. But for the Almash businesses, they can probably be shared, or they could be supervised by a Almash master agent maybe, or something."
 - Rule: After the builds, VA-role agents exist for the Almash businesses, shared or under an Almash master agent, supervised by an Admin or a full-time VA.
 - Done when: the setup is chosen with the owner and a test escalation is handled.
+
+### REQ-021 Map every notification and email, then add the missing ones (platform REQ-030, REQ-035)
+- Status: in progress
+- Proof: docs/notifications/registry.md (every email, who gets it, channel, wired or not, gaps against the CarmaCars standard)
+- Test: GAP (a check that fails a build when a catalogued event has no registry entry comes with the build step)
+- Asked: Dec 5 09:30 Toronto
+- Owner: "Make sure all notifications and emails are mapped out for Almash businesses"
+- Rule: every event in this business has a registry entry (recipient, channel, template, wired in code). Each Verified gap is built with this business's branding and sender; Candidate gaps are checked against the code first. Email goes through Amazon SES only.
+- Done when: the registry has no Candidate left, every Verified gap is built with a test, and a check fails a build that adds an event with no registry entry.
