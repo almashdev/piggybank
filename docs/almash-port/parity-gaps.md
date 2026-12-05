@@ -9,7 +9,11 @@ Checked Dec 5 2026. Status: done, open, waiting.
 | Reports (30 days, one row a day) and KPIs, Admin only | done, `/admin/reports`, `/admin/kpis` |
 | Staff list of their own bug reports | done, migration 0046, `/staff/bug-reports` (admin triage already existed) |
 | Kit bug-report module (screenshot and log capture) | waiting: kit re-vendor |
-| Kit chat, search, visitor map, sounds, what's new | waiting: kit 0.4.1 is not vendored yet (the vendored copy is 0.2.1) |
+| Kit search, what's new, sounds | done: search (PR 8), What's new (0047), portal alert sounds with a mute switch in the staff menu (kit 0.4.4) |
+| Visitor map | waits on the kit places PR (almash PR 50) |
+| Kit chat | not wired: PiggyBank keeps its own website chat |
+| Gift cards | decided not to build (owner call Dec 5: PiggyBank is a regulated card product) |
+| Wallet pass | not built: a card pass would put card details on a phone, which the issuer agreement does not cover |
 | Cardholder notifications page | not a gap: `/account/updates` and `/account/settings` exist |
 | Axe accessibility check in CI (public and portal pages at 375 and 1440) | done, in the smoke screens step, now on every CI run; a Telegram button contrast failure it found is fixed |
 | `db:types` script | not needed: PiggyBank has no generated types |
