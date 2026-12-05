@@ -1,2 +1,3 @@
 almash platform repo main @ ead64df (kit 0.2.1), vendored 2026-12-04. Do not edit here; changes go to the almash repo (the master copy).
 Replaces kit 0.2.0 (REQ-026 owner-name check in the SEO audit, REQ-181, REQ-182).
+Local patch 2026-12-05 (REQ hero/games/motion): fx/ (game sound with one mute per browser, confetti, MuteButton, motion.css). The same files are in the almash repo (the master copy), so the next re-vendor keeps them.

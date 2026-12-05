@@ -10,12 +10,24 @@ export default async function Home() {
   const [facts, s] = await Promise.all([ownFacts(), publicSettings()]);
   return (
     <Shell path="/" faq={FAQ.slice(0, 5)}>
-      <section className="hero"><div className="wrap">
+      <section className="hero"><div className="wrap hero-grid">
+        <div className="hero-copy">
         <svg className="hero-logo" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true" focusable="false"><circle pathLength="1" cx="30" cy="34" r="17" /><circle pathLength="1" cx="46" cy="16" r="7" /><ellipse pathLength="1" cx="30" cy="40" rx="6" ry="4" /></svg>
-        <p className="kicker">Crypto card</p>
-        <h1>Spend your crypto. <em>Start in Telegram.</em></h1>
-        <p className="lead">PiggyBank is a crypto card you get and manage in a Telegram chat. Top up with crypto, pay where cards are accepted, and reach a person in the same chat.</p>
-        <div className="row"><TelegramButton from="/" /><Link className="btn" href="/how-it-works">See how it works</Link></div>
+          <p className="kicker">Crypto card</p>
+          <h1>Spend your crypto. <em>Start in Telegram.</em></h1>
+          <p className="lead">PiggyBank is a crypto card you get and manage in a Telegram chat. Top up with crypto, pay where cards are accepted, and reach a person in the same chat.</p>
+          <div className="row"><TelegramButton from="/" /><Link className="btn" href="/how-it-works">See how it works</Link></div>
+        </div>
+        <div className="hero-visual" aria-hidden="true">
+          <div className="pb-card"><span className="pb-card__chip" /><span className="pb-card__pig" /><span className="pb-card__name">PiggyBank</span></div>
+          <div className="pb-chat">
+            <p className="pb-msg pb-msg--me" style={{ '--i': 0 } as React.CSSProperties}>Get my card</p>
+            <p className="pb-msg pb-msg--bot" style={{ '--i': 1 } as React.CSSProperties}>Your PiggyBank card is ready.</p>
+            <p className="pb-msg pb-msg--me" style={{ '--i': 2 } as React.CSSProperties}>Top up with crypto</p>
+            <p className="pb-msg pb-msg--bot" style={{ '--i': 3 } as React.CSSProperties}>Topped up. Pay where cards are accepted.</p>
+            <p className="pb-msg pb-msg--person" style={{ '--i': 4 } as React.CSSProperties}><b>A person</b> is in this chat if you need one.</p>
+          </div>
+        </div>
       </div></section>
 
       <section className="section"><div className="wrap">
