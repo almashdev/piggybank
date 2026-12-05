@@ -21,3 +21,10 @@ insert into pb.staff (id, email, name, role, password_hash, status) values ('000
 select app._bug_report('00000000-0000-4000-8000-0000000000b2', '{"path":"/staff","what":"The list is empty"}');
 select app._bug_report('00000000-0000-4000-8000-0000000000b1', '{"path":"/admin","what":"Someone else"}');
 select test.eq('a person sees only their own bug reports', jsonb_array_length(app._bugs_mine('00000000-0000-4000-8000-0000000000b2', '{}')), 1);
+-- what's new marks (migration 0047)
+select test.eq('a new person has seen nothing', app._release_seen('00000000-0000-4000-8000-0000000000b2', '{}') -> 'seen', '[]'::jsonb);
+select app._release_seen_mark('00000000-0000-4000-8000-0000000000b2', '{"release":"p2026-12-05"}');
+select app._release_seen_mark('00000000-0000-4000-8000-0000000000b2', '{"release":"p2026-12-05"}');
+select test.eq('marking twice keeps one mark', app._release_seen('00000000-0000-4000-8000-0000000000b2', '{}') -> 'seen', '["p2026-12-05"]'::jsonb);
+select test.eq('another person is not marked', app._release_seen('00000000-0000-4000-8000-0000000000b1', '{}') -> 'seen', '[]'::jsonb);
+select test.throws('a bad release name is refused', $$select app._release_seen_mark('00000000-0000-4000-8000-0000000000b2', '{"release":"No Good!"}')$$, 'not valid');

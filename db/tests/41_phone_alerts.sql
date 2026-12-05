@@ -1,4 +1,4 @@
--- Phone alerts for the native app (migration 0047, REQ-070).
+-- Phone alerts for the native app (migration 0050, REQ-070).
 select test.suite('phone_alerts');
 update pb.setting set value = '"fake"' where key = 'issuer_mode';
 select app.ch_login_start('pa@example.test', repeat('9', 63) || '1', 'pa1');
