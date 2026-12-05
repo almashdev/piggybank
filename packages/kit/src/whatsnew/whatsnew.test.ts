@@ -16,7 +16,7 @@ test('two notes on one day: the higher id is newer', () => {
 });
 test('checkNotes accepts a good list and names every problem', () => {
   assert.deepEqual(checkNotes([n('r1', '2026-11-01')]), []);
-  const bad = checkNotes([n('R 1', '11/01'), { release: 'r2', date: '2026-11-01', summary: ' ', items: [] }, n('r2', '2026-11-02'), { release: 'r4', date: '2026-11-01', summary: 'a — b', items: ['x'] }]);
+  const bad = checkNotes([n('R 1', '11/01'), { release: 'r2', date: '2026-11-01', summary: ' ', items: [] }, n('r2', '2026-11-02'), { release: 'r4', date: '2026-11-01', summary: `a ${String.fromCharCode(0x2014)} b`, items: ['x'] }]);
   assert.equal(bad.length, 6);
 });
 test('prettyDate', () => { assert.equal(prettyDate('2026-12-05'), 'December 5, 2026'); assert.equal(prettyDate('soon'), 'soon'); });
