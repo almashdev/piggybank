@@ -4,7 +4,7 @@ description: Full SEO plan for Non-KYC crypto card, online: keywords, page types
 ---
 # PiggyBank SEO plan (Dec 5, 2026)
 
-Owner ask (the owner, Dec 5): every Almash build needs an extremely thorough SEO plan like CarmaCars. This is PiggyBank (piggybank.cards), Non-KYC crypto card, online. Almash REQ-068.
+Owner ask (the owner, Dec 5): every Almash build needs an extremely thorough SEO plan like CarmaCars. This is PiggyBank (piggybank.cards), Non-KYC crypto card, online. Almash REQ-070 and REQ-071.
 Method: copy the CarmaCars system (docs: /mnt/project-files/seo/almash-brand-gap-matrix.md), real data only, no invented facts, no invented search volumes. Volumes come from Search Console after Connect; until then the order below uses page-type reach, not guesses.
 
 ## 1. Goal and measure
@@ -61,3 +61,12 @@ Sitemaps by family with honest lastmod, 50,000 URL split, IndexNow on change, ro
 
 ## 10. Owner and launch steps
 Search Console connect (Admin presses Connect after the Google client is on the server), site verified in Search Console, domain live on the Almash server (deploy by the port thread).
+
+## 11. Full grid (the owner, Dec 5: billions of pages, every neighbourhood; REQ-071)
+
+Place dimension, shared: every Canadian neighbourhood and city from real sources (GeoNames, OpenStreetMap place=neighbourhood and suburb, census areas), every state and province in the world, marked coming soon (no invented service claims, no facts we do not have) where the brand does not serve it.
+Delivery, like CarmaCars: pages render on demand from data, the sitemap is an index of files by family (50,000 URLs each), IndexNow on change, and the long-tail gate keeps only pages with real facts indexable. Count = product of the dimensions below; the page-count query and the audit write the real number into docs/knowledge-base.md.
+
+- Online product, so the place dimension is country and state of the cardholder (spend rules, availability marked coming soon where the issuer does not serve it).
+- Grid: coin x network x merchant category x country (every country and state) x use case (travel, online shopping, subscriptions, ATM, daily spend).
+- Comparisons: every competing card x PiggyBank, coin vs coin for spending, network vs network fees. Claims only from the issuer agreement; no anonymity promises.
