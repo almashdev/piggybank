@@ -1,0 +1,14 @@
+# Only the made-up test values in two vendored kit unit tests (fake Stripe test keys and a fake TOTP secret, not real credentials).
+# Gitleaks scans history, so the old commits that hold them need this path rule; nothing else is allowed.
+title = "PiggyBank gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake test values in the vendored kit tests"
+paths = [
+  '''packages/kit/src/payments/adapter\.test\.ts''',
+  '''packages/kit/src/auth/totp\.test\.ts''',
+  '''packages/kit/src/payments/helcim\.test\.ts''',
+]
