@@ -42,7 +42,8 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
     termsAck: () => call<Record<string, never>>('POST', '/terms/ack', {}),
     support: (body: string) => call<Record<string, never>>('POST', '/support', { body }),
     pushRegister: (token: string, platform: 'ios' | 'android', device: string) => call<Record<string, never>>('POST', '/push', { token, platform, device }),
-    pushRemove: (token: string | null) => call<Record<string, never>>('POST', '/push/remove', { token })
+    pushRemove: (token: string | null) => call<Record<string, never>>('POST', '/push/remove', { token }),
+    pushTest: () => call<{ n: number }>('POST', '/push/test', {})
   };
 }
 export type Api = ReturnType<typeof createApi>;
