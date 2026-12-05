@@ -1,4 +1,4 @@
--- 0047 Phone alerts for the native app (REQ-070). The notices a cardholder already gets in the portal (support reply, price
+-- 0050 Phone alerts for the native app (REQ-070). The notices a cardholder already gets in the portal (support reply, price
 -- ready, payment received, every catalogue notice that has the phone channel on) are also a phone alert on each phone that
 -- turned alerts on (pb.native_push, 0023), through the existing gate app._push. The words are the notice title only: the body
 -- is a fixed line, so no message text, name or amount passes through Firebase. The minute tick sends what is due
@@ -88,4 +88,4 @@ end $$;
 select app._lock_tables();
 select app.attach_audit();
 select app._grant_server();
-update app.schema_marker set version = 47, applied_at = now();
+update app.schema_marker set version = 50, applied_at = now();

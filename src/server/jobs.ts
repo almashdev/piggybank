@@ -1,6 +1,9 @@
 import 'server-only';
 import { call } from '@/lib/db/repo';
 import { telegram } from '@/integrations/telegram';
+import { gscSync } from '@/integrations/search';
+import { FIXED_PAGES } from '@/lib/site';
+import { seoSitemap } from './seo';
 import { sendMail } from '@/integrations/mail';
 import { env } from '@/lib/server/env';
 import { queueAdmins, queueEmail } from './mail';
@@ -49,6 +52,11 @@ async function sendStaffMail(): Promise<number> {
 }
 
 /** IndexNow: changed, gated pages only. 429 waits for Retry-After; other failures back off in the database. */
+/** Search Console, once a day (the database holds the gate): the pages inspected are the fixed pages and the gated pages of the sitemap. */
+async function syncSearchConsole(): Promise<void> {
+  await gscSync({ begin: async () => call<{ due: boolean }>('gsc_sync_begin', { p_pages: [...FIXED_PAGES.map((p) => ({ path: p.path })), ...(await seoSitemap()).map((r) => ({ path: r.path }))] }), finish: (p) => call('gsc_sync_finish', { p }) });
+}
+
 async function sendIndexNow(): Promise<number> {
   const s = await call<{ closed: boolean; indexnow_key: string | null }>('search_state');
   if (s.closed || !s.indexnow_key || !/^[a-f0-9]{32}$/.test(s.indexnow_key)) return 0;
@@ -175,6 +183,7 @@ const JOBS: Job[] = [
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'usage', every: 5, run: () => call('job_usage') },
   { name: 'indexnow', every: 5, run: sendIndexNow },
+  { name: 'gsc', every: 30, run: syncSearchConsole },
   { name: 'health', every: 5, run: health },
   { name: 'crash_sweep', every: 60, run: () => call('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: sendAdminDigests },

@@ -129,7 +129,7 @@ try {
   ok('the audit read the sitemap pages', audit.pages >= 16, `${audit.pages} pages`);
 
   // ---------------------------------------------------------------- 3. the quality gate on the wire
-  const map = (await get('/sitemap.xml')).body;
+  const map = (await get('/sitemaps/pages.xml')).body;
   const gated = await get('/spend/usdt/trc20'), below = await get('/spend/usdt');
   ok('a gated page is indexable and self-canonical', !/noindex/.test(gated.body) && gated.body.includes(`<link rel="canonical" href="${BASE}/spend/usdt/trc20"`));
   ok('a gated page shows its facts and FAQ JSON-LD', gated.body.includes('test value trc20 8') && gated.body.includes('FAQPage'));
@@ -137,6 +137,18 @@ try {
   ok('a page below the gate answers 200 with noindex and no canonical', below.status === 200 && /<meta name="robots" content="noindex, follow"/.test(below.body) && !below.body.includes('rel="canonical"'));
   ok('a page below the gate is not in the sitemap', !map.includes(`${BASE}/spend/usdt</loc>`));
   ok('no gated page links to a page below the gate', !/href="\/spend\/usdt"/.test(gated.body.split('aria-label="Related pages"')[1] ?? ''));
+  // the grid (REQ-071): a use-case variant of a gated page is indexed and listed; categories and places wait for evidence or review
+  { const idx = (await get('/sitemap.xml')).body, f1 = (await get('/sitemaps/spend-1.xml')).body;
+    ok('/sitemap.xml is an index with the pages file and the grid files', idx.includes('<sitemapindex') && idx.includes('/sitemaps/pages.xml') && idx.includes('/sitemaps/spend-1.xml'));
+    const use = await get('/spend/usdt/trc20/for/travel'), cat = await get('/spend/usdt/trc20/at/groceries'), place = await get('/spend/usdt/trc20/in/canada'), coin = await get('/spend/usdt/for/travel');
+    ok('a use-case variant of a gated page is indexable and in the grid sitemap', use.status === 200 && !/noindex/.test(use.body) && use.body.includes('Travel with the card') && f1.includes(`${BASE}/spend/usdt/trc20/for/travel</loc>`));
+    ok('a category variant is served noindex and left out of the sitemap until there is evidence', cat.status === 200 && /<meta name="robots" content="noindex, follow"/.test(cat.body) && cat.body.includes('Paying for groceries') && !f1.includes('/at/groceries'));
+    ok('a country variant says the card is offered worldwide, is indexable and is in the grid sitemap', place.status === 200 && !/noindex/.test(place.body) && place.body.includes('offered worldwide') && f1.includes('/spend/usdt/trc20/in/canada</loc>'));
+    const city = await get('/spend/usdt/trc20/in/canada-ontario-toronto');
+    ok('a city variant is served noindex and left out of the sitemap', city.status === 200 && /<meta name="robots" content="noindex, follow"/.test(city.body) && !f1.includes('/in/canada-ontario-toronto'));
+    ok('a variant of a page below the gate is noindex', coin.status === 200 && /<meta name="robots" content="noindex, follow"/.test(coin.body));
+    ok('a wrong order, an unknown category or an unknown place answers 404', (await get('/spend/usdt/trc20/in/canada/for/travel')).status === 404 && (await get('/spend/usdt/trc20/at/nope')).status === 404 && (await get('/spend/usdt/trc20/in/atlantis')).status === 404);
+    ok('a country hub answers and is indexable, a city hub is not', (await get('/in/canada')).status === 200 && !/noindex/.test((await get('/in/canada')).body) && /noindex/.test((await get('/in/canada-ontario-toronto')).body)); }
   ok('programmatic pages are cacheable at the edge', (gated.headers.get('cache-control') ?? '').includes('s-maxage=86400'));
 
   // ---------------------------------------------------------------- 4. Telegram
@@ -637,6 +649,21 @@ try {
         }
         await ctx.close();
       }
+    }
+    // the header search: the key opens it, a word finds the page, Enter goes there
+    for (const [w, h] of [[375, 812], [1440, 900]]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, userAgent: UA, bypassCSP: true });
+      const pg = await ctx.newPage();
+      await pg.goto(BASE + '/how-it-works', { waitUntil: 'load' });
+      await pg.waitForTimeout(1200);   // the page hydrates before the button works
+      await pg.getByTestId('site-search').click();
+      await pg.getByRole('combobox').fill('fees');
+      const opt = pg.getByRole('option').first();
+      await opt.waitFor({ timeout: 5000 });
+      await pg.getByRole('combobox').press('Enter');
+      await pg.waitForURL(/\/fees$/, { timeout: 8000 }).catch(() => undefined);
+      ok(`the header search at ${w}px finds the fees page and opens it`, new URL(pg.url()).pathname === '/fees', pg.url());
+      await ctx.close();
     }
     await browser.close();
   }
