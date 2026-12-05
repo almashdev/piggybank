@@ -39,7 +39,8 @@ export const usageBySlug = (s: string | null | undefined): UseCase | null => USE
 
 // What may be indexed (the long-tail gate for a financial product; docs/handoff/SEO_PAGES.md).
 // Categories: decided by the database (app.seo_evidenced_categories: 3 or more settled card payments in 90 days, settings
-// seo_category_min_payments and seo_category_days), never listed here. Places: the country must be on the issuer's list and have a
-// reviewed fact set; the set starts empty and a slug is added here, with its source named, when the list arrives. Every other page is
-// still served (noindex, follow) so people and crawlers can read it, but it is not in a sitemap and not indexed.
-export const REVIEWED_PLACES: ReadonlySet<string> = new Set<string>();
+// seo_category_min_payments and seo_category_days), never listed here.
+// Places: the owner stated "Piggybank is worldwide" on 2026-12-05 (the owner, in the project chat). That covers every country, so every
+// country is reviewed and indexable. It says nothing about a region or a city, which carry no facts of their own: those pages are
+// served (noindex, follow) but not indexed or listed. Narrow this rule if the issuer's list ever excludes a country.
+export const OWNER_STATEMENT = { text: 'Piggybank is worldwide', by: 'owner', on: '2026-12-05', covers: 'country' as const };

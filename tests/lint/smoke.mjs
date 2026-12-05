@@ -143,10 +143,12 @@ try {
     const use = await get('/spend/usdt/trc20/for/travel'), cat = await get('/spend/usdt/trc20/at/groceries'), place = await get('/spend/usdt/trc20/in/canada'), coin = await get('/spend/usdt/for/travel');
     ok('a use-case variant of a gated page is indexable and in the grid sitemap', use.status === 200 && !/noindex/.test(use.body) && use.body.includes('Travel with the card') && f1.includes(`${BASE}/spend/usdt/trc20/for/travel</loc>`));
     ok('a category variant is served noindex and left out of the sitemap until there is evidence', cat.status === 200 && /<meta name="robots" content="noindex, follow"/.test(cat.body) && cat.body.includes('Paying for groceries') && !f1.includes('/at/groceries'));
-    ok('a place variant says availability is coming soon, is noindex and is not in the sitemap', place.status === 200 && /<meta name="robots" content="noindex, follow"/.test(place.body) && place.body.includes('coming soon') && !f1.includes('/in/canada'));
+    ok('a country variant says the card is offered worldwide, is indexable and is in the grid sitemap', place.status === 200 && !/noindex/.test(place.body) && place.body.includes('offered worldwide') && f1.includes('/spend/usdt/trc20/in/canada</loc>'));
+    const city = await get('/spend/usdt/trc20/in/canada-ontario-toronto');
+    ok('a city variant is served noindex and left out of the sitemap', city.status === 200 && /<meta name="robots" content="noindex, follow"/.test(city.body) && !f1.includes('/in/canada-ontario-toronto'));
     ok('a variant of a page below the gate is noindex', coin.status === 200 && /<meta name="robots" content="noindex, follow"/.test(coin.body));
     ok('a wrong order, an unknown category or an unknown place answers 404', (await get('/spend/usdt/trc20/in/canada/for/travel')).status === 404 && (await get('/spend/usdt/trc20/at/nope')).status === 404 && (await get('/spend/usdt/trc20/in/atlantis')).status === 404);
-    ok('a place hub answers and is not indexed', (await get('/in/canada')).status === 200 && /noindex/.test((await get('/in/canada')).body)); }
+    ok('a country hub answers and is indexable, a city hub is not', (await get('/in/canada')).status === 200 && !/noindex/.test((await get('/in/canada')).body) && /noindex/.test((await get('/in/canada-ontario-toronto')).body)); }
   ok('programmatic pages are cacheable at the edge', (gated.headers.get('cache-control') ?? '').includes('s-maxage=86400'));
 
   // ---------------------------------------------------------------- 4. Telegram

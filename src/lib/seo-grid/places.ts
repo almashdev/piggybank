@@ -1,11 +1,10 @@
 import { join } from 'node:path';
 import { loadWorldPlaces, type WorldPlace } from '../../../packages/kit/src/world-places/index.ts';
-import { REVIEWED_PLACES } from './dims.ts';
+import { OWNER_STATEMENT } from './dims.ts';
 
 // The place dimension of the grid (REQ-071): every country, region, city and neighbourhood of the shared kit world-places set
 // (GeoNames CC BY 4.0, OpenStreetMap ODbL), read once and held in memory. A page for a place is built when asked for. The card is
-// offered nowhere that is not on the issuer's list, and no such list is entered yet, so every place says availability is coming
-// soon; a place is indexable only when it is in REVIEWED_PLACES (dims.ts).
+// offered worldwide (owner statement, dims.ts), so a country is indexable and a region, city or neighbourhood is served noindex.
 export type { WorldPlace };
 export interface PlaceCtx { slug: string; name: string; label: string; kind: WorldPlace['feature']; country: string; population: number | null; parent: { slug: string; name: string } | null }
 
@@ -28,9 +27,9 @@ function index(): Index {
   return (cache = { set, countryName, countryRow, regionName, grid, children });
 }
 export const placeBySlug = (slug: string): WorldPlace | null => (SLUG.test(slug) && slug.length <= 120 ? index().set.bySlug(slug) ?? null : null);
-export const isReviewed = (slug: string): boolean => REVIEWED_PLACES.has(slug);
+export const isReviewed = (slug: string): boolean => placeBySlug(slug)?.feature === OWNER_STATEMENT.covers;
 /** The places the sitemaps list: only reviewed ones, in a fixed order. */
-export const reviewedPlaces = (): string[] => [...REVIEWED_PLACES].filter((s) => !!placeBySlug(s)).sort();
+export const reviewedPlaces = (): string[] => countries().map((c) => c.slug).sort();
 export const placeCount = (): number => index().set.all().length;
 export function placeCtx(p: WorldPlace): PlaceCtx {
   const ix = index(); const tidy = (x: string) => x.trim().replace(/\s+/g, ' '); const country = tidy(ix.countryName.get(p.country) ?? p.country); const regionRow = ix.regionName.get(`${p.country}|${p.admin1}`); const region = regionRow ? { ...regionRow, name: tidy(regionRow.name) } : undefined; const name = tidy(p.name);

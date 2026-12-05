@@ -8,6 +8,7 @@ export const FIXED_PAGES: ReadonlyArray<{ path: string; name: string; note: stri
   { path: '/', name: 'Home', note: 'What the card is and how to get it' },
   { path: '/how-it-works', name: 'How it works', note: 'From the Telegram bot to your first payment' },
   { path: '/fees', name: 'Fees and limits', note: 'The published fee schedule' },
+  { path: '/in', name: 'Countries', note: 'The card by country, offered worldwide' },
   { path: '/faq', name: 'Questions', note: 'Common questions with plain answers' },
   { path: '/transparency', name: 'Transparency', note: 'Fees, custody, account actions and support times, in numbers' },
   { path: '/status', name: 'Service status', note: 'Card payments, top-ups, the bot and the website, live' },
