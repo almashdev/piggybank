@@ -38,6 +38,14 @@ export const LEGAL: Record<string, { title: string; description: string; section
       ['No advice', ['Nothing here is investment, legal or tax advice. Crypto prices move and you can lose money.']],
       ['Changes', ['We may update these terms. The date at the top of the page shows the latest version.']]
     ] },
+  cancellation: { title: 'Cancellation and refunds', description: 'How to cancel a concierge request or a physical card order, when a price runs out, and when money goes back to your balance.',
+    sections: [
+      ['Concierge requests', ['You can cancel a request in your account any time before you pay. Nothing is charged for a cancelled request.', 'A price from a business runs out after the time shown with it. If no payment arrived by then, the request closes and you can ask for a new price.']],
+      ['If an order cannot be fulfilled', ['When an order paid from your card balance cannot be fulfilled, the amount and any points you used go back to your balance.']],
+      ['Physical cards', ['You can cancel a physical card order until it ships. If a fee was charged for it, the fee goes back to your balance.', 'A card you no longer want can be frozen or ended in your account at any time.']],
+      ['Payments sent in error', ['A crypto transfer sent on the wrong network or in the wrong amount cannot be reversed by us. If the amount does not match a price, our team checks it and writes to you in your account.']],
+      ['How to ask', ['Use Cases in your account or write to us in the bot. A person answers.']]
+    ] },
   cookies: { title: 'Cookie notice', description: 'The cookies the PiggyBank website sets: one visit counter you can decline, and the cookies that keep the site working.',
     sections: [
       ['Cookies we set', ['pb_c: remembers whether you accepted or declined the visit counter. 13 months.', 'pb_v: a random first-party id that lets us count a return visit. Set only if you accept. 13 months.', 'pb_chat: keeps your chat thread in this browser. Set only when you send a chat message. 30 days.', 'pb_ref: remembers that you came through a partner link. Set only when you open such a link. 30 days.', 'A sign-in cookie on the account pages and one for our own team, set only when someone signs in.']],
