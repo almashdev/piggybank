@@ -1,6 +1,7 @@
 import { StaleBuildListener } from '@/lib/client-error/Recover';
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import '@kit/search/search.css';
 import { ORIGIN } from '@/lib/site';
 import { DomGuard } from '@/lib/client-error/DomGuard';
 import { searchVerification } from '@kit/seo/verification.ts';
