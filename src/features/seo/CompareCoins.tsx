@@ -48,7 +48,7 @@ export async function CompareCoins({ segs }: { segs: string[] }) {
           <tbody>{text.rows.map(([k, l, r]) => <tr key={k}><th scope="row">{k}</th><td>{l}</td><td>{r}</td></tr>)}</tbody></table>
         {text.blocks.filter((x) => x.heading).map((x) => <section key={x.heading}><h2 style={{ marginTop: 32 }}>{x.heading}</h2>{x.paragraphs.map((t) => <p key={t}>{t}</p>)}</section>)}
         {use && <section><h2 style={{ marginTop: 32 }}>{use.name}</h2><p>{use.plan.join(' ')}</p></section>}
-        {place && <section><h2 style={{ marginTop: 32 }}>In {place.name}</h2><p>Availability of the card in {place.label} is coming soon on this page. We state availability for a place only after the issuer&apos;s list has been checked.</p></section>}
+        {place && <section><h2 style={{ marginTop: 32 }}>In {place.name}</h2><p>PiggyBank is offered worldwide{place.kind === 'country' ? `, ${place.label} included` : ''}. Ask in the Telegram bot, where a person answers, about anything that depends on your situation.</p></section>}
         <h2 style={{ marginTop: 32 }}>Questions</h2><Faq items={text.faq} />
         <nav aria-label="Related pages" style={{ marginTop: 24 }}><h2>Related</h2><ul className="chips">
           <li><Link href={b.x.path}>{b.x.coin!.symbol}{b.x.network ? ` on ${b.x.network.name}` : ''}</Link></li><li><Link href={b.y.path}>{b.y.coin!.symbol}{b.y.network ? ` on ${b.y.network.name}` : ''}</Link></li>
