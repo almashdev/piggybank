@@ -1,9 +1,9 @@
 select test.suite('gsc_sync');
 insert into pb.staff (id, email, name, role, password_hash, status) values
-  ('00000000-0000-4000-8000-0000000000b1', 'gsc-admin@example.test', 'Gia Admin', 'admin', 'x', 'active'),
-  ('00000000-0000-4000-8000-0000000000b2', 'gsc-sam@example.test', 'Sam Support', 'support', 'x', 'active');
+  ('00000000-0000-4000-8000-0000000000d7', 'gsc-admin@example.test', 'Gia Admin', 'admin', 'x', 'active'),
+  ('00000000-0000-4000-8000-0000000000d8', 'gsc-sam@example.test', 'Sam Support', 'support', 'x', 'active');
 select test.eq('not connected: no sync is due', app.gsc_sync_begin('[{"path":"/fees"}]') ->> 'due', 'false');
-select test.throws('only an administrator connects', $$select app.gsc_connect('tok', 'a@example.test', '00000000-0000-4000-8000-0000000000b2')$$, 'administrators');
+select test.throws('only an administrator connects', $$select app.gsc_connect('tok', 'a@example.test', '00000000-0000-4000-8000-0000000000d8')$$, 'administrators');
 select test.ok('without a vault the token cannot be stored, and the link stays as it was', to_regnamespace('vault') is not null or (select status from pb.gsc_link) = 'not_connected');
 update pb.gsc_link set status = 'connected', account_email = 'a@example.test';
 create temp table g1 as select app.gsc_sync_begin('[{"path":"/fees"},{"path":"/bad path"}]') as r;
@@ -23,6 +23,6 @@ select test.eq('the web role cannot read the token helpers', (select count(*) fr
 select app.gsc_sync_finish('{"ok":false,"error":"token revoked","reconnect":true}');
 select test.eq('a revoked token marks the link', (select status from pb.gsc_link), 'error');
 select test.eq('the Admins get one alert', (select count(*) from pb.alert where code = 'gsc_reconnect' and admin_only), 1::bigint);
-select app._gsc_disconnect('00000000-0000-4000-8000-0000000000b1', '{}');
+select app._gsc_disconnect('00000000-0000-4000-8000-0000000000d7', '{}');
 select test.eq('disconnect clears the link', (select status from pb.gsc_link), 'not_connected');
-select test.eq('the Admin view reads', app._gsc_view('00000000-0000-4000-8000-0000000000b1', '{}') -> 'link' ->> 'clicks', '5');
+select test.eq('the Admin view reads', app._gsc_view('00000000-0000-4000-8000-0000000000d7', '{}') -> 'link' ->> 'clicks', '5');
