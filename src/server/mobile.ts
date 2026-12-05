@@ -70,6 +70,7 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
       case 'POST /support': { const h = await holder(req); await call('ch_support_send', { p_sid: h.sid, p_body: str(body.body, 4000) }); data = {}; break; }
       case 'POST /push': { const h = await holder(req); const pl = str(body.platform, 10); if (pl !== 'ios' && pl !== 'android') throw bad('Unknown platform.'); await call('ch_native_push_put', { p_sid: h.sid, p_token: str(body.token, 400), p_platform: pl, p_device: str(body.device, 80) }); data = {}; break; }
       case 'POST /push/remove': { const h = await holder(req); await call('ch_native_push_remove', { p_sid: h.sid, p_token: str(body.token, 400) || null }); data = {}; break; }
+      case 'POST /push/test': { const h = await holder(req); if (h.view_as) throw new ApiRefusal('refused', 'This is a read-only view.', 403); data = { n: await call<number>('ch_native_push_test', { p_sid: h.sid }) }; break; }
       default: throw new ApiRefusal('not_found', 'That does not exist.', 404);
     }
     return { status: 200, body: { ok: true, data } };
