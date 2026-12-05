@@ -638,6 +638,21 @@ try {
         await ctx.close();
       }
     }
+    // the header search: the key opens it, a word finds the page, Enter goes there
+    for (const [w, h] of [[375, 812], [1440, 900]]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, userAgent: UA, bypassCSP: true });
+      const pg = await ctx.newPage();
+      await pg.goto(BASE + '/how-it-works', { waitUntil: 'load' });
+      await pg.waitForTimeout(1200);   // the page hydrates before the button works
+      await pg.getByTestId('site-search').click();
+      await pg.getByRole('combobox').fill('fees');
+      const opt = pg.getByRole('option').first();
+      await opt.waitFor({ timeout: 5000 });
+      await pg.getByRole('combobox').press('Enter');
+      await pg.waitForURL(/\/fees$/, { timeout: 8000 }).catch(() => undefined);
+      ok(`the header search at ${w}px finds the fees page and opens it`, new URL(pg.url()).pathname === '/fees', pg.url());
+      await ctx.close();
+    }
     await browser.close();
   }
   // view as: an Admin sees the cardholder's pages read only, with no card data, and the database refuses every write

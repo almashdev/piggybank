@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { graph, jsonLdScript, organization, website, breadcrumbs, faq as faqLd, type Node, type Trail } from '@kit/seo/jsonld.ts';
+import { SiteSearch } from '@kit/search/SiteSearch.tsx';
 import { SITE } from '@/lib/site';
 import { publicSettings } from '@/server/public';
 import { Beacon, CookieNotice, Reveal } from './client';
@@ -42,6 +43,7 @@ export async function Shell({ children, path, trail, ld = [], faq }: { children:
       <header className="site-head"><div className="wrap">
         <Link className="logo" href="/" aria-label="PiggyBank home"><b>Piggy</b>Bank<i /></Link>
         <nav className="nav" aria-label="Main">{NAV.map(([h, n]) => <Link key={h} href={h} aria-current={path === h ? 'page' : undefined}>{n}</Link>)}</nav>
+        <SiteSearch brand="PiggyBank" groups={{ pages: 'Pages', questions: 'Questions', guides: 'Coins and comparisons', roles: 'Open roles' }} placeholder="Fees, a coin, how to top up" />
         <TelegramButton from={path} label="Open the bot" small />
       </div></header>
       {trail && <Crumbs trail={trail} />}
