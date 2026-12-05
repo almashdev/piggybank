@@ -129,7 +129,7 @@ try {
   ok('the audit read the sitemap pages', audit.pages >= 16, `${audit.pages} pages`);
 
   // ---------------------------------------------------------------- 3. the quality gate on the wire
-  const map = (await get('/sitemap.xml')).body;
+  const map = (await get('/sitemaps/pages.xml')).body;
   const gated = await get('/spend/usdt/trc20'), below = await get('/spend/usdt');
   ok('a gated page is indexable and self-canonical', !/noindex/.test(gated.body) && gated.body.includes(`<link rel="canonical" href="${BASE}/spend/usdt/trc20"`));
   ok('a gated page shows its facts and FAQ JSON-LD', gated.body.includes('test value trc20 8') && gated.body.includes('FAQPage'));
@@ -137,6 +137,16 @@ try {
   ok('a page below the gate answers 200 with noindex and no canonical', below.status === 200 && /<meta name="robots" content="noindex, follow"/.test(below.body) && !below.body.includes('rel="canonical"'));
   ok('a page below the gate is not in the sitemap', !map.includes(`${BASE}/spend/usdt</loc>`));
   ok('no gated page links to a page below the gate', !/href="\/spend\/usdt"/.test(gated.body.split('aria-label="Related pages"')[1] ?? ''));
+  // the grid (REQ-071): a use-case variant of a gated page is indexed and listed; categories and places wait for evidence or review
+  { const idx = (await get('/sitemap.xml')).body, f1 = (await get('/sitemaps/spend-1.xml')).body;
+    ok('/sitemap.xml is an index with the pages file and the grid files', idx.includes('<sitemapindex') && idx.includes('/sitemaps/pages.xml') && idx.includes('/sitemaps/spend-1.xml'));
+    const use = await get('/spend/usdt/trc20/for/travel'), cat = await get('/spend/usdt/trc20/at/groceries'), place = await get('/spend/usdt/trc20/in/canada'), coin = await get('/spend/usdt/for/travel');
+    ok('a use-case variant of a gated page is indexable and in the grid sitemap', use.status === 200 && !/noindex/.test(use.body) && use.body.includes('Travel with the card') && f1.includes(`${BASE}/spend/usdt/trc20/for/travel</loc>`));
+    ok('a category variant is served noindex and left out of the sitemap until there is evidence', cat.status === 200 && /<meta name="robots" content="noindex, follow"/.test(cat.body) && cat.body.includes('Paying for groceries') && !f1.includes('/at/groceries'));
+    ok('a place variant says availability is coming soon, is noindex and is not in the sitemap', place.status === 200 && /<meta name="robots" content="noindex, follow"/.test(place.body) && place.body.includes('coming soon') && !f1.includes('/in/canada'));
+    ok('a variant of a page below the gate is noindex', coin.status === 200 && /<meta name="robots" content="noindex, follow"/.test(coin.body));
+    ok('a wrong order, an unknown category or an unknown place answers 404', (await get('/spend/usdt/trc20/in/canada/for/travel')).status === 404 && (await get('/spend/usdt/trc20/at/nope')).status === 404 && (await get('/spend/usdt/trc20/in/atlantis')).status === 404);
+    ok('a place hub answers and is not indexed', (await get('/in/canada')).status === 200 && /noindex/.test((await get('/in/canada')).body)); }
   ok('programmatic pages are cacheable at the edge', (gated.headers.get('cache-control') ?? '').includes('s-maxage=86400'));
 
   // ---------------------------------------------------------------- 4. Telegram
