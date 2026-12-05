@@ -37,7 +37,7 @@ export function SearchConsole({ gsc, saved }: { gsc: Gsc; saved?: string }) {
             {gsc.link.last_error && <p className="error">{gsc.link.last_error}</p>}
             {keys && gsc.vault && <form action="/admin/seo/connect" method="post"><button className="btn" type="submit">Connect Google Search Console</button></form>}
             {!keys && <p className="hint">Owner step: add the Google client id and secret to the server. The Connect button appears here after that.</p>}
-            {keys && !gsc.vault && <p className="hint">The database vault is not available here, so the token cannot be stored. It is available on the Almash server.</p>}
+            {keys && !gsc.vault && <p className="hint">The database vault is not available here, so the token cannot be stored. It is available on the production server.</p>}
           </>)}
       </section>
       {connected && (
