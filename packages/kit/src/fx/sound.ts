@@ -61,7 +61,7 @@ export function play(cue: Cue): void {
 export function buzz(ms = 12): void {
   try {
     if (typeof navigator === 'undefined' || !navigator.vibrate) return;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduced') return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || ['reduced', 'off'].includes(document.documentElement.dataset.motion ?? '')) return;
     navigator.vibrate(ms);
   } catch { /* none */ }
 }

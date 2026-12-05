@@ -5,7 +5,7 @@ export interface ConfettiOpts { colors?: string[]; count?: number; /** origin as
 
 /** Reduced motion: the system setting, or the site's Pause animations control (html[data-motion="reduced"]). */
 export function reducedMotion(): boolean {
-  try { return (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) || document.documentElement.dataset.motion === 'reduced'; } catch { return false; }
+  try { return (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) || ['reduced', 'off'].includes(document.documentElement.dataset.motion ?? ''); } catch { return false; }
 }
 
 /** The pieces' starting state: a pure function so it can be tested. */

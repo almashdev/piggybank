@@ -48,3 +48,8 @@
   .fx-marquee > *:nth-child(n + 2) { display: none; }
   .fx-marquee > * { flex-wrap: wrap; }
 }
+
+/* the site's Pause animations control (html[data-motion="reduced"] or "off") stops every effect above */
+html[data-motion="reduced"] :is(.fx-rise, .fx-float, .fx-shimmer, .fx-marquee > *, .fx-press, .fx-pulse, .fx-pop, .fx-shake),
+html[data-motion="off"] :is(.fx-rise, .fx-float, .fx-shimmer, .fx-marquee > *, .fx-press, .fx-pulse, .fx-pop, .fx-shake) { animation: none; }
+html[data-motion="reduced"] .fx-rise, html[data-motion="off"] .fx-rise { opacity: 1; transform: none; }
