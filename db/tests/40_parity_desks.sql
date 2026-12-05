@@ -16,3 +16,8 @@ select test.eq('reports give 30 days', jsonb_array_length(app._d_reports(null, '
 select test.eq('kpis count the lead', (app._d_kpis(null, '{}') ->> 'leads')::int >= 1, true);
 select test.eq('support cannot read reports, admin can',
   (select string_agg(call || ':' || name, ',' order by name) from app.door_entry where name in ('reports', 'kpis')), 'admin_read:kpis,admin_read:reports');
+-- my bug reports (migration 0046)
+insert into pb.staff (id, email, name, role, password_hash, status) values ('00000000-0000-4000-8000-0000000000b2', 'desk-sam@example.test', 'Sam Desk', 'support', 'x', 'active');
+select app._bug_report('00000000-0000-4000-8000-0000000000b2', '{"path":"/staff","what":"The list is empty"}');
+select app._bug_report('00000000-0000-4000-8000-0000000000b1', '{"path":"/admin","what":"Someone else"}');
+select test.eq('a person sees only their own bug reports', jsonb_array_length(app._bugs_mine('00000000-0000-4000-8000-0000000000b2', '{}')), 1);

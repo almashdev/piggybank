@@ -32,9 +32,9 @@ jobs:
     env:
       PB_PGURL: postgresql://postgres@127.0.0.1:5432/postgres
       PORT: '3109'
-      # Playwright screenshots (375 and 1440) of the card, rewards, social and broadcast screens run in CI only, and only for
-      # a manual run or a pull request labelled `full` or `e2e`. They are made inside the smoke run, which has the signed-in sessions.
-      SCREENS: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full') || contains(github.event.pull_request.labels.*.name, 'e2e')) && '1' || '' }}
+      # Playwright screenshots (375 and 1440) and the axe accessibility check of public and portal pages run in CI on every run.
+      # They are made inside the smoke run, which has the signed-in sessions.
+      SCREENS: '1'
       PW_DIR: /tmp/pw
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund
-      - name: Playwright and its browser (screenshot runs only; kept out of the app's own dependencies)
+      - name: Playwright and its browser (kept out of the app's own dependencies)
         if: env.SCREENS == '1'
         run: |
           mkdir -p "$PW_DIR" && cd "$PW_DIR" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1
