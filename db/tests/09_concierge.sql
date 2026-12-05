@@ -47,12 +47,14 @@ select test.eq('one ledger row with chain, token and transaction id', (select co
 select app.biz_quote((select bob from t_u), (select rb from t_r), 40, 'USDT', 'trc20');
 select test.eq('an underpayment is a mismatch', app.pay_seen((select rb from t_r), 'faketx_under_0001', 39.5, 5) ->> 'status', 'mismatch');
 select test.eq('and stays unpaid with a to-do for a person', (select status from pb.concierge_request where id = (select rb from t_r)) || ':' || (select count(*) from pb.todo where source = 'payments' and done_at is null), 'quoted:1');
+select test.ok('a wrong amount tells the cardholder the order is not paid yet', exists (select 1 from pb.holder_notice where code = 'concierge_payment_problem') and exists (select 1 from pb.card_mail where code = 'concierge_payment_problem'));
 select test.eq('a transfer cannot pay two requests', app.pay_seen((select rb from t_r), (select txid from t_x), 40, 5) ->> 'ok', 'false');
 create temp table t_r2 as select app.cg_request((select alice from t_u), (select b from t_o), null) as rc;
 select app.biz_quote((select bob from t_u), (select rc from t_r2), 5, 'USDT', 'trc20');
 update pb.concierge_request set expires_at = now() - interval '1 minute' where id = (select rc from t_r2);
 select app.pay_watch();
 select test.eq('a quote past its time expires', (select status from pb.concierge_request where id = (select rc from t_r2)), 'expired');
+select test.ok('an expired quote tells the cardholder it closed', exists (select 1 from pb.card_mail where code = 'concierge_closed' and dedupe = 'cgclosed:' || (select rc from t_r2)));
 select pg_temp.adm('setting_set', '{"key":"payments_mode","value":"live"}');
 select test.throws('test payments refuse in live mode', format($$select app.fake_pay(%L, %L)$$, (select cara from t_u), (select rb from t_r)), 'off');
 select test.eq('the test chain answers nothing in live mode', jsonb_array_length(app.fake_chain_find('TEST-ADDRESS-0000000000000001', 'USDT', 'trc20')), 0);

@@ -52,6 +52,8 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `tier_notice` | cardholder | transactional | A tier change is coming in 30 days | yes |
 | `tier_down` | cardholder | transactional | The tier goes down | yes |
 | `card_security` | cardholder | transactional | A security change (PIN, recovery codes, sessions, card details viewed) | yes |
+| `concierge_closed` | cardholder | transactional | A concierge request is cancelled, declined by the business or its price runs out | yes |
+| `concierge_payment_problem` | cardholder | transactional | A concierge payment arrives with an amount that does not match the quote | yes |
 | `case_update` | cardholder | transactional | A case opens, gets a reply or a decision | yes |
 | `dispute_update` | cardholder | transactional | A dispute changes status | yes |
 | `staff_alert` | staff | staff | Something needs the team (held referral, evidence, a broadcast or social post to approve, a missed slot, a physical card to send) | yes |
@@ -64,7 +66,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 
 ## Gaps against the CarmaCars standard
 
-- Candidate: cancellation and payment_failed to the cardholder (no such codes)
+- Done (0050): concierge cancellation (`concierge_closed`) and payment problem (`concierge_payment_problem`). Card declines already had `card_declined`.
 - Candidate: staff alerts by role (only 1 waiting/escalation code)
 - Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from Abbas, so texts cannot reach phones yet.
