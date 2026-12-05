@@ -6,6 +6,8 @@
   {"code": "cardholder_support_reply", "to": "cardholder", "category": "transactional", "when": "Staff reply to a cardholder's support message", "vars": ["body"]},
   {"code": "cardholder_security_notice", "to": "cardholder", "category": "transactional", "when": "A password is set, changed or removed, or a change of email is asked for or done", "vars": ["what"]},
   {"code": "cardholder_email_change", "to": "cardholder (new address)", "category": "transactional", "when": "A cardholder asks to change their email", "vars": ["link"]},
+  {"code": "concierge_closed", "to": "cardholder", "category": "transactional", "when": "A concierge request is cancelled, declined by the business or its price runs out", "vars": ["offer", "why"]},
+  {"code": "concierge_payment_problem", "to": "cardholder", "category": "transactional", "when": "A concierge payment arrives with an amount that does not match the quote", "vars": ["offer"]},
   {"code": "concierge_quote_reminder", "to": "cardholder", "category": "transactional", "when": "A quote is about to run out and no payment was seen", "vars": ["offer", "minutes"]},
   {"code": "business_request_waiting", "to": "business admin", "category": "transactional", "when": "A concierge request has waited for a price", "vars": ["offer", "business"]},
   {"code": "review_request", "to": "cardholder", "category": "transactional", "when": "Some days after a concierge order is paid, once, when it has no review", "vars": ["offer"]},
