@@ -38,7 +38,7 @@ was created, no DNS was touched, no browser was opened. Your laptop is not neede
 | 14 | Type the receiving wallet addresses per chain in Admin yourself. Claude never handles keys or seed phrases. | R3 |
 | 15 | Ask your accountant which tax applies to concierge sales and in which regions, then enter each rule in Admin, Tax, codes and invoices. Until then quotes carry no tax. | R3 |
 | 16 | Resend account for PiggyBank (marketing mail only); store the key with `pb secret set RESEND_API_KEY`. Without it campaigns are held, nothing else is affected. | R3 |
-| 17 | Only if you want AI chat replies with a real model: choose the provider, store `LLM_API_URL`, `LLM_API_KEY`, `LLM_MODEL`, then set `chat_ai_mode` to live and `chat_ai_on` to on. Until then the chat goes to a person. | R3 |
+| 17 | For AI chat replies on the server's own model (no outside provider, no key): store `LLM_URL` and `LLM_MODEL` in the server env, then set `chat_ai_mode` to live and `chat_ai_on` to on. Until then the chat goes to a person. | R3 |
 
 Nothing for you to click for web push: at the first deploy Claude runs `scripts/vapid.mjs` on the server and stores the three values with `pb secret set`; switch `push_on` on in Admin, Settings when you want it.
 
