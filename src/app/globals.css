@@ -255,3 +255,6 @@ html:not([data-motion="reduced"]) .btn:not(.btn--primary)::before { background: 
 .vz-card, .vz-faq { --white: var(--ink-2); --grey-50: rgb(255 255 255 / 0.04); --grey-100: rgb(255 255 255 / 0.08); --grey-200: rgb(255 255 255 / 0.14); --grey-300: rgb(255 255 255 / 0.3); --vz-ink: #fff; --vz-line: rgb(255 255 255 / 0.12); --vz-tint: rgb(255 255 255 / 0.04); }
 .vz-glance { --vz-ink: #fff; --vz-line: rgb(255 255 255 / 0.18); --vz-tint: rgb(255 255 255 / 0.07); --grey-100: rgb(255 255 255 / 0.1); }
 .vz-card a, .vz-faq a { color: #fff; }
+
+/* no text off the screen (owner Dec 6): a long unbroken word or web address in a data-driven page body wraps instead of widening the page */
+.page, .page :is(p, li, h1, h2, h3, td, th, dd, dt, a, small) { overflow-wrap: anywhere; }
