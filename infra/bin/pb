@@ -19,11 +19,12 @@
 #   pb rollback <slug>
 #   pb report                                memory, CPU, disk, connections, top queries (spec 1.5)
 #   pb health [--quiet]                      every check of spec 11; exits non-zero on a fault
+#   pb crawl                                 what Googlebot and Bingbot met (Caddy's log) goes to the database (pb-crawl.timer, every minute)
 set -euo pipefail
 umask 077
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 LIB="${PB_LIB:-$(cd "$(dirname "$SELF")/.." && pwd)/lib}"
-for f in common db migrate backup deploy ops; do
+for f in common db migrate backup deploy ops crawl; do
   # shellcheck source=/dev/null
   . "$LIB/$f.sh"
 done
@@ -43,6 +44,7 @@ case "$cmd" in
   rollback) cmd_rollback "$@" ;;
   report) cmd_report "$@" ;;
   health) cmd_health "$@" ;;
+  crawl) cmd_crawl ;;
   ""|-h|--help|help) usage ;;
   *) usage >&2; exit 2 ;;
 esac
