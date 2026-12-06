@@ -88,7 +88,7 @@ jobs:
       - run: npm test
         working-directory: apps/piggybank-native
       - name: Phone app contract (docs/apps/native-publish.md)
-        run: node scripts/check-native-app.mjs
+        run: node node_modules/@almash/kit/bin/native-app-check.mjs
   deploy:
     needs: [check, native]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

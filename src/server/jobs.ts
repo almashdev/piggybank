@@ -11,9 +11,9 @@ import { explorerFor } from '@/integrations/explorer';
 import { push } from '@/integrations/push';
 import { nativePushSender } from '@/integrations/push/native';
 import { unsubUrl } from './public';
-import { unsubscribeHeaders } from '@kit/email/outbox.ts';
-import { adminDigest, type DigestLine } from '@kit/email/admin-digest.ts';
-import { maskPersonal } from '@kit/db/friendly.ts';
+import { unsubscribeHeaders } from '@almash/kit/src/email/outbox.ts';
+import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest.ts';
+import { maskPersonal } from '@almash/kit/src/db/friendly.ts';
 import { processIssuerEvents, reconcile, runIssuerCommands, sendCardMail, statusProbe } from './card';
 import { channelHealth, publishDue, pullInbox, pullMetrics, socialTick } from './social';
 

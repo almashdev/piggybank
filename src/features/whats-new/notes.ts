@@ -1,4 +1,4 @@
-import type { ReleaseNote } from '@kit/whatsnew/notes.ts';
+import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [

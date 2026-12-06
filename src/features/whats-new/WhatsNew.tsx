@@ -1,5 +1,5 @@
-import { pickRelease } from '@kit/whatsnew/notes.ts';
-import { WhatsNew as Popup } from '@kit/whatsnew/WhatsNew.tsx';
+import { pickRelease } from '@almash/kit/src/whatsnew/notes.ts';
+import { WhatsNew as Popup } from '@almash/kit/src/whatsnew/WhatsNew.tsx';
 import { read } from '@/lib/server/session';
 import { markReleaseSeen } from '@/server/actions/whats-new';
 import { STAFF_NOTES } from './notes';

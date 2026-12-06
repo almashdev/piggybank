@@ -61,7 +61,7 @@ The CarmaCars repo is attached READ-ONLY. Never edit, commit, push or open a pul
 1. Find the feature's row in the Almash repo's `docs/spec/carmacars-inventory.md` (BUILD_PLAN.md names every row and its release).
 2. Open every file and migration the row cites in the attached CarmaCars repo, plus their tests (`supabase/tests`, `web/tests/e2e`) and the emails it sends (`emails/catalogue.json` codes).
 3. Port: copy the code into the matching path here. Migrations are re-written as new numbered migrations here, with a header line `-- ported from carmacars <file>`; never reuse CarmaCars numbers.
-4. Adapt: this business's nouns (no car, vehicle, renter, fleet, VIN, plate wording left), its roles, its settings, the kit in place of CarmaCars helpers the kit already has, the vendored kit in place of CarmaCars's own.
+4. Adapt: this business's nouns (no car, vehicle, renter, fleet, VIN, plate wording left), its roles, its settings, the kit in place of CarmaCars helpers the kit already has.
 5. Port the tests with the code and make them pass. Then grep the ported files for `carmacars`, `CarmaCars`, car words, CarmaCars URLs, phone numbers and emails: none may remain.
 
 Only write new code when no row covers the feature, and say so in the change record.
@@ -117,7 +117,7 @@ Not on the Almash shared line. Telegram is the main channel: the bot and staff r
 
 ## How to use @almash/kit
 
-Vendored copy (standalone): copy the kit modules this repo needs from `packages/kit/src/<module>` of the Almash repo into `src/kit/<module>`, unchanged, with a first-line comment `// from @almash/kit <tag> src/<module>`. Re-copy to upgrade; never edit in place (put changes in a wrapper). Modules to take: security, auth, db, email, payments (only the parts that fit crypto, see BUILD_PLAN), storage, track, live, alerts, sort, seo, guides, forms, time, platform, lint, ui; SQL templates `platform`, `door`, `signals`, `alerts`, `gsc`, `patch-fn`, `test-helpers`. Not taken: sso, internal, comms, telephony.
+Installed, not copied (almash REQ-078): package.json pins `"@almash/kit": "git+https://github.com/almashdev/almash.git#kit-vX.Y.Z"` and code imports `@almash/kit/<module>` or `@almash/kit/src/<module>/<file>.ts`. Upgrade by bumping the tag; never copy or edit kit files here (put changes in a wrapper, or change the kit). Modules to take: security, auth, db, email, payments (only the parts that fit crypto, see BUILD_PLAN), storage, track, live, alerts, sort, seo, guides, forms, time, platform, lint, ui; SQL templates `platform`, `door`, `signals`, `alerts`, `gsc`, `patch-fn`, `test-helpers`. Not taken: sso, internal, comms, telephony.
 
 ## Speed budgets
 
@@ -162,7 +162,8 @@ Every email this business sends: transactional, marketing, staff, owner, supplie
 ## Decisions made in R1 (these override the wording above where they differ)
 
 - Hosting (owner rule, 2026-11-13): no Vercel and no Cloudflare Workers. Next.js standalone in one container behind Caddy on the brand's own server; Cloudflare is DNS and proxy only. See `docs/hosting/README.md`.
-- The kit is vendored whole and unchanged in `packages/kit` (commit in `packages/kit/VENDORED_FROM`) and imported as `@kit/<module>/<file>.ts`, not copied module by module into `src/kit/`.
+- The kit is installed from its tag (`"@almash/kit": "git+https://github.com/almashdev/almash.git#kit-vX.Y.Z"` in package.json) and imported as `@almash/kit/<module>` or `@almash/kit/src/<module>/<file>.ts`; it is never copied into this repo.
+- Build a feature once and reuse it everywhere (owner, Dec 6: "Don't rebuild a feature everywhere it has to be used."). A feature two or more Almash businesses need lives in the kit (almashdev/almash packages/kit) and this repo only configures it (words, colours, settings, data). Never copy kit files or another brand's feature into this repo; change the kit, publish it with that repo's `scripts/kit-release.sh` (tag kit-vX.Y.Z) and bump the version here (almash REQ-078).
 - Database layout: tables in schema `pb`, functions in schema `app`, no table privilege for any role but the owner. The door takes the session id, `app.door(p_sid, p_call, p_name, p)`, and checks the session, the second step and the role itself. The slim Supabase services (auth, rest, storage) are not needed in R1: staff sign in through this app, and the server connects as a login role that is a member of `service_role`.
 - The minute tick runs inside the Node process (`TICK=on`).
 - Email (kit 0.1.2): SES only for transactional, account and staff mail; Resend only for marketing (held without its key). No fallback between them.

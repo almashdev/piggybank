@@ -1,5 +1,5 @@
 // A month's statement as CSV and PDF, from the database's statement read. No card number exists to put in either.
-import { ledgerPdf } from '@almash/ledger/pdf';
+import { ledgerPdf } from '@almash/kit/ledger/pdf';
 import { at, csvCell, day, usd } from './format';
 import type { TxJson } from './ui';
 

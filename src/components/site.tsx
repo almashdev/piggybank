@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
-import { graph, jsonLdScript, organization, website, breadcrumbs, faq as faqLd, type Node, type Trail } from '@kit/seo/jsonld.ts';
-import { SiteSearch } from '@kit/search/SiteSearch.tsx';
+import { graph, jsonLdScript, organization, website, breadcrumbs, faq as faqLd, type Node, type Trail } from '@almash/kit/src/seo/jsonld.ts';
+import { SiteSearch } from '@almash/kit/src/search/SiteSearch.tsx';
 import { SITE } from '@/lib/site';
 import { publicSettings } from '@/server/public';
 import { Beacon, CookieNotice, Reveal } from './client';

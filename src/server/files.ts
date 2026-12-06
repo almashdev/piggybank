@@ -1,7 +1,7 @@
 import 'server-only';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { safeKey, s3Store, type Store } from '@kit/storage/s3.ts';
+import { safeKey, s3Store, type Store } from '@almash/kit/src/storage/s3.ts';
 
 // The private file store: an S3-compatible private bucket when STORAGE_ENDPOINT is set (its own bucket, its own keys),
 // otherwise files on this server's disk under PB_FILES_DIR (backed up by pb-files-backup). Never public: every file is

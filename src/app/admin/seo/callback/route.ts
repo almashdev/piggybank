@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import { gscExchange } from '@kit/seo/gsc-google.ts';
+import { gscExchange } from '@almash/kit/src/seo/gsc-google.ts';
 import { gscConfig } from '@/integrations/search';
 import { call } from '@/lib/db/repo';
 import { getSession, isAdmin } from '@/lib/server/session';

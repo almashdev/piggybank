@@ -1,6 +1,6 @@
 'use server';
 import { redirect } from 'next/navigation';
-import { adminArchive, adminSaveDocument, adminSaveInvestor, adminSendLink, type AdminResult } from '@kit/investor/index.ts';
+import { adminArchive, adminSaveDocument, adminSaveInvestor, adminSendLink, type AdminResult } from '@almash/kit/src/investor/index.ts';
 import { investorDeps, requireInvestorAdmin } from '@/server/investor';
 
 // Admin > Investors: the staff id is the verified staff session's; the database checks the Admin again.

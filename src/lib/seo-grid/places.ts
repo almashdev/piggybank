@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { loadWorldPlaces, type WorldPlace } from '../../../packages/kit/src/world-places/index.ts';
+import { loadWorldPlaces, type WorldPlace } from '@almash/kit/src/world-places/index.ts';
 import { OWNER_STATEMENT } from './dims.ts';
 
 // The place dimension of the grid (REQ-071): every country, region, city and neighbourhood of the shared kit world-places set
@@ -9,7 +9,7 @@ export type { WorldPlace };
 export interface PlaceCtx { slug: string; name: string; label: string; kind: WorldPlace['feature']; country: string; population: number | null; parent: { slug: string; name: string } | null }
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const dir = () => join(process.cwd(), 'packages', 'kit', 'data', 'world-places');
+const dir = () => join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'world-places');
 interface Index { set: ReturnType<typeof loadWorldPlaces>; countryName: Map<string, string>; countryRow: Map<string, WorldPlace>; regionName: Map<string, WorldPlace>; grid: Map<string, WorldPlace[]>; children: Map<string, WorldPlace[]> }
 let cache: Index | null = null;
 const cell = (lat: number, lng: number) => `${Math.floor(lat * 2)},${Math.floor(lng * 2)}`;

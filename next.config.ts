@@ -8,7 +8,7 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   // the grid's place data (kit world-places) is read from disk at run time, so the build must carry it to these routes (REQ-071)
-  outputFileTracingIncludes: Object.fromEntries(['/spend/[coin]/[network]/[...rest]', '/compare/[slug]/[...rest]', '/alternatives/[card]/[...rest]', '/in', '/in/[place]', '/sitemap.xml', '/sitemaps/[file]'].map((r) => [r, ['./packages/kit/data/world-places/*']])),
+  outputFileTracingIncludes: Object.fromEntries(['/spend/[coin]/[network]/[...rest]', '/compare/[slug]/[...rest]', '/alternatives/[card]/[...rest]', '/in', '/in/[place]', '/sitemap.xml', '/sitemaps/[file]'].map((r) => [r, ['./node_modules/@almash/kit/data/world-places/*']])),
   images: { unoptimized: true },
   // the proxy (crawler shield, CSP) buffers a request body up to this size and cuts it off beyond it: a social video is up to the
   // largest cap in settings (64 MB by default) and must arrive whole. The upload route checks the real cap and the signed-in role.

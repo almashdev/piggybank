@@ -1,4 +1,4 @@
-import { InvestorDocuments, InvestorFrame } from '@kit/investor/ui.tsx';
+import { InvestorDocuments, InvestorFrame } from '@almash/kit/src/investor/ui.tsx';
 import { BUSINESS, readLibrary, requireInvestor } from '@/server/investor';
 
 export const metadata = { title: 'Documents', robots: { index: false, follow: false } };

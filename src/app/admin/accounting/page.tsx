@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Do, Head, Table } from '@/features/portal/ui';
-import { VIEWS, isDay, isView, ledgerTables } from '@almash/ledger';
+import { VIEWS, isDay, isView, ledgerTables } from '@almash/kit/ledger';
 import { read } from '@/lib/server/session';
 import { dbMessage } from '@/lib/db/repo';
 

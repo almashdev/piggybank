@@ -1,7 +1,7 @@
-import '@kit/learn/learn.css';
-import '@kit/investor/investor.css';
+import '@almash/kit/src/learn/learn.css';
+import '@almash/kit/src/investor/investor.css';
 import { redirect } from 'next/navigation';
-import { InvestorSignIn } from '@kit/investor/ui.tsx';
+import { InvestorSignIn } from '@almash/kit/src/investor/ui.tsx';
 import { BUSINESS, currentInvestor } from '@/server/investor';
 
 export const metadata = { title: `Investor sign-in`, robots: { index: false, follow: false } };

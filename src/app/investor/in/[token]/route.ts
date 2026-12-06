@@ -1,4 +1,4 @@
-import { linkGet } from '@kit/investor/index.ts';
+import { linkGet } from '@almash/kit/src/investor/index.ts';
 import { investorDeps } from '@/server/investor';
 
 // The emailed sign-in link: used once, then a 14-day session cookie (kit investor).

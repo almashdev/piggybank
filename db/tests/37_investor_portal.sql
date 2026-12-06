@@ -1,4 +1,4 @@
--- the kit's investor portal test (packages/kit/src/sql/tests/13_investor_portal.sql), with PiggyBank's staff table and outbox.
+-- the kit's investor portal test (node_modules/@almash/kit/src/sql/tests/13_investor_portal.sql), with PiggyBank's staff table and outbox.
 -- kit investor portal (investor-portal.sql.tmpl): investors sign in by an emailed link, read the library; Admins add
 -- documents and versions, and every active investor is told once per version.
 select test.suite('kit investor portal');

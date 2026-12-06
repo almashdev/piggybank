@@ -1,5 +1,5 @@
-import '@kit/learn/learn.css';
-import { GuideBook } from '@kit/learn/ui.tsx';
+import '@almash/kit/src/learn/learn.css';
+import { GuideBook } from '@almash/kit/src/learn/ui.tsx';
 import { requireStaff } from '@/lib/server/session';
 import { learn, LEARN } from '@/features/learn/server';
 

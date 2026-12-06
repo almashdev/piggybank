@@ -1,6 +1,6 @@
-import '@kit/learn/learn.css';
-import type { HealStatus } from '@kit/heal/index.ts';
-import { SelfHealing } from '@kit/heal/ui.tsx';
+import '@almash/kit/src/learn/learn.css';
+import type { HealStatus } from '@almash/kit/src/heal/index.ts';
+import { SelfHealing } from '@almash/kit/src/heal/ui.tsx';
 import { Table, when } from '@/features/portal/ui';
 import { read, requireAdmin } from '@/lib/server/session';
 import { healResolve, healSaveFix, healToggle } from '@/server/actions/heal';

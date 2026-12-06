@@ -1,5 +1,5 @@
-@import '../../packages/kit/src/ui/tokens.css';
-@import '../../packages/kit/src/fx/motion.css';
+@import '@almash/kit/src/ui/tokens.css';
+@import '@almash/kit/src/fx/motion.css';
 
 /* PiggyBank on the shared tokens: dark surface, pig pink accent, coin yellow highlight. One file for the public site
    and the portals; no one-off button styles. */

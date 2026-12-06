@@ -1,8 +1,8 @@
 import { cookies } from 'next/headers';
 import { call } from '@/lib/db/repo';
-import { isBot, deviceOf, MAX_BEACON_BYTES } from '@kit/track/shared.ts';
-import { clientErrorKind } from '@kit/client-error/index.ts';
-import { maskPersonal } from '@kit/db/friendly.ts';
+import { isBot, deviceOf, MAX_BEACON_BYTES } from '@almash/kit/src/track/shared.ts';
+import { clientErrorKind } from '@almash/kit/src/client-error/index.ts';
+import { maskPersonal } from '@almash/kit/src/db/friendly.ts';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import { dailyKey, visitorId } from '@/server/public';

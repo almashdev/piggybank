@@ -1,4 +1,4 @@
-import { sitemapIndex } from '@kit/seo/sitemap.ts';
+import { sitemapIndex } from '@almash/kit/src/seo/sitemap.ts';
 import { ORIGIN } from '@/lib/site';
 import { call } from '@/lib/db/repo';
 import { guarded } from '@/lib/sitemap-guard';

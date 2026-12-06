@@ -5,7 +5,7 @@ import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { TEMPLATES, renderEmail } from './src/templates.ts';
 import { BRAND } from './src/brand.ts';
-import { privateName } from '../packages/kit/src/seo/private-names.ts';
+import { privateName } from '@almash/kit/src/seo/private-names.ts';
 
 const here = new URL('.', import.meta.url);
 const catalogue = JSON.parse(readFileSync(new URL('catalogue.json', here), 'utf8'));

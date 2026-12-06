@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { learnError, parseAdminChange, parseQuiz } from '@kit/learn/index.ts';
+import { learnError, parseAdminChange, parseQuiz } from '@almash/kit/src/learn/index.ts';
 import { requireAdmin, requireStaff } from '@/lib/server/session';
 import { learn, LEARN } from './server';
 

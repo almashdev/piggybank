@@ -1,4 +1,4 @@
-import { checkItems, type Item } from '../../../packages/kit/src/search/rank.ts';
+import { checkItems, type Item } from '@almash/kit/src/search/rank.ts';
 import type { SearchItem } from './index-items.ts';
 
 export const GROUPS = { pages: 'Pages', questions: 'Questions', guides: 'Coins and comparisons', roles: 'Open roles' } as const;

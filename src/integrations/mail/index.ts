@@ -1,7 +1,7 @@
 // Email senders (kit 0.4): every category goes through Amazon SES. With PB_FAKE_INTEGRATIONS=1 (local, tests) a fake records
 // the mail. Each returns an id or an error.
-import { sesConfig, type SesMail } from '@kit/email/ses.ts';
-import { FakeSender, sesSender, type MailSender } from '@kit/email/outbox.ts';
+import { sesConfig, type SesMail } from '@almash/kit/src/email/ses.ts';
+import { FakeSender, sesSender, type MailSender } from '@almash/kit/src/email/outbox.ts';
 
 const g = globalThis as { __pbFakeMail?: FakeSender };
 export const fakeMail = (): FakeSender => (g.__pbFakeMail ??= new FakeSender());

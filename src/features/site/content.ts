@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { pageMeta, type MetaInput } from '@kit/seo/meta.ts';
+import { pageMeta, type MetaInput } from '@almash/kit/src/seo/meta.ts';
 import { SITE } from '@/lib/site';
 
 export const meta = (o: MetaInput): Metadata => pageMeta(SITE, { ...o, image: o.image ?? `/og?title=${encodeURIComponent(o.title)}` }) as Metadata;

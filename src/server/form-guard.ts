@@ -1,5 +1,5 @@
 import 'server-only';
-import { verifyTurnstile } from '@kit/security/turnstile.ts';
+import { verifyTurnstile } from '@almash/kit/src/security/turnstile.ts';
 import { env } from '@/lib/server/env';
 
 /** Honeypot, then Turnstile when configured. Returns the sentence to show, or null when the form may go on. */

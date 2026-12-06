@@ -1,4 +1,4 @@
-import { ogSvg } from '@kit/seo/og.ts';
+import { ogSvg } from '@almash/kit/src/seo/og.ts';
 
 // The share image: an SVG card in the brand colours (1200 by 630), cached for a week.
 export function GET(req: Request) {

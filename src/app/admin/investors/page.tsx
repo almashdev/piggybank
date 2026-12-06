@@ -1,7 +1,7 @@
-import '@kit/learn/learn.css';
-import '@kit/investor/investor.css';
-import { adminRead } from '@kit/investor/index.ts';
-import { AdminInvestors } from '@kit/investor/ui.tsx';
+import '@almash/kit/src/learn/learn.css';
+import '@almash/kit/src/investor/investor.css';
+import { adminRead } from '@almash/kit/src/investor/index.ts';
+import { AdminInvestors } from '@almash/kit/src/investor/ui.tsx';
 import { investorDeps, requireInvestorAdmin } from '@/server/investor';
 import { investorArchive, investorSaveDocument, investorSaveInvestor, investorSendLink } from '@/server/actions/investor';
 

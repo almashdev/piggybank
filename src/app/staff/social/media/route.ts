@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { storageKey } from '@kit/security/upload.ts';
+import { storageKey } from '@almash/kit/src/security/upload.ts';
 import { dbMessage } from '@/lib/db/repo';
 import { getSession, read, write } from '@/lib/server/session';
 import { checkMedia } from '@/integrations/social/media';

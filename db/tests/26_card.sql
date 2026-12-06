@@ -203,7 +203,8 @@ select pg_temp.put('a2', test.mk_staff('cardadmin2', 'admin')::text);
 select pg_temp.put('case', app.door(pg_temp.c('st')::uuid, 'staff_do', 'card_freeze_holder', jsonb_build_object('holder', pg_temp.c('h1'), 'reason', 'unusual_activity')) ->> 'case');
 select test.ok('a freeze by PiggyBank freezes every card and shows a case card', (select bool_and(status = 'frozen' and frozen_by = 'admin') from pb.card where cardholder_id = pg_temp.c('h1')::uuid and status <> 'terminated')
   and exists (select 1 from pb.holder_notice where cardholder_id = pg_temp.c('h1')::uuid and code = 'case_update' and body like '%Reason: unusual activity%'));
-select test.ok('the case promises a first reply within 24 hours and a decision within 5 business days', (select first_reply_due <= now() + interval '24 hours' and decision_due >= now() + interval '5 days' from pb.card_case where id = pg_temp.c('case')::uuid));
+-- the case was opened a few statements earlier: on a Sunday (Toronto) 5 business days is exactly 5 days from then, a moment less than 5 days from now
+select test.ok('the case promises a first reply within 24 hours and a decision within 5 business days', (select first_reply_due <= now() + interval '24 hours' and decision_due >= now() + interval '5 days' - interval '1 minute' from pb.card_case where id = pg_temp.c('case')::uuid));
 select test.eq('payments stop while restricted', app.card_auth_decide(jsonb_build_object('auth_id', 'auth_0301', 'card_ref', pg_temp.c('r1'), 'amount', 100, 'mcc', 5411)) ->> 'decline_code', 'card_frozen');
 select app.door(pg_temp.c('st')::uuid, 'staff_do', 'card_case_reply', jsonb_build_object('id', pg_temp.c('case'), 'body', 'Hi, we are checking a payment pattern. Nothing needed from you.'));
 select test.ok('the reply reaches the bot with the agent''s first name', exists (select 1 from pb.tg_message where chat_id = 910001 and body ilike '%cardsupport (PiggyBank Support):%'));

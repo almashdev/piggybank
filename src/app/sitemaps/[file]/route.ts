@@ -1,4 +1,4 @@
-import { urlset } from '@kit/seo/sitemap.ts';
+import { urlset } from '@almash/kit/src/seo/sitemap.ts';
 import { FIXED_PAGES } from '@/lib/site';
 import { careers, gameOn, reviewsPublic, seoHub, seoSitemap } from '@/server/seo';
 import { FILE_SIZE, familyFiles, familyTotal, familyUrl, perBase } from '@/lib/seo-grid/grid';

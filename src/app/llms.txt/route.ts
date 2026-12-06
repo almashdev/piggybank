@@ -1,4 +1,4 @@
-import { llmsTxt } from '@kit/seo/llms.ts';
+import { llmsTxt } from '@almash/kit/src/seo/llms.ts';
 import { entityFacts } from '@/server/llms';
 
 export const dynamic = 'force-dynamic';

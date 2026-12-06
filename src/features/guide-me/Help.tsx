@@ -1,6 +1,6 @@
 'use client';
-import '@kit/guide-me/guide-me.css';
-import { GuideMe } from '@kit/guide-me/GuideMe.tsx';
+import '@almash/kit/src/guide-me/guide-me.css';
+import { GuideMe } from '@almash/kit/src/guide-me/GuideMe.tsx';
 import { FLOWS } from './flows';
 
 // Guide me (0039, as the Almash site has it): in the staff side menu for each role's workflows, and in the cardholder

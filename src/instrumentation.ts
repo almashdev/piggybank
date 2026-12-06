@@ -19,12 +19,12 @@ export async function register() {
 export async function onRequestError(err: unknown, request: { path?: string }) {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
   try {
-    const { serverErrorRow } = await import('@kit/client-error/server.ts');
+    const { serverErrorRow } = await import('@almash/kit/src/client-error/server.ts');
     // a refusal written for a person (a role that may not open the page) is not a fault of the site
     if ((err as { code?: unknown } | null)?.code === '42501') return;
     const row = serverErrorRow(err, request);
     if (!row) return;
-    const { maskPersonal } = await import('@kit/db/friendly.ts');
+    const { maskPersonal } = await import('@almash/kit/src/db/friendly.ts');
     const { call } = await import('@/lib/db/repo');
     await call('site_error_log', { p: { ...row, message: maskPersonal(row.message) } });
   } catch { /* an error report never causes an error */ }

@@ -1,4 +1,4 @@
-import { documentGet } from '@kit/investor/index.ts';
+import { documentGet } from '@almash/kit/src/investor/index.ts';
 import { investorDeps } from '@/server/investor';
 
 // A library document: the database checks the investor's session, then a 5-minute signed link (or the deck's link).
