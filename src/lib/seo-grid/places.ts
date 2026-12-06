@@ -26,7 +26,9 @@ function index(): Index {
   }
   return (cache = { set, countryName, countryRow, regionName, grid, children });
 }
-export const placeBySlug = (slug: string): WorldPlace | null => (SLUG.test(slug) && slug.length <= 120 ? index().set.bySlug(slug) ?? null : null);
+/** REQ-024 (Abbas Dec 6: no brand above about 50 billion pages): only countries, regions and Canadian cities and neighbourhoods are served. */
+export const inGrid = (r: WorldPlace): boolean => r.feature === 'country' || r.feature === 'region' || r.country === 'CA';
+export const placeBySlug = (slug: string): WorldPlace | null => { const r = SLUG.test(slug) && slug.length <= 120 ? index().set.bySlug(slug) ?? null : null; return r && inGrid(r) ? r : null; };
 /** Indexable places: every country (owner statement), and Canadian neighbourhoods that have a position and a census population (kit 0.4.8,
  *  owner's standing rule that every brand covers every Canadian neighbourhood). Everything else is served noindex, follow. */
 export const isReviewedRow = (r: WorldPlace): boolean => r.feature === OWNER_STATEMENT.covers || (r.feature === 'neighbourhood' && r.country === 'CA' && r.lat !== null && r.lng !== null && r.population !== null);
@@ -34,7 +36,7 @@ export const isReviewed = (slug: string): boolean => { const r = placeBySlug(slu
 /** The places the sitemaps list: only reviewed ones, in a fixed order. */
 export const reviewedPlaces = (): string[] => (cacheReviewed ??= index().set.all().filter(isReviewedRow).map((r) => r.slug).sort());
 let cacheReviewed: string[] | null = null;
-export const placeCount = (): number => index().set.all().length;
+export const placeCount = (): number => index().set.all().filter(inGrid).length;
 export function placeCtx(p: WorldPlace): PlaceCtx {
   const ix = index(); const tidy = (x: string) => x.trim().replace(/\s+/g, ' '); const country = tidy(ix.countryName.get(p.country) ?? p.country); const regionRow = ix.regionName.get(`${p.country}|${p.admin1}`); const region = regionRow ? { ...regionRow, name: tidy(regionRow.name) } : undefined; const base = tidy(p.name);
   // two places of one name in one region: the slug of the second ends in its GeoNames id, so its position tells them apart

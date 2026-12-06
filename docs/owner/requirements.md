@@ -259,3 +259,12 @@ How to use this file:
 - Owner: "Token Rocket and Piggy Bank should have a lot of pages because they work literally anywhere. And there's a lot of different types of cryptocurrency, so it can get indexed. Like another multiplier could be all of the different types of cryptocurrency. And then another multiplier could be all the reasons why you might want, our service. So for Token Rocket, it's crypto marketing. And for Piggy Bank, it's non-KYC'd charge cards or debit cards or credit cards, whatever you want to call it. And then another multiplier is one of our features maybe, or information about us or something like that. I'm sure you can figure it out, but that has to have the most indexed pages out of all of them because those ones rely the most on just organic traffic."
 - Rule: addresses /crypto/<coin>[/<reason>[/<feature>]][/in/<place>] with every coin of the shared list, 28 reasons, 4 features and every place; the sitemap lists only pages with no place, the rest is served on demand; a coin or place that fails the gate is noindex, follow. Copy never says a coin is supported, a merchant accepts the card, or states a fee, limit or rule; it never claims anonymity or legality.
 - Done when: the grid is on the default branch and deployed, measured counts are reported, and the suite is green.
+
+### REQ-071 No brand has more than about 50 billion SEO pages (platform REQ-084)
+- Status: done in code, deploy follows
+- Proof: src/lib/seo-grid/places.ts (inGrid, placeBySlug, placeCount), counts in src/lib/seo-grid/crypto.test.ts
+- Test: crypto.test.ts asserts the coin grid addressable count is between 10 and 50 billion; grid.test.ts asserts about 12,000 served places
+- Asked: Dec 6 07:48 Toronto
+- Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back."
+- Rule: every grid serves countries, regions and Canadian cities and neighbourhoods only (10,746 coins x 141 x 12,022 places = 18.2B, was about 398B). Foreign cities and neighbourhoods return not found. No sitemap URL is dropped: sitemaps list pages with no place only.
+- Done when: the count is measured under 50B, the suite passes, and it is deployed.
