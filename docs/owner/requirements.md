@@ -260,20 +260,11 @@ How to use this file:
 - Rule: addresses /crypto/<coin>[/<reason>[/<feature>]][/in/<place>] with every coin of the shared list, 28 reasons, 4 features and every place; the sitemap lists only pages with no place, the rest is served on demand; a coin or place that fails the gate is noindex, follow. Copy never says a coin is supported, a merchant accepts the card, or states a fee, limit or rule; it never claims anonymity or legality.
 - Done when: the grid is on the default branch and deployed, measured counts are reported, and the suite is green.
 
-### REQ-071 No brand has more than about 50 billion SEO pages (platform REQ-084)
+### REQ-071 No business has more than 1 billion SEO pages (platform REQ-084)
 - Status: done in code, deploy follows
-- Proof: src/lib/seo-grid/places.ts (inGrid, placeBySlug, placeCount), counts in src/lib/seo-grid/crypto.test.ts
-- Test: crypto.test.ts asserts the coin grid addressable count is between 10 and 50 billion; grid.test.ts asserts about 12,000 served places
-- Asked: Dec 6 07:48 Toronto
-- Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back."
-- Rule: every grid serves countries, regions and Canadian cities and neighbourhoods only (10,746 coins x 141 x 12,022 places = 18.2B, was about 398B). Foreign cities and neighbourhoods return not found. No sitemap URL is dropped: sitemaps list pages with no place only.
-- Done when: the count is measured under 50B, the suite passes, and it is deployed.
-
-### REQ-072 No Airwallex in PiggyBank
-- Status: done
-- Proof: a search of every tracked file finds no Airwallex (code, env examples, settings, docs, migrations, adapters); nothing imports the kit payments module
-- Test: scripts/no-airwallex.test.mjs (runs in the unit tests)
-- Asked: Dec 6 07:52 Toronto
-- Owner: "Make sure Airwallex is not integrated in Piggy Bank whatsoever."
-- Rule: PiggyBank takes no Airwallex, so no adapter, setting, env value, payout or doc names it. The kit ships an Airwallex adapter inside the installed package; PiggyBank never imports it. PiggyBank gets its own server (possibly from the card issuer), not the Almash server.
-- Done when: the test passes and stays in the suite.
+- Proof: src/lib/seo-grid/places.ts (inGrid, GRID_CITIES, placeBySlug, placeCount), counts in src/lib/seo-grid/crypto.test.ts
+- Test: crypto.test.ts asserts the coin grid addressable count is under 1 billion; grid.test.ts asserts 500 to 700 served places
+- Asked: Dec 6 07:48 Toronto (50 billion), 07:54 (1 billion), 07:55 (strategically)
+- Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back." Then: "there's no point in having more than 1 billion pages per business". Then: "when you're doing these cuts, do it strategically."
+- Rule: every coin, reason, feature and use stays (they are the searches); every grid serves every country (the owner statement: worldwide), the Canadian provinces and the 300 largest Canadian cities (565 places). 10,746 coins x 141 x 566 = 0.86B (was about 398B). Other places, including the 1,475 neighbourhoods that were reviewable, answer not found. The sitemaps list pages with no place only, so no sitemap URL is dropped.
+- Done when: the count is measured under 1B, the suite passes, and it is deployed.

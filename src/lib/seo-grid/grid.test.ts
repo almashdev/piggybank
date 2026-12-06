@@ -8,7 +8,7 @@ import { FORBIDDEN, compareText, gridBlocks, gridFaq, unsafe, variantH1, variant
 
 const ctxOf = (cat: number | null, use: number | null, place: string | null): Ctx => ({ cat: cat === null ? null : CATEGORIES[cat]!, use: use === null ? null : USES[use]!, place: place ? placeCtx(placeBySlug(place)!) : null });
 const SUBJECTS = [{ phrase: 'spending USDT', short: 'USDT', title: 'Spend USDT with a card' }, { phrase: 'spending USDC on Arbitrum One', short: 'USDC on Arbitrum One', title: 'Spend USDC on Arbitrum One by card' }, { phrase: 'choosing between Example Card and the PiggyBank card', short: 'Example Card', title: 'Example Card vs PiggyBank card' }];
-const PLACES = ['canada', 'canada-ontario-toronto', 'canada-ontario', 'canada-alberta-abbottsfield', 'japan', 'bonaire-saint-eustatius-and-saba'];
+const PLACES = ['canada', 'canada-ontario-toronto', 'canada-ontario', 'canada-alberta-calgary', 'japan', 'bonaire-saint-eustatius-and-saba'];
 
 test('the grammar reads each modifier once, in order, and refuses the rest', () => {
   assert.deepEqual(parseMods([]), { cat: null, use: null, place: null });
@@ -30,9 +30,8 @@ test('the indexed set: countries by the owner statement, no region or city, cate
   const s = { cats: [], places: [] }; assert.equal(perBase(s, true), USES.length); assert.equal(perBase(s, false), USES.length);
   assert.deepEqual([0, 1].map((k) => variantAt(k, s, true)), ['/for/travel', '/for/online-shopping']);
   assert.ok(isReviewed('canada') && !isReviewed('canada-ontario') && !isReviewed('canada-ontario-toronto') && !isReviewed('atlantis'));
-  assert.ok(isReviewed('canada-alberta-abbottsfield') && !isReviewed('canada-alberta-alberta-park-industrial') && !isReviewed('australia-new-south-wales-enmore-11978235'));
-  assert.notEqual(placeCtx(placeBySlug('canada-alberta-belmont')!).label, placeCtx(placeBySlug('canada-alberta-belmont-11791706')!).label);
-  assert.equal(reviewedPlaces().filter((s) => placeBySlug(s)!.feature === 'neighbourhood').length, 1475);
+  assert.ok(isReviewed('canada') && !isReviewed('canada-alberta-abbottsfield') && !isReviewed('australia-new-south-wales-enmore-11978235'));
+  assert.equal(reviewedPlaces().filter((s) => placeBySlug(s)!.feature === 'neighbourhood').length, 0);
   assert.ok(reviewedPlaces().length > 200 && reviewedPlaces().includes('canada'));
 });
 test('every indexed address of a family is unique, parses back, and the count is arithmetic', () => {
@@ -46,8 +45,8 @@ test('every indexed address of a family is unique, parses back, and the count is
   assert.equal(addressable({ spend: 2, compare: 1, places: 10 }), (2 * 21 * 6 + 1 * 6) * 11);
 });
 test('places: every place of the world set is found, served, and described as offered worldwide', () => {
-  assert.ok(placeCount() > 11_000 && placeCount() < 13_000); assert.equal(placeBySlug('tokyo'), null);
-  assert.ok(placeBySlug('canada') && placeBySlug('canada-ontario-toronto') && placeBySlug('canada-alberta-abbottsfield'));
+  assert.ok(placeCount() > 500 && placeCount() < 700); assert.equal(placeBySlug('tokyo'), null);
+  assert.ok(placeBySlug('canada') && placeBySlug('canada-ontario-toronto') && placeBySlug('canada-alberta-calgary')) && placeBySlug('canada-alberta-abbottsfield') === null;
   assert.equal(placeBySlug('atlantis'), null); assert.equal(placeBySlug('../etc/passwd'), null);
   const t = placeBySlug('canada-ontario-toronto')!; assert.ok(nearby(t, 6).length > 0); assert.ok(childrenOf(placeBySlug('canada')!, 30).length > 0);
   assert.equal(placeCtx(t).label, 'Toronto, Ontario');
