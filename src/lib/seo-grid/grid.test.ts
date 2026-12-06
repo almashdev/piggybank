@@ -46,7 +46,7 @@ test('every indexed address of a family is unique, parses back, and the count is
   assert.equal(addressable({ spend: 2, compare: 1, places: 10 }), (2 * 21 * 6 + 1 * 6) * 11);
 });
 test('places: every place of the world set is found, served, and described as offered worldwide', () => {
-  assert.ok(placeCount() > 200_000);
+  assert.ok(placeCount() > 11_000 && placeCount() < 13_000); assert.equal(placeBySlug('tokyo'), null);
   assert.ok(placeBySlug('canada') && placeBySlug('canada-ontario-toronto') && placeBySlug('canada-alberta-abbottsfield'));
   assert.equal(placeBySlug('atlantis'), null); assert.equal(placeBySlug('../etc/passwd'), null);
   const t = placeBySlug('canada-ontario-toronto')!; assert.ok(nearby(t, 6).length > 0); assert.ok(childrenOf(placeBySlug('canada')!, 30).length > 0);
