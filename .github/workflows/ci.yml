@@ -6,8 +6,6 @@ on:
   pull_request:
     # `labeled` so the label `full` or `e2e` on a pull request starts the screenshot run
     types: [opened, synchronize, reopened, labeled]
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       lighthouse:
