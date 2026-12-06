@@ -268,3 +268,12 @@ How to use this file:
 - Owner: "We need to reduce the SEO pages significantly. I think anything over the 50 billion range is too much. So let's cut it back."
 - Rule: every grid serves countries, regions and Canadian cities and neighbourhoods only (10,746 coins x 141 x 12,022 places = 18.2B, was about 398B). Foreign cities and neighbourhoods return not found. No sitemap URL is dropped: sitemaps list pages with no place only.
 - Done when: the count is measured under 50B, the suite passes, and it is deployed.
+
+### REQ-072 No Airwallex in PiggyBank
+- Status: done
+- Proof: a search of every tracked file finds no Airwallex (code, env examples, settings, docs, migrations, adapters); nothing imports the kit payments module
+- Test: scripts/no-airwallex.test.mjs (runs in the unit tests)
+- Asked: Dec 6 07:52 Toronto
+- Owner: "Make sure Airwallex is not integrated in Piggy Bank whatsoever."
+- Rule: PiggyBank takes no Airwallex, so no adapter, setting, env value, payout or doc names it. The kit ships an Airwallex adapter inside the installed package; PiggyBank never imports it. PiggyBank gets its own server (possibly from the card issuer), not the Almash server.
+- Done when: the test passes and stays in the suite.
