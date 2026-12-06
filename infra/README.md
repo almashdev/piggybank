@@ -10,7 +10,7 @@ backups and Caddy. Nothing here names or reaches another company's host.
 | `bin/pb` | `pb up`, `pb deploy`, `pb migrate`, `pb secret set`, `pb backup`, `pb health` |
 | `compose/{pg,biz,edge}` | Postgres, the app (blue and green, one at a time), Caddy |
 | `caddy/` | Global Caddyfile and the site template |
-| `systemd/` | `pb-backup`, `pb-wal-push`, `pb-walg-base`, `pb-files-backup`, `pb-health`, `pb-report` timers |
+| `systemd/` | `pb-backup`, `pb-wal-push`, `pb-walg-base`, `pb-files-backup`, `pb-health`, `pb-crawl`, `pb-report` timers |
 | `Dockerfile` | The app image: the standalone Next.js server from `next build` |
 | `pg/create-db.sql.tmpl` | Roles and the database, as the migrations expect them (`service_role` holds the function grants) |
 

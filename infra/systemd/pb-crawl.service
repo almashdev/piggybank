@@ -1,0 +1,11 @@
+[Unit]
+Description=PiggyBank: what Googlebot and Bingbot met (Caddy's log) goes to the database (REQ-074)
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/pb/bin/pb crawl
+Nice=5
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
