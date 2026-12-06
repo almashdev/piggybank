@@ -1,3 +1,5 @@
+import { SiteMenu } from '@almash/kit/site-menu';
+import { MENU } from './menu';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { graph, jsonLdScript, organization, website, breadcrumbs, faq as faqLd, type Node, type Trail } from '@almash/kit/src/seo/jsonld.ts';
@@ -32,8 +34,6 @@ export function Faq({ items }: { items: ReadonlyArray<{ question: string; answer
   return <div className="faq">{items.map((q) => <details key={q.question} data-track="faq_open"><summary>{q.question}</summary><p>{q.answer}</p></details>)}</div>;
 }
 
-const NAV: Array<[string, string]> = [['/how-it-works', 'How it works'], ['/fees', 'Fees'], ['/spend', 'Coins'], ['/faq', 'Questions'], ['/contact', 'Contact']];
-
 export async function Shell({ children, path, trail, ld = [], faq }: { children: React.ReactNode; path: string; trail?: Trail; ld?: Array<Node | null>; faq?: ReadonlyArray<{ question: string; answer: string }> }) {
   const s = await publicSettings();
   const nodes = [...ld, trail ? breadcrumbs(SITE, trail, path) : null, faq?.length ? faqLd(faq) : null];
@@ -42,9 +42,10 @@ export async function Shell({ children, path, trail, ld = [], faq }: { children:
       <a className="skip" href="#main">Skip to the content</a>
       <header className="site-head"><div className="wrap">
         <Link className="logo" href="/" aria-label="PiggyBank home"><b>Piggy</b>Bank<i /></Link>
-        <nav className="nav" aria-label="Main">{NAV.map(([h, n]) => <Link key={h} href={h} aria-current={path === h ? 'page' : undefined}>{n}</Link>)}</nav>
+        <div className="nav"><SiteMenu items={MENU} /></div>
         <SiteSearch brand="PiggyBank" groups={{ pages: 'Pages', questions: 'Questions', guides: 'Coins and comparisons', roles: 'Open roles' }} placeholder="Fees, a coin, how to top up" />
-        <TelegramButton from={path} label="Open the bot" small />
+        <span className="head-cta"><TelegramButton from={path} label="Open the bot" small /></span>
+        <details className="nav-phone"><summary aria-label="Menu">Menu</summary><div className="nav-phone__panel"><SiteMenu items={MENU} variant="stack" label="Menu" /><div className="nav-phone__cta"><TelegramButton from={path} label="Open the bot" /></div></div></details>
       </div></header>
       {trail && <Crumbs trail={trail} />}
       <main id="main">{children}</main>
