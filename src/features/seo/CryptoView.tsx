@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { Shell, TelegramButton } from '@/components/site';
 import { meta } from '@/features/site/content';
 import { REASONS, FEATURES, SPEND_SLUG, coinBySlug, coinIndexable, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, featureBySlug, parseCrypto, reasonBySlug, safeBlocks } from '@/lib/seo-grid/crypto';
-import { isReviewed, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
+import { inGrid, isReviewed, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
 import { seoHub } from '@/server/seo';
 import { factsSection, linkSection, textSection } from './viz';
 
@@ -33,7 +33,7 @@ export async function CryptoView({ slug, rest }: { slug: string; rest: string[] 
   if (reason) crumbs.push(feature || place ? [reason.short, cryptoPath(coin.slug, { reason: reason.slug, feature: null, place: null })] : [reason.short]);
   if (feature) crumbs.push(place ? [feature.short, cryptoPath(coin.slug, { reason: m.reason, feature: m.feature, place: null })] : [feature.short]);
   if (place) crumbs.push([place.name]);
-  const near = place ? nearby(x.row!, 6) : [], intro = blocks.find((b) => b.id === 'intro');
+  const around = place ? nearby(x.row!, 16) : [], near = around.filter((q) => inGrid(q)).slice(0, 6), alsoNear = around.filter((q) => !inGrid(q)).slice(0, 8), intro = blocks.find((b) => b.id === 'intro');
   return (
     <Shell path={x.path} trail={crumbs as never} faq={t.faq}>
       <article className="wrap narrow page">
@@ -49,6 +49,7 @@ export async function CryptoView({ slug, rest }: { slug: string; rest: string[] 
           ...(!reason ? [linkSection('reasons', 'Why people want a card', REASONS.map((r) => ({ href: cryptoPath(coin.slug, { reason: r.slug, feature: null, place: m.place }), label: r.title })))] : []),
           ...(reason && !feature ? [linkSection('features', 'What the card service gives', FEATURES.map((f) => ({ href: cryptoPath(coin.slug, { reason: reason.slug, feature: f.slug, place: m.place }), label: f.title })))] : []),
           linkSection('related', 'Sourced pages', [...(spendPath ? [{ href: spendPath, label: `${coin.symbol}: the coin page with fees and limits` }] : []), { href: '/spend', label: 'Coins and networks that top up the card' }, { href: '/fees', label: 'Fees and limits' }, ...(reason ? [{ href: cryptoPath(coin.slug, { reason: null, feature: null, place: null }), label: `The card with ${coin.name}` }] : [])]),
+          ...(alsoNear.length ? [textSection('also-near', `Also close to ${place!.name}`, [`Other places nearby: ${alsoNear.map((q) => q.name).join(', ')}. They have no page of their own; their names are here so this page holds what we know of the area (GeoNames).`])] : []),
           ...(near.length ? [linkSection('near', `Near ${place!.name}`, near.map((q) => ({ href: cryptoPath(coin.slug, { ...m, place: q.slug }), label: q.name })), 'globe')] : [])]} />
         {place && <p className="muted">Place data: <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0){place.kind === 'neighbourhood' ? <>, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL)</> : null}.</p>}
         <p className="muted">{coin.name} is named here only to plan a top-up. This page makes no statement about its price and is not investment advice. <Link href="/contact">Ask a person</Link>.</p>
