@@ -241,3 +241,9 @@ input, select, textarea { font-size: max(1rem, 16px); }
 /* REQ-075 button motion in PiggyBank pink (html:root outranks the kit's :root defaults) */
 html:root { --bm-ledge: #9d1257; --bm-glow: rgb(255 255 255 / 0.3); --bm-glow-ghost: rgb(255 255 255 / 0.07); --bm-switch-on: #4ade80; --bm-switch-off: oklch(1 0 0 / 0.2); --bm-focus: var(--coin); }
 html:not([data-motion="reduced"]) .btn:not(.btn--primary)::before { background: radial-gradient(7rem circle at var(--mx, 50%) var(--my, 50%), var(--bm-glow-ghost), transparent 70%); }
+
+/* REQ-081 kit SEO board on the dark site: dark surface for the cards and questions (the glance band keeps its own gradient); the kit tokens give spacing and type */
+.vz, .vz-faq { --vz-accent: var(--pink); --ui-ok: #4ade80; --ui-shadow: none; }
+.vz-card, .vz-faq { --white: var(--ink-2); --grey-50: rgb(255 255 255 / 0.04); --grey-100: rgb(255 255 255 / 0.08); --grey-200: rgb(255 255 255 / 0.14); --grey-300: rgb(255 255 255 / 0.3); --vz-ink: #fff; --vz-line: rgb(255 255 255 / 0.12); --vz-tint: rgb(255 255 255 / 0.04); }
+.vz-glance { --vz-ink: #fff; --vz-line: rgb(255 255 255 / 0.18); --vz-tint: rgb(255 255 255 / 0.07); --grey-100: rgb(255 255 255 / 0.1); }
+.vz-card a, .vz-faq a { color: #fff; }
