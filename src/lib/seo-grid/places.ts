@@ -26,15 +26,19 @@ function index(): Index {
   }
   return (cache = { set, countryName, countryRow, regionName, grid, children });
 }
-/** REQ-071 (Abbas Dec 6: "there's no point in having more than 1 billion pages per business"): every grid serves every country, the
- *  Canadian provinces and the 300 largest Canadian cities (565 places). Every other place answers not found. */
-export const GRID_CITIES = 300;
+/** REQ-071 (Abbas Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): every grid serves every country,
+ *  the Canadian provinces, every Canadian city and the Canadian neighbourhoods with a census population, largest first, 3,250 places in all.
+ *  Every other place answers not found. */
+export const GRID_PLACES = 3250;
 let gridSet: Set<string> | null = null;
 function gridSlugs(): Set<string> {
   if (gridSet) return gridSet;
   const all = index().set.all();
-  const cities = all.filter((r) => r.country === 'CA' && r.feature === 'city').sort((a, b) => (b.population ?? 0) - (a.population ?? 0) || (a.slug < b.slug ? -1 : 1)).slice(0, GRID_CITIES);
-  return (gridSet = new Set([...all.filter((r) => r.feature === 'country' || (r.feature === 'region' && r.country === 'CA')), ...cities].map((r) => r.slug)));
+  const bySize = (a: WorldPlace, b: WorldPlace) => (b.population ?? 0) - (a.population ?? 0) || (a.slug < b.slug ? -1 : 1);
+  const top = all.filter((r) => r.feature === 'country' || (r.feature === 'region' && r.country === 'CA'));
+  const cities = all.filter((r) => r.country === 'CA' && r.feature === 'city').sort(bySize);
+  const hoods = all.filter((r) => r.country === 'CA' && r.feature === 'neighbourhood' && r.population !== null).sort(bySize);
+  return (gridSet = new Set([...top, ...cities, ...hoods].slice(0, GRID_PLACES).map((r) => r.slug)));
 }
 export const inGrid = (r: WorldPlace): boolean => gridSlugs().has(r.slug);
 export const placeBySlug = (slug: string): WorldPlace | null => { const r = SLUG.test(slug) && slug.length <= 120 ? index().set.bySlug(slug) ?? null : null; return r && inGrid(r) ? r : null; };
