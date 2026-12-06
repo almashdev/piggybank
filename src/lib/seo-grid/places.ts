@@ -43,7 +43,7 @@ export const placeBySlug = (slug: string): WorldPlace | null => { const r = SLUG
 export const isReviewedRow = (r: WorldPlace): boolean => r.feature === OWNER_STATEMENT.covers || (r.feature === 'neighbourhood' && r.country === 'CA' && r.lat !== null && r.lng !== null && r.population !== null);
 export const isReviewed = (slug: string): boolean => { const r = placeBySlug(slug); return !!r && isReviewedRow(r); };
 /** The places the sitemaps list: only reviewed ones, in a fixed order. */
-export const reviewedPlaces = (): string[] => (cacheReviewed ??= index().set.all().filter(isReviewedRow).map((r) => r.slug).sort());
+export const reviewedPlaces = (): string[] => (cacheReviewed ??= index().set.all().filter((r) => isReviewedRow(r) && inGrid(r)).map((r) => r.slug).sort());
 let cacheReviewed: string[] | null = null;
 export const placeCount = (): number => index().set.all().filter(inGrid).length;
 export function placeCtx(p: WorldPlace): PlaceCtx {
