@@ -1,0 +1,186 @@
+import { join } from 'node:path';
+import { loadCoins, type Coin } from '@almash/kit/crypto-coins';
+import type { PlaceCtx } from './places.ts';
+import { FORBIDDEN } from './text.ts';
+
+// The coin grid (REQ-080): /crypto/<coin>[/<reason>[/<feature>]][/in/<place>]. Coins come from the shared kit list (about 10,800), reasons
+// are why a person would want a crypto card, features are what the card service gives. A page is built when asked for; nothing is stored
+// per page. Text describes how to plan a top-up. It never says a merchant or a place accepts the card, never states a fee, a limit or a
+// rule, and never says a coin is supported: which coins and networks top up the card is the sourced /spend list, linked from the page.
+export interface Reason { slug: string; title: string; short: string; situation: string; steps: string[] }
+export interface Feature { slug: string; title: string; short: string; with: string; what: string; help: string }
+export interface Block { id: string; heading: string; paragraphs: string[] }
+export interface Qa { question: string; answer: string }
+
+const R = (slug: string, title: string, short: string, situation: string, steps: string[]): Reason => ({ slug, title, short, situation, steps });
+export const REASONS: readonly Reason[] = [
+  R('pay-for-travel', 'Paying for travel', 'Travel', 'A trip is booked or coming up, and you want to pay for flights, hotels and daily costs from crypto you already hold.', ['top up before you leave, not at the airport', 'keep a second way to pay in case a payment is declined', 'check the fees page for what applies in another currency']),
+  R('pay-for-subscriptions', 'Paying for subscriptions', 'Subscriptions', 'You pay for streaming, software or news every month, and you want those renewals to come from your crypto.', ['list each renewal date and amount', 'keep the renewal amount on the card before the first date', 'cancel a plan you no longer use from the provider']),
+  R('shop-online', 'Shopping online', 'Online shopping', 'You buy from online stores and want to pay for orders with a card funded from crypto.', ['check the total in the checkout currency', 'top up for the order total plus a margin for any hold', 'keep the order confirmation until the payment settles']),
+  R('pay-for-groceries', 'Paying for groceries', 'Groceries', 'You want everyday shopping to come from the crypto you hold, a little at a time.', ['top up in a weekly amount', 'leave a margin for a hold at the till', 'check the balance in the bot before a large shop']),
+  R('pay-for-restaurants', 'Eating out', 'Eating out', 'You want to pay a restaurant bill from crypto, with the tip included.', ['leave room for a tip added after you sign', 'check the balance before the meal', 'keep the receipt until the payment settles']),
+  R('book-hotels', 'Booking hotels', 'Hotels', 'You are booking stays and want to know how much to keep on a card for the room and the hold.', ['read how the hotel handles a deposit hold', 'keep a margin above the room price', 'check the balance after check-in']),
+  R('book-flights', 'Booking flights', 'Flights', 'A flight is on your list and you want to plan the amount, the currency and the timing of the payment.', ['check the fare in the currency the airline shows', 'top up before the booking page times out', 'check the balance after booking, since a hold can show first']),
+  R('rent-a-car', 'Renting a car', 'Car rental', 'A rental needs a card for the price and often a deposit hold, and you want to plan both.', ['read the rental terms for the deposit amount', 'keep the hold amount on top of the price', 'plan how long the hold lasts after the return']),
+  R('pay-for-rides', 'Paying for rides', 'Ride hailing', 'You use ride apps and want the fares to come from crypto.', ['expect the app to authorise an estimate first', 'keep a margin above the estimate', 'check the balance after the ride']),
+  R('pay-for-software', 'Paying for software and cloud', 'Software and cloud', 'Tools and hosting bill on a cycle, and you want that cost to come from crypto.', ['check the amount in the currency the provider shows', 'keep a month of cost on the card', 'set a reminder before the billing date']),
+  R('spend-stablecoins', 'Spending stablecoins', 'Stablecoins', 'You hold stable coins and want to use them for everyday costs without a manual step each time.', ['check which networks the top-up page lists', 'send the amount on the network you chose and no other', 'check the balance after the transfer confirms']),
+  R('spend-without-an-exchange', 'Spending from your own wallet', 'Own wallet', 'Your crypto sits in your own wallet, and you want to spend it without moving it through an account at an exchange first.', ['pick the coin and network the top-up page lists', 'send a small test amount first', 'top up the rest once the test arrives']),
+  R('keep-spending-separate', 'Keeping spending separate', 'Separate spending', 'You want a card for one purpose, so that its balance and its statements stay apart from everything else.', ['decide what the card is for', 'top up only that amount', 'check the balance in the bot to see what it holds']),
+  R('budget-monthly', 'Budgeting by month', 'Monthly budget', 'You want a fixed monthly amount to spend, so that a swing in the coin price does not decide your spending.', ['pick a monthly amount in your own currency', 'top up once a month', 'check what is left before the last week']),
+  R('top-up-small-amounts', 'Topping up small amounts', 'Small top-ups', 'You prefer to move a little at a time, and you want to know what that does to the network fee you pay.', ['read the fees page for what applies to a top-up', 'compare one larger transfer with several small ones', 'keep a note of each top-up']),
+  R('pay-bills', 'Paying bills', 'Bills', 'Phone, internet and utility bills come every month, and you want to pay them from crypto.', ['check the provider\'s payment page for the methods it lists', 'top up before the due date', 'keep the confirmation of each payment']),
+  R('pay-for-education', 'Paying for courses', 'Courses', 'Courses and training bill in one amount or in instalments, and you want to plan the card around that.', ['check the schedule of instalments', 'keep each instalment on the card on its date', 'keep the receipt for each one']),
+  R('buy-tickets', 'Buying tickets', 'Tickets', 'Tickets for events sell fast, and checkout gives you only a few minutes to pay.', ['top up before you start the purchase', 'check the total with fees at the last step', 'keep the ticket confirmation']),
+  R('pay-for-games', 'Paying for games', 'Games', 'Game platforms and in-app stores take a card for repeat purchases, and you want to plan that spend.', ['set a monthly limit for yourself', 'check the stored card before anyone else uses the account', 'keep the receipts']),
+  R('shop-electronics', 'Buying electronics', 'Electronics', 'A larger purchase such as a phone or a laptop needs a larger balance and a clean record.', ['check the price in the store currency', 'keep the order and the receipt', 'expect a larger payment to be reviewed more closely by the store']),
+  R('give-donations', 'Giving donations', 'Donations', 'You want to give to a cause from the crypto you hold and keep a record of the gift.', ['check the charity\'s own payment page', 'keep the receipt the charity sends', 'note the date and the amount']),
+  R('pay-health-costs', 'Paying health costs', 'Health costs', 'Health and wellness providers often bill after a visit, so the amount arrives later than the appointment.', ['keep the balance in place until the bill arrives', 'ask the provider for an itemised bill', 'keep the receipt']),
+  R('buy-for-pets', 'Buying pet supplies', 'Pet supplies', 'Food and supplies for a pet repeat on a schedule, and you want to cover each order.', ['set a reminder to top up before an order ships', 'check the order total', 'keep the confirmation']),
+  R('send-a-second-card', 'Planning for a second card', 'Second card', 'You want a card for a family member or a partner, and you want to know how to plan the balance for each.', ['ask in the bot what applies to a second card', 'decide a monthly amount for each card', 'check each balance on its own']),
+  R('study-abroad', 'Spending while studying abroad', 'Studying abroad', 'A semester in another country means rent, food and fees in a currency that is not yours.', ['list the costs by currency', 'top up before the term starts', 'keep a second way to pay for a failed payment']),
+  R('freelancer-income', 'Spending crypto income', 'Crypto income', 'You are paid in crypto for your work and want to use some of it for daily costs.', ['decide how much to keep as crypto and how much to spend', 'top up from the coin you were paid in, on the network the page lists', 'keep a record of each top-up for your own books']),
+  R('digital-nomad', 'Living and working on the road', 'On the road', 'You move between places, and you want one card you can top up from anywhere with an internet connection.', ['ask in the bot about anything that depends on where you are', 'keep a second way to pay', 'check your balance before each move']),
+  R('pay-online-services', 'Paying for online services', 'Online services', 'Domains, hosting, design and other online services bill in different currencies, and you want one way to pay for them.', ['check the currency of each invoice', 'top up for the largest invoice first', 'keep the invoices'])
+];
+const F = (slug: string, title: string, short: string, w: string, what: string, help: string): Feature => ({ slug, title, short, with: w, what, help });
+export const FEATURES: readonly Feature[] = [
+  F('telegram-bot', 'Everything in the Telegram bot', 'Bot', 'the Telegram bot', 'You request the card, check the balance and ask questions in the PiggyBank Telegram bot, where a person answers.', 'You do not need a long sign-up on a website. The bot is where the card is requested and where a person answers questions about your own case.'),
+  F('published-fees', 'Fees and limits that are published', 'Fees', 'published fees and limits', 'The fee schedule and the limits are published on the fees page, with the source and the date for each figure.', 'You can read what applies before you top up, and a figure we cannot source is not shown at all.'),
+  F('live-status', 'A live status page', 'Status', 'a live status page', 'A status page shows whether card payments, top-ups, the bot and the website are working right now.', 'If a payment looks wrong, you can check the status page first and see whether the problem is on our side.'),
+  F('person-support', 'A person who answers', 'Support', 'a person who answers', 'Support is answered by a person in the bot, not by a form that nobody reads. The support times are published.', 'Questions about your own case, such as a top-up that has not arrived, go to a person who can look at it.')
+];
+export const reasonBySlug = (s: string | null | undefined): Reason | null => REASONS.find((x) => x.slug === s) ?? null;
+export const featureBySlug = (s: string | null | undefined): Feature | null => FEATURES.find((x) => x.slug === s) ?? null;
+
+// ---- coins ---------------------------------------------------------------------------------------------------------
+export type { Coin };
+const NATIVE_OK = new Set(['bitcoin', 'ripple', 'cardano', 'dogecoin', 'tron', 'polkadot', 'litecoin', 'bitcoin-cash', 'stellar', 'monero', 'cosmos', 'near', 'algorand', 'hedera-hashgraph', 'internet-computer', 'aptos', 'sui', 'the-open-network', 'kaspa', 'zcash', 'solana', 'ethereum', 'binancecoin', 'avalanche-2', 'matic-network']);
+/** Kit coin slug to the slug of the same coin on the sourced /spend pages (pb.seo_coin). Only these have a page to link to. */
+export const SPEND_SLUG: Readonly<Record<string, string>> = { bitcoin: 'btc', ethereum: 'eth', solana: 'sol', tron: 'trx', binancecoin: 'bnb', litecoin: 'ltc', dai: 'dai', 'the-open-network': 'ton', tether: 'usdt', 'usd-coin': 'usdc' };
+const dir = () => join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'crypto-coins');
+const WORDS = /\b(guarantee[ds]?|anonymous|untraceable|risk[- ]free|tax[- ]free|moon|pump|rug|\d+x)\b/i;
+let cache: { rows: Coin[]; by: Map<string, Coin>; indexable: Coin[]; ok: Set<string>; letters: Map<string, Coin[]> } | null = null;
+/** A coin is served only when its name and symbol read as plain words: no promise, no price claim, no banned wording. */
+export const cleanName = (c: Coin): boolean => !FORBIDDEN.test(`${c.name} ${c.symbol}`) && !WORDS.test(c.name) && /^[\p{L}\p{N} .,'&+()\-:/]+$/u.test(c.name) && /^[\p{L}\p{N}.\-$]+$/u.test(c.symbol);
+function index() {
+  if (cache) return cache;
+  const rows = loadCoins(dir()).all().filter(cleanName), seen = new Set<string>(), indexable: Coin[] = [];
+  for (const c of rows) { const key = `${c.name.toLowerCase()}|${c.symbol.toLowerCase()}`; if ((c.networks.length > 0 || NATIVE_OK.has(c.slug)) && !seen.has(key)) { seen.add(key); indexable.push(c); } }
+  const letters = new Map<string, Coin[]>(); for (const c of indexable) { const l = letterOf(c.slug); (letters.get(l) ?? letters.set(l, []).get(l)!).push(c); }
+  return (cache = { rows, by: new Map(rows.map((c) => [c.slug, c])), indexable, ok: new Set(indexable.map((c) => c.slug)), letters });
+}
+export const letterOf = (slug: string): string => (/^[a-z]/.test(slug) ? slug[0]! : '0');
+export const LETTERS = [...'abcdefghijklmnopqrstuvwxyz', '0'];
+export const coinBySlug = (s: string): Coin | null => (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s) && s.length <= 60 ? index().by.get(s) ?? null : null);
+export const indexableCoins = (): readonly Coin[] => index().indexable;
+export const coinsByLetter = (l: string): readonly Coin[] => index().letters.get(l) ?? [];
+export const coinCount = (): number => index().rows.length;
+export const coinIndexable = (slug: string): boolean => index().ok.has(slug);
+
+// ---- grammar -------------------------------------------------------------------------------------------------------
+export interface CMods { reason: string | null; feature: string | null; place: string | null }
+/** The segments after the coin: [reason [feature]] [in place]. Null for a wrong order, an unknown slug or a feature with no reason. */
+export function parseCrypto(rest: readonly string[]): CMods | null {
+  const m: CMods = { reason: null, feature: null, place: null }; let i = 0;
+  if (rest[i] && rest[i] !== 'in') { if (!reasonBySlug(rest[i])) return null; m.reason = rest[i]!; i++; if (rest[i] && rest[i] !== 'in') { if (!featureBySlug(rest[i])) return null; m.feature = rest[i]!; i++; } }
+  if (rest[i] === 'in') { if (!rest[i + 1]) return null; m.place = rest[i + 1]!; i += 2; }
+  return i === rest.length ? m : null;
+}
+export const cryptoPath = (coin: string, m: CMods): string => `/crypto/${coin}${m.reason ? `/${m.reason}` : ''}${m.feature ? `/${m.feature}` : ''}${m.place ? `/in/${m.place}` : ''}`;
+
+// ---- counts and sitemap addresses ------------------------------------------------------------------------------------
+/** Pages of one coin with no place: its hub, every reason, every reason with every feature. */
+export const PER_COIN = 1 + REASONS.length * (1 + FEATURES.length);
+export const FILE_SIZE = 50_000;
+export const cryptoAddressable = (coins: number, places: number): number => coins * PER_COIN * (1 + places);
+export const sitemapTotal = (): number => index().indexable.length * PER_COIN;
+export const sitemapFiles = (): number => Math.ceil(sitemapTotal() / FILE_SIZE);
+/** The k-th address of the sitemap: coins in list order, each with its PER_COIN variants (no place). */
+export function sitemapAt(k: number): string {
+  const c = index().indexable[Math.floor(k / PER_COIN)]!, j = k % PER_COIN;
+  if (j === 0) return `/crypto/${c.slug}`;
+  const r = Math.floor((j - 1) / (1 + FEATURES.length)), f = (j - 1) % (1 + FEATURES.length);
+  return cryptoPath(c.slug, { reason: REASONS[r]!.slug, feature: f === 0 ? null : FEATURES[f - 1]!.slug, place: null });
+}
+
+// ---- titles ----------------------------------------------------------------------------------------------------------
+const within = (t: string) => t.length >= 20 && t.length <= 46;
+const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}`);
+function fit(cands: string[], head?: string, tail?: string): string {
+  for (const t of cands) if (within(t)) return t;
+  if (head !== undefined && tail !== undefined && tail.length < 30) return `${cut(head, 46 - tail.length).trimEnd()}${tail}`.padEnd(20, '.');
+  return cut(cands[cands.length - 1]!, 46).padEnd(20, '.');
+}
+type M = { reason: Reason | null; feature: Feature | null };
+export function cryptoTitle(c: Coin, m: M, place: PlaceCtx | null): string {
+  const N = c.name, S = c.symbol, P = place ? ` in ${place.name}` : '';
+  if (!m.reason) return fit([`Spend ${N} With a Crypto Card${P}`, `Spend ${N} by Card${P}`, `Spend ${S} by Card${P}`], `Spend ${N}`, P);
+  const r = m.reason.short;
+  if (!m.feature) return fit([`${N} Card for ${r}${P}`, `${S} Card for ${r}${P}`, `${S} Card: ${r}${P}`], `${S} Card: ${r}`, P);
+  const f = m.feature.short;
+  return fit([`${N} Card for ${r}: ${f}${P}`, `${S} Card for ${r}: ${f}${P}`, `${S} Card, ${r}: ${f}${P}`], `${S} Card, ${r}`, `: ${f}${P}`);
+}
+export const cryptoH1 = (c: Coin, m: M, place: PlaceCtx | null): string => {
+  const tail = place ? ` in ${place.label}` : '';
+  if (!m.reason) return `Spending ${c.name} (${c.symbol}) with a crypto card${tail}`;
+  return `${m.reason.title} with ${c.name} (${c.symbol})${m.feature ? `, with ${m.feature.with}` : ''}${tail}`;
+};
+export function cryptoDescription(c: Coin, m: M, place: PlaceCtx | null): string {
+  const tail = place ? ` in ${place.name}` : '';
+  const t = !m.reason ? `How to plan a PiggyBank card top-up if you hold ${c.name} (${c.symbol})${tail}: what to check, the steps, and where the sourced coin and fee pages are.`
+    : `${m.reason.title.replace(/^\w/, (x) => x.toLowerCase())} with ${c.name} (${c.symbol})${tail}: ${m.reason.steps.slice(0, 2).join(' and ')}${m.feature ? `, with ${m.feature.with}` : ''}.`;
+  const s = t.length > 158 ? `${t.slice(0, 157).replace(/\s+\S*$/, '')}.` : t;
+  return s.length >= 70 ? s : `${s} PiggyBank is offered worldwide and states no fee or limit that is not sourced.`.slice(0, 158);
+}
+
+// ---- text ------------------------------------------------------------------------------------------------------------
+const hash = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+const pick = <T>(key: string, slot: string, xs: readonly T[]): T => xs[hash(`${key}|${slot}`) % xs.length]!;
+const list = (xs: readonly string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+export interface CPage { blocks: Block[]; faq: Qa[] }
+export function cryptoText(c: Coin, r: Reason | null, f: Feature | null, place: PlaceCtx | null): CPage {
+  const key = `${c.slug}|${r?.slug ?? ''}|${f?.slug ?? ''}|${place?.slug ?? ''}`, hub = `${c.slug}|`, N = c.name, nets = c.networks;
+  const netSentence = nets.length ? pick(hub, 'net', [`${N} (${c.symbol}) is listed in the open token lists on ${list(nets)}.`, `The open token lists name ${list(nets)} as ${nets.length > 1 ? 'networks' : 'the network'} for ${N}, with the symbol ${c.symbol}.`, `${N}, symbol ${c.symbol}, appears on ${list(nets)} in the open token lists we read.`]) : pick(hub, 'nonet', [`${N} has the symbol ${c.symbol}. The open token lists we read do not name a network for it, so this page does not either.`, `The symbol is ${c.symbol}. We name no network for ${N}, because the lists we read give none.`, `${N} trades under the symbol ${c.symbol}; its network is not named in the lists we read, so we leave it out.`]);
+  const blocks: Block[] = [];
+  if (!r) {
+    blocks.push({ id: 'intro', heading: '', paragraphs: [
+      pick(key, 'i1', [`If you hold ${N}, the question is how to turn it into money you can spend, and how to plan that. This page covers the planning: what to check before a top-up and where the sourced facts are.`, `A person who holds ${N} and wants a card has two questions: can this coin top up the card, and what does it cost. The sourced answers are on the coin and fee pages linked below, and this page helps you plan around them.`, `Holding ${N} and wanting to spend it with a card is a common plan. Here is how to approach it, and where to look for the figures that matter.`]),
+      netSentence] });
+    blocks.push({ id: 'what', heading: `Why people plan around ${N}`, paragraphs: [pick(key, 'w', [`People come to a card for different reasons, such as travel, subscriptions or a monthly budget. Each reason below has its own page for ${N}, with the steps to plan it.`, `Pick the reason closest to yours. Each page shows how to plan a top-up for that reason when you hold ${N}.`, `The links below take you to one page per reason, written for a person who holds ${N}.`])] });
+    blocks.push({ id: 'where', heading: 'Where the sourced facts are', paragraphs: [`The card is requested in the Telegram bot. The fees page publishes the fee schedule, and the coins and networks page lists only what the issuer has confirmed, each with its source and date. Read both before you move any ${N}, and ask in the bot if something is unclear.`] });
+  } else {
+    const S = low(r.title);
+    blocks.push({ id: 'intro', heading: '', paragraphs: [
+      pick(key, 'i1', [`${cap(S)} is what this page covers for someone who holds ${N} (${c.symbol}). ${r.situation}`, `For a person who holds ${N}, ${S} starts from one question. ${r.situation}`, `${r.situation} That is where ${S} begins when the coin you hold is ${N}.`]),
+      netSentence] });
+    blocks.push({ id: 'steps', heading: `How to plan ${S} with ${N}`, paragraphs: [
+      `${pick(key, 'st', ['The plan has these parts', 'The steps are', 'Plan these parts'])}: ${list(r.steps)}.`,
+      pick(key, 'st2', [`Whether ${N} tops up the card is answered on the sourced coin pages below, not on this page.`, `This page does not say that ${N} is supported. The coins and networks list is where that is stated, with its source.`, `Check the list of coins and networks before you move any ${N}, since this page makes no statement about support.`])] });
+  }
+  if (f && r) blocks.push({ id: 'feature', heading: f.title, paragraphs: [f.what, pick(key, 'fh', [`For ${low(r.title)}: ${low(f.help)}`, `${f.help} That applies to ${low(r.title)} as to any other plan.`, `Applied to ${low(r.title)}: ${low(f.help)}`])] });
+  blocks.push({ id: 'merchant', heading: 'Merchants and acceptance', paragraphs: [pick(key, 'mer', [
+    `Whether a merchant takes a card is the merchant's decision and its payment provider's. We do not list merchants that take the PiggyBank card, because no list has been checked yet. Read the merchant's own payment page before you pay.`,
+    `We make no statement about which merchants take the card. Check what the merchant's payment page says before you rely on it.`,
+    `No list of merchants that take the card has been checked yet, so this page names none. The merchant's own payment page is the place to look.`])] });
+  if (place) {
+    const pop = place.population !== null && place.population > 0 ? place.population.toLocaleString('en-CA') : null;
+    blocks.push({ id: 'place', heading: `In ${place.name}`, paragraphs: [
+      pick(key, 'online', place.kind === 'country'
+        ? [`PiggyBank is offered worldwide, and that includes ${place.label}. Ask in the Telegram bot, where a person answers, about anything that depends on your situation.`, `The card is offered worldwide, ${place.label} included. For questions about your own case, ask in the Telegram bot.`]
+        : [`PiggyBank is offered worldwide. We hold no facts that are specific to ${place.label}, so this page covers the card in general. Ask in the Telegram bot, where a person answers.`, `The card is offered worldwide, and this page has nothing specific to ${place.label} beyond what is above. Ask in the Telegram bot.`]),
+      ...(pop ? [pick(key, 'pop', [`${place.name} has a population of ${pop} (GeoNames).`, `GeoNames lists ${place.name} with a population of ${pop}.`])] : []),
+      `This page makes no statement about the rules, taxes or reporting duties that apply to crypto or to cards where you live. Those depend on your situation, so ask a qualified adviser.`] });
+  }
+  blocks.push({ id: 'next', heading: 'Next step', paragraphs: [pick(key, 'next', [`Open the Telegram bot to ask about the card. A person answers questions about your own case.`, `The bot is the place to start: ask about the card and what applies to you, and a person answers.`, `To begin, message the PiggyBank Telegram bot. Questions about your case are answered by a person.`])] });
+  const faq: Qa[] = [];
+  faq.push({ question: `Can I top up the card with ${N}?`, answer: `This page does not say. The list of coins and networks that top up the card is on the coins page, with its source and date. Check it before you move any ${N}.` });
+  if (r) faq.push({ question: `How do I plan ${low(r.title)} with ${N}?`, answer: `${cap(list(r.steps))}.` });
+  if (f) faq.push({ question: `What does ${low(f.title)} mean for ${N} holders?`, answer: f.what });
+  if (place) faq.push({ question: `Is the card available in ${place.name}?`, answer: `PiggyBank is offered worldwide. Rules about crypto and cards differ from place to place and by your own case, so ask in the bot, and a qualified adviser for the rules where you live.` });
+  return { blocks, faq };
+}
+/** The last check before a page is served: a sentence with banned wording is never shown. */
+export const safeBlocks = (bl: readonly Block[]): Block[] => bl.map((b) => ({ ...b, paragraphs: b.paragraphs.filter((p) => !FORBIDDEN.test(p)) })).filter((b) => b.paragraphs.length);
