@@ -1,3 +1,4 @@
 almash repo main @ 5ad5b8e (kit 0.4.12: button motion and elastic switch, REQ-075), vendored 2026-12-06. Do not edit here; changes go to the almash repo (packages/kit), then re-vendor.
 Includes chat (0.4.0), search (0.4.1), fx (0.4.2), whatsnew (0.4.3), AlertSound (0.4.4), wallet (0.4.5), world-places (0.4.8) and the Airwallex adapter and CSP option (0.4.9, 0.4.10). PiggyBank takes payments in crypto only, so the Airwallex parts are present but not wired (owner rule). No local patches.
 Dec 6: crawl-watch files of kit 0.4.11 added (almash main @ cf853ff): README.md, bin/test-sql.sh, src/heal/*, src/sql/crawl-watch.sql.tmpl (PiggyBank applies its own migration 0052 instead), src/sql/tests/20_crawl_watch.sql; the rest of the kit stays as vendored above.
+Dec 6: bin/check-checkin-wording.mjs added from almash kit 0.8.1; the rest stays as vendored above.
