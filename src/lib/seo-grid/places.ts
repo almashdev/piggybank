@@ -26,8 +26,17 @@ function index(): Index {
   }
   return (cache = { set, countryName, countryRow, regionName, grid, children });
 }
-/** REQ-024 (Abbas Dec 6: no brand above about 50 billion pages): only countries, regions and Canadian cities and neighbourhoods are served. */
-export const inGrid = (r: WorldPlace): boolean => r.feature === 'country' || r.feature === 'region' || r.country === 'CA';
+/** REQ-071 (Abbas Dec 6: "there's no point in having more than 1 billion pages per business"): every grid serves every country, the
+ *  Canadian provinces and the 300 largest Canadian cities (565 places). Every other place answers not found. */
+export const GRID_CITIES = 300;
+let gridSet: Set<string> | null = null;
+function gridSlugs(): Set<string> {
+  if (gridSet) return gridSet;
+  const all = index().set.all();
+  const cities = all.filter((r) => r.country === 'CA' && r.feature === 'city').sort((a, b) => (b.population ?? 0) - (a.population ?? 0) || (a.slug < b.slug ? -1 : 1)).slice(0, GRID_CITIES);
+  return (gridSet = new Set([...all.filter((r) => r.feature === 'country' || (r.feature === 'region' && r.country === 'CA')), ...cities].map((r) => r.slug)));
+}
+export const inGrid = (r: WorldPlace): boolean => gridSlugs().has(r.slug);
 export const placeBySlug = (slug: string): WorldPlace | null => { const r = SLUG.test(slug) && slug.length <= 120 ? index().set.bySlug(slug) ?? null : null; return r && inGrid(r) ? r : null; };
 /** Indexable places: every country (owner statement), and Canadian neighbourhoods that have a position and a census population (kit 0.4.8,
  *  owner's standing rule that every brand covers every Canadian neighbourhood). Everything else is served noindex, follow. */
