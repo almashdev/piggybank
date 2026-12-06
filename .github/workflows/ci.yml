@@ -25,7 +25,7 @@ env:
   NEXT_TELEMETRY_DISABLED: '1'
 jobs:
   check:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 25
     services:
       postgres:
@@ -77,7 +77,7 @@ jobs:
         with: { name: next-build, path: ".next/standalone\n.next/static\npublic\ninfra/Dockerfile", include-hidden-files: true, retention-days: 3 }
   # The Expo app is type-checked and its API client tests run on every pull request (no store build here: that is the apps workflow).
   native:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -94,7 +94,7 @@ jobs:
   deploy:
     needs: [check, native]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     environment: production
     concurrency: { group: deploy-piggybank, cancel-in-progress: false }
