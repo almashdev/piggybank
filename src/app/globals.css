@@ -161,7 +161,7 @@ html, body { overflow-x: clip; }
 .reveal-stagger > * { opacity: 0; transform: translateY(8px); animation: stagger-in var(--t-2) var(--ease-in-out) forwards; }
 .reveal-stagger > *:nth-child(2) { animation-delay: 40ms; } .reveal-stagger > *:nth-child(3) { animation-delay: 80ms; } .reveal-stagger > *:nth-child(4) { animation-delay: 120ms; } .reveal-stagger > *:nth-child(n+5) { animation-delay: 160ms; }
 @keyframes stagger-in { to { opacity: 1; transform: none; } }
-@media (hover: hover) { .btn:not([disabled]):hover { box-shadow: 0 2px 0 oklch(1 0 0 / 0.08); } .tbl tbody tr:hover { background: oklch(1 0 0 / 0.03); } }
+@media (hover: hover) { .btn:not([disabled], .btn--primary):hover { box-shadow: 0 2px 0 oklch(1 0 0 / 0.08); } .tbl tbody tr:hover { background: oklch(1 0 0 / 0.03); } }
 input, select, textarea { font-size: max(1rem, 16px); }
 @media (prefers-reduced-motion: reduce) {
   .skel, .logo-line circle, .logo-line ellipse, .btn.is-done, .reveal-stagger > * { animation: none; }
@@ -237,3 +237,7 @@ input, select, textarea { font-size: max(1rem, 16px); }
   @keyframes pb-card { 50% { transform: rotate(4deg) translate3d(0, -10px, 0); } }
 }
 @media (max-width: 55.99rem) { .hero-visual { min-height: 24rem; } .pb-card { right: 2%; } }
+
+/* REQ-075 button motion in PiggyBank pink (html:root outranks the kit's :root defaults) */
+html:root { --bm-ledge: #9d1257; --bm-glow: rgb(255 255 255 / 0.3); --bm-glow-ghost: rgb(255 255 255 / 0.07); --bm-switch-on: #4ade80; --bm-switch-off: oklch(1 0 0 / 0.2); --bm-focus: var(--coin); }
+html:not([data-motion="reduced"]) .btn:not(.btn--primary)::before { background: radial-gradient(7rem circle at var(--mx, 50%) var(--my, 50%), var(--bm-glow-ghost), transparent 70%); }
