@@ -37,7 +37,7 @@ async function Body({ h }: { h: Holder }) {
         : <Empty text="Nobody is on the board yet this month. Opt in below and invite a friend." />}
       {!h.view_as && <ActionForm action={cardAct} submit={lb.on ? 'Save' : 'Show me on the leaderboard'}><input type="hidden" name="_op" value="leaderboard_set" /><input type="hidden" name="_path" value="/account/referral" />
         <div className="field"><label className="label" htmlFor="lbname">Display name (3 to 20 letters or numbers)</label><input className="input" id="lbname" name="name" defaultValue={lb.name ?? ''} minLength={3} maxLength={20} pattern="[A-Za-z0-9][A-Za-z0-9 _.\-]{1,18}[A-Za-z0-9]" autoComplete="nickname" /></div>
-        <label className="row"><input type="checkbox" name="b:on" defaultChecked={lb.on || !lb.name} /> Show me on the leaderboard</label>
+        <label className="row"><input type="checkbox" role="switch" className="switch" name="b:on" defaultChecked={lb.on || !lb.name} /> Show me on the leaderboard</label>
         <p className="hint">Untick and save to hide yourself at any time. Never your Telegram name or email.</p></ActionForm>}
     </Section>
     <Section title="Payouts">{d.payouts.length ? <ul>{d.payouts.map((p, i) => <li key={i}>{usd(p.cents)}: {p.status === 'paid' ? `paid ${day(p.paid_at)}` : `${label(p.status)}, due by ${day(p.due_at)}`}</li>)}</ul> : <p className="muted">No payouts yet.</p>}</Section>
