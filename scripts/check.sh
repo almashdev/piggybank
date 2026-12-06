@@ -4,12 +4,8 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 step() { echo; echo "=== $1"; }
-<<<<<<< HEAD
-step "text check (dashes, focused tests, secrets)"; bash node_modules/@almash/kit/bin/check-text.sh
-=======
 step "text check (dashes, focused tests, secrets)"; bash node_modules/@almash/kit/bin/check-text.sh
 step "check-in wording"; node node_modules/@almash/kit/bin/check-checkin-wording.mjs
->>>>>>> origin/main
 step "learn check";                                npm run -s learn:check
 step "copy check";                                 node tests/lint/copylint.mjs
 step "migration guard";                            node node_modules/@almash/kit/bin/check-migrations.mjs
