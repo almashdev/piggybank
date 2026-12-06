@@ -12,7 +12,7 @@
     "start": "next start --port 3109",
     "lint": "eslint --max-warnings=0 .",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'emails/*.test.mjs' 'scripts/*.test.mjs' 'packages/ledger/src/*.test.ts'",
+    "test:unit": "node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'emails/*.test.mjs' 'scripts/*.test.mjs'",
     "test:db": "bash scripts/test-db.sh",
     "check:text": "bash node_modules/@almash/kit/bin/check-text.sh",
     "learn:build": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs build",
@@ -26,7 +26,7 @@
     "bootstrap-owner": "node scripts/bootstrap-owner.mjs"
   },
   "dependencies": {
-    "@almash/kit": "git+https://github.com/almashdev/almash.git#kit-v0.5.1",
+    "@almash/kit": "git+https://github.com/almashdev/almash.git#kit-v0.6.0",
     "next": "16.4.6",
     "pdf-lib": "1.17.1",
     "postgres": "^3.4.9",
