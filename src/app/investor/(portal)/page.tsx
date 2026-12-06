@@ -1,4 +1,4 @@
-import { InvestorDashboard, InvestorFrame } from '@kit/investor/ui.tsx';
+import { InvestorDashboard, InvestorFrame } from '@almash/kit/src/investor/ui.tsx';
 import { BUSINESS, investorFeedItems, readLibrary, requireInvestor } from '@/server/investor';
 
 export default async function InvestorHome() {

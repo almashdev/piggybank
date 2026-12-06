@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { gscConsentUrl } from '@kit/seo/gsc-google.ts';
+import { gscConsentUrl } from '@almash/kit/src/seo/gsc-google.ts';
 import { gscConfig } from '@/integrations/search';
 import { getSession, isAdmin } from '@/lib/server/session';
 

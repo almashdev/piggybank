@@ -1,5 +1,5 @@
 import 'server-only';
-import { runGscSyncNow, type GscConfig } from '@kit/seo/gsc-google.ts';
+import { runGscSyncNow, type GscConfig } from '@almash/kit/src/seo/gsc-google.ts';
 import { ORIGIN } from '@/lib/site';
 
 // Google Search Console (kit runGscSync over fetch). IndexNow stays in src/server/jobs.ts (0005).

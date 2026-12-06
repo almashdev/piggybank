@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rankItems } from '../../../packages/kit/src/search/rank.ts';
+import { rankItems } from '@almash/kit/src/search/rank.ts';
 import { dialogItems } from './dialog-items.ts';
 
 test('the dialog list keeps every kind, drops repeats and ranks a title first', () => {

@@ -11,8 +11,8 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { runAudit } from '../../packages/kit/src/seo/audit.ts';
-import { codeAt } from '../../packages/kit/src/auth/totp.ts';
+import { runAudit } from '@almash/kit/src/seo/audit.ts';
+import { codeAt } from '@almash/kit/src/auth/totp.ts';
 import { hashPassword } from '../../src/lib/auth/password.ts';
 import { signMediaToken } from '../../src/integrations/social/media.ts';
 

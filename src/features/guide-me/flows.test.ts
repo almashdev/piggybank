@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { checkFlows } from '../../../packages/kit/src/guide-me/check.ts';
-import type { Flow } from '../../../packages/kit/src/guide-me/engine.ts';
+import { checkFlows } from '@almash/kit/src/guide-me/check.ts';
+import type { Flow } from '@almash/kit/src/guide-me/engine.ts';
 
 // Guide me step files (0039): whole, only PiggyBank's roles, people and portals, and every element a step names is on a
 // live screen (a data-guide="..." in the code; kit check.ts, as the Almash site's flows.test.ts).

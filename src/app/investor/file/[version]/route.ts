@@ -1,4 +1,4 @@
-import { fileGet } from '@kit/investor/index.ts';
+import { fileGet } from '@almash/kit/src/investor/index.ts';
 import { investorDeps } from '@/server/investor';
 
 // The signed file link (5 minutes): the signature is checked before the database is asked. Nothing changes on GET.

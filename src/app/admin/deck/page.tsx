@@ -1,6 +1,6 @@
-import '@kit/learn/learn.css';
-import type { DeckUpdate } from '@kit/learn/index.ts';
-import { DeckView } from '@kit/learn/ui.tsx';
+import '@almash/kit/src/learn/learn.css';
+import type { DeckUpdate } from '@almash/kit/src/learn/index.ts';
+import { DeckView } from '@almash/kit/src/learn/ui.tsx';
 import { requireAdmin } from '@/lib/server/session';
 import { LEARN } from '@/features/learn/server';
 import { deck } from '@/content/deck';

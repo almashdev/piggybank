@@ -1,5 +1,5 @@
 import 'server-only';
-import type { EntityFacts } from '@kit/seo/llms.ts';
+import type { EntityFacts } from '@almash/kit/src/seo/llms.ts';
 import { FIXED_PAGES, ORIGIN } from '@/lib/site';
 import { FAQ } from '@/features/site/content';
 import { ownFacts, publicSettings } from './public';

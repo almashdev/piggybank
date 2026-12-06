@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { negativeHits } from '../../../packages/kit/src/seo/copy-lint.ts';
+import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
 import { CATEGORIES, OWNER_STATEMENT, USES } from './dims.ts';
 import { addressable, compareBases, familyFiles, familyTotal, familyUrl, modPath, parseCompare, parseMods, perBase, variantAt } from './grid.ts';
 import { childrenOf, isReviewed, nearby, placeBySlug, placeCount, placeCtx, reviewedPlaces } from './places.ts';

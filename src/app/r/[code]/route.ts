@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { call } from '@/lib/db/repo';
-import { isBot } from '@kit/track/shared.ts';
+import { isBot } from '@almash/kit/src/track/shared.ts';
 import { ipHash } from '@/lib/server/session';
 import { visitorId } from '@/server/public';
 import { REF_COOKIE } from '@/server/referral';

@@ -1,5 +1,5 @@
-import { AlertSound } from '@kit/fx/AlertSound.tsx';
-import { MuteButton } from '@kit/fx/MuteButton.tsx';
+import { AlertSound } from '@almash/kit/src/fx/AlertSound.tsx';
+import { MuteButton } from '@almash/kit/src/fx/MuteButton.tsx';
 import { Live } from '@/components/client';
 import { read } from '@/lib/server/session';
 

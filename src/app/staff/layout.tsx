@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { gateAllows } from '@kit/learn/index.ts';
+import { gateAllows } from '@almash/kit/src/learn/index.ts';
 import { PortalShell } from '@/features/portal/ui';
 import { read, requireAgreement, requireStaff } from '@/lib/server/session';
 import { learn, LEARN } from '@/features/learn/server';

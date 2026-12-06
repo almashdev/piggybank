@@ -1,4 +1,4 @@
-import { adminVersionGet } from '@kit/investor/index.ts';
+import { adminVersionGet } from '@almash/kit/src/investor/index.ts';
 import { investorDeps, requireInvestorAdmin } from '@/server/investor';
 
 // Any version of a library document, for an Admin: a 5-minute signed link (or the deck's own link).

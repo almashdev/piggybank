@@ -1,6 +1,6 @@
-import '@kit/learn/learn.css';
-import { learnError, type StudySection } from '@kit/learn/index.ts';
-import { LearnNotice, StudyView } from '@kit/learn/ui.tsx';
+import '@almash/kit/src/learn/learn.css';
+import { learnError, type StudySection } from '@almash/kit/src/learn/index.ts';
+import { LearnNotice, StudyView } from '@almash/kit/src/learn/ui.tsx';
 import { requireStaff } from '@/lib/server/session';
 import { learn, LEARN } from '@/features/learn/server';
 import { learnQuiz, learnSeen } from '@/features/learn/actions';

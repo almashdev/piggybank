@@ -32,7 +32,6 @@ the smoke run (public pages, SEO audit, the quality gate, the Telegram flow, sig
 | `db/migrations`, `db/tests` | Numbered migrations (never edited once on main) and the SQL tests |
 | `src/app` | Public site `(site)`, `/staff`, `/admin`, `/sign-in`, API routes and webhooks |
 | `src/features`, `src/server`, `src/integrations` | Page logic, server-only modules and actions, adapters (Telegram, mail) with fakes |
-| `packages/kit` | The shared kit, vendored unchanged (`VENDORED_FROM` names the commit) |
 | `emails` | Catalogue, brand theme, templates, the email check |
 | `infra`, `.github/workflows/ci.yml` | Server files for one app, and the check and deploy workflow |
 | `docs` | Knowledge base, hosting, releases, change records, handoff and owner steps |

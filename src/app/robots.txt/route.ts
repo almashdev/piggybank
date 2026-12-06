@@ -1,4 +1,4 @@
-import { robotsTxt } from '@kit/seo/robots.ts';
+import { robotsTxt } from '@almash/kit/src/seo/robots.ts';
 import { ORIGIN } from '@/lib/site';
 import { searchState } from '@/server/seo';
 

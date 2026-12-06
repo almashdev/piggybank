@@ -1,4 +1,4 @@
-import type { Deck } from '@kit/learn/index.ts';
+import type { Deck } from '@almash/kit/src/learn/index.ts';
 
 // The investor deck's slides (kit learn): see docs/kit/guides-academy-deck.md in the platform repo. Every figure names
 // its source (the handoff pack and the build plan); fees, card numbers, traction and financials stay "to confirm"

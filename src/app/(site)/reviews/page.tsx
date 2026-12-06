@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Shell, TelegramButton } from '@/components/site';
 import { meta } from '@/features/site/content';
-import { reviews as reviewsLd } from '@kit/seo/jsonld.ts';
+import { reviews as reviewsLd } from '@almash/kit/src/seo/jsonld.ts';
 import { reviewsPublic } from '@/server/seo';
 
 // Reviews are real only: each one was written by a cardholder about an order they paid for, and the database refuses

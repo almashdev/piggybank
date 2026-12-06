@@ -1,5 +1,5 @@
-import '@kit/learn/learn.css';
-import { AdminEmailRules, type EmailRuleRow } from '@kit/ui/AdminEmailRules.tsx';
+import '@almash/kit/src/learn/learn.css';
+import { AdminEmailRules, type EmailRuleRow } from '@almash/kit/src/ui/AdminEmailRules.tsx';
 import { Do, Head, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
 import { emailRuleSet } from '@/server/actions/heal';

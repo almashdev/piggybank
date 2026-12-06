@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { checkUpload, storageKey } from '@kit/security/upload.ts';
+import { checkUpload, storageKey } from '@almash/kit/src/security/upload.ts';
 import { call, dbMessage } from '@/lib/db/repo';
 import { getHolder, hDo } from '@/server/account';
 import { fileStore } from '@/server/files';

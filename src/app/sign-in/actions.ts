@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import QRCode from 'qrcode-generator';
 import { call } from '@/lib/db/repo';
 import { burnPasswordCheck, verifyPassword } from '@/lib/auth/password';
-import { acceptedStep, newSecret, otpauthUri } from '@kit/auth/totp.ts';
+import { acceptedStep, newSecret, otpauthUri } from '@almash/kit/src/auth/totp.ts';
 import { hashRecovery, newRecoveryCodes } from '@/lib/auth/recovery';
 import { open, seal } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';

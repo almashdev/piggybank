@@ -1,4 +1,4 @@
-import { guideMeBody } from '@kit/guide-me/server.ts';
+import { guideMeBody } from '@almash/kit/src/guide-me/server.ts';
 import { call } from '@/lib/db/repo';
 import { getSession } from '@/lib/server/session';
 import { getHolder } from '@/server/account';

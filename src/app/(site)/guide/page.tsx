@@ -1,6 +1,6 @@
-import '@kit/learn/learn.css';
+import '@almash/kit/src/learn/learn.css';
 import { notFound } from 'next/navigation';
-import { GuideBook } from '@kit/learn/ui.tsx';
+import { GuideBook } from '@almash/kit/src/learn/ui.tsx';
 import { Shell, TelegramButton } from '@/components/site';
 import { learn } from '@/features/learn/server';
 import { meta } from '@/features/site/content';

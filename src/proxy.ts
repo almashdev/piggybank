@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { cspHeader, newNonce, securityHeaders } from '@kit/security/csp.ts';
-import { crossSiteWriteRefused, CROSS_SITE_REFUSAL } from '@kit/security/request-guard.ts';
-import { createShield, DEFAULT_PORTAL_SEGMENTS } from '@kit/security/bot-shield.ts';
+import { cspHeader, newNonce, securityHeaders } from '@almash/kit/src/security/csp.ts';
+import { crossSiteWriteRefused, CROSS_SITE_REFUSAL } from '@almash/kit/src/security/request-guard.ts';
+import { createShield, DEFAULT_PORTAL_SEGMENTS } from '@almash/kit/src/security/bot-shield.ts';
 import { PROGRAMMATIC } from '@/lib/site';
 
 // Before every page and route: the crawler shield, the cross-site write guard, the nonce CSP and the fixed security

@@ -1,4 +1,4 @@
-import type { SiteSeo } from '@kit/seo/config.ts';
+import type { SiteSeo } from '@almash/kit/src/seo/config.ts';
 
 export const ORIGIN = (process.env.APP_URL ?? 'https://piggybank.cards').replace(/\/+$/, '');
 export const SITE: SiteSeo = { origin: ORIGIN, name: 'PiggyBank', titleSuffix: ' | PiggyBank', locale: 'en', defaultImage: '/og?title=PiggyBank', logo: '/icon.svg' };

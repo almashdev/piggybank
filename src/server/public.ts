@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { call } from '@/lib/db/repo';
-import { LastGood } from '@kit/platform/last-good.ts';
+import { LastGood } from '@almash/kit/src/platform/last-good.ts';
 import { ipHash } from '@/lib/server/session';
 import { env } from '@/lib/server/env';
 import { hmacHex, safeEqual } from '@/lib/crypto/enc';

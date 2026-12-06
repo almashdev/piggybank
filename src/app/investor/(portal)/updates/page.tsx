@@ -1,4 +1,4 @@
-import { InvestorFrame, InvestorUpdates } from '@kit/investor/ui.tsx';
+import { InvestorFrame, InvestorUpdates } from '@almash/kit/src/investor/ui.tsx';
 import { BUSINESS, investorFeedItems, markNoticesRead, requireInvestor } from '@/server/investor';
 
 export const metadata = { title: 'Updates', robots: { index: false, follow: false } };

@@ -1,5 +1,5 @@
-import '@kit/learn/learn.css';
-import { AcademySetup } from '@kit/learn/ui.tsx';
+import '@almash/kit/src/learn/learn.css';
+import { AcademySetup } from '@almash/kit/src/learn/ui.tsx';
 import { requireAdmin } from '@/lib/server/session';
 import { learn, LEARN } from '@/features/learn/server';
 import { learnSetup } from '@/features/learn/actions';

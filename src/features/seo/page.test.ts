@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPage, FORBIDDEN, wordCount, type Fact, type SeoRow } from './page.ts';
-import { checkMeta } from '../../../packages/kit/src/seo/meta.ts';
+import { checkMeta } from '@almash/kit/src/seo/meta.ts';
 
 // Fixture facts only: made-up values to exercise the builder. Real values come from the issuer schedule in Admin.
 const facts = (subject: string, tag: string): Fact[] => ['Minimum top-up', 'Top-up fee', 'Daily top-up limit', 'Monthly top-up limit', 'Confirmations needed', 'Typical arrival time', 'Network fee (7 day median)', 'Smallest unit accepted']

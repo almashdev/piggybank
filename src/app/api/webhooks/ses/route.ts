@@ -1,5 +1,5 @@
 import { call } from '@/lib/db/repo';
-import { verifySns, sesEvents } from '@kit/email/sns.ts';
+import { verifySns, sesEvents } from '@almash/kit/src/email/sns.ts';
 
 // Bounces and complaints from the email provider (an SNS topic). The signature is verified on the raw body against
 // the topic set in SES_SNS_TOPIC_ARN; anything else is refused. A bounce or complaint suppresses the address.
