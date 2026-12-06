@@ -49,11 +49,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund
-      - name: Playwright and its browser (kept out of the app's own dependencies)
+      - name: Chromium for the SEO overflow check (kit almash-seo-overflow runs in the smoke step)
+        run: npx playwright install --with-deps chromium
+      - name: Playwright for the screenshot run (kept out of the app's own dependencies)
         if: env.SCREENS == '1'
-        run: |
-          mkdir -p "$PW_DIR" && cd "$PW_DIR" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1
-          npx playwright install --with-deps chromium
+        run: mkdir -p "$PW_DIR" && cd "$PW_DIR" && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1
       - name: Lighthouse tools (kept out of the app's own dependencies)
         if: env.LIGHTHOUSE == '1'
         run: |
@@ -108,6 +108,11 @@ jobs:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: bash infra/ci/deploy-app.sh deploy piggybank
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: No SEO text off the screen on the live site (kit almash-seo-overflow)
+        run: BASE_URL=https://piggybank.cards node node_modules/@almash/kit/bin/seo-overflow.mjs --per-shape 2 --max-pages 40 --max-files 4 --scope '.page'
       - name: Live check (fails the deploy on a 5xx, a schema mismatch or a broken sign-in page)
         run: |
           curl -fsS https://piggybank.cards/api/health | tee /dev/stderr | grep -q '"ok":true'
