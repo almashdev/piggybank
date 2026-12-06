@@ -3,7 +3,10 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { call } from '@/lib/db/repo';
 import { evidencedCategories } from '@/server/seo';
-import { Shell, TelegramButton, Faq } from '@/components/site';
+import '@almash/kit/seo-viz/viz.css';
+import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
+import { Shell, TelegramButton } from '@/components/site';
+import { factsSection, linkSection, stepsSection, textSection } from './viz';
 import { meta } from '@/features/site/content';
 import { buildPage, linkLabel, type Family, type SeoRow } from './page';
 import { CATEGORIES, USES, catBySlug, usageBySlug } from '@/lib/seo-grid/dims';
@@ -19,7 +22,6 @@ async function load(family: Family, a: string, b?: string, c?: string, m: Mods =
   if (r.status === 'redirect' && r.to) permanentRedirect(`${r.to}${modPath(m)}`);
   return r.status === 'ok' ? r : null;
 }
-const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** The grid context of a variant. Null when the place does not exist (a 404). */
 export function gridCtx(m: Mods): Ctx | null {
@@ -73,18 +75,17 @@ export async function SeoPage({ family, a, b, c, mods = NO_MODS }: { family: Fam
         <p className="kicker">{p.kicker}</p><h1>{g.h1}</h1>
         {p.paragraphs.slice(0, 1).map((x) => <p className="lead" key={x}>{x}</p>)}
         <TelegramButton from={g.path} />
-        {extra.map((x) => <section key={x.heading}><h2 style={{ marginTop: 32 }}>{x.heading}</h2>{x.paragraphs.map((t) => <p key={t}>{t}</p>)}</section>)}
-        {p.facts.length > 0 && <><h2 style={{ marginTop: 32 }}>The numbers</h2>
-          <table className="facts"><tbody>{p.facts.map((f) => <tr key={f.subject + f.label}><th scope="row">{f.label}</th><td>{f.value}<small>{f.source}, {day(f.as_of)}</small></td></tr>)}</tbody></table></>}
-        {r.networks && r.networks.length > 0 && <><h2 style={{ marginTop: 32 }}>Networks</h2><ul className="chips">{r.networks.map((n) => <li key={n.slug}><Link href={`/spend/${a}/${n.slug}`}>{r.coin!.symbol} on {n.name}</Link></li>)}</ul></>}
-        {p.steps.length > 0 && <><h2 style={{ marginTop: 32 }}>Step by step</h2><ol>{p.steps.map((x) => <li key={x}>{x}</li>)}</ol></>}
-        <h2 style={{ marginTop: 32 }}>What to know</h2>
-        {p.paragraphs.slice(1).map((x) => <p key={x}>{x}</p>)}
-        {faq.length > 0 && <><h2 style={{ marginTop: 32 }}>Questions</h2><Faq items={faq} /></>}
+        <VizBoard sections={[
+          ...extra.map((x, i) => textSection(`g${i}`, x.heading, x.paragraphs, 'sparkle')),
+          ...(p.facts.length > 0 ? [factsSection('The numbers', p.facts)] : []),
+          ...(r.networks && r.networks.length > 0 ? [linkSection('networks', 'Networks', r.networks.map((n) => ({ href: `/spend/${a}/${n.slug}`, label: `${r.coin!.symbol} on ${n.name}` })), 'globe')] : []),
+          ...(p.steps.length > 0 ? [stepsSection(p.steps)] : []),
+          ...(p.paragraphs.length > 1 ? [textSection('know', 'What to know', p.paragraphs.slice(1), 'shield')] : [])
+        ]} />
+        {faq.length > 0 && <VizFaq items={faq.map((q) => ({ question: q.question, answer: q.answer }))} />}
         {r.also && r.also.length > 0 && <p className="muted" style={{ marginTop: 24 }}>Also searched as: {r.also.join(', ')}.</p>}
         {p.note && <p className="muted">{p.note}</p>}
-        {links.map((l) => <nav key={l.title} aria-label={l.title} style={{ marginTop: 24 }}><h2>{l.title}</h2><ul className="chips">{l.items.map((i) => <li key={i.href}><Link href={i.href}>{i.label}</Link></li>)}</ul></nav>)}
-        {r.links.length > 0 && <nav aria-label="Related pages" style={{ marginTop: 32 }}><h2>Related</h2><ul className="chips">{r.links.map((l) => <li key={l.path}><Link href={l.path}>{linkLabel(l)}</Link></li>)}</ul></nav>}
+        <VizBoard idPrefix="vz-links" sections={[...links.map((l, i) => linkSection(`l${i}`, l.title, l.items)), ...(r.links.length > 0 ? [linkSection('related', 'Related', r.links.map((l) => ({ href: l.path, label: linkLabel(l) })))] : [])]} />
         {ctx.place && <p className="muted">Place data: <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0){ctx.place.kind === 'neighbourhood' ? <>, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL)</> : null}.</p>}
         <p style={{ marginTop: 32 }}>See the full <Link href="/fees">fees and limits</Link>, or <Link href="/contact">ask a person</Link>.</p>
       </article>

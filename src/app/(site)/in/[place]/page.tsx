@@ -1,3 +1,5 @@
+import '@almash/kit/seo-viz/viz.css';
+import { VizBoard } from '@almash/kit/seo-viz';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Shell, TelegramButton } from '@/components/site';
@@ -24,9 +26,14 @@ export default async function Page({ params }: P) {
         <p className="kicker">Countries</p><h1>The PiggyBank card in {p.label}</h1>
         <p className="lead">PiggyBank is offered worldwide{p.kind === 'country' ? <>, and that includes {p.label}</> : <>. This page has no facts that are specific to {p.label}</>}. Nothing here is a statement about the rules, taxes or reporting duties where you live.</p>
         <TelegramButton from={`/in/${row.slug}`} />
-        {bases.length > 0 && <><h2 style={{ marginTop: 32 }}>Coins and networks</h2><ul className="chips">{bases.slice(0, 60).map((h) => <li key={h.path}><Link href={`${h.path}/in/${row.slug}`}>{h.label} in {p.name}</Link></li>)}</ul></>}
-        {kids.length > 0 && <><h2 style={{ marginTop: 32 }}>Places in {p.name}</h2><ul className="chips">{kids.map((q) => <li key={q.slug}><Link href={`/in/${q.slug}`}>{q.name}</Link></li>)}</ul></>}
-        {near.length > 0 && <><h2 style={{ marginTop: 32 }}>Near {p.name}</h2><ul className="chips">{near.map((q) => <li key={q.slug}><Link href={`/in/${q.slug}`}>{q.name}</Link></li>)}</ul></>}
+        <VizBoard sections={[
+          { id: 'glance', heading: `${p.name} in numbers`, icon: 'pin', paras: [], stats: [
+            ...(bases.length ? [{ value: String(bases.length), label: 'Coin and network pages here' }] : []),
+            ...(kids.length ? [{ value: String(kids.length), label: `Places in ${p.name} listed` }] : []),
+            ...(near.length ? [{ value: String(near.length), label: 'Places nearby listed' }] : [])] },
+          ...(bases.length > 0 ? [{ id: 'coins', heading: 'Coins and networks', icon: 'coin', paras: [], links: bases.slice(0, 60).map((h) => ({ href: `${h.path}/in/${row.slug}`, label: `${h.label} in ${p.name}` })) }] : []),
+          ...(kids.length > 0 ? [{ id: 'inside', heading: `Places in ${p.name}`, icon: 'pin', paras: [], links: kids.map((q) => ({ href: `/in/${q.slug}`, label: q.name })) }] : []),
+          ...(near.length > 0 ? [{ id: 'near', heading: `Near ${p.name}`, icon: 'route', paras: [], links: near.map((q) => ({ href: `/in/${q.slug}`, label: q.name })) }] : [])]} />
         {p.parent && <p className="muted" style={{ marginTop: 24 }}>Part of <Link href={`/in/${p.parent.slug}`}>{p.parent.name}</Link>.</p>}
         <p className="muted">Place data: <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0){row.feature === 'neighbourhood' ? <>, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL)</> : null}.</p>
       </div>

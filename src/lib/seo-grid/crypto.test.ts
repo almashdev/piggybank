@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
+import { wordCount } from '../../features/seo/page.ts';
+import { FEATURES, PER_COIN, REASONS, SPEND_SLUG, coinBySlug, coinCount, cryptoAddressable, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, indexableCoins, parseCrypto, safeBlocks, sitemapAt, sitemapFiles, sitemapTotal } from './crypto.ts';
+import { FORBIDDEN } from './text.ts';
+import { isReviewed, placeBySlug, placeCount, placeCtx } from './places.ts';
+
+const SAMPLE = ['bitcoin', 'ethereum', 'uniswap', 'chainlink', ...indexableCoins().filter((_, i) => i % 400 === 0).map((c) => c.slug)];
+const PLACES = [null, 'canada', 'canada-ontario-toronto', 'canada-ontario'];
+const similar = (a: string, b: string) => { const sh = (s: string) => { const w = s.toLowerCase().split(/\s+/); return new Set(w.slice(4).map((_, i) => w.slice(i, i + 5).join(' '))); }; const x = sh(a), y = sh(b); let n = 0; for (const k of x) if (y.has(k)) n++; return n / Math.max(1, Math.min(x.size, y.size)); };
+test('reasons, features and the keyword "in" never share a slug', () => {
+  const all = [...REASONS.map((r) => r.slug), ...FEATURES.map((f) => f.slug), 'in'];
+  assert.equal(new Set(all).size, all.length);
+  for (const r of REASONS) assert.equal(r.steps.length, 3, r.slug);
+  for (const s of Object.keys(SPEND_SLUG)) assert.ok(s.length > 1);
+});
+test('the grammar reads reason, feature and place in order and refuses the rest', () => {
+  assert.deepEqual(parseCrypto([]), { reason: null, feature: null, place: null });
+  assert.deepEqual(parseCrypto(['shop-online', 'telegram-bot', 'in', 'canada']), { reason: 'shop-online', feature: 'telegram-bot', place: 'canada' });
+  for (const bad of [['telegram-bot'], ['shop-online', 'nope'], ['shop-online', 'in'], ['in'], ['shop-online', 'telegram-bot', 'shop-online'], ['x']]) assert.equal(parseCrypto(bad), null, bad.join('/'));
+  assert.equal(cryptoPath('bitcoin', { reason: 'shop-online', feature: 'telegram-bot', place: 'canada' }), '/crypto/bitcoin/shop-online/telegram-bot/in/canada');
+});
+test('the coin list is large, clean, and counts are arithmetic', () => {
+  assert.ok(coinCount() > 9000 && indexableCoins().length > 9000 && coinBySlug('bitcoin') && !coinBySlug('../x'));
+  assert.equal(PER_COIN, 1 + REASONS.length * (1 + FEATURES.length));
+  assert.equal(sitemapTotal(), indexableCoins().length * PER_COIN);
+  const seen = new Set<string>(); for (let k = 0; k < PER_COIN * 3; k++) { const u = sitemapAt(k); assert.ok(!seen.has(u), u); seen.add(u); assert.ok(parseCrypto(u.split('/').slice(3)), u); }
+  assert.ok(sitemapFiles() >= 28);
+  const a = cryptoAddressable(coinCount(), placeCount());
+  assert.ok(a > 330e9 && a < 500e9, String(a));
+  for (const c of indexableCoins()) assert.ok(!FORBIDDEN.test(`${c.name} ${c.symbol}`));
+});
+test('every sampled page: words enough, no unfilled slot, no banned wording, no acceptance claim, unique titles within 46 characters', () => {
+  const titles = new Map<string, string>(); let n = 0;
+  for (const slug of SAMPLE) {
+    const c = coinBySlug(slug)!;
+    for (const r of [null, ...REASONS.filter((_, i) => i % 3 === 0)]) for (const f of r ? [null, ...FEATURES] : [null]) for (const pl of PLACES) {
+      const place = pl ? placeCtx(placeBySlug(pl)!) : null, t = cryptoText(c, r, f, place), blocks = safeBlocks(t.blocks), key = cryptoPath(c.slug, { reason: r?.slug ?? null, feature: f?.slug ?? null, place: pl });
+      const all = [...blocks.flatMap((b) => [b.heading, ...b.paragraphs]), ...t.faq.flatMap((q) => [q.question, q.answer])].join(' ');
+      assert.ok(!/undefined|null|NaN|\{\w+\}|\[object| {2}/.test(all), key); assert.ok(!new RegExp('[\\u2014\\u2013]').test(all + cryptoH1(c, { reason: r, feature: f }, place)));
+      assert.ok(!FORBIDDEN.test(all), key); assert.deepEqual(negativeHits(all).map((h) => h.phrase), [], key);
+      assert.ok(!/accepted (at|by|in)|accepts the card|works (at|in|with) every/i.test(all), key);
+      assert.equal(blocks.length, t.blocks.length, key);
+      assert.ok(wordCount(blocks.flatMap((b) => b.paragraphs).join(' ')) >= 120, key);
+      const title = cryptoTitle(c, { reason: r, feature: f }, place), d = cryptoDescription(c, { reason: r, feature: f }, place);
+      assert.ok(title.length >= 20 && title.length <= 46, `${title} (${title.length})`); assert.ok(d.length >= 70 && d.length <= 160, `${d.length} ${key}`);
+      assert.ok(!titles.has(title) || titles.get(title) === key, `${title} twice: ${key} and ${titles.get(title)}`); titles.set(title, key); n++;
+    }
+  }
+  assert.ok(n > 1000);
+});
+test('two pages of one coin share little text; a coin with no network names none; a country is reviewed, a city is not', () => {
+  const c = coinBySlug('uniswap')!, f = (r: (typeof REASONS)[number] | null) => safeBlocks(cryptoText(c, r, null, null).blocks).flatMap((b) => b.paragraphs).join(' ');
+  assert.ok(similar(f(REASONS[0]!), f(REASONS[5]!)) < 0.5);
+  assert.ok(/not name|names? no network|leave it out/.test(cryptoText(indexableCoins().find((x) => x.networks.length === 0)!, null, null, null).blocks[0]!.paragraphs.join(' ')));
+  assert.ok(isReviewed('canada') && !isReviewed('canada-ontario-toronto'));
+});

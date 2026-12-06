@@ -1,8 +1,10 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { call } from '@/lib/db/repo';
-import { Shell, TelegramButton, Faq } from '@/components/site';
+import '@almash/kit/seo-viz/viz.css';
+import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
+import { Shell, TelegramButton } from '@/components/site';
+import { linkSection, textSection } from './viz';
 import { meta } from '@/features/site/content';
 import { USES, usageBySlug } from '@/lib/seo-grid/dims';
 import { modPath, parseCompare, parseMods } from '@/lib/seo-grid/grid';
@@ -44,16 +46,17 @@ export async function CompareCoins({ segs }: { segs: string[] }) {
         <p className="kicker">Compare</p><h1>{text.h1}</h1>
         {text.blocks.filter((x) => !x.heading).map((x) => x.paragraphs.map((t) => <p className="lead" key={t}>{t}</p>))}
         <TelegramButton from={b.path} />
-        <table className="facts"><thead><tr><th scope="col">Item</th><th scope="col">{text.head[0]}</th><th scope="col">{text.head[1]}</th></tr></thead>
-          <tbody>{text.rows.map(([k, l, r]) => <tr key={k}><th scope="row">{k}</th><td>{l}</td><td>{r}</td></tr>)}</tbody></table>
-        {text.blocks.filter((x) => x.heading).map((x) => <section key={x.heading}><h2 style={{ marginTop: 32 }}>{x.heading}</h2>{x.paragraphs.map((t) => <p key={t}>{t}</p>)}</section>)}
-        {use && <section><h2 style={{ marginTop: 32 }}>{use.name}</h2><p>{use.plan.join(' ')}</p></section>}
-        {place && <section><h2 style={{ marginTop: 32 }}>In {place.name}</h2><p>PiggyBank is offered worldwide{place.kind === 'country' ? `, ${place.label} included` : ''}. Ask in the Telegram bot, where a person answers, about anything that depends on your situation.</p></section>}
-        <h2 style={{ marginTop: 32 }}>Questions</h2><Faq items={text.faq} />
-        <nav aria-label="Related pages" style={{ marginTop: 24 }}><h2>Related</h2><ul className="chips">
-          <li><Link href={b.x.path}>{b.x.coin!.symbol}{b.x.network ? ` on ${b.x.network.name}` : ''}</Link></li><li><Link href={b.y.path}>{b.y.coin!.symbol}{b.y.network ? ` on ${b.y.network.name}` : ''}</Link></li>
-          {!use && !place && USES.map((u) => <li key={u.slug}><Link href={`${b.c.base}${modPath({ cat: null, use: u.slug, place: b.m.place })}`}>{u.name}</Link></li>)}
-          {place && near.map((q) => <li key={q.slug}><Link href={`${b.c.base}${modPath({ cat: null, use: b.m.use, place: q.slug })}`}>{q.name}</Link></li>)}</ul></nav>
+        <VizBoard sections={[
+          ...[0, 1].map((n) => ({ id: `side-${n}`, heading: text.head[n]!, icon: 'coin', paras: [] as string[], table: { head: ['Item', text.head[n]!], rows: text.rows.map((r) => [r[0]!, r[n + 1]!]) } })),
+          ...text.blocks.filter((x) => x.heading).map((x, i) => textSection(`b${i}`, x.heading!, x.paragraphs, 'gauge')),
+          ...(use ? [textSection('use', use.name, [use.plan.join(' ')], 'users')] : []),
+          ...(place ? [textSection('place', `In ${place.name}`, [`PiggyBank is offered worldwide${place.kind === 'country' ? `, ${place.label} included` : ''}. Ask in the Telegram bot, where a person answers, about anything that depends on your situation.`], 'globe')] : [])
+        ]} />
+        <VizFaq items={text.faq.map((q) => ({ question: q.question, answer: q.answer }))} />
+        <VizBoard idPrefix="vz-links" sections={[linkSection('related', 'Related', [
+          { href: b.x.path, label: `${b.x.coin!.symbol}${b.x.network ? ` on ${b.x.network.name}` : ''}` }, { href: b.y.path, label: `${b.y.coin!.symbol}${b.y.network ? ` on ${b.y.network.name}` : ''}` },
+          ...(!use && !place ? USES.map((u) => ({ href: `${b.c.base}${modPath({ cat: null, use: u.slug, place: b.m.place })}`, label: u.name })) : []),
+          ...(place ? near.map((q) => ({ href: `${b.c.base}${modPath({ cat: null, use: b.m.use, place: q.slug })}`, label: q.name })) : [])])]} />
         {place && <p className="muted">Place data: <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0).</p>}
       </article>
     </Shell>

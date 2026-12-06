@@ -87,6 +87,8 @@ jobs:
         working-directory: apps/piggybank-native
       - run: npm test
         working-directory: apps/piggybank-native
+      - name: Install the shared kit (the contract check lives in it)
+        run: npm ci --no-audit --no-fund
       - name: Phone app contract (docs/apps/native-publish.md)
         run: node node_modules/@almash/kit/bin/native-app-check.mjs
   deploy:
