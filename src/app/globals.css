@@ -242,6 +242,14 @@ input, select, textarea { font-size: max(1rem, 16px); }
 html:root { --bm-ledge: #9d1257; --bm-glow: rgb(255 255 255 / 0.3); --bm-glow-ghost: rgb(255 255 255 / 0.07); --bm-switch-on: #4ade80; --bm-switch-off: oklch(1 0 0 / 0.2); --bm-focus: var(--coin); }
 html:not([data-motion="reduced"]) .btn:not(.btn--primary)::before { background: radial-gradient(7rem circle at var(--mx, 50%) var(--my, 50%), var(--bm-glow-ghost), transparent 70%); }
 
+/* REQ-083: the kit's site menu. Below 56rem the row hides and a Menu button opens the list. */
+.nav .sm { --sm-fg: var(--text-2); --sm-hover: var(--text); --sm-panel-bg: #17171f; --sm-panel-fg: var(--text); --sm-border: var(--line); --sm-gap: var(--s-5); }
+.nav-phone { position: relative; } .nav-phone summary { list-style: none; cursor: pointer; padding: 8px 12px; min-height: 44px; display: flex; align-items: center; font-weight: 600; border: 1px solid var(--line); border-radius: 10px; }
+.nav-phone summary::-webkit-details-marker { display: none; }
+.nav-phone__panel { position: absolute; right: 0; top: calc(100% + 8px); width: min(88vw, 20rem); background: #17171f; border: 1px solid var(--line); border-radius: 12px; padding: 8px 16px; max-height: 75vh; overflow: auto; z-index: 30; --sm-fg: var(--text); --sm-hover: var(--pink); --sm-border: var(--line); }
+@media (min-width: 56rem) { .nav-phone { display: none; } }
+.head-cta .btn { white-space: nowrap; } .nav-phone__cta { padding: 12px 0 8px; } .nav-phone__cta .btn { width: 100%; justify-content: center; }
+@media (max-width: 30rem) { .head-cta { display: none; } }
 /* REQ-081 kit SEO board on the dark site: dark surface for the cards and questions (the glance band keeps its own gradient); the kit tokens give spacing and type */
 .vz, .vz-faq { --vz-accent: var(--pink); --ui-ok: #4ade80; --ui-shadow: none; }
 .vz-card, .vz-faq { --white: var(--ink-2); --grey-50: rgb(255 255 255 / 0.04); --grey-100: rgb(255 255 255 / 0.08); --grey-200: rgb(255 255 255 / 0.14); --grey-300: rgb(255 255 255 / 0.3); --vz-ink: #fff; --vz-line: rgb(255 255 255 / 0.12); --vz-tint: rgb(255 255 255 / 0.04); }
