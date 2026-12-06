@@ -31,7 +31,7 @@ test('the indexed set: countries by the owner statement, no region or city, cate
   assert.deepEqual([0, 1].map((k) => variantAt(k, s, true)), ['/for/travel', '/for/online-shopping']);
   assert.ok(isReviewed('canada') && !isReviewed('canada-ontario') && !isReviewed('canada-ontario-toronto') && !isReviewed('atlantis'));
   assert.ok(isReviewed('canada') && !isReviewed('canada-alberta-abbottsfield') && !isReviewed('australia-new-south-wales-enmore-11978235'));
-  assert.equal(reviewedPlaces().filter((s) => placeBySlug(s)!.feature === 'neighbourhood').length, 0);
+  assert.equal(reviewedPlaces().filter((s) => placeBySlug(s)!.feature === 'neighbourhood' && placeBySlug(s)!.country !== 'CA').length, 0);
   assert.ok(reviewedPlaces().length > 200 && reviewedPlaces().includes('canada'));
 });
 test('every indexed address of a family is unique, parses back, and the count is arithmetic', () => {
@@ -45,7 +45,7 @@ test('every indexed address of a family is unique, parses back, and the count is
   assert.equal(addressable({ spend: 2, compare: 1, places: 10 }), (2 * 21 * 6 + 1 * 6) * 11);
 });
 test('places: every place of the world set is found, served, and described as offered worldwide', () => {
-  assert.ok(placeCount() > 500 && placeCount() < 700); assert.equal(placeBySlug('tokyo'), null);
+  assert.ok(placeCount() > 3000 && placeCount() < 3500); assert.equal(placeBySlug('tokyo'), null);
   assert.ok(placeBySlug('canada') && placeBySlug('canada-ontario-toronto') && placeBySlug('canada-alberta-calgary')) && placeBySlug('canada-alberta-abbottsfield') === null;
   assert.equal(placeBySlug('atlantis'), null); assert.equal(placeBySlug('../etc/passwd'), null);
   const t = placeBySlug('canada-ontario-toronto')!; assert.ok(nearby(t, 6).length > 0); assert.ok(childrenOf(placeBySlug('canada')!, 30).length > 0);

@@ -28,7 +28,7 @@ test('the coin list is large, clean, and counts are arithmetic', () => {
   const seen = new Set<string>(); for (let k = 0; k < PER_COIN * 3; k++) { const u = sitemapAt(k); assert.ok(!seen.has(u), u); seen.add(u); assert.ok(parseCrypto(u.split('/').slice(3)), u); }
   assert.ok(sitemapFiles() >= 28);
   const a = cryptoAddressable(coinCount(), placeCount());
-  assert.ok(a > 0.3e9 && a < 1e9, String(a));
+  assert.ok(a > 3e9 && a < 5e9, String(a));
   for (const c of indexableCoins()) assert.ok(!FORBIDDEN.test(`${c.name} ${c.symbol}`));
 });
 test('every sampled page: words enough, no unfilled slot, no banned wording, no acceptance claim, unique titles within 46 characters', () => {
