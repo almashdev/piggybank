@@ -7,6 +7,7 @@ import { guarded } from '@/lib/sitemap-guard';
 import { ORIGIN } from '@/lib/site';
 import { gridFamilies } from '@/server/seo-grid';
 import { reviewedPlaces } from '@/lib/seo-grid/places';
+import { LETTERS, FILE_SIZE as CRYPTO_FILE, sitemapAt, sitemapFiles, sitemapTotal } from '@/lib/seo-grid/crypto';
 
 // REQ-071: the grid's sitemap files, decoded from their number (base page major, 50,000 addresses a file): spend-N.xml, compare-N.xml,
 // and places.xml (the hubs of reviewed places). pages.xml is the fixed, career and base pages (see /sitemap.xml).
@@ -21,9 +22,15 @@ export const GET = (_req: Request, { params }: { params: Promise<{ file: string 
     // a hub with nothing to list is a thin page: it is noindex and stays out of the sitemap, like the closed game
     const compare = hub.some((h) => h.family === 'compare' || h.family === 'alternatives'), spend = hub.some((h) => h.family !== 'compare' && h.family !== 'alternatives');
     const listed = (p: string) => (p === '/play' ? game : p === '/reviews' ? rev.count > 0 : p === '/compare' ? compare : p === '/spend' ? spend : true);
-    return new Response(urlset(ORIGIN, [...FIXED_PAGES.filter((p) => listed(p.path)).map((p) => ({ path: p.path, lastmod: built })), ...jobs.map((j) => ({ path: `/careers/${j.slug}`, lastmod: j.updated_at })), ...rows.map((r) => ({ path: r.path, lastmod: r.lastmod ?? built })), ...(await gridFamilies()).compare.bases.filter((b) => /^\/compare\/(coins|networks)\//.test(b)).map((b) => ({ path: b, lastmod: built }))]), { headers });
+    return new Response(urlset(ORIGIN, [...FIXED_PAGES.filter((p) => listed(p.path)).map((p) => ({ path: p.path, lastmod: built })), ...jobs.map((j) => ({ path: `/careers/${j.slug}`, lastmod: j.updated_at })), ...rows.map((r) => ({ path: r.path, lastmod: r.lastmod ?? built })), ...(await gridFamilies()).compare.bases.filter((b) => /^\/compare\/(coins|networks)\//.test(b)).map((b) => ({ path: b, lastmod: built })), ...LETTERS.map((l) => ({ path: `/crypto-list/${l}`, lastmod: built }))]), { headers });
   }
   if (name === 'places.xml') return new Response(urlset(ORIGIN, reviewedPlaces().map((s) => ({ path: `/in/${s}`, lastmod: null }))), { headers });
+  const cm = /^crypto-(\d{1,6})\.xml$/.exec(name);
+  if (cm) { // REQ-080: coin pages with no place, 50,000 addresses a file
+    const n = Number(cm[1]); if (!n || n > sitemapFiles()) return new Response('Not found', { status: 404 });
+    const from = (n - 1) * CRYPTO_FILE, to = Math.min(from + CRYPTO_FILE, sitemapTotal());
+    return new Response(urlset(ORIGIN, Array.from({ length: to - from }, (_, i) => ({ path: sitemapAt(from + i), lastmod: null }))), { headers });
+  }
   const m = /^(spend|compare)-(\d{1,6})\.xml$/.exec(name); if (!m) return new Response('Not found', { status: 404 });
   const fam = await gridFamilies(); const f = fam[m[1] as 'spend' | 'compare']; const n = Number(m[2]);
   if (!n || n > familyFiles(f, fam.scope)) return new Response('Not found', { status: 404 });
