@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Button, Field, H1, Note, P, Screen, success } from '../ui';
-import { api } from '../session';
+import { Button, Field, H1, Note, P, Screen, success } from '@almash/kit/native-app/ui';
+import { api } from '../../session';
 
 // A message to the team. A person replies in the Updates tab and by email.
 export function Support() {

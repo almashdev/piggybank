@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Linking, ScrollView, Switch, Text, View } from 'react-native';
-import type { NotifyPrefs } from '../api';
-import { api, biometricOn, setBiometric, setToken } from '../session';
-import { turnOffAlerts, turnOnAlerts } from '../push';
-import { Button, Card, Field, H1, Note, P, Screen, Skeleton, success, useTheme } from '../ui';
-import { space } from '../theme';
+import { Linking, Switch, Text, View } from 'react-native';
+import type { NotifyPrefs } from '../../api';
+import { useAuth } from '../../auth';
+import { api, biometricOn, setBiometric } from '../../session';
+import { turnOffAlerts, turnOnAlerts } from '../../push';
+import { Button, Card, Field, H1, Note, P, Screen, Skeleton, success } from '@almash/kit/native-app/ui';
+import { useTheme } from '@almash/kit/native-app/theme';
+import { space } from '@almash/kit/native-app/theme';
 
 const LABEL: Record<string, string> = { card: 'Your card', concierge: 'Concierge orders', support: 'Support replies', account: 'Your account' };
 const CHANNEL = { email: 'Email', push: 'Alert', telegram: 'Telegram' } as const;
-export function Settings({ signedOut }: { signedOut: () => void }) {
+export function Settings() {
+  const { signOutCustomer } = useAuth();
   const { c } = useTheme();
   const [p, setP] = useState<NotifyPrefs | null>(null); const [bio, setBio] = useState(false);
   const [qf, setQf] = useState(''); const [qt, setQt] = useState('');
@@ -26,8 +29,7 @@ export function Settings({ signedOut }: { signedOut: () => void }) {
     if (r.ok) success();
   }
   return (
-    <ScrollView>
-      <Screen>
+    <Screen>
         <H1>Settings</H1>
         <Card>
           <P>Phone alerts</P>
@@ -42,7 +44,7 @@ export function Settings({ signedOut }: { signedOut: () => void }) {
         </Card>
         <Card>
           <P>What we send you</P>
-          {p === null ? <Skeleton rows={3} height={40} /> : <>
+          {p === null ? <Skeleton lines={3} /> : <>
             {p.topics.map((t) => (
               <View key={t.topic} style={{ gap: space.xs }}>
                 <Text style={{ fontSize: 16, fontWeight: '600', color: c.text }}>{LABEL[t.topic] ?? t.topic}</Text>
@@ -69,9 +71,8 @@ export function Settings({ signedOut }: { signedOut: () => void }) {
         {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
         <Card>
           <Button kind="quiet" title="Delete my account" onPress={() => Linking.openURL('https://piggybank.cards/account/settings')} />
-          <Button kind="quiet" title="Sign out" onPress={async () => { await api.signOut().catch(() => null); await setToken(null); signedOut(); }} />
+          <Button kind="quiet" title="Sign out" onPress={async () => { await api.signOut().catch(() => null); await signOutCustomer(); }} />
         </Card>
-      </Screen>
-    </ScrollView>
+    </Screen>
   );
 }

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Linking, Pressable, RefreshControl, Text } from 'react-native';
-import type { Update } from '../api';
-import { api } from '../session';
-import { Card, Empty, Enter, Note, P, Screen, Skeleton, useTheme } from '../ui';
-import { HIT, space } from '../theme';
+import type { Update } from '../../api';
+import { api } from '../../session';
+import { Card, Empty, Reveal, Note, P, Screen, Skeleton } from '@almash/kit/native-app/ui';
+import { useTheme } from '@almash/kit/native-app/theme';
+import { HIT, space } from '@almash/kit/native-app/theme';
 
 export function Updates() {
   const { c } = useTheme();
@@ -13,15 +14,15 @@ export function Updates() {
   return (
     <Screen>
       {err ? <Note kind="bad">{err}</Note> : null}
-      {rows === null ? <Skeleton rows={5} height={64} /> : (
+      {rows === null ? <Skeleton lines={5} /> : (
         <FlatList data={rows} keyExtractor={(r) => String(r.id)} contentContainerStyle={{ gap: space.m }} refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
           ListEmptyComponent={<Empty title="All caught up" body="Card news, concierge orders and support replies show here as they happen." />}
           renderItem={({ item, index }) => (
-            <Enter index={index}>
+            <Reveal i={index}>
               <Pressable accessibilityRole="link" style={{ minHeight: HIT }} onPress={() => Linking.openURL(`https://piggybank.cards${item.link}`)}>
                 <Card><Text numberOfLines={3} style={{ fontSize: 16, fontWeight: item.read ? '500' : '700', color: c.text }}>{item.title}</Text><P quiet>{item.body}</P></Card>
               </Pressable>
-            </Enter>
+            </Reveal>
           )} />
       )}
     </Screen>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
-import { Button, Field, H1, Note, P, Screen, success } from '../ui';
+import { Button, Field, H1, Note, P, Screen, success } from '@almash/kit/native-app/ui';
 import { api, setToken } from '../session';
 import { linkToken } from '../api';
 
