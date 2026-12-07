@@ -1,8 +1,7 @@
-// The language model adapter for chat replies: interface, the built-in test model (fake) and the live client.
+// The chat reply adapter: interface and the plain-code answerer (fakeLlm).
 // ported in shape from carmacars i/llm (types, fake, index). The fake answers only with a sentence it was given (a
-// question from the FAQ or a published fact), so tests and a first trial need no outside service. The live client
-// speaks the common chat-completions shape and fails closed: without its two settings on the server it throws, the
-// chat hands over to a person, and nothing leaves the server.
+// question from the FAQ or a published fact), so tests and a first trial need no outside service.
+// There is no live client (REQ-086): plain code answers, a person takes the rest.
 export interface LlmTurn { role: 'user' | 'assistant'; content: string }
 export interface LlmInput { system: string; knowledge: ReadonlyArray<{ q: string; a: string }>; turns: LlmTurn[] }
 export interface LlmReply { text: string | null; model: string; tokensIn: number; tokensOut: number }
@@ -30,20 +29,3 @@ export const fakeLlm: Llm = {
     return { text, model: 'test-model', tokensIn: Math.ceil((i.system.length + last.length) / 4), tokensOut: Math.ceil((text?.length ?? 0) / 4) };
   }
 };
-/** The server's own model (REQ-732): its chat-completions address in LLM_URL and its name in LLM_MODEL. It is on the
- *  server's own network, so it needs no key and no outside service, and a slow answer is fine (no short time limit). */
-export function liveLlm(env: { url?: string; model?: string } = { url: process.env.LLM_URL, model: process.env.LLM_MODEL }, fetcher: typeof fetch = fetch): Llm {
-  return {
-    async reply(i) {
-      if (!env.url || !env.model || !/^https?:\/\//.test(env.url)) throw new Error('the live model connection is not configured yet');
-      const facts = i.knowledge.map((k) => `Q: ${k.q}\nA: ${k.a}`).join('\n\n');
-      const r = await fetcher(env.url, { method: 'POST', signal: AbortSignal.timeout(180_000), headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ model: env.model, max_tokens: 300, temperature: 0.2, messages: [{ role: 'system', content: `${i.system}\n\nWhat you know:\n${facts}` }, ...i.turns] }) });
-      if (!r.ok) throw new Error(`the model answered ${r.status}`);
-      const j = (await r.json()) as { choices?: Array<{ message?: { content?: string } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } };
-      const text = j.choices?.[0]?.message?.content?.trim() || null;
-      return { text, model: env.model, tokensIn: j.usage?.prompt_tokens ?? 0, tokensOut: j.usage?.completion_tokens ?? 0 };
-    }
-  };
-}
-export const llmFor = (mode: string): Llm => (mode === 'live' ? liveLlm() : fakeLlm);
