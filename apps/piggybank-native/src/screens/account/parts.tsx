@@ -1,0 +1,143 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import QRCode from 'qrcode-generator';
+import * as Clipboard from 'expo-clipboard';
+import { Text, View } from 'react-native';
+import { PullActionsList } from '@almash/kit/native-app/PullActions';
+import type { PullAction } from '@almash/kit/native-app/pull-actions';
+import type { Answer } from '@almash/kit/native-app/api-core';
+import { Badge, Button, Card, Field, H1, H2, Note, P, Reveal, Screen, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
+import { space, type, useTheme } from '@almash/kit/native-app/theme';
+import { useLoad } from '../../load';
+import { useAuth } from '../../auth';
+import { api } from '../../session';
+import { acct } from '../../account-api';
+import { share, label, type CardJson } from '../../account';
+
+/** A screen that loads one answer: skeleton, the error with a retry, and pull down to refresh or open the action tray. */
+export function Page<T>({ title, load, deps, actions, onAction, children }: { title: string; load: () => Promise<Answer<T>>; deps?: unknown[]; actions?: PullAction[]; onAction?: (id: string) => void; children: (d: T, reload: () => Promise<void>) => ReactNode }) {
+  const { c } = useTheme();
+  const { data, error, busy, reload } = useLoad(load, deps);
+  if (data === null && busy) return <Screen><H1>{title}</H1><Skeleton lines={6} /></Screen>;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <PullActionsList data={[]} keyExtractor={() => 'x'} renderItem={() => null} onRefresh={reload} actions={actions} onAction={onAction ?? (() => {})} keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: space.l, gap: space.m }}
+        header={<View style={{ gap: space.m }}><H1>{title}</H1>
+          {error ? <><Note kind="bad">{error}</Note><Button title="Try again" kind="quiet" onPress={reload} /></> : null}
+          {data !== null ? children(data, reload) : null}</View>} />
+    </View>
+  );
+}
+
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return <View style={{ gap: space.s, marginTop: space.m }}><H2>{title}</H2>{children}</View>;
+}
+/** Facts as label and value lines (the site's definition lists). */
+export function Kv({ rows }: { rows: Array<[string, ReactNode]> }) {
+  const { c } = useTheme();
+  return <View style={{ gap: space.xs }}>{rows.map(([k, v]) => <View key={k} style={{ gap: 1 }}><Text style={{ color: c.text2, fontSize: type.small }}>{k}</Text><Text style={{ color: c.text, fontSize: type.body }}>{v}</Text></View>)}</View>;
+}
+export function Hint({ children }: { children: ReactNode }) { return <P quiet>{children}</P>; }
+export function Bar({ value, max, text }: { value: number; max: number; text: string }) {
+  const { c } = useTheme();
+  return <View accessibilityRole="progressbar" accessibilityLabel={text} style={{ gap: space.xs }}>
+    <View style={{ height: 8, borderRadius: 4, backgroundColor: c.surface, overflow: 'hidden' }}><View style={{ height: 8, width: `${share(value, max)}%`, backgroundColor: c.accent }} /></View>
+    <Text style={{ color: c.text2, fontSize: type.small }}>{text}</Text></View>;
+}
+/** The card as the site draws it: masked number only. */
+export function CardFace({ c: k }: { c: Pick<CardJson, 'design' | 'colour' | 'nickname' | 'last4' | 'exp' | 'status' | 'kind' | 'vault_number'> }) {
+  const bg = k.design === 'vault' ? '#1B1B22' : { pink: '#D81B78', black: '#15151D', grey: '#4A4A55', white: '#F4F3F7' }[k.colour] ?? '#15151D';
+  const fg = k.colour === 'white' && k.design !== 'vault' ? '#1B1620' : '#FFFFFF';
+  return (
+    <View accessible accessibilityLabel={`${k.nickname}, ${k.kind} card ending ${k.last4 ?? 'pending'}, ${k.status}`} style={{ aspectRatio: 1.586, borderRadius: 16, padding: space.l, justifyContent: 'space-between', backgroundColor: bg, opacity: k.status === 'frozen' ? 0.55 : 1 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: fg, fontWeight: '700' }}>PiggyBank</Text><Text style={{ color: fg }}>{k.vault_number ? `No. ${String(k.vault_number).padStart(3, '0')}` : label(k.kind)}</Text></View>
+      <Text style={{ color: fg, fontSize: 20, letterSpacing: 2 }}>{`•••• ${k.last4 ?? '····'}`}</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: fg }}>{k.nickname}</Text><Text style={{ color: fg }}>{k.status === 'pending_issue' ? 'Being made' : k.status === 'frozen' ? 'Frozen' : k.exp ?? ''}</Text></View>
+    </View>
+  );
+}
+/** One of a few choices, as buttons. */
+export function Choice<V extends string>({ value, options, onChange }: { value: V; options: Array<[V, string]>; onChange: (v: V) => void }) {
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{options.map(([v, l]) => <Button key={v} kind={v === value ? 'primary' : 'quiet'} title={l} onPress={() => onChange(v)} />)}</View>;
+}
+export const PinField = (p: { value: string; onChange: (v: string) => void; label?: string }) =>
+  <Field label={p.label ?? 'Your 6-digit PIN'} value={p.value} onChangeText={(t) => p.onChange(t.replace(/\D/g, '').slice(0, 6))} secureTextEntry keyboardType="number-pad" maxLength={6} autoComplete="off" textContentType="oneTimeCode" />;
+export function Status({ s }: { s: string }) {
+  return <Badge kind={s === 'declined' || s === 'failed' ? 'bad' : s === 'settled' || s === 'active' || s === 'paid' || s === 'done' ? 'ok' : s === 'pending' || s === 'frozen' ? 'warn' : 'accent'}>{label(s)}</Badge>;
+}
+export function Bubble({ out, body, meta }: { out: boolean; body: string; meta: string }) {
+  const { c } = useTheme();
+  return <Reveal><View style={{ alignSelf: out ? 'flex-start' : 'flex-end', maxWidth: '88%', backgroundColor: out ? c.surface : c.card, borderColor: c.line, borderWidth: 1, borderRadius: 14, padding: space.m, gap: 2 }}><Text style={{ color: c.text, fontSize: type.body }}>{body}</Text><Text style={{ color: c.text2, fontSize: type.small }}>{meta}</Text></View></Reveal>;
+}
+export const Safety = () => <Hint>PiggyBank will never ask for your PIN, CVV or Telegram code. Support never messages you first.</Hint>;
+
+/** Runs one write and shows its answer: the busy state, the sentence from the server, a tick on success. */
+export function useRun(after?: () => void | Promise<unknown>) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
+  const run = async (fn: () => Promise<Answer<{ say?: string }>>, ok?: string) => {
+    setBusy(true); setMsg(null);
+    const r = await fn();
+    setBusy(false);
+    if (r.ok) { success(); setMsg({ kind: 'ok', text: ok ?? r.data.say ?? 'Done.' }); await after?.(); } else setMsg({ kind: 'bad', text: r.error });
+    return r.ok;
+  };
+  const note = msg ? <Note kind={msg.kind}>{msg.text}</Note> : null;
+  return { busy, run, note, setMsg };
+}
+/** A panel with its own fields and one send button: the site's ActionForm. */
+export function Form({ title, children, submit, onSubmit, busy, note }: { title?: string; children: ReactNode; submit: string; onSubmit: () => void; busy?: boolean; note?: ReactNode }) {
+  return <Card>{title ? <H2>{title}</H2> : null}{children}<Button title={submit} onPress={onSubmit} busy={busy} />{note}</Card>;
+}
+export const num = (s: string) => (s.trim() === '' ? undefined : Number(s));
+
+/** "Your data": ask for deletion, and sign out (the site's account page). */
+export function DataBox({ asked, onAsked }: { asked: boolean; onAsked?: () => void }) {
+  const { signOutCustomer } = useAuth();
+  const [sure, setSure] = useState(false);
+  const { busy, run, note } = useRun(onAsked);
+  return (
+    <Section title="Your data">
+      {asked ? <Note kind="ok">We have your request to delete this account. A person confirms once the cards are closed and any balance is sent back.</Note> : <>
+        <Hint>Ask us to delete this account and what we hold about you.</Hint>
+        <Button title="Request deletion" kind="quiet" onPress={() => setSure(true)} /></>}
+      {note}
+      <Button title="Sign out" kind="quiet" onPress={async () => { await acct_signOut(); await signOutCustomer(); }} />
+      <Sheet open={sure} onClose={() => setSure(false)} title="Delete this account?">
+        <P>A person closes your cards and sends back any balance first. This cannot be undone once they confirm.</P>
+        <Button title="Yes, request deletion" busy={busy} onPress={async () => { await run(() => acct.deleteAccount()); setSure(false); }} />
+      </Sheet>
+    </Section>
+  );
+}
+const acct_signOut = () => api.signOut().catch(() => null);
+
+/** The current time, ticking each second (for countdowns). */
+export function useNow(ms = 1000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t); }, [ms]);
+  return now;
+}
+/** Copy to the clipboard, with a visible "Copied". */
+export function CopyButton({ text, title = 'Copy' }: { text: string; title?: string }) {
+  const [done, setDone] = useState(false);
+  return <Button title={done ? 'Copied' : title} kind="quiet" onPress={async () => { await Clipboard.setStringAsync(text); setDone(true); setTimeout(() => setDone(false), 1500); }} />;
+}
+/** A QR code of text, drawn from its modules (made here from the address, never from what a person typed). */
+export function Qr({ text }: { text: string }) {
+  const q = QRCode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), cell = 5;
+  const rows = Array.from({ length: n }, (_, r) => { const runs: Array<[number, number]> = []; let c = 0; while (c < n) { if (q.isDark(r, c)) { const s = c; while (c < n && q.isDark(r, c)) c++; runs.push([s, c - s]); } else c++; } return runs; });
+  return (
+    <View accessible accessibilityLabel="QR code of the deposit address" style={{ alignSelf: 'flex-start', backgroundColor: '#fff', padding: 8, borderRadius: 12 }}>
+      <View style={{ width: n * cell, height: n * cell }}>{rows.map((runs, r) => runs.map(([s, w]) => <View key={`${r}-${s}`} style={{ position: 'absolute', top: r * cell, left: s * cell, width: w * cell, height: cell, backgroundColor: '#000' }} />))}</View>
+    </View>
+  );
+}
+
+/** A block inside a screen that loads its own answer (no pull gesture of its own). */
+export function Embed<T>({ load, deps, children }: { load: () => Promise<Answer<T>>; deps?: unknown[]; children: (d: T, reload: () => Promise<void>) => ReactNode }) {
+  const { data, error, busy, reload } = useLoad(load, deps);
+  if (data === null && busy) return <Skeleton lines={3} />;
+  return <>{error ? <><Note kind="bad">{error}</Note><Button title="Try again" kind="quiet" onPress={reload} /></> : null}{data !== null ? children(data, reload) : null}</>;
+}

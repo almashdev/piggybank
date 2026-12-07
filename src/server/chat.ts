@@ -24,16 +24,21 @@ export async function chatKey(create: boolean): Promise<string | null> {
   return key;
 }
 export async function chatRead(after = 0): Promise<{ status: string; messages: ChatMsg[] }> {
-  const key = await chatKey(false);
+  return chatReadWith(await chatKey(false), after);
+}
+/** The same read for the app, which keeps its own random key on the phone instead of a cookie. */
+export async function chatReadWith(key: string | null, after = 0): Promise<{ status: string; messages: ChatMsg[] }> {
   if (!key) return { status: 'none', messages: [] };
   return (await call<{ status: string; messages: ChatMsg[] } | null>('chat_read', { p_key_hash: sha256hex(key), p_after: after })) ?? { status: 'none', messages: [] };
 }
 /** Store a visitor's message. When AI replies are on and this chat is still the AI's, the model answers from the
  *  published questions and facts only; anything it cannot or may not answer goes to a person at once. */
 export async function chatSend(body: string, path: string): Promise<void> {
-  const key = (await chatKey(true))!;
+  return chatSendWith((await chatKey(true))!, await visitorId(), body, path);
+}
+export async function chatSendWith(key: string, vid: string | null, body: string, path: string): Promise<void> {
   const r = await call<{ chat_id: string; ai: boolean; mode: string; history: Array<{ sender: string; body: string }> }>('chat_send', {
-    p_key_hash: sha256hex(key), p_body: body, p_ip_key: await ipHash(), p_vid: await visitorId(), p_path: path.slice(0, 500) });
+    p_key_hash: sha256hex(key), p_body: body, p_ip_key: await ipHash(), p_vid: vid, p_path: path.slice(0, 500) });
   if (!r.ai) return;
   let text: string | null = null;
   if (!wantsPerson(body)) {

@@ -1,0 +1,265 @@
+import 'server-only';
+import { createHash } from 'node:crypto';
+import { checkUpload, storageKey } from '@almash/kit/src/security/upload.ts';
+import { call } from '@/lib/db/repo';
+import { signSid } from '@/lib/auth/cookie';
+import { burnPasswordCheck, hashPassword, passwordOk, verifyPassword } from '@/lib/auth/password';
+import { randomToken, sha256hex } from '@/lib/crypto/enc';
+import { env } from '@/lib/server/env';
+import { ipHash } from '@/lib/server/session';
+import { botLink } from '@/integrations/telegram';
+import { addressFrom, sealAddress } from '@/features/card/address';
+import { statementCsv, statementPdf, type Statement } from '@/features/card/statement';
+import { accountOptions, hDo, hGet, issuerState, tgCode, type Holder } from './account';
+import { cardIssuer, ensureAddress, liveRate } from './card';
+import { fileStore } from './files';
+import { queueEmail } from './mail';
+import { publicSettings } from './public';
+import { ApiRefusal, bad, holder, obj, str } from './mobile-core';
+import { ACT_OPS, MONTH, READ_OPS, UUID, prims, statementName } from './mobile-account-lib';
+import type { Ext } from './mobile-ext';
+
+// The customer portal in the app (apps/piggybank-native). Every route here does what the matching page or server action
+// in src/app/account does, with the same database calls (ch_get and ch_do through hGet and hDo, or the named ch_ and cg_
+// functions), so the database decides every rule: limits, tiers, the spending PIN, rate limits. Routes need the bearer
+// token of a signed-in cardholder, except /auth/* (sign-in). Card numbers never pass through here: the reveal route
+// returns the issuer's own secure page address and nothing else.
+type Said = { ok?: boolean; error?: string; say?: string } | null | undefined;
+const said = (r: Said) => { if (r && r.ok === false) throw new ApiRefusal('refused', r.error ?? r.say ?? 'That did not work.', 422); return { say: r?.say ?? 'Done.' }; };
+/** The database asks for the PIN with code PB401; the app shows the same sentence the site does. */
+const pinRefusal = (e: unknown): never => { if ((e as { code?: string }).code === 'PB401') throw new ApiRefusal('refused', 'Enter your 6-digit PIN to continue.', 403); throw e; };
+async function writer(req: Request): Promise<Holder> {
+  const h = await holder(req);
+  if (h.view_as) throw new ApiRefusal('refused', 'This is a read-only view. Nothing was changed.', 403);
+  return h;
+}
+const token = (sid: string) => ({ token: signSid(env.cookieSecret(), sid), expires_in_days: 30 });
+const b64 = (b: Uint8Array | string) => Buffer.from(b).toString('base64');
+
+export const accountRoutes: Ext = async (req, path, body) => {
+  if (path[0] === 'auth') return authRoutes(path.slice(1).join('/'), body);
+  if (path[0] !== 'account') return undefined;
+  const route = path.slice(1).join('/');
+  if (req.method !== 'POST') return undefined;
+  switch (route) {
+    // ------------------------------------------------------------------ the card program (app.ch_get and app.ch_do)
+    case 'read': {
+      const h = await holder(req), op = str(body.op, 40);
+      if (!READ_OPS.has(op)) throw bad('That is not available.');
+      return h.view_as && op !== 'home' ? null : hGet(h, op, prims(body.p));
+    }
+    case 'act': {
+      const h = await writer(req), op = str(body.op, 40);
+      if (!ACT_OPS.has(op)) throw bad('That action is not available.');
+      try { return said(await hDo<Said>(h, op, prims(body.p))); } catch (e) { return pinRefusal(e); }
+    }
+    case 'quote': {
+      // the rate comes from the rate provider here, never from the app; the address is made first
+      const h = await writer(req), asset = str(body.asset, 40), sym = asset.split('-')[0]?.toUpperCase() ?? '';
+      if (!/^[a-z0-9]{2,10}-[a-z0-9]{2,12}$/.test(asset)) throw bad('Choose a coin and a network.');
+      const rate = await liveRate(sym);
+      if (!rate) throw new ApiRefusal('refused', 'We cannot get a rate for that coin right now. Try again in a minute, or pick another coin.', 503);
+      try {
+        await ensureAddress(h.id, asset);
+        await hDo(h, 'quote_new', { asset, mode: str(body.mode, 20) || 'target_usd', amount: str(String(body.amount ?? ''), 40), purpose: str(body.purpose, 20) || 'topup', rate: String(rate.usd), rate_source: rate.source });
+      } catch (e) { return pinRefusal(e); }
+      return { say: 'Here is your quote. The rate is locked for 15 minutes.' };
+    }
+    case 'quote/confirm': { const h = await writer(req); await hDo(h, 'quote_confirm', { id: str(body.id, 40) }); return { say: 'Your deposit address is below. Send only the coin and network it names.' }; }
+    case 'reveal': {
+      // the PIN and the limits in the database, then the issuer's own secure page. The number never comes here.
+      const h = await writer(req);
+      let r: { ok: boolean; error?: string; card_ref?: string; seconds?: number; label?: string };
+      try { r = await hDo(h, 'reveal', { card: str(body.card, 40), pin: str(body.pin, 12) }); } catch (e) { return pinRefusal(e); }
+      if (!r.ok || !r.card_ref) throw new ApiRefusal('refused', r.error ?? 'That did not work.', 422);
+      const a = await cardIssuer();
+      if (!a) throw new ApiRefusal('refused', 'The card service is not connected right now.', 503);
+      const s = await a.createSecureDisplaySession(r.card_ref, { userId: h.id, ttlSeconds: r.seconds ?? 60 });
+      if (!s.url) throw new ApiRefusal('refused', 'The card issuer cannot show details here yet.', 503);
+      return { url: s.url, seconds: r.seconds ?? 60, label: r.label ?? '' };
+    }
+    case 'recovery': {
+      const h = await writer(req);
+      let r: { ok: boolean; error?: string; codes?: string[] };
+      try { r = await hDo(h, 'recovery_new', { pin: str(body.pin, 12) }); } catch (e) { return pinRefusal(e); }
+      if (!r.ok || !r.codes) throw new ApiRefusal('refused', r.error ?? 'That did not work.', 422);
+      return { codes: r.codes };
+    }
+    case 'physical': {
+      // the address is sealed here (never stored open), then the database decides
+      const h = await writer(req);
+      const f: Record<string, string> = {};
+      for (const [k, v] of Object.entries(obj(body))) if (typeof v === 'string' || typeof v === 'number') f[k] = String(v);
+      const a = addressFrom(f);
+      if ('error' in a) throw bad(a.error);
+      try { return said(await hDo<Said>(h, 'physical_order', { country: a.country, address: sealAddress(env.keyEnc(), h.id, a), ...(f.number ? { number: Number(f.number) } : {}), ...(f.pin ? { pin: f.pin } : {}) })); } catch (e) { return pinRefusal(e); }
+    }
+    case 'confirm/get': {
+      const h = await holder(req), t = str(body.t, 60);
+      return /^[0-9a-f]{36}$/.test(t) ? call('ch_confirm_get', { p_sid: h.sid, p_token_hash: sha256hex(t) }).catch(() => null) : null;
+    }
+    case 'confirm/run': {
+      const h = await writer(req), t = str(body.t, 60);
+      if (!/^[0-9a-f]{36}$/.test(t)) throw bad('This link does not work. Start again in the bot.');
+      try { const r = await call<Said>('ch_confirm_run', { p_sid: h.sid, p_token_hash: sha256hex(t), p_pin: str(body.pin, 12) }); if (r?.ok === false) throw new ApiRefusal('refused', r.error ?? r.say ?? 'That did not work.', 422); return { say: r?.say ?? 'Done. You can go back to Telegram.' }; } catch (e) { return pinRefusal(e); }
+    }
+    // ------------------------------------------------------------------ dispute evidence and statements (files)
+    case 'evidence/add': {
+      // the size is capped (setting card_evidence_max_mb), the type is read from the bytes, the key is built here
+      const h = await writer(req), id = str(body.id, 40);
+      const maxMb = await call<{ card_evidence_max_mb?: number }>('public_settings').then((s) => Number(s.card_evidence_max_mb) || 10).catch(() => 10);
+      const data = typeof body.data === 'string' ? body.data : '';
+      if (!UUID.test(id) || !data) throw bad('Choose a file to upload.');
+      if (data.length > (maxMb + 1) * 1.4 * 1048576) throw new ApiRefusal('refused', `The file is larger than ${maxMb} MB.`, 413);
+      const bytes = new Uint8Array(Buffer.from(data, 'base64'));
+      const c = checkUpload(bytes, { kind: 'image_or_pdf', maxBytes: maxMb * 1048576 });
+      if (!c.ok) throw bad(c.message);
+      const key = storageKey('disputes', c.ext), store = fileStore(), name = str(body.name, 120);
+      await store.put(key, bytes, c.contentType);
+      try {
+        await hDo(h, 'dispute_evidence_add', { id, key, type: c.contentType, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), label: str(body.label, 80) || name.replace(/\.[^.]+$/, '').slice(0, 80) || 'Evidence' });
+      } catch (e) { await store.delete(key).catch(() => undefined); throw e; }
+      return { say: 'File added to the dispute.' };
+    }
+    case 'evidence/file': {
+      const h = await holder(req), id = str(body.id, 40);
+      if (!UUID.test(id)) throw new ApiRefusal('not_found', 'That file was not found.', 404);
+      const r = await call<{ key: string; type: string; label: string } | null>('ch_evidence_file', { p_sid: h.sid, p_id: id }).catch(() => null);
+      const f = r ? await fileStore().get(r.key) : null;
+      if (!r || !f) throw new ApiRefusal('not_found', 'That file was not found.', 404);
+      return { name: `${r.label}.${r.key.split('.').pop()}`, type: f.contentType, data: b64(f.body) };
+    }
+    case 'statement': {
+      const h = await holder(req), m = str(body.month, 7), fmt = body.format === 'pdf' ? 'pdf' : 'csv';
+      if (!MONTH.test(m)) throw bad('Choose a month as YYYY-MM.');
+      const s = await hGet<Statement>(h, 'statement', { month: `${m}-01` });
+      return fmt === 'pdf' ? { name: statementName(m, 'pdf'), type: 'application/pdf', data: b64(await statementPdf(s)) } : { name: statementName(m, 'csv'), type: 'text/csv', text: statementCsv(s) };
+    }
+    // ------------------------------------------------------------------ support, deletion
+    case 'referral': {
+      const h = await holder(req);
+      const [d, b, pub] = await Promise.all([hGet<{ code: string }>(h, 'refer'), hGet(h, 'leaderboard'), publicSettings()]);
+      return { d, b, link: pub.telegram_bot ? botLink(pub.telegram_bot, `ref_${d.code}`) : '' };
+    }
+    case 'support/log': { const h = await holder(req); return call('ch_support', { p_sid: h.sid }); }
+    case 'delete': { const h = await writer(req); await call('ch_delete_request', { p_sid: h.sid }); return { say: 'We have your request to delete this account.' }; }
+    // ------------------------------------------------------------------ concierge (cardholder side) and business
+    case 'concierge': {
+      const h = await holder(req);
+      const [o, mine, st, pub] = await Promise.all([call<{ offers: unknown[] }>('concierge_offers'), call<unknown[]>('cg_my', { p_sid: h.sid }), call<{ on: boolean; mode: string }>('concierge_state'), publicSettings()]);
+      return { offers: o.offers, mine, on: st.on, mode: st.mode, reviews_on: pub.reviews_on === true };
+    }
+    case 'concierge/act': {
+      const h = await writer(req), a = str(body.action, 20), request = str(body.request, 40);
+      if (a === 'request') await call('cg_request', { p_sid: h.sid, p_offer: str(body.offer, 40), p_note: str(body.note, 2000) });
+      else if (a === 'cancel') await call('cg_cancel', { p_sid: h.sid, p_request: request });
+      else if (a === 'promo') await call('cg_promo_apply', { p_sid: h.sid, p_request: request, p_code: str(body.code, 20) });
+      else if (a === 'review') await call('ch_review_save', { p_sid: h.sid, p_request: request, p_rating: Number(body.rating), p_body: str(body.body, 2000) });
+      // test chain only: the database refuses it in live mode
+      else if (a === 'fake_pay') await call('fake_pay', { p_sid: h.sid, p_request: request, p_amount: body.amount ? Number(body.amount) : null });
+      else throw bad('That action is not available.');
+      return { say: { request: 'Request sent. The business will answer with a price.', cancel: 'Cancelled.', promo: 'Code added. The discount is taken off when the business sends its price.', review: 'Thank you. A person reads every review before it is shown.', fake_pay: 'Test payment sent. It confirms over the next minutes.' }[a] };
+    }
+    case 'business': {
+      const h = await holder(req);
+      const [home, invoices] = await Promise.all([call('biz_home', { p_sid: h.sid }), call('biz_invoices', { p_sid: h.sid })]);
+      return { home, invoices };
+    }
+    case 'business/act': {
+      const h = await writer(req), a = str(body.action, 20);
+      if (a === 'offer') await call('biz_offer_save', { p_sid: h.sid, p: { id: str(body.id, 40), business_id: str(body.business_id, 40), title: str(body.title, 100), summary: str(body.summary, 400), ...(typeof body.active === 'boolean' ? { active: body.active } : {}) } });
+      else if (a === 'decline') await call('biz_decline', { p_sid: h.sid, p_request: str(body.request, 40) });
+      else if (a === 'quote') {
+        const [tok, network] = str(body.route, 40).split('/'), amount = Number(body.amount);
+        if (!Number.isFinite(amount)) throw bad('Enter an amount above zero.');
+        const q = await call<{ email: string; pay_amount: string; token: string; network: string; offer: string }>('biz_quote', { p_sid: h.sid, p_request: str(body.request, 40), p_amount: amount, p_token: tok, p_network: network });
+        await queueEmail('concierge_quote', q.email, { offer: q.offer, amount: `${q.pay_amount} ${q.token}`, network: q.network });
+      } else throw bad('That action is not available.');
+      return { say: a === 'decline' ? 'Declined.' : a === 'quote' ? 'Quote sent to the cardholder.' : 'Saved.' };
+    }
+    case 'invoice': {
+      const h = await holder(req), id = str(body.id, 40);
+      const i = UUID.test(id) ? await call('ch_invoice', { p_sid: h.sid, p_id: id }) : null;
+      if (!i) throw new ApiRefusal('not_found', 'That invoice was not found.', 404);
+      return i;
+    }
+    // ------------------------------------------------------------------ sign-in settings (the site's settings page)
+    case 'settings': {
+      const h = await holder(req), o = await accountOptions();
+      return { email: h.email, has_password: h.has_password, telegram: h.telegram, options: { password: o.password, telegram: o.telegram && !!o.bot }, view_as: h.view_as };
+    }
+    case 'settings/act': {
+      const h = await writer(req), a = str(body.action, 20);
+      if (a === 'email') {
+        const t = randomToken(32);
+        const r = await call<{ old: string; new: string }>('ch_email_change_start', { p_sid: h.sid, p_new: str(body.email, 254), p_token_hash: sha256hex(t) });
+        await queueEmail('cardholder_email_change', r.new, { link: `${env.origin()}/account/email?t=${t}` });
+        await queueEmail('cardholder_security_notice', r.old, { what: 'A change of the email address of your account was asked for. It only happens when the link sent to the new address is opened.' });
+        return { say: 'We sent a link to the new address. Open it within an hour to finish. Until then nothing changes.' };
+      }
+      if (a === 'password') {
+        const pw = str(body.password, 200);
+        if (!passwordOk(pw)) throw bad('Use 12 characters or more.');
+        if (pw !== str(body.confirm, 200)) throw bad('The two passwords are not the same.');
+        const r = await call<{ email: string; changed: boolean }>('ch_password_set', { p_sid: h.sid, p_hash: await hashPassword(pw) });
+        await queueEmail('cardholder_security_notice', r.email, { what: r.changed ? 'The password of your account was changed.' : 'A password was set on your account.' });
+        return { say: 'Password saved. Other devices were signed out.' };
+      }
+      if (a === 'password_remove') {
+        await call('ch_password_remove', { p_sid: h.sid });
+        if (h.email) await queueEmail('cardholder_security_notice', h.email, { what: 'The password of your account was removed. The email link still signs you in.' });
+        return { say: 'Password removed. Sign in with the email link.' };
+      }
+      if (a === 'tg_unlink') { await call('ch_tg_unlink', { p_sid: h.sid }); return { say: 'Telegram disconnected.' }; }
+      if (a === 'tg_link') {
+        const o = await accountOptions(), t = randomToken(24);
+        if (!o.telegram || !o.bot) throw new ApiRefusal('refused', 'Telegram is not available right now.', 503);
+        try { await call('ch_tg_link_start', { p_sid: h.sid, p_token_hash: sha256hex(t) }); } catch { throw new ApiRefusal('rate', 'Too many tries. Wait an hour.', 429); }
+        return { url: botLink(o.bot, `link_${t}`) };
+      }
+      throw bad('That action is not available.');
+    }
+    default: return undefined;
+  }
+};
+
+// ---------------------------------------------------------------------- sign-in (no token yet)
+const SENT_NO = 'That email and password do not match. You can always sign in with the email link.';
+async function authRoutes(route: string, body: Record<string, unknown>): Promise<unknown | undefined> {
+  switch (route) {
+    case 'options': { const [o, st] = await Promise.all([accountOptions(), issuerState()]); return { open: st.mode !== 'off', password: o.password, telegram: o.telegram && !!o.bot }; }
+    case 'password': {
+      const pw = str(body.password, 200);
+      const r = await call<{ error?: string; id?: string | null; password_hash?: string }>('ch_pw_start', { p_email: str(body.email, 254), p_ip_key: await ipHash() });
+      if (r.error === 'rate_limited') throw new ApiRefusal('rate', 'Too many tries. Wait an hour, or use the email link.', 429);
+      if (r.error) throw new ApiRefusal('refused', 'Password sign-in is not available right now. Use the email link.', 503);
+      // an unknown address costs the same time as a known one, and gets the same answer
+      if (!r.id || !r.password_hash) { await burnPasswordCheck(pw); throw new ApiRefusal('refused', SENT_NO, 401); }
+      const sid = await call<string | null>('ch_pw_finish', { p_id: r.id, p_ok: await verifyPassword(pw, r.password_hash) });
+      if (!sid) throw new ApiRefusal('refused', SENT_NO, 401);
+      return token(sid);
+    }
+    case 'recover': {
+      const code = str(body.code, 20).trim().toLowerCase().replace(/\s+/g, '');
+      if (!/^[0-9a-f]{5}-?[0-9a-f]{5}$/.test(code)) throw bad('A recovery code looks like ab12c-34de5.');
+      const sid = await call<string | null>('ch_recovery_sign_in', { p_code_hash: sha256hex(code.includes('-') ? code : `${code.slice(0, 5)}-${code.slice(5)}`), p_ip_key: await ipHash() }).catch(() => null);
+      if (!sid) throw new ApiRefusal('refused', 'That code does not work. Each code works once.', 401);
+      return token(sid);
+    }
+    case 'tg/start': {
+      // the app keeps the secret (the site keeps it in a cookie); the code on screen is derived from it
+      const o = await accountOptions(), t = randomToken(24), secret = randomToken(32);
+      if (!o.telegram || !o.bot) throw new ApiRefusal('refused', 'Telegram sign-in is not available right now. Use the email link.', 503);
+      try { await call('ch_tg_login_start', { p_token_hash: sha256hex(t), p_browser_hash: sha256hex(secret), p_code: tgCode(secret), p_ip_key: await ipHash() }); } catch { throw new ApiRefusal('rate', 'Telegram sign-in is not available right now. Use the email link.', 429); }
+      return { url: botLink(o.bot, `login_${t}`), code: tgCode(secret), secret };
+    }
+    case 'tg/finish': {
+      const secret = str(body.secret, 80);
+      if (!/^[A-Za-z0-9_-]{30,80}$/.test(secret)) throw new ApiRefusal('refused', 'This sign-in has run out. Start again.', 400);
+      const sid = await call<string | null>('ch_tg_login_finish', { p_browser_hash: sha256hex(secret) });
+      if (!sid) throw new ApiRefusal('refused', 'Not confirmed yet. Open the bot, press Start, send the code, then press Continue.', 400);
+      return token(sid);
+    }
+    default: return undefined;
+  }
+}
