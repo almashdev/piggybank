@@ -1,0 +1,155 @@
+name: ai-review
+
+# AI review and fix for every pull request. Called by ci.yml after its check job:
+#
+#   ai:
+#     needs: check
+#     if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+#     permissions: { contents: write, actions: write, pull-requests: read }
+#     uses: ./.github/workflows/ai-review.yml
+#     with: { check_result: '${{ needs.check.result }}' }
+#     secrets: inherit
+#
+# When the check passed, Claude reviews the change (MODE review). When it failed, Claude fixes the cause (MODE fix).
+# The Claude job has a read-only token; its commits travel as a git bundle to the push job, which runs this repo's
+# .github/ai/guard.sh from main (never the AI's copy), pushes without force to the PR branch and starts the brand's
+# ci.yml again on it (a GITHUB_TOKEN push starts no workflow by itself). One AI round per human push: the re-run is a
+# workflow_dispatch, which never calls this workflow. No CLAUDE_CODE_OAUTH_TOKEN secret: everything skips, the check
+# job still gates the merge. Sure defects the AI could not fix fail this job.
+on:
+  workflow_call:
+    inputs:
+      check_result:
+        description: needs.check.result of the caller
+        type: string
+        required: true
+
+jobs:
+  review:
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 40
+    permissions: { contents: read, actions: read, pull-requests: read }
+    services:
+      postgres:
+        image: supabase/postgres:17.6.1.003
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      PR: ${{ github.event.pull_request.number }}
+    outputs:
+      commits: ${{ steps.out.outputs.commits || '0' }}
+      blocking: ${{ steps.out.outputs.blocking || '0' }}
+      status: ${{ steps.out.outputs.status || 'skipped' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.event.pull_request.head.sha }}', fetch-depth: 0 }
+      - uses: actions/checkout@v4
+        with: { repository: '${{ github.repository }}', ref: main, path: .ai-src, sparse-checkout: .github/ai }
+      - name: What to do
+        id: pre
+        env:
+          HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+          CHECK: ${{ inputs.check_result }}
+        run: |
+          echo .ai-src >> .git/info/exclude
+          if [ ! -f .ai-src/.github/ai/review.md ]; then echo "::notice title=AI review::skipped: .github/ai is not on main yet"; exit 0; fi
+          cp .ai-src/.github/ai/review.md /tmp/ai-review.md
+          mode=review; [ "$CHECK" = success ] || mode=fix
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != true ]; then echo "::notice title=AI review::skipped: no CLAUDE_CODE_OAUTH_TOKEN secret"; exit 0; fi
+          if [ "$CHECK" = cancelled ] || [ "$CHECK" = skipped ]; then exit 0; fi
+          if git log -1 --format=%B HEAD | grep -q '^AI-Fix: '; then echo "::notice title=AI review::skipped: the last commit is the AI's own"; exit 0; fi
+          if [ "$mode" = review ] && [ -z "$(git diff --name-only "$BASE_SHA...HEAD" -- . ':!docs' ':!*.md')" ]; then echo "::notice title=AI review::skipped: docs only"; exit 0; fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+      - name: Failed step logs
+        if: steps.pre.outputs.run == 'true' && steps.pre.outputs.mode == 'fix'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p /tmp/ci
+          for j in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[]|select(.conclusion=="failure")|.id'); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$j/logs" | tail -n 400 >> /tmp/ci/failures.log || true
+          done
+      - uses: actions/setup-node@v4
+        if: steps.pre.outputs.run == 'true'
+        with: { node-version: 22, cache: npm }
+      - if: steps.pre.outputs.run == 'true'
+        run: npm ci
+      - name: Claude
+        if: steps.pre.outputs.run == 'true'
+        id: claude
+        continue-on-error: true
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f   # v1.0.296
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}   # read-only here: the AI cannot push
+          prompt: >-
+            Read /tmp/ai-review.md and follow it exactly. MODE=${{ steps.pre.outputs.mode }} PR=${{ github.event.pull_request.number }}
+            BASE=${{ github.event.pull_request.base.sha }} HEAD=${{ github.event.pull_request.head.sha }}.
+          claude_args: >-
+            --model ${{ vars.AI_REVIEW_MODEL || 'claude-sonnet-5-5' }} --max-turns 150
+            --allowedTools Bash,Read,Edit,Write,Glob,Grep
+      - name: The AI's commits and report
+        if: steps.pre.outputs.run == 'true'
+        id: out
+        env: { OUTCOME: '${{ steps.claude.outcome }}', REPORT: /tmp/ai-report.json }
+        run: |
+          mkdir -p /tmp/ai-out
+          if [ "$OUTCOME" != success ]; then echo "::warning title=AI review::Claude did not run ($OUTCOME: secret expired or usage limit?). The check job still gates the merge."; echo "status=unavailable" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ ! -s "$REPORT" ] || ! jq -e . "$REPORT" >/dev/null 2>&1; then echo "::error title=AI review::no report written"; echo "status=failed" >> "$GITHUB_OUTPUT"; echo '{}' > "$REPORT"; else echo "status=ok" >> "$GITHUB_OUTPUT"; fi
+          cp "$REPORT" /tmp/ai-out/report.json
+          n="$(git rev-list --count "$HEAD_SHA..HEAD")"; echo "commits=$n" >> "$GITHUB_OUTPUT"
+          [ "$n" = 0 ] || git bundle create /tmp/ai-out/ai.bundle HEAD "^$HEAD_SHA"
+          echo "blocking=$(jq '(.blocking // []) | length' "$REPORT")" >> "$GITHUB_OUTPUT"
+          { echo "### AI ${{ steps.pre.outputs.mode }} ($n commits)"; jq -r '"Fixed:", ((.fixed // [])[] | "- " + .), "Blocking:", ((.blocking // [])[] | "- " + .), "Notes: " + (.notes // "")' "$REPORT"; } >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: steps.out.outputs.commits != '' && steps.out.outputs.commits != '0'
+        with: { name: ai-commits, path: /tmp/ai-out, retention-days: 3 }
+
+  push:
+    needs: review
+    if: always() && needs.review.result == 'success' && needs.review.outputs.commits != '0'
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    permissions: { contents: write, actions: write }
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ github.event.pull_request.head.sha }}', fetch-depth: 0 }
+      - uses: actions/checkout@v4
+        with: { repository: '${{ github.repository }}', ref: main, path: .ai-src, sparse-checkout: .github/ai }
+      - uses: actions/download-artifact@v4
+        with: { name: ai-commits, path: /tmp/ai-in }
+      - name: Guard, push, run the check again
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp .ai-src/.github/ai/guard.sh /tmp/guard.sh
+          git fetch /tmp/ai-in/ai.bundle HEAD:refs/ai/head
+          bash /tmp/guard.sh "$HEAD_SHA" refs/ai/head
+          git push origin "refs/ai/head:refs/heads/$HEAD_REF"
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
+          echo "AI commits pushed to $HEAD_REF; ci.yml started again on it." >> "$GITHUB_STEP_SUMMARY"
+
+  verdict:
+    needs: [review, push]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - env:
+          STATUS: ${{ needs.review.outputs.status }}
+          BLOCKING: ${{ needs.review.outputs.blocking }}
+          COMMITS: ${{ needs.review.outputs.commits }}
+          PUSH: ${{ needs.push.result }}
+        run: |
+          [ "$STATUS" != failed ] || { echo "::error::the AI wrote no report"; exit 1; }
+          [ "${BLOCKING:-0}" = 0 ] || { echo "::error::the AI found $BLOCKING sure defects it could not fix (see the review summary)"; exit 1; }
+          [ "${COMMITS:-0}" = 0 ] || [ "$PUSH" = success ] || { echo "::error::the AI's fixes were refused or not pushed ($PUSH)"; exit 1; }
+          echo "AI review: ${STATUS:-skipped}"
