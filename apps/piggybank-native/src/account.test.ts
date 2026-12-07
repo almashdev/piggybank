@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MONTHS, createAccount, fromBase64, future, label, screenFor, left, pct, pinOk, pts, share, usd } from './account.ts';
+import { MONTHS, createAccount, evidenceCheck, fromBase64, future, label, screenFor, left, pct, pinOk, pts, share, usd } from './account.ts';
 
 test('money and points read like the site', () => {
   assert.equal(usd(123456), '$1,234.56');
@@ -46,4 +46,12 @@ test('a link in an update opens the matching native screen', () => {
   assert.deepEqual(screenFor(`/account/invoices/${id}`), { name: 'AccountInvoicesItem', params: { id } });
   assert.equal(screenFor('/account'), null);
   assert.equal(screenFor('https://evil.test/account/cases'), null);
+});
+test('evidence files follow the site limits: JPEG, PNG or PDF, up to 10 MB', () => {
+  assert.equal(evidenceCheck({ name: 'a.pdf', mimeType: 'application/pdf', size: 1000 }), null);
+  assert.equal(evidenceCheck({ name: 'a.PNG', size: 1000 }), null);
+  assert.equal(evidenceCheck({ name: 'a.gif', mimeType: 'image/gif', size: 1000 }), 'Choose a JPEG, PNG or PDF file.');
+  assert.equal(evidenceCheck({ name: 'a.pdf', mimeType: 'application/pdf', size: 0 }), 'Choose a file first.');
+  assert.equal(evidenceCheck({ name: 'a.pdf', mimeType: 'application/pdf', size: 10 * 1048576 + 1 }), 'The file is larger than 10 MB.');
+  assert.equal(evidenceCheck({ name: 'a.pdf', mimeType: 'application/pdf', size: 12 * 1048576 }, 20), null);
 });
