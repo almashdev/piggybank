@@ -91,6 +91,16 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Phone app contract (docs/apps/native-publish.md)
         run: node node_modules/@almash/kit/bin/native-app-check.mjs
+  # AI review and fix of every pull request (.github/workflows/ai-review.yml). Skips without the
+  # CLAUDE_CODE_OAUTH_TOKEN secret; fails only on sure defects the AI could not fix.
+  ai:
+    needs: check
+    if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    permissions: { contents: write, actions: write, pull-requests: read }
+    uses: ./.github/workflows/ai-review.yml
+    with: { check_result: '${{ needs.check.result }}' }
+    secrets: inherit
+
   deploy:
     needs: [check, native]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
