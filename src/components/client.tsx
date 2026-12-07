@@ -45,7 +45,7 @@ export function CookieNotice() {
   if (!show) return null;
   const choose = (v: 'yes' | 'no') => { void fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ choice: v }) }); setShow(false); };
   return (
-    <div className="cookie" role="region" aria-label="Cookies">
+    <div className="cookie" role="region" aria-label="Cookie notice">
       <p>We count visits with our own first-party cookie. No ad trackers, nothing shared. <Link href="/legal/cookies">Read more</Link>.</p>
       <div className="row"><button className="btn btn--primary btn--sm" onClick={() => choose('yes')}>Accept</button><button className="btn btn--sm" onClick={() => choose('no')}>Decline</button></div>
     </div>
