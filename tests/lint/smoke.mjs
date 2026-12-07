@@ -157,8 +157,8 @@ try {
   { const r = await new Promise((done) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/seo-overflow.mjs', '--per-shape', '2', '--max-pages', '40', '--max-files', '4', '--scope', '.page'], { cwd: ROOT, env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (status) => done({ status, out })); });
     if (r.status !== 0) console.log(r.out.split('\n').slice(-25).join('\n'));
     ok('no SEO page runs off the side of the screen (almash-seo-overflow prints 0 problems)', r.status === 0); }
-  { const o = await new Promise((res) => { let out = ''; const c = spawn('npx', ['almash-float-overlap', '--wait', '4'], { cwd: ROOT, env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
-    ok('floating parts never overlap: game popup, chat, help (almash-float-overlap, REQ-086)', o.code === 0, o.out.slice(0, 2500)); }
+  { const o = await new Promise((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/float-overlap.mjs', '--wait', '4'], { cwd: ROOT, env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    ok('floating parts never overlap: game popup, chat, help (almash-float-overlap, REQ-087)', o.code === 0, o.out.slice(0, 2500)); }
 
   // ---------------------------------------------------------------- 4. Telegram
   await get('/api/consent', { method: 'POST', body: JSON.stringify({ choice: 'yes' }), headers: { 'content-type': 'application/json', origin: BASE } });
