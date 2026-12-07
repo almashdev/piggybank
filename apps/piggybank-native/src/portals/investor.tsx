@@ -1,9 +1,13 @@
 import type { PortalTab } from '@almash/kit/native-app/PortalShell';
 import { Stack } from '../nav';
-import { Empty, Screen } from '@almash/kit/native-app/ui';
+import { Investor } from '../screens/investor/Investor';
+import { InvestorDocuments } from '../screens/investor/InvestorDocuments';
+import { InvestorUpdates } from '../screens/investor/InvestorUpdates';
 import '../screens/investor';
 
-// The investor slice owns this file: the tabs of its portal. Each tab is a Stack with its root screen.
+// The investor portal: its own sign-in (an emailed link), then Home, Documents and Updates. Referral partners open their page from the sign-in screen.
 export const investorTabs: PortalTab[] = [
-  { id: 'investor', label: 'investor', render: () => <Stack root={<Screen><Empty title="Coming in this build" /></Screen>} /> }
+  { id: 'home', label: 'Home', render: () => <Stack root={<Investor />} /> },
+  { id: 'documents', label: 'Documents', render: () => <Stack root={<InvestorDocuments />} /> },
+  { id: 'updates', label: 'Updates', render: () => <Stack root={<InvestorUpdates />} /> }
 ];

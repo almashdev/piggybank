@@ -74,6 +74,7 @@
         }
       ],
       "expo-secure-store",
+      ["expo-image-picker", { "photosPermission": "PiggyBank uses your photos only for the file you choose to add to a social post." }],
       [
         "expo-notifications",
         {

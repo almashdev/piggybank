@@ -1,0 +1,260 @@
+import 'server-only';
+import { createHash } from 'node:crypto';
+import { call, dbMessage } from '@/lib/db/repo';
+import { readSid } from '@/lib/auth/cookie';
+import { hashPassword, newSetupPassword } from '@/lib/auth/password';
+import { randomToken, sha256hex } from '@/lib/crypto/enc';
+import { env } from '@/lib/server/env';
+import { ipHash } from '@/lib/server/session';
+import type { Session } from '@/lib/server/session';
+import { VIEWS, isDay, isView, ledgerCsv, ledgerTables } from '@almash/kit/ledger';
+import { createLearn, parseAdminChange, scenesText, type AcademyAdminData } from '@almash/kit/src/learn/index.ts';
+import { adminRead, investorLibrary, investorMe, investorNoticesRead, newToken, sha256Hex, adminArchive, adminSaveDocument, adminSaveInvestor, adminSendLink, investorEmail, downloadName, validLink, type InvestorDeps } from '@almash/kit/src/investor/index.ts';
+import { signFileUrl } from '@almash/kit/src/storage/links.ts';
+import { storageKey } from '@almash/kit/src/security/upload.ts';
+import { openAddress } from '@/features/card/address';
+import { checkMedia } from '@/integrations/social/media';
+import { deck } from '@/content/deck';
+import updates from '@/content/deck-updates.json';
+import catalogue from '../../emails/catalogue.json';
+import { fileStore } from './files';
+import { investorDeps, investorFeedItems } from './investor';
+import { queueEmail } from './mail';
+import { simulator } from './card';
+import { runSimulation } from './card-sim';
+import { ApiRefusal, bad, str } from './mobile-core';
+import { isInvestorToken, linkTokenOf } from './investor-link';
+import type { Ext } from './mobile-ext';
+
+// The Admin portal and the investor portal in the app (apps/piggybank-native, slice admin). Admin screens use the
+// staff bearer token (the same signed staff session id the browser cookie holds) and call the same named door reads and
+// writes as the website pages, straight from the app (POST /staff/read and /staff/do). This file holds only what the
+// website does with server logic that has no door name: the ledger tables, the academy editor, the deck, referral keys,
+// staff invites, shipping addresses, the simulator, social files, and the investor portal (its own sign-in by emailed
+// link; the bearer token is the investor session token the website keeps in its cookie, only its hash is stored).
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const bearer = (req: Request) => /^Bearer ([\x21-\x7e]{36,200})$/.exec(req.headers.get('authorization') ?? '')?.[1] ?? null;
+const learn = createLearn(call);
+
+async function staff(req: Request, admin = true): Promise<Session> {
+  const t = bearer(req), sid = t ? readSid(env.cookieSecret(), t) : null;
+  const s = sid ? await call<Session | null>('session_get', { p_sid: sid }) : null;
+  if (!s || s.aal !== 'aal2') throw new ApiRefusal('auth', 'Sign in again.', 401);
+  if (admin && s.role !== 'admin' && s.role !== 'super_admin') throw new ApiRefusal('refused', 'Only an Admin can do this.', 403);
+  return s;
+}
+type Tier = 'staff' | 'admin' | 'super';
+const door = <T>(s: Session, kind: 'read' | 'do', tier: Tier, name: string, p: Record<string, unknown> = {}) => call<T>('door', { p_sid: s.sid, p_call: `${tier}_${kind}`, p_name: name, p });
+const refuse = (e: unknown) => new ApiRefusal('refused', dbMessage(e), 400);
+
+/** The form the kit's investor and academy helpers read, rebuilt from the app's JSON body. */
+const form = (o: Record<string, unknown>): FormData => { const f = new FormData(); for (const [k, v] of Object.entries(o)) if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') f.set(k, String(v)); return f; };
+const WORDS = { party: 'Partner', payee: 'Partner' };
+
+/** The investor, from the bearer token (the cookie value on the website). */
+async function investor(req: Request) {
+  const t = bearer(req) ?? '';
+  const raw = isInvestorToken(t) ? t : null;
+  const me = raw ? await investorMe(investorDeps(), raw) : null;
+  if (!raw || !me) throw new ApiRefusal('auth', 'Sign in again.', 401);
+  return { me, raw };
+}
+const absUrl = (d: InvestorDeps, v: string) => new URL(v, d.brand.origin).toString();
+/** A document for an investor: a deck link, or a PDF through the 5-minute signed link (the same rule as the website's document route). */
+async function investorFile(d: InvestorDeps, raw: string, item: string): Promise<{ kind: 'pdf' | 'link'; url: string; title: string } | null> {
+  const f = await d.call<{ version_id: string; version: number; file_kind: string; link_url: string | null; title: string }>('library_file', { session: await sha256Hex(raw), item }).catch(() => null);
+  if (!f) return null;
+  if (f.file_kind === 'link') return f.link_url && validLink(f.link_url) ? { kind: 'link', url: f.link_url, title: f.title } : null;
+  return { kind: 'pdf', title: f.title, url: absUrl(d, await signFileUrl(d.fileSecret, 'GET', f.version_id, { ttlSeconds: 300, filename: downloadName(f.title, f.version), base: '/investor/file' })) };
+}
+/** Any version of a library document, for an Admin. */
+async function adminVersionLink(d: InvestorDeps, staffId: string, version: string): Promise<string | null> {
+  if (!UUID.test(version)) return null;
+  const v = await d.call<{ version_id: string; file_kind: string; link_url: string | null }>('admin_version', { staff: staffId, version }).catch(() => null);
+  if (!v) return null;
+  if (v.file_kind === 'link') return v.link_url && validLink(v.link_url) ? v.link_url : null;
+  return absUrl(d, await signFileUrl(d.fileSecret, 'GET', v.version_id, { ttlSeconds: 300, base: '/investor/file' }));
+}
+export const adminRoutes: Ext = async (req, path, body) => {
+  const head = path[0];
+  if (head !== 'admin' && head !== 'investor' && head !== 'partner') return undefined;
+  const route = `${req.method} /${path.join('/')}`;
+  if (head === 'partner') {
+    if (route !== 'POST /partner/page') throw new ApiRefusal('not_found', 'That does not exist.', 404);
+    const code = str(body.code, 20), key = str(body.key, 80);
+    if (!/^[a-z0-9]{4,20}$/.test(code) || !/^[A-Za-z0-9_-]{20,80}$/.test(key)) throw new ApiRefusal('not_found', 'That page link is not right. Ask for a new one.', 404);
+    const p = await call<unknown | null>('ref_portal', { p_code: code, p_key_hash: sha256hex(key), p_ip_key: await ipHash() });
+    if (!p) throw new ApiRefusal('not_found', 'That page link is not right. Ask for a new one.', 404);
+    return { ...(p as object), origin: env.origin() };
+  }
+  if (head === 'investor') return investorRoute(req, route, body);
+
+  switch (route) {
+    // The ledger for one view, as native tables, with its CSV for the share sheet.
+    case 'POST /admin/accounting': {
+      const s = await staff(req);
+      const view = isView(str(body.view, 12)) ? str(body.view, 12) : 'tb';
+      const q = { view, ...(isDay(str(body.from, 10)) ? { from: str(body.from, 10) } : {}), ...(isDay(str(body.to, 10)) ? { to: str(body.to, 10) } : {}), ...(/^\d{4}$/.test(str(body.account, 4)) ? { account: str(body.account, 4) } : {}) };
+      const d = await door<Record<string, unknown>>(s, 'read', 'admin', 'accounting', q).catch((e) => { throw refuse(e); });
+      return {
+        views: VIEWS, view, from: d.from, to: d.to, currency: d.currency, problems: Number(d.problems ?? 0), accounts: Array.isArray(d.accounts) ? d.accounts : [], periods: Array.isArray(d.periods) ? d.periods : [],
+        tables: ledgerTables(d, false, WORDS), csv: ledgerCsv(ledgerTables(d, true, WORDS)),
+        file: `piggybank-${VIEWS[view as keyof typeof VIEWS].toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${String(d.from)}-to-${String(d.to)}.csv`
+      };
+    }
+    case 'POST /admin/academy': {
+      const s = await staff(req);
+      const d = await learn.admin(s.staff_id).catch((e) => { throw refuse(e); }) as AcademyAdminData;
+      return { ...d, sections: d.sections.map((x) => ({ ...x, lessons: x.lessons.map((l) => ({ id: l.id, sort: l.sort, title: l.title, scenes_text: scenesText(l.scenes) })) })) };
+    }
+    case 'POST /admin/academy/save': {
+      const s = await staff(req);
+      const change = parseAdminChange(form(body));
+      if (!change) throw bad('That change was not understood.');
+      await learn.save(s.staff_id, change).catch((e) => { throw refuse(e); });
+      return {};
+    }
+    case 'POST /admin/deck': { await staff(req); return { deck, updates }; }
+    case 'POST /admin/emails': { await staff(req); return { catalogue }; }
+    // A referral partner: the private page key is made here, shown once, and only its hash is kept.
+    case 'POST /admin/referrals/partner': {
+      const s = await staff(req);
+      const id = str(body.id, 40), code = str(body.code, 20).trim().toLowerCase(), key = randomToken(24);
+      try {
+        if (id) await door(s, 'do', 'admin', 'referral_partner_save', { id, key_hash: sha256hex(key) });
+        else {
+          const rate = Number(body.rate_pct);
+          if (!/^[a-z0-9]{4,20}$/.test(code) || !Number.isFinite(rate)) throw bad('Enter a code of 4 to 20 letters or digits and a rate.');
+          await door(s, 'do', 'admin', 'referral_partner_save', { code, name: str(body.name, 80), email: str(body.email, 200), rate_pct: rate, key_hash: sha256hex(key) });
+        }
+      } catch (e) { throw e instanceof ApiRefusal ? e : refuse(e); }
+      return { link: `${env.origin()}/partners/${code}/${key}` };
+    }
+    // A team invite (super admin only): the first password is shown once to the inviter and never emailed.
+    case 'POST /admin/staff/invite': {
+      const s = await staff(req);
+      if (s.role !== 'super_admin') throw new ApiRefusal('refused', 'Only the super admin can invite.', 403);
+      const email = str(body.email, 200).trim().toLowerCase(), name = str(body.name, 120).trim(), role = str(body.role, 10) === 'admin' ? 'admin' : 'support';
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email) || !name) throw bad('Enter a name and a valid email address.');
+      const secret = newSetupPassword();
+      try { await door(s, 'do', 'super', 'staff_invite', { email, name, role, password_hash: await hashPassword(secret) }); await queueEmail('staff_invite', email, { name }); } catch (e) { throw refuse(e); }
+      return { secret };
+    }
+    case 'POST /admin/cards/shipment-address': {
+      const s = await staff(req);
+      try {
+        const r = await door<{ sealed: string; holder: string } | null>(s, 'read', 'admin', 'card_shipment_address', { id: str(body.id, 40) });
+        if (!r) return { address: null };
+        const a = openAddress(env.keyEnc(), r.holder, r.sealed);
+        return { address: [a.name, a.line1, a.line2, `${a.city}${a.region ? `, ${a.region}` : ''} ${a.postal}`, a.country].filter(Boolean) };
+      } catch { throw new ApiRefusal('refused', 'The address could not be opened.', 400); }
+    }
+    case 'POST /admin/cards/simulator': {
+      const s = await staff(req);
+      const on = !!(await simulator());
+      return { on, holders: on ? (await door<{ holders_list: Array<{ id: string; name: string }> }>(s, 'read', 'admin', 'card_overview', {})).holders_list : [] };
+    }
+    case 'POST /admin/cards/simulate': {
+      const s = await staff(req);
+      return runSimulation((k) => { const v = body[k]; return typeof v === 'string' || typeof v === 'number' ? String(v) : null; }, { read: (t, n, p) => door(s, 'read', t, n, p), write: (t, n, p) => door(s, 'do', t, n, p) });
+    }
+    // A social post's file: base64 from the phone's picker, checked from its bytes like the website's upload.
+    case 'POST /admin/social/media': {
+      const s = await staff(req, false);
+      const rules = await door<{ image_mb: number; video_mb: number; video_secs: number }>(s, 'read', 'staff', 'social_media_rules').catch((e) => { throw refuse(e); });
+      const lim = { imageBytes: rules.image_mb * 1048576, videoBytes: rules.video_mb * 1048576, videoSecs: rules.video_secs };
+      const id = str(body.id, 40), b64 = typeof body.b64 === 'string' ? body.b64 : '';
+      if (!UUID.test(id) || !b64) throw bad('Choose a file to upload.');
+      const bytes = new Uint8Array(Buffer.from(b64, 'base64')), c = checkMedia(bytes, lim);
+      if (!c.ok) throw bad(c.message);
+      const key = storageKey('social', c.ext), store = fileStore();
+      await store.put(key, bytes, c.contentType);
+      try {
+        const r = await door<{ old_key: string | null }>(s, 'do', 'staff', 'social_media_set', { id, key, type: c.kind, bytes: bytes.length, secs: c.secs, sha256: createHash('sha256').update(bytes).digest('hex') });
+        if (r.old_key) await store.delete(r.old_key).catch(() => undefined);
+      } catch (e) { await store.delete(key).catch(() => undefined); throw refuse(e); }
+      return { message: c.kind === 'video' ? 'Video added. It is checked again before it can be approved.' : 'Image added. It is checked again before it can be approved.' };
+    }
+    case 'POST /admin/social/media-clear': {
+      const s = await staff(req, false);
+      const id = str(body.id, 40);
+      if (!UUID.test(id)) throw bad('That post was not found.');
+      try { const r = await door<{ old_key: string | null }>(s, 'do', 'staff', 'social_media_clear', { id }); if (r.old_key) await fileStore().delete(r.old_key).catch(() => undefined); } catch (e) { throw refuse(e); }
+      return {};
+    }
+    // An image of a post, as a data link (images only, small), so the queue can show what the platform will show.
+    case 'POST /admin/social/media-view': {
+      const s = await staff(req, false);
+      const id = str(body.id, 40);
+      if (!UUID.test(id)) throw bad('That post was not found.');
+      const r = await door<{ key: string; type: string } | null>(s, 'read', 'staff', 'social_media_file', { id }).catch(() => null);
+      const f = r && r.type === 'image' ? await fileStore().get(r.key) : null;
+      return { uri: f && f.body.length <= 6 * 1048576 ? `data:${f.contentType};base64,${Buffer.from(f.body).toString('base64')}` : null };
+    }
+    // Admin > Investors: the library and the people, the same helpers the website's forms use.
+    case 'POST /admin/investors': { const s = await staff(req); return adminRead(investorDeps(), s.staff_id).catch((e) => { throw refuse(e); }); }
+    case 'POST /admin/investors/save': { const s = await staff(req); const r = await adminSaveInvestor(investorDeps(), s.staff_id, form(body)); if (!r.ok) throw bad(r.message); return { message: r.message }; }
+    case 'POST /admin/investors/send-link': { const s = await staff(req); const r = await adminSendLink(investorDeps(), s.staff_id, form(body)); if (!r.ok) throw bad(r.message); return { message: r.message }; }
+    case 'POST /admin/investors/archive': { const s = await staff(req); const r = await adminArchive(investorDeps(), s.staff_id, form(body)); if (!r.ok) throw bad(r.message); return { message: r.message }; }
+    case 'POST /admin/investors/document': {
+      const s = await staff(req);
+      const f = form(body);
+      if (typeof body.b64 === 'string' && body.b64) f.set('file', new Blob([Buffer.from(body.b64, 'base64')], { type: 'application/pdf' }), 'document.pdf');
+      const r = await adminSaveDocument(investorDeps(), s.staff_id, f);
+      if (!r.ok) throw bad(r.message);
+      return { message: r.message };
+    }
+    case 'POST /admin/investors/version-link': {
+      const s = await staff(req);
+      const url = await adminVersionLink(investorDeps(), s.staff_id, str(body.id, 40));
+      if (!url) throw new ApiRefusal('not_found', 'That file was not found.', 404);
+      return { url };
+    }
+    default: throw new ApiRefusal('not_found', 'That does not exist.', 404);
+  }
+};
+
+/** The investor portal: sign-in by emailed link (the same answer for any address), then the library, the updates and the files. */
+async function investorRoute(req: Request, route: string, body: Record<string, unknown>): Promise<unknown> {
+  const d = investorDeps();
+  switch (route) {
+    case 'POST /investor/sign-in': {
+      const email = str(body.email, 254).trim();
+      if (!/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(email)) throw bad('Enter the email address your invitation went to.');
+      const t = await newToken();
+      const m = investorEmail(d.brand, { kind: 'sign_in', link: new URL(`/investor/in/${t.token}`, d.brand.origin).toString() });
+      await d.call('sign_in_request', { email, link_sha256: t.sha256, subject: m.subject, html: m.html, text: m.text }).catch(() => undefined);
+      return { sent: true };
+    }
+    case 'POST /investor/use-link': {
+      const token = linkTokenOf(str(body.link, 400));
+      if (!token) throw new ApiRefusal('refused', 'That sign-in link was used or has expired. Ask for a new one.', 400);
+      const s = await newToken();
+      const r = await d.call<{ ok: boolean }>('sign_in_use', { link_sha256: await sha256Hex(token), session_sha256: s.sha256 }).catch(() => ({ ok: false }));
+      if (!r.ok) throw new ApiRefusal('refused', 'That sign-in link was used or has expired. Ask for a new one.', 400);
+      return { token: s.token };
+    }
+    case 'POST /investor/sign-out': {
+      const t = bearer(req) ?? '';
+      if (isInvestorToken(t)) await d.call('sign_out', { session: await sha256Hex(t) }).catch(() => undefined);
+      return {};
+    }
+    case 'POST /investor/home': {
+      const { me, raw } = await investor(req);
+      return { me, library: await investorLibrary(d, raw), feed: investorFeedItems() };
+    }
+    case 'POST /investor/updates': {
+      const { me, raw } = await investor(req);
+      await investorNoticesRead(d, raw);
+      return { me: { ...me, unread: 0 }, feed: investorFeedItems() };
+    }
+    case 'POST /investor/document': {
+      const { raw } = await investor(req);
+      const item = str(body.item, 40);
+      const f = UUID.test(item) ? await investorFile(d, raw, item) : null;
+      if (!f) throw new ApiRefusal('not_found', 'That document was not found.', 404);
+      return f;
+    }
+    default: throw new ApiRefusal('not_found', 'That does not exist.', 404);
+  }
+}
