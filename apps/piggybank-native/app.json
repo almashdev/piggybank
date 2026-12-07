@@ -85,6 +85,14 @@
         {
           "faceIDPermission": "PiggyBank uses Face ID to unlock your account on this phone."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "PiggyBank reads a photo or video only when you pick one to add to a social post.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "extra": {

@@ -8,8 +8,16 @@ import { open, seal } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import type { Session } from '@/lib/server/session';
+import { createHash } from 'node:crypto';
+import { storageKey } from '@almash/kit/src/security/upload.ts';
+import { clausesFor } from '@/content/staff-agreement';
+import { learn } from '@/features/learn/server';
+import { checkMedia } from '@/integrations/social/media';
 import { ApiRefusal, bad, str, obj } from './mobile-core';
 import type { Ext } from './mobile-ext';
+import { fileStore } from './files';
+import { sendTelegramQueue } from './jobs';
+import { queueEmail } from './mail';
 
 // Staff and Admin in the app. The bearer token is the same signed staff session id the browser cookie holds
 // (the database session decides expiry). Sign-in is the site's own two steps: password, then the authenticator
@@ -93,6 +101,70 @@ export const staffRoutes: Ext = async (req, path, body) => {
       const name = str(body.name, 80);
       if (!/^[a-z0-9_]+$/.test(name)) throw bad('Unknown name.');
       return call('door', { p_sid: s.sid, p_call: `${tier}_${route === 'POST /read' ? 'read' : 'do'}`, p_name: name, p: obj(body.p) });
+    }
+    // ---- Pieces the site's pages build on the server without a door name (the app's team screens use these).
+    // The staff agreement's clauses live in site code, not in the database.
+    case 'GET /agreement/clauses': {
+      const s = await sess(req);
+      const a = await call<{ engagement: 'employee' | 'contractor' }>('door', { p_sid: s.sid, p_call: 'staff_read', p_name: 'agreement', p: {} });
+      return { clauses: clausesFor(a.engagement) };
+    }
+    // A door write with the side effects the site's form action adds: the bot sends a Telegram reply now, and a cardholder reply is emailed.
+    case 'POST /act': {
+      const s = await sess(req);
+      const name = str(body.name, 80);
+      if (name !== 'inbox_reply' && name !== 'cardholder_reply') throw bad('Unknown name.');
+      const out = await call<{ email?: string; body?: string } | null>('door', { p_sid: s.sid, p_call: 'staff_do', p_name: name, p: obj(body.p) });
+      if (name === 'inbox_reply') await sendTelegramQueue(5).catch(() => 0);
+      if (name === 'cardholder_reply' && out?.email) await queueEmail('cardholder_support_reply', out.email, { body: out.body });
+      return out ?? {};
+    }
+    // Guides and the academy (kit learn): the staff id always comes from the session.
+    case 'GET /learn/guides': return learn.guides((await sess(req)).staff_id);
+    case 'GET /learn/home': return learn.home((await sess(req)).staff_id);
+    case 'GET /learn/gate': return learn.gate((await sess(req)).staff_id);
+    case 'POST /learn/section': return learn.section((await sess(req)).staff_id, str(body.slug, 61));
+    case 'POST /learn/attempt': {
+      const answers = Array.isArray(body.answers) ? body.answers.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < 10) : [];
+      if (!answers.length || answers.length > 200) throw bad('Answer every question, then send your answers.');
+      return learn.attempt((await sess(req)).staff_id, str(body.slug, 61), answers);
+    }
+    case 'POST /learn/seen': return learn.seen((await sess(req)).staff_id, str(body.lesson, 40));
+    // A private file (a dispute's evidence, a social post's image or video) as base64: the team sees it after the same permission check.
+    case 'POST /file': {
+      const s = await sess(req);
+      const kind = str(body.kind, 10), id = str(body.id, 40);
+      if ((kind !== 'evidence' && kind !== 'social') || !/^[0-9a-f-]{36}$/.test(id)) throw bad('That file was not found.');
+      const r = await call<{ key: string; type: string; label?: string; title?: string } | null>('door', { p_sid: s.sid, p_call: 'staff_read', p_name: kind === 'evidence' ? 'card_evidence_file' : 'social_media_file', p: { id } });
+      const f = r ? await fileStore().get(r.key) : null;
+      if (!r || !f) throw new ApiRefusal('not_found', 'That file was not found.', 404);
+      return { type: f.contentType, name: `${r.label ?? r.title ?? 'file'}.${r.key.split('.').pop()}`, base64: Buffer.from(f.body).toString('base64') };
+    }
+    // Add or take off a social post's image or video: the same checks as the site's /staff/social/media route.
+    case 'POST /social/media': {
+      const s = await sess(req);
+      const id = str(body.id, 40);
+      if (!/^[0-9a-f-]{36}$/.test(id)) throw bad('Choose a file to upload.');
+      const door = <T,>(name: string, p: Record<string, unknown>, kind: 'read' | 'do') => call<T>('door', { p_sid: s.sid, p_call: `staff_${kind}`, p_name: name, p });
+      if (body.remove === true) {
+        const r = await door<{ old_key: string | null }>('social_media_clear', { id }, 'do');
+        if (r.old_key) await fileStore().delete(r.old_key).catch(() => undefined);
+        return { done: 'File removed.' };
+      }
+      const rules = await door<{ image_mb: number; video_mb: number; video_secs: number }>('social_media_rules', {}, 'read');
+      const lim = { imageBytes: rules.image_mb * 1048576, videoBytes: rules.video_mb * 1048576, videoSecs: rules.video_secs };
+      const data = str(body.base64, Math.ceil(Math.max(lim.imageBytes, lim.videoBytes) * 1.4) + 8);
+      if (!data) throw bad(`The file is larger than ${rules.video_mb} MB.`);
+      const bytes = new Uint8Array(Buffer.from(data, 'base64'));
+      const c = checkMedia(bytes, lim);
+      if (!c.ok) throw bad(c.message);
+      const key = storageKey('social', c.ext), store = fileStore();
+      await store.put(key, bytes, c.contentType);
+      try {
+        const r = await door<{ old_key: string | null }>('social_media_set', { id, key, type: c.kind, bytes: bytes.length, secs: c.secs, sha256: createHash('sha256').update(bytes).digest('hex') }, 'do');
+        if (r.old_key) await store.delete(r.old_key).catch(() => undefined);
+      } catch (e) { await store.delete(key).catch(() => undefined); throw e; }
+      return { done: c.kind === 'video' ? 'Video added. It is checked again before it can be approved.' : 'Image added. It is checked again before it can be approved.' };
     }
     default: throw new ApiRefusal('not_found', 'That does not exist.', 404);
   }

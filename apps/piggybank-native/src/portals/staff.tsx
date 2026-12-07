@@ -1,9 +1,20 @@
 import type { PortalTab } from '@almash/kit/native-app/PortalShell';
 import { Stack } from '../nav';
-import { Empty, Screen } from '@almash/kit/native-app/ui';
 import '../screens/staff';
+import { Gated } from '../screens/staff/Gated';
+import { Staff } from '../screens/staff/Staff';
+import { StaffInbox } from '../screens/staff/StaffInbox';
+import { StaffChat } from '../screens/staff/StaffChat';
+import { StaffLeads } from '../screens/staff/StaffLeads';
+import { More } from '../screens/staff/More';
 
-// The staff slice owns this file: the tabs of its portal. Each tab is a Stack with its root screen.
+// The staff slice owns this file: the tabs of the Team portal. Each tab is a Stack with its root screen; Gated applies the
+// site's layout rules (a new agreement version first, the academy gate) and watches for new alerts. Sign-out is in More.
+const tab = (id: string, label: string, root: React.ReactNode): PortalTab => ({ id, label, render: () => <Gated><Stack root={root} /></Gated> });
 export const staffTabs: PortalTab[] = [
-  { id: 'staff', label: 'staff', render: () => <Stack root={<Screen><Empty title="Coming in this build" /></Screen>} /> }
+  tab('today', 'Today', <Staff />),
+  tab('inbox', 'Inbox', <StaffInbox />),
+  tab('chat', 'Chat', <StaffChat />),
+  tab('leads', 'Leads', <StaffLeads />),
+  tab('more', 'More', <More />)
 ];
