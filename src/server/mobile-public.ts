@@ -1,5 +1,112 @@
 import 'server-only';
+import { call } from '@/lib/db/repo';
+import { randomToken, sha256hex } from '@/lib/crypto/enc';
+import { ipHash } from '@/lib/server/session';
+import { botLink } from '@/integrations/telegram';
+import { searchItems, type SearchItem } from '@/features/search/index-items';
+import { FAQ } from '@/features/site/content';
+import { FIXED_PAGES } from '@/lib/site';
+import { dailyKey, publicSettings, unsubOk } from './public';
+import { careers, seoHub } from './seo';
+import { queueEmail } from './mail';
+import { chatReadWith, chatSendWith } from './chat';
+import { bad, str } from './mobile-core';
+import { publicPage, publicShell } from './mobile-public-pages';
 import type { Ext } from './mobile-ext';
 
-// Public pages for the app (no sign-in): GET /page/... returns blocks the native screens draw. Built by the public-pages slice.
-export const publicRoutes: Ext = async () => undefined;
+// Public pages for the app (no sign-in), built by the public-pages slice (REQ-094).
+//   GET  /page/<site path>   the blocks of that page (same address grammar as the website)
+//   GET  /public/shell       menu, footer links and the settings the chrome needs
+//   GET  /public/search?q=   site search (the website's /search)
+//   POST /public/lead|apply|play|telegram|track|unsubscribe|chat/read|chat/send   the website's forms, bot link, beacon and chat
+// Forms rely on the per-address limit of the database functions and of the mobile API: the app has no Turnstile.
+const VID = /^[A-Za-z0-9_-]{8,64}$/;
+const vidOf = async (v: unknown) => (typeof v === 'string' && VID.test(v) ? v : await dailyKey());
+const EMAIL = /^[^\s@]{1,100}@[^\s@]{1,150}$/;
+
+export const publicRoutes: Ext = async (req, path, body) => {
+  const route = `${req.method} /${path.join('/')}`;
+  if (path[0] === 'page' && req.method === 'GET') {
+    const segs = path.slice(1).map((x) => { try { return decodeURIComponent(x); } catch { return ''; } });
+    if (segs.some((x) => !x || x.length > 120) || segs.length > 12) return { status: 'not_found', path: '/', title: 'Page not found', trail: [], blocks: [] };
+    return publicPage(segs, new URL(req.url).searchParams);
+  }
+  switch (route) {
+    case 'GET /public/shell': return publicShell();
+    case 'POST /public/key': return { key: randomToken(32) };   // the app keeps this on the phone: its visitor id and its chat key
+    case 'GET /public/search': {
+      const q = (new URL(req.url).searchParams.get('q') ?? '').trim().slice(0, 80);
+      if (q.length < 2) return { q, hits: [], limited: false };
+      const [hub, jobs] = await Promise.all([seoHub(), careers()]);
+      const items: SearchItem[] = [
+        ...FIXED_PAGES.filter((p) => p.path !== '/play').map((p) => ({ path: p.path, title: p.name, text: p.note, kind: 'Page' as const })),
+        ...FAQ.map((f) => ({ path: '/faq', title: f.question, text: f.answer, kind: 'Question' as const })),
+        ...hub.map((h) => ({ path: h.path, title: h.label, text: h.family === 'compare' || h.family === 'alternatives' ? `PiggyBank beside ${h.label}` : `Top up the card with ${h.label}`, kind: 'Guide' as const })),
+        ...jobs.map((j) => ({ path: `/careers/${j.slug}`, title: j.title, text: j.summary, kind: 'Role' as const }))
+      ];
+      let hits = searchItems(items, q);
+      const limited = !(await call<boolean>('search_log', { p_q: q, p_hits: hits.length, p_ip_key: await ipHash() }).catch(() => true));
+      if (limited) hits = [];
+      return { q, hits, limited };
+    }
+    case 'POST /public/lead': {
+      const email = str(body.email, 254).trim();
+      if (!EMAIL.test(email)) throw bad('Enter a valid email address.');
+      const r = await call<{ lead_id: string; created: boolean; email: string }>('lead_capture', { p: {
+        vid: await vidOf(body.vid), ip_key: await ipHash(), path: str(body.path, 500) || '/', email, name: str(body.name, 120), message: str(body.message, 2000),
+        form: str(body.form, 40) || 'contact', consent_marketing: body.consent_marketing === true } });
+      if (r.created) await queueEmail('lead_welcome', r.email, { name: str(body.name, 120).trim().slice(0, 60) }, `welcome:${r.lead_id}`);
+      return { message: 'Thanks. A person will reply by email. For a faster answer, open the Telegram bot.' };
+    }
+    case 'POST /public/apply': {
+      const r = await call<{ created: boolean; title: string; email: string; name?: string }>('job_apply', { p: {
+        ip_key: await ipHash(), slug: str(body.slug, 120), name: str(body.name, 120), email: str(body.email, 254), telegram: str(body.telegram, 64), link: str(body.link, 300), note: str(body.note, 3000) } });
+      if (r.created) await queueEmail('job_application_received', r.email, { name: r.name, title: r.title });
+      return { message: r.created ? 'Thanks. We have your application and will reply by email.' : 'We already have your application for this role.' };
+    }
+    case 'POST /public/play': {
+      const email = str(body.email, 254).trim();
+      if (!EMAIL.test(email)) throw bad('Enter a valid email address.');
+      const r = await call<{ again: boolean; prize: string; detail: string | null; code: string; email: string }>('game_play', { p: {
+        vid: await vidOf(body.vid), ip_key: await ipHash(), path: '/play', email, consent_marketing: body.consent_marketing === true } });
+      if (!r.again) await queueEmail('game_prize', r.email, { prize: r.prize, detail: r.detail, code: r.code }, `prize:${r.code}`);
+      return { again: r.again, prize: r.prize, code: r.code, message: `${r.again ? 'You already played. Your prize' : 'You won'}: ${r.prize}. We emailed the code too.` };
+    }
+    case 'POST /public/telegram': {
+      // the website's /go/telegram: a one-time token ties the bot's /start to this visit
+      const bot = (await publicSettings()).telegram_bot;
+      if (!bot || !/^[A-Za-z0-9_]{5,32}$/.test(bot)) return { url: null };
+      let token: string | undefined;
+      try {
+        const t = randomToken(18);
+        if (await call<boolean>('tg_start_new', { p_vid: await vidOf(body.vid), p_path: str(body.from, 500).split('?')[0] || '/', p_token: t })) token = t;
+      } catch { /* the link still opens the bot */ }
+      return { url: botLink(bot, token) };
+    }
+    case 'POST /public/track': {
+      const kind = str(body.kind, 40);
+      if (!kind) return {};
+      await call('track', { p: { vid: body.declined === true ? await dailyKey() : await vidOf(body.vid), ip_key: await ipHash(), kind, path: str(body.path, 500).split(/[?#]/)[0] || '/', referrer: null, device: body.device === 'tablet' ? 'tablet' : 'phone', utm: {} } }).catch(() => undefined);
+      return {};
+    }
+    case 'POST /public/unsubscribe': {
+      const e = str(body.e, 254), t = str(body.t, 80);
+      const ok = !!e && unsubOk(e, t);
+      if (ok) await call('email_suppress', { p_address: e, p_reason: 'unsubscribe' });
+      return { ok };
+    }
+    case 'POST /public/chat/read': {
+      const key = str(body.key, 80);
+      return chatReadWith(VID.test(key) && key.length >= 30 ? key : null, Math.max(0, Math.floor(Number(body.after) || 0)));
+    }
+    case 'POST /public/chat/send': {
+      const key = str(body.key, 80);
+      if (key.length < 30 || !VID.test(key)) throw bad('Write a message.');
+      const text = str(body.body, 1000);
+      if (!text.trim()) throw bad('Write a message.');
+      await chatSendWith(key, sha256hex(key).slice(0, 32), text, str(body.path, 500) || '/');
+      return chatReadWith(key, 0);
+    }
+    default: return undefined;
+  }
+};

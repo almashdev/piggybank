@@ -1,0 +1,56 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { inline } from './blocks.ts';
+import { pathOfLink, routeFor } from './routes.ts';
+import { createPublicApi } from './publicApi.ts';
+
+test('inline links split text and links', () => {
+  assert.deepEqual(inline('See [fees](/fees) and [GeoNames](https://www.geonames.org).'), [{ text: 'See ' }, { text: 'fees', path: '/fees' }, { text: ' and ' }, { text: 'GeoNames', path: 'https://www.geonames.org' }, { text: '.' }]);
+  assert.deepEqual(inline('plain'), [{ text: 'plain' }]);
+});
+
+test('every site address opens the screen parity.json names for it', () => {
+  const name = (h: string) => { const t = routeFor(h); return t.kind === 'screen' ? t.name : t.kind; };
+  assert.equal(name('/'), 'Home');
+  assert.equal(name('/spend'), 'Spend');
+  assert.equal(name('/spend/btc'), 'SpendItem');
+  assert.equal(name('/spend/btc/ethereum'), 'SpendItemItem');
+  assert.equal(name('/spend/btc/ethereum/in/canada'), 'SpendItemItemRest');
+  assert.equal(name('/spend/btc/for/travel'), 'SpendItemItemRest');
+  assert.equal(name('/crypto/bitcoin/travel/in/canada'), 'CryptoItemRest');
+  assert.equal(name('/crypto-list/b'), 'CryptoListItem');
+  assert.equal(name('/compare/coins/btc-vs-eth'), 'CompareItemRest');
+  assert.equal(name('/compare/x-vs-piggybank'), 'CompareItem');
+  assert.equal(name('/alternatives/x/for/travel'), 'AlternativesItemRest');
+  assert.equal(name('/top-up/btc/ethereum/from/binance'), 'TopUpItemItemFromItem');
+  assert.equal(name('/legal/privacy'), 'LegalItem');
+  assert.equal(name('/in/canada'), 'InItem');
+  assert.equal(name('/careers/dev'), 'CareersItem');
+  assert.equal(name('/nothing/here'), 'NotFound');
+  assert.equal(name('https://example.com'), 'external');
+  assert.deepEqual(routeFor('/contact?bot=soon'), { kind: 'screen', name: 'Contact', params: { path: '/contact?bot=soon' } });
+});
+
+test('only public site links open inside the app', () => {
+  assert.equal(pathOfLink('https://piggybank.cards/fees'), '/fees');
+  assert.equal(pathOfLink('https://piggybank.cards/unsubscribe?e=a&t=b'), '/unsubscribe?e=a&t=b');
+  assert.equal(pathOfLink('piggybank://faq'), '/faq');
+  assert.equal(pathOfLink('https://piggybank.cards/account/verify?t=x'), null);
+  assert.equal(pathOfLink('https://example.com/fees'), null);
+});
+
+test('the public API asks the right addresses', async () => {
+  const seen: string[] = [];
+  const c = { get: async (p: string) => { seen.push(`GET ${p}`); return { ok: true as const, data: {} as never }; }, post: async (p: string, b?: unknown) => { seen.push(`POST ${p} ${JSON.stringify(b)}`); return { ok: true as const, data: {} as never }; } };
+  const api = createPublicApi(c);
+  await api.page('/'); await api.page('/spend/btc'); await api.search('top up'); await api.telegram('/fees', null);
+  assert.deepEqual(seen, ['GET /page', 'GET /page/spend/btc', 'GET /public/search?q=top%20up', 'POST /public/telegram {"from":"/fees","vid":null}']);
+});
+
+test('page search keeps the matching items', async () => {
+  const { filterBlocks } = await import('./blocks.ts');
+  const blocks = [{ t: 'heading', level: 1, text: 'Coins' }, { t: 'links', items: [{ label: 'Bitcoin', path: '/crypto/bitcoin' }, { label: 'Dogecoin', path: '/crypto/dogecoin' }] }, { t: 'text', text: 'Ask in the bot' }] as import('./blocks.ts').Block[];
+  assert.equal(filterBlocks(blocks, '').length, 3);
+  assert.deepEqual(filterBlocks(blocks, 'doge'), [{ t: 'links', items: [{ label: 'Dogecoin', path: '/crypto/dogecoin' }] }]);
+  assert.equal(filterBlocks(blocks, 'zzz').length, 0);
+});
