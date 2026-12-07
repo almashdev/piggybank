@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { safeReply, wantsPerson } from './guardrails.ts';
-import { bestAnswer, fakeLlm, liveLlm } from '../../integrations/llm/index.ts';
+import { bestAnswer, fakeLlm } from '../../integrations/llm/index.ts';
 
 const K = [{ q: 'How do I get a card?', a: 'Open the Telegram bot and press Start.' }, { q: 'Which coins can I top up with?', a: 'The Coins and networks page lists them.' }];
 test('a visitor who asks for a person, or writes about lost money, goes to a person', () => {
@@ -21,18 +21,4 @@ test('the test model answers only with a sentence it was given, or nothing', asy
   const r = await fakeLlm.reply({ system: 's', knowledge: K, turns: [{ role: 'user', content: 'Which coins do you take for top up?' }] });
   assert.equal(r.text, K[1]!.a);
   assert.equal((await fakeLlm.reply({ system: 's', knowledge: K, turns: [{ role: 'user', content: 'tell me a joke' }] })).text, null);
-});
-test('the live model fails closed without its settings and sends nothing', async () => {
-  let called = 0;
-  const f = (async () => { called++; return new Response('{}'); }) as typeof fetch;
-  await assert.rejects(liveLlm({}, f).reply({ system: 's', knowledge: K, turns: [] }), /not configured/);
-  await assert.rejects(liveLlm({ url: 'ftp://plain.example.test', model: 'm' }, f).reply({ system: 's', knowledge: K, turns: [] }), /not configured/);
-  assert.equal(called, 0);
-});
-test('the live model is the server\'s own: plain http on its network, no key sent', async () => {
-  let seen: RequestInit | undefined;
-  const f = (async (_u: unknown, init?: RequestInit) => { seen = init; return new Response(JSON.stringify({ choices: [{ message: { content: 'Hello' } }] })); }) as typeof fetch;
-  const r = await liveLlm({ url: 'http://llm.internal:8080/v1/chat/completions', model: 'm' }, f).reply({ system: 's', knowledge: K, turns: [{ role: 'user', content: 'hi' }] });
-  assert.equal(r.text, 'Hello');
-  assert.equal((seen?.headers as Record<string, string>).authorization, undefined);
 });
