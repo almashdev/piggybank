@@ -57,6 +57,7 @@ jobs:
           CHECK: ${{ inputs.check_result }}
         run: |
           echo .ai-src >> .git/info/exclude
+          if [ ! -f .ai-src/.github/ai/review.md ]; then echo "::notice title=AI review::skipped: .github/ai is not on main yet"; exit 0; fi
           cp .ai-src/.github/ai/review.md /tmp/ai-review.md
           mode=review; [ "$CHECK" = success ] || mode=fix
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
