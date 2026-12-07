@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode-generator';
+import Svg, { Path } from 'react-native-svg';
 import * as Clipboard from 'expo-clipboard';
 import { Text, View } from 'react-native';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
@@ -123,14 +124,15 @@ export function CopyButton({ text, title = 'Copy' }: { text: string; title?: str
   const [done, setDone] = useState(false);
   return <Button title={done ? 'Copied' : title} kind="quiet" onPress={async () => { await Clipboard.setStringAsync(text); setDone(true); setTimeout(() => setDone(false), 1500); }} />;
 }
-/** A QR code of text, drawn from its modules (made here from the address, never from what a person typed). */
-export function Qr({ text }: { text: string }) {
+/** A QR code of text, drawn with react-native-svg from its modules (made here from the address or key, never from what a person typed). */
+export function Qr({ text, label = 'QR code of the deposit address' }: { text: string; label?: string }) {
   const q = QRCode(0, 'M'); q.addData(text); q.make();
-  const n = q.getModuleCount(), cell = 5;
-  const rows = Array.from({ length: n }, (_, r) => { const runs: Array<[number, number]> = []; let c = 0; while (c < n) { if (q.isDark(r, c)) { const s = c; while (c < n && q.isDark(r, c)) c++; runs.push([s, c - s]); } else c++; } return runs; });
+  const n = q.getModuleCount();
+  let d = '';
+  for (let r = 0; r < n; r++) { let c = 0; while (c < n) { if (q.isDark(r, c)) { const s = c; while (c < n && q.isDark(r, c)) c++; d += `M${s} ${r}h${c - s}v1h${-(c - s)}z`; } else c++; } }
   return (
-    <View accessible accessibilityLabel="QR code of the deposit address" style={{ alignSelf: 'flex-start', backgroundColor: '#fff', padding: 8, borderRadius: 12 }}>
-      <View style={{ width: n * cell, height: n * cell }}>{rows.map((runs, r) => runs.map(([s, w]) => <View key={`${r}-${s}`} style={{ position: 'absolute', top: r * cell, left: s * cell, width: w * cell, height: cell, backgroundColor: '#000' }} />))}</View>
+    <View accessible accessibilityLabel={label} style={{ alignSelf: 'flex-start', backgroundColor: '#fff', padding: 8, borderRadius: 12 }}>
+      <Svg width={n * 5} height={n * 5} viewBox={`0 0 ${n} ${n}`}><Path d={d} fill="#000" /></Svg>
     </View>
   );
 }
