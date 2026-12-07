@@ -3,6 +3,7 @@ name: apps-native-check
 # Firebase files and no signing. Manual only, no secrets, no store upload.
 on:
   workflow_dispatch:
+  push: { branches: [native-evidence], paths: [.github/workflows/apps-native-check.yml] }
 jobs:
   android:
     runs-on: ubuntu-24.04
