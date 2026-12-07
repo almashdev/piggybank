@@ -4,7 +4,7 @@ import { call } from '@/lib/db/repo';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
-import { llmFor } from '@/integrations/llm';
+import { fakeLlm } from '@/integrations/llm';
 import { FAQ } from '@/features/site/content';
 import { safeReply, SYSTEM, wantsPerson } from '@/features/chat/guardrails';
 import { ownFacts, visitorId } from './public';
@@ -39,10 +39,10 @@ export async function chatSend(body: string, path: string): Promise<void> {
   if (!wantsPerson(body)) {
     try {
       const facts = await ownFacts();
-      const reply = await llmFor(r.mode).reply({ system: SYSTEM, knowledge: [...FAQ.map((f) => ({ q: f.question, a: f.answer })), ...facts.map((f) => ({ q: f.label, a: `${f.label}: ${f.value}` }))],
+      const reply = await fakeLlm.reply({ system: SYSTEM, knowledge: [...FAQ.map((f) => ({ q: f.question, a: f.answer })), ...facts.map((f) => ({ q: f.label, a: `${f.label}: ${f.value}` }))],
         turns: r.history.map((m) => ({ role: m.sender === 'visitor' ? 'user' as const : 'assistant' as const, content: m.body })) });
       text = safeReply(reply.text);
-    } catch { text = null; }   // the model is away or not configured: a person answers
+    } catch { text = null; }   // nothing in the FAQ matches: a person answers (REQ-086, no model)
   }
   await call('chat_ai_reply', { p_chat: r.chat_id, p_body: text, p_handoff: !text });
 }
