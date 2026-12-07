@@ -1,0 +1,133 @@
+// The customer portal client and its pure helpers (no React Native import, so node --test runs it). Server contract:
+// src/server/mobile-account.ts in the site. Every read and write is the one the site's account page makes.
+import type { Answer } from '@almash/kit/native-app/api-core';
+
+type Client = { post: <T>(path: string, body?: unknown) => Promise<Answer<T>> };
+export type Said = { say: string };
+
+// ---- formats: the same as the site's src/features/card/format.ts
+export const usd = (cents: number | string | null | undefined): string => {
+  const c = Number(cents ?? 0);
+  const [i, f] = (Math.abs(c) / 100).toFixed(2).split('.');
+  return `${c < 0 ? '-' : ''}$${i!.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${f}`;
+};
+export const pts = (n: number | string | null | undefined): string => String(Math.round(Number(n ?? 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+export const pct = (bps: number): string => `${Number((bps / 100).toFixed(2))}%`;
+const T = 'America/Toronto';
+export const day = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: T, month: 'short', day: 'numeric', year: 'numeric' }) : '');
+export const at = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: T, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '');
+export const label = (s: string | null | undefined): string => (s ? s.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : '');
+export const future = (iso: string | null | undefined, now = Date.now()): boolean => !!iso && Date.parse(iso) > now;
+/** Minutes and seconds left until a time, or null once it has passed. */
+export function left(until: string, now = Date.now()): string | null {
+  const s = Math.max(0, Math.floor((Date.parse(until) - now) / 1000));
+  return s === 0 ? null : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+export const pinOk = (p: string) => /^[0-9]{6}$/.test(p);
+/** A share of a goal, 0 to 100. */
+export const share = (value: number, max: number) => (max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 100);
+export const MONTHS = (n: number, from = new Date()): string[] => Array.from({ length: n }, (_, i) => { const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() - i, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; });
+export const REASONS: Array<[string, string]> = [['not_me', 'I did not make this payment'], ['not_received', 'I did not get what I paid for'], ['not_as_described', 'It was not as described'], ['double_charge', 'I was charged twice'], ['wrong_amount', 'The amount is wrong'], ['cancelled_subscription', 'I cancelled, but was still charged']];
+export const PRESETS: Array<[string, string, number[]]> = [['gambling', 'Gambling', [7995, 7800, 7801, 7802]], ['adult', 'Adult', [5967, 7273, 7841]], ['crypto', 'Crypto exchanges', [6051, 6211]], ['subscriptions', 'Subscriptions and digital', [5968, 4899, 5815, 5816, 5817, 5818]]];
+
+// ---- shapes (the same JSON the site's pages read)
+export interface CardJson { id: string; kind: string; design: string; colour: string; nickname: string; last4: string | null; label: string; exp: string | null; status: string; frozen_by: string | null;
+  per_tx_usd: number | null; daily_usd: number | null; monthly_usd: number | null; online: boolean; in_store: boolean; contactless: boolean; atm: boolean; foreign: boolean;
+  blocked_mccs: number[]; blocked_merchants: string[]; vault_number: number | null; spent_today: number; spent_month: number }
+export interface TxJson { id: string; at: string; settled_at: string | null; kind: string; status: string; merchant: string; merchant_id: string | null; mcc: number | null; category: string; amount_cents: number;
+  currency: string; refunded_cents: number; card: string | null; card_id: string | null; decline_code: string | null; decline: { reason: string; fix: string; action: string } | null; points: number;
+  dispute: { id: string; status: string } | null; dispute_until: string | null }
+export interface Home { balance_cents: number; pending_cents: number; points_available: number; points_pending: number; points_value_cents: number; points_min: number; tier: string; tier_name: string; tier_rate: number;
+  spend_90d_cents: number; next_tier: string | null; next_tier_name: string | null; next_tier_cents: number | null; grace_until: string | null; cards: CardJson[]; recent: TxJson[]; open_cases: number;
+  restricted: boolean; pause_until: string | null; pin_set: boolean; recovery_left: number; email: string | null; telegram: boolean; fee_bps: number }
+export interface Msg { at: string; direction: 'in' | 'out'; body: string }
+export interface Cards { cards: CardJson[]; tier: { name: string; virtual_max: number; disposable: boolean; tx_usd: number; day_usd: number; month_usd: number }; pause_until: string | null; physical_usd: number }
+export interface Spend { month: string; total_cents: number; previous_cents: number; categories: Array<{ category: string; cents: number }>; merchants: Array<{ merchant: string; cents: number; count: number }>; subscriptions: Array<{ merchant: string; merchant_id: string; months: number; last_cents: number }>; fees_year_cents: number }
+export interface Txs { total: number; rows: TxJson[]; categories: string[] }
+export interface Asset { id: string; symbol: string; network: string; network_label: string; decimals: number; min: string; confirmations: number; eta: string; maintenance: string | null }
+export interface Quote { id: string; asset: string; symbol: string; network: string; mode: string; purpose: string; send: string; rate: string; rate_source: string; gross_cents: number; fee_bps: number; fee_cents: number; net_cents: number; expires_at: string; status: string; address: string | null; warning: string }
+export interface Dep { id: string; symbol: string; network: string; amount: string; confirmations: number; needed: number; status: string; net_cents: number | null; fee_cents: number | null; at: string; eta: string }
+export interface Funding { fee_bps: number; lock_min: number; assets: Asset[]; quotes: Quote[]; deposits: Dep[] }
+export interface Rewards { available: number; pending: number; value_cents: number; min: number; point_cents: number; concierge_x: number; merch_x: number; hold: string | null; unlock_days: number; rate: number;
+  lots: Array<{ id: number; source: string; pts: number; state: string; available_at: string | null; at: string; merchant: string | null }>; moves: Array<{ delta: number; kind: string; at: string; note: string | null }>;
+  redemptions: Array<{ id: string; kind: string; points: number; value_cents: number; status: string; undo_until: string | null; at: string; item: string | null }> }
+export interface TierRow { key: string; name: string; rank: number; design: string; rate: number; cap: number | null; referral_bps: number; day_usd: number; month_usd: number; qualify_cents: number; price_cents: number | null; term_days: number | null; one_time: boolean; virtual_max: number; disposable: boolean; support_hours: number; perks: string }
+export interface Tier { tier: string; source: string; paid_until: string | null; grace_until: string | null; spend_90d_cents: number; vault_left: number; vault_free: number[]; my_vault: { number: number; status: string } | null; balance_cents: number; fee_bps: number; tiers: TierRow[] }
+export interface Refer { code: string; bps: number; active_usd: number; invited: number; active: number; month_cents: number; lifetime_cents: number; pending_cents: number; people: Array<{ alias: string; active: boolean; earned_cents: number }>; payouts: Array<{ cents: number; status: string; due_at: string; paid_at: string | null }> }
+export interface Board { month: string; on: boolean; name: string | null; me: { rank: number; active: number; earned: string } | null; prizes: string; rows: Array<{ rank: number; name: string; active: number; earned: string; avatar: number; me: boolean }> }
+export interface Security { pin_set: boolean; pin_locked_until: string | null; recovery_left: number; last_sign_in_at: string | null; money_out_hold_until: string | null; telegram: boolean; email: string | null; low_balance_usd: number; sessions: Array<{ id: string; created_at: string; last_seen_at: string }>; reveals: Array<{ ok: boolean; at: string }> }
+export interface Case { id: string; number: string; type: string; reason: string; restricted: string; needs: string; status: string; first_reply_due: string; decision_due: string; first_reply_at: string | null; decision: string | null; outcome: string | null; return_cents: number | null; return_status: string; created_at: string; messages: Array<{ author: string; body: string; at: string; name: string | null }> }
+export interface Disp { id: string; number: number; reason: string; status: string; amount_cents: number; deadline_at: string; created_at: string; merchant: string; files: number; events: Array<{ status: string; note: string; at: string }> }
+export interface Ev { id: string; label: string; type: string; bytes: number; at: string }
+export interface Physical { tier: string; design: string; fee_cents: number; balance_cents: number; countries: string[]; vault_number: number | null; vault_free: number[]; open: { status: string; country: string; tracking: string | null; at: string; card: string } | null }
+export interface Offer { id: string; title: string; summary: string; business: string }
+export interface Req { id: string; status: string; created_at: string; note: string | null; offer: string; business: string; amount: string | null; token: string | null; network: string | null; pay_amount: string | null; address: string | null; expires_at: string | null; confirmations: number | null; who: string | null;
+  price: string | null; discount: string | null; promo_code: string | null; tax_label: string | null; tax_rate: string | null; tax_amount: string | null; tax_included: boolean | null; invoice_id: string | null; reviewed: boolean }
+export interface Concierge { offers: Offer[]; mine: Req[]; on: boolean; mode: string; reviews_on: boolean }
+export interface Business { home: { businesses: Array<{ id: string; slug: string; name: string }>; offers: Array<{ id: string; business_id: string; title: string; summary: string; active: boolean }>; requests: Req[]; routes: string[] };
+  invoices: Array<{ id: string; number: string; issued_at: string; buyer: string; description: string; total: string; token: string }> }
+export interface Invoice { id: string; number: string; issued_at: string; seller: string; legal_entity: string | null; buyer: string; description: string; price: string; discount: string; promo_code: string | null;
+  tax_label: string | null; tax_rate: string | null; tax_amount: string; tax_included: boolean; total: string; paid: string; token: string; network: string; txid: string | null }
+export interface SignInSettings { email: string | null; has_password: boolean; telegram: boolean; options: { password: boolean; telegram: boolean }; view_as: boolean }
+export interface File64 { name: string; type: string; data?: string; text?: string }
+export interface Confirm { op: string; summary: string; expires_at: string }
+export type Session = { token: string; expires_in_days: number };
+
+export function createAccount(c: Client) {
+  const get = <T>(op: string, p: Record<string, unknown> = {}) => c.post<T>('/account/read', { op, p });
+  const act = (op: string, p: Record<string, unknown> = {}) => c.post<Said>('/account/act', { op, p });
+  return {
+    home: () => get<Home>('home'), cards: () => get<Cards>('cards'), funding: () => get<Funding>('funding'), spend: () => get<Spend>('spend'),
+    txs: (p: { q?: string; status?: string; category?: string; from?: string; to?: string; page?: number }) => get<Txs>('txs', { q: p.q ?? '', status: p.status ?? '', category: p.category ?? '', from: p.from ?? '', to: p.to ?? '', limit: 50, offset: (Math.max(p.page ?? 1, 1) - 1) * 50 }),
+    tx: (id: string) => get<TxJson | null>('tx', { tx: id }), rewards: () => get<Rewards>('rewards'), tier: () => get<Tier>('tier'), referral: () => c.post<{ d: Refer; b: Board; link: string }>('/account/referral', {}),
+    security: () => get<Security>('security'), cases: () => get<Case[]>('cases'), disputes: () => get<Disp[]>('disputes'), evidence: (id: string) => get<Ev[]>('dispute_evidence', { id }), physical: () => get<Physical>('physical'),
+    act,
+    quote: (b: { asset: string; mode: string; amount: string; purpose: string }) => c.post<Said>('/account/quote', b),
+    quoteConfirm: (id: string) => c.post<Said>('/account/quote/confirm', { id }),
+    reveal: (card: string, pin: string) => c.post<{ url: string; seconds: number; label: string }>('/account/reveal', { card, pin }),
+    recoveryCodes: (pin: string) => c.post<{ codes: string[] }>('/account/recovery', { pin }),
+    physicalOrder: (b: Record<string, string>) => c.post<Said>('/account/physical', b),
+    confirmGet: (t: string) => c.post<Confirm | null>('/account/confirm/get', { t }),
+    confirmRun: (t: string, pin: string) => c.post<Said>('/account/confirm/run', { t, pin }),
+    evidenceAdd: (b: { id: string; label: string; name: string; data: string }) => c.post<Said>('/account/evidence/add', b),
+    evidenceFile: (id: string) => c.post<File64>('/account/evidence/file', { id }),
+    statement: (month: string, format: 'csv' | 'pdf') => c.post<File64>('/account/statement', { month, format }),
+    supportLog: () => c.post<Msg[]>('/account/support/log', {}),
+    deleteAccount: () => c.post<Said>('/account/delete', {}),
+    concierge: () => c.post<Concierge>('/account/concierge', {}),
+    conciergeAct: (b: Record<string, unknown>) => c.post<Said>('/account/concierge/act', b),
+    business: () => c.post<Business>('/account/business', {}),
+    businessAct: (b: Record<string, unknown>) => c.post<Said>('/account/business/act', b),
+    invoice: (id: string) => c.post<Invoice>('/account/invoice', { id }),
+    settings: () => c.post<SignInSettings>('/account/settings', {}),
+    settingsAct: (b: Record<string, unknown>) => c.post<Said & { url?: string }>('/account/settings/act', b),
+    authOptions: () => c.post<{ open: boolean; password: boolean; telegram: boolean }>('/auth/options', {}),
+    passwordSignIn: (email: string, password: string) => c.post<Session>('/auth/password', { email, password }),
+    recover: (code: string) => c.post<Session>('/auth/recover', { code }),
+    tgStart: () => c.post<{ url: string; code: string; secret: string }>('/auth/tg/start', {}),
+    tgFinish: (secret: string) => c.post<Session>('/auth/tg/finish', { secret })
+  };
+}
+export type AccountApi = ReturnType<typeof createAccount>;
+
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+/** Base64 text to bytes (no global atob needed). */
+export function fromBase64(s: string): Uint8Array {
+  const clean = s.replace(/[^A-Za-z0-9+/]/g, '');
+  const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
+  let n = 0, bits = 0, acc = 0;
+  for (const ch of clean) { acc = (acc << 6) | B64.indexOf(ch); bits += 6; if (bits >= 8) { bits -= 8; out[n++] = (acc >> bits) & 255; acc &= (1 << bits) - 1; } }
+  return out.subarray(0, n);
+}
+
+/** The native screen for a site link in an update ("/account/cases"), or null when the link has no screen of its own. */
+export function screenFor(link: string): { name: string; params: Record<string, string> } | null {
+  const p = link.split(/[?#]/)[0]!.replace(/\/$/, '');
+  const fixed: Record<string, string> = { '/account/cards': 'AccountCards', '/account/cards/physical': 'AccountCardsPhysical', '/account/topup': 'AccountTopup', '/account/transactions': 'AccountTransactions', '/account/rewards': 'AccountRewards', '/account/tier': 'AccountTier',
+    '/account/referral': 'AccountReferral', '/account/cases': 'AccountCases', '/account/security': 'AccountSecurity', '/account/settings': 'Settings', '/account/concierge': 'AccountConcierge', '/account/business': 'AccountBusiness', '/account/confirm': 'AccountConfirm' };
+  if (fixed[p]) return { name: fixed[p]!, params: {} };
+  const t = /^\/account\/transactions\/([0-9a-f-]{36})$/.exec(p); if (t) return { name: 'AccountTransactionsItem', params: { id: t[1]! } };
+  const r = /^\/account\/cards\/([0-9a-f-]{36})\/reveal$/.exec(p); if (r) return { name: 'AccountCardsItemReveal', params: { id: r[1]! } };
+  const i = /^\/account\/invoices\/([0-9a-f-]{36})$/.exec(p); if (i) return { name: 'AccountInvoicesItem', params: { id: i[1]! } };
+  return null;
+}
