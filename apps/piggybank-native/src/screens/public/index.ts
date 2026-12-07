@@ -1,0 +1,36 @@
+import { registerScreens } from '../../nav';
+import { About } from './About';
+import { AlternativesItem } from './AlternativesItem';
+import { AlternativesItemRest } from './AlternativesItemRest';
+import { Careers } from './Careers';
+import { CareersItem } from './CareersItem';
+import { Compare } from './Compare';
+import { CompareItem } from './CompareItem';
+import { CompareItemRest } from './CompareItemRest';
+import { Contact } from './Contact';
+import { Crypto } from './Crypto';
+import { CryptoItemRest } from './CryptoItemRest';
+import { CryptoListItem } from './CryptoListItem';
+import { Faq } from './Faq';
+import { Fees } from './Fees';
+import { Guide } from './Guide';
+import { Home } from './Home';
+import { HowItWorks } from './HowItWorks';
+import { In } from './In';
+import { InItem } from './InItem';
+import { LegalItem } from './LegalItem';
+import { NotFound } from './NotFound';
+import { Play } from './Play';
+import { Reviews } from './Reviews';
+import { Search } from './Search';
+import { Spend } from './Spend';
+import { SpendItem } from './SpendItem';
+import { SpendItemItem } from './SpendItemItem';
+import { SpendItemItemRest } from './SpendItemItemRest';
+import { Status } from './Status';
+import { TopUpItemItemFromItem } from './TopUpItemItemFromItem';
+import { Transparency } from './Transparency';
+import { Unsubscribe } from './Unsubscribe';
+
+// The public screens, by name: routes.ts maps a site address to one of these and every one takes the site path.
+registerScreens({ About, AlternativesItem, AlternativesItemRest, Careers, CareersItem, Compare, CompareItem, CompareItemRest, Contact, Crypto, CryptoItemRest, CryptoListItem, Faq, Fees, Guide, Home, HowItWorks, In, InItem, LegalItem, NotFound, Play, Reviews, Search, Spend, SpendItem, SpendItemItem, SpendItemItemRest, Status, TopUpItemItemFromItem, Transparency, Unsubscribe });
