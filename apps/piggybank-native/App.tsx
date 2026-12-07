@@ -3,13 +3,15 @@ import { AppState } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
+import * as Notifications from 'expo-notifications';
 import { ThemeProvider } from '@almash/kit/native-app/theme';
 import { PortalShell, type Portal } from '@almash/kit/native-app/PortalShell';
 import { Button, H1, Screen, Skeleton } from '@almash/kit/native-app/ui';
 import { theme } from './src/theme';
 import { AuthCtx } from './src/auth';
 import { api, door, getStaffToken, getToken, setStaffToken, setToken, unlock, type StaffMe } from './src/session';
-import { refreshAlerts } from './src/push';
+import { refreshAlerts, registerStaffAlerts, removeStaffAlerts } from './src/push';
+import { holdTap, staffTapUrl } from './src/pushTap';
 import { SignIn } from './src/screens/SignIn';
 import { StaffSignIn } from './src/screens/StaffSignIn';
 import { publicTabs } from './src/portals/public';
@@ -27,6 +29,7 @@ function Root() {
   const [state, setState] = useState<'loading' | 'ready' | 'locked' | 'update'>('loading');
   const [gate, setGate] = useState<Gate>({ customer: false, staff: null });
   const [signing, setSigning] = useState<null | 'customer' | 'staff'>(null);
+  const [tapKey, setTapKey] = useState(0);
   const check = useCallback(async () => {
     const m = await api.meta();
     if (!m.ok && m.code === 'update_app') return setState('update');
@@ -43,6 +46,15 @@ function Root() {
     setState('ready');
   }, []);
   useEffect(() => { Promise.resolve().then(check); }, [check]);
+  // a team phone alert: after the second step this phone is registered for them; a tap opens its page under Team (src/pushTap.ts)
+  const staffId = gate.staff?.aal === 'aal2' ? gate.staff.staff_id : null;
+  useEffect(() => { if (staffId) registerStaffAlerts().catch(() => {}); }, [staffId]);
+  useEffect(() => {
+    const take = (r: Notifications.NotificationResponse | null) => { const u = staffTapUrl(r?.notification.request.content.data); if (u) { holdTap(u); setTapKey((k) => k + 1); } };
+    void Notifications.getLastNotificationResponseAsync().then(take).catch(() => {});
+    const sub = Notifications.addNotificationResponseReceivedListener(take);
+    return () => sub.remove();
+  }, []);
   // coming back to the app asks for Face ID or fingerprint again, when it is on
   useEffect(() => {
     if (state !== 'ready') return;
@@ -57,7 +69,7 @@ function Root() {
   const need = (kind: 'customer' | 'staff', label: string) => () => <Screen><H1>{label}</H1><Button title="Sign in" onPress={() => setSigning(kind)} /></Screen>;
   const wrap = (ok: boolean, kind: 'customer' | 'staff', label: string, tabs: Portal['tabs']): Portal['tabs'] => (ok ? tabs : tabs.map((t) => ({ ...t, render: need(kind, label) })));
   const signedOut = async () => { await setToken(null); setGate((g) => ({ ...g, customer: false })); };
-  const staffOut = async () => { await door.signOut().catch(() => null); await setStaffToken(null); setGate((g) => ({ ...g, staff: null })); };
+  const staffOut = async () => { await removeStaffAlerts().catch(() => {}); await door.signOut().catch(() => null); await setStaffToken(null); setGate((g) => ({ ...g, staff: null })); };
   const isAdmin = gate.staff?.role === 'admin' || gate.staff?.role === 'super_admin';
   const portals: Portal[] = [
     { id: 'explore', label: 'Explore', role: 'public', tabs: publicTabs },
@@ -68,7 +80,7 @@ function Root() {
   ];
   return (
     <AuthCtx.Provider value={{ staff: gate.staff, customer: gate.customer, signOutCustomer: signedOut, signOutStaff: staffOut }}>
-      <PortalShell portals={portals} roles={['customer', 'staff', 'investor', ...(isAdmin ? ['manager'] : [])]} />
+      <PortalShell key={tapKey} portals={tapKey ? [...portals.filter((p) => p.id === 'team'), ...portals.filter((p) => p.id !== 'team')] : portals} roles={['customer', 'staff', 'investor', ...(isAdmin ? ['manager'] : [])]} />
     </AuthCtx.Provider>
   );
 }

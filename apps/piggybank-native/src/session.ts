@@ -52,6 +52,8 @@ export const door = {
   enrolStart: () => staffHttp.post<{ secret: string; uri: string }>('/staff/enrol/start', {}),
   enrolConfirm: (code: string) => staffHttp.post<{ codes: string[] }>('/staff/enrol/confirm', { code }),
   me: () => staffHttp.get<StaffMe>('/staff/me'),
-  signOut: () => staffHttp.post<Record<string, never>>('/staff/sign-out', {})
+  signOut: () => staffHttp.post<Record<string, never>>('/staff/sign-out', {}),
+  pushRegister: (token: string, platform: 'ios' | 'android', device: string) => staffHttp.post<Record<string, never>>('/staff/push', { token, platform, device }),
+  pushRemove: (token: string | null) => staffHttp.post<Record<string, never>>('/staff/push/remove', { token })
 };
 export interface StaffMe { staff_id: string; email: string; name: string; role: 'super_admin' | 'admin' | 'support'; aal: 'aal1' | 'aal2'; enrolled: boolean; expires_at: string }
