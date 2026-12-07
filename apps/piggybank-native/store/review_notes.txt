@@ -1,0 +1,5 @@
+PiggyBank is the account app for PiggyBank cardholders. It shows card status and balance, recent payments, a freeze switch, where to send a top-up, and support. Card numbers, security codes and PINs are never shown or stored in the app. The app offers no trading, exchange or investment service. It is a companion to a card issued by the card issuer under its agreement with PiggyBank.
+
+Native features to try: Card, Updates, Support, phone alerts (Settings, Turn alerts on, Send a test alert), face or fingerprint unlock and account deletion (Settings).
+
+A demo account for the review goes in the stores' sign-in fields at submission. Export compliance: the app uses only standard HTTPS (the build sets ITSAppUsesNonExemptEncryption to false).

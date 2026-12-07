@@ -1,0 +1,31 @@
+{
+  "devices": {
+    "iphone-6.9": [
+      1320,
+      2868
+    ],
+    "android-phone": [
+      1080,
+      1920
+    ]
+  },
+  "how": "Install the TestFlight or internal-test build, open each screen as the demo account and capture it on the device. Name files 01.png, 02.png and so on in store/screenshots/<device>/.",
+  "shots": [
+    {
+      "screen": "Card",
+      "caption": "Your card status and balance."
+    },
+    {
+      "screen": "Updates",
+      "caption": "Alerts when a top-up arrives."
+    },
+    {
+      "screen": "Support",
+      "caption": "Write to support, get a person."
+    },
+    {
+      "screen": "Settings",
+      "caption": "Face unlock and phone alerts."
+    }
+  ]
+}
