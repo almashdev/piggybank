@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode-generator';
 import Svg, { Path } from 'react-native-svg';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Clipboard from 'expo-clipboard';
 import { Text, View } from 'react-native';
 import { PullActionsList } from '@almash/kit/native-app/PullActions';
@@ -47,14 +48,15 @@ export function Bar({ value, max, text }: { value: number; max: number; text: st
 }
 /** The card as the site draws it: masked number only. */
 export function CardFace({ c: k }: { c: Pick<CardJson, 'design' | 'colour' | 'nickname' | 'last4' | 'exp' | 'status' | 'kind' | 'vault_number'> }) {
-  const bg = k.design === 'vault' ? '#1B1B22' : { pink: '#D81B78', black: '#15151D', grey: '#4A4A55', white: '#F4F3F7' }[k.colour] ?? '#15151D';
-  const fg = k.colour === 'white' && k.design !== 'vault' ? '#1B1620' : '#FFFFFF';
+  // the site's .cardface gradients (src/app/globals.css), as hex: 135 degrees, from the top left to the bottom right
+  const stops: [string, string, ...string[]] = k.design === 'vault' ? ['#303338', '#13161B', '#303338'] : ({ pink: ['#F85AB0', '#AD36A7'], black: ['#111116', '#25222C'], grey: ['#85858C', '#54555B'], white: ['#F5F5F8', '#F5F5F8'] } as Record<string, [string, string]>)[k.colour] ?? ['#111116', '#25222C'];
+  const fg = k.colour === 'white' && k.design !== 'vault' ? '#111116' : '#F5F5F8';
   return (
-    <View accessible accessibilityLabel={`${k.nickname}, ${k.kind} card ending ${k.last4 ?? 'pending'}, ${k.status}`} style={{ aspectRatio: 1.586, borderRadius: 16, padding: space.l, justifyContent: 'space-between', backgroundColor: bg, opacity: k.status === 'frozen' ? 0.55 : 1 }}>
+    <LinearGradient colors={stops} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} accessible accessibilityLabel={`${k.nickname}, ${k.kind} card ending ${k.last4 ?? 'pending'}, ${k.status}`} style={{ aspectRatio: 1.586, borderRadius: 16, padding: space.l, justifyContent: 'space-between', overflow: 'hidden', opacity: k.status === 'frozen' ? 0.55 : 1 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: fg, fontWeight: '700' }}>PiggyBank</Text><Text style={{ color: fg }}>{k.vault_number ? `No. ${String(k.vault_number).padStart(3, '0')}` : label(k.kind)}</Text></View>
       <Text style={{ color: fg, fontSize: 20, letterSpacing: 2 }}>{`•••• ${k.last4 ?? '····'}`}</Text>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Text style={{ color: fg }}>{k.nickname}</Text><Text style={{ color: fg }}>{k.status === 'pending_issue' ? 'Being made' : k.status === 'frozen' ? 'Frozen' : k.exp ?? ''}</Text></View>
-    </View>
+    </LinearGradient>
   );
 }
 /** One of a few choices, as buttons. */

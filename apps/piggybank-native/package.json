@@ -11,7 +11,7 @@
     "test": "node --test --experimental-strip-types --no-warnings src/*.test.ts"
   },
   "dependencies": {
-    "@almash/kit": "git+https://github.com/almashdev/almash.git#kit-v0.17.0",
+    "@almash/kit": "git+https://github.com/almashdev/almash.git#kit-v0.26.1",
     "@react-native-firebase/app": "23.4.0",
     "@react-native-firebase/messaging": "23.4.0",
     "@react-navigation/bottom-tabs": "7.4.7",
@@ -26,6 +26,7 @@
     "expo-file-system": "19.0.24",
     "expo-haptics": "15.0.7",
     "expo-image-picker": "17.0.11",
+    "expo-linear-gradient": "~15.0.7",
     "expo-linking": "8.0.8",
     "expo-local-authentication": "17.0.7",
     "expo-notifications": "0.32.12",
@@ -37,8 +38,8 @@
     "react": "19.1.0",
     "react-native": "0.81.4",
     "react-native-safe-area-context": "5.6.1",
-    "react-native-svg": "15.12.1",
-    "react-native-screens": "4.16.0"
+    "react-native-screens": "4.16.0",
+    "react-native-svg": "15.12.1"
   },
   "devDependencies": {
     "@types/react": "19.1.10",

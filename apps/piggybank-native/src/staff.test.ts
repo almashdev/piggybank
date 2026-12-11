@@ -50,3 +50,9 @@ test('a tapped team alert opens its page, or the alerts list', async () => {
   holdTap('/staff/chat/3');
   assert.equal(takeTap(), '/staff/chat/3'); assert.equal(takeTap(), null);
 });
+
+test('a tapped alert lands on the matching tab', async () => {
+  const { tapTab } = await import('./pushTap.ts');
+  assert.equal(tapTab('/staff/leads/7'), 'leads'); assert.equal(tapTab('/staff/inbox/9'), 'inbox'); assert.equal(tapTab('/staff/chat'), 'chat');
+  assert.equal(tapTab('/staff/todos'), 'today'); assert.equal(tapTab('/staff/cases'), 'more'); assert.equal(tapTab('/admin/usage'), 'today');
+});
