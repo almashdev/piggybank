@@ -40,8 +40,7 @@
       ],
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.CAMERA"
+        "android.permission.READ_EXTERNAL_STORAGE"
       ],
       "intentFilters": [
         {
@@ -69,18 +68,13 @@
         "expo-build-properties",
         {
           "ios": {
-            "useFrameworks": "static"
+            "useFrameworks": "static",
+            "buildReactNativeFromSource": true
           }
         }
       ],
       "expo-secure-store",
-      ["expo-image-picker", { "photosPermission": "PiggyBank uses your photos only for the file you choose to add to a social post." }],
-      [
-        "expo-notifications",
-        {
-          "color": "#FF4FA3"
-        }
-      ],
+      "expo-notifications",
       [
         "expo-local-authentication",
         {
@@ -90,11 +84,13 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "PiggyBank reads a photo or video only when you pick one to add to a social post.",
-          "cameraPermission": false,
+          "photosPermission": "PiggyBank reads a photo or video only when you pick one, for a social post or dispute evidence.",
+          "cameraPermission": "PiggyBank uses the camera only when you take a photo as dispute evidence.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-document-picker",
+      "./plugins/withNonModularIncludes"
     ],
     "extra": {
       "apiBase": "https://piggybank.cards/api/m/v1",

@@ -110,6 +110,17 @@ export function createAccount(c: Client) {
 }
 export type AccountApi = ReturnType<typeof createAccount>;
 
+/** The site's evidence limits (JPEG, PNG or PDF, setting card_evidence_max_mb, default 10); the server checks the bytes again. */
+export const EVIDENCE_MAX_MB = 10;
+export function evidenceCheck(f: { name?: string | null; mimeType?: string | null; size?: number | null }, maxMb = EVIDENCE_MAX_MB): string | null {
+  const t = (f.mimeType ?? '').toLowerCase(), n = (f.name ?? '').toLowerCase();
+  const typeOk = ['image/jpeg', 'image/png', 'application/pdf'].includes(t) || (!t && /\.(jpe?g|png|pdf)$/.test(n));
+  if (!typeOk) return 'Choose a JPEG, PNG or PDF file.';
+  if (!f.size) return 'Choose a file first.';
+  if (f.size > maxMb * 1048576) return `The file is larger than ${maxMb} MB.`;
+  return null;
+}
+
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 /** Base64 text to bytes (no global atob needed). */
 export function fromBase64(s: string): Uint8Array {

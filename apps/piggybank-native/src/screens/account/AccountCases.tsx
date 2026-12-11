@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import { Button, Card, Empty, Field, H2, P } from '@almash/kit/native-app/ui';
 import { acct } from '../../account-api';
 import { shareFile } from '../../share';
-import { at, day, label, usd, type Case, type Disp, type Ev } from '../../account';
+import { at, day, evidenceCheck, label, usd, type Case, type Disp, type Ev } from '../../account';
 import { Bubble, Hint, Kv, Page, Section, useRun } from './parts';
 
 // Help and cases: what is restricted and why, the time to a reply and a decision, case messages, disputes with their
-// timeline and evidence files (photo from the camera or the library), and opening a new case.
+// timeline and evidence files (photo from the camera or the library, or a PDF), and opening a new case.
 export function AccountCases() {
   return <Page title="Help and cases" load={async () => { const [c, d] = await Promise.all([acct.cases(), acct.disputes()]); return c.ok ? (d.ok ? { ok: true as const, data: { c: c.data, d: d.data } } : d) : c; }}>{({ c, d }, reload) => <Body cases={c} disputes={d} reload={reload} />}</Page>;
 }
@@ -53,7 +55,7 @@ function DisputeCard({ x, reload }: { x: Disp; reload: () => Promise<void> }) {
   const wd = useRun(reload);
   useEffect(() => { if (x.files > 0) acct.evidence(x.id).then((r) => { if (r.ok) setFiles(r.data); }); }, [x.id, x.files]);
   const canAdd = ['submitted', 'sent', 'merchant_response'].includes(x.status);
-  // JPEG from the camera or the library (the site also takes PDF and PNG; the server reads the type from the bytes)
+  // JPEG from the camera or the library; the server reads the type from the bytes
   const add = async (camera: boolean) => {
     const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) { up.setMsg({ kind: 'bad', text: camera ? 'Allow the camera in your phone settings to take a photo.' : 'Allow photos in your phone settings to choose one.' }); return; }
@@ -61,6 +63,18 @@ function DisputeCard({ x, reload }: { x: Disp; reload: () => Promise<void> }) {
     const a = r.canceled ? null : r.assets[0];
     if (!a?.base64) return;
     await up.run(() => acct.evidenceAdd({ id: x.id, label: label_, name: a.fileName ?? 'photo.jpg', data: a.base64 as string }));
+    setLabel('');
+  };
+  // PDF (or JPEG/PNG) from Files, with the site's type and size limits
+  const addFile = async () => {
+    const r = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/jpeg', 'image/png'], copyToCacheDirectory: true });
+    const a = r.canceled ? null : r.assets[0];
+    if (!a) return;
+    const bad = evidenceCheck(a);
+    if (bad) { up.setMsg({ kind: 'bad', text: bad }); return; }
+    const b64 = await FileSystem.readAsStringAsync(a.uri, { encoding: FileSystem.EncodingType.Base64 }).catch(() => '');
+    if (!b64) { up.setMsg({ kind: 'bad', text: 'Could not read that file.' }); return; }
+    await up.run(() => acct.evidenceAdd({ id: x.id, label: label_, name: a.name, data: b64 }));
     setLabel('');
   };
   return (
@@ -73,6 +87,8 @@ function DisputeCard({ x, reload }: { x: Disp; reload: () => Promise<void> }) {
         <Field label="What is it? (optional)" value={label_} onChangeText={setLabel} maxLength={80} placeholder="Receipt, chat with the shop, tracking page" />
         <Button title="Take a photo" kind="quiet" busy={up.busy} onPress={() => add(true)} />
         <Button title="Choose a photo" kind="quiet" busy={up.busy} onPress={() => add(false)} />
+        <Button title="Choose a PDF" kind="quiet" busy={up.busy} onPress={addFile} />
+        <Hint>JPEG, PNG or PDF, up to 10 MB.</Hint>
         {up.note}</> : null}
       {x.status === 'submitted' ? <><Button title="Withdraw the dispute" kind="quiet" busy={wd.busy} onPress={() => wd.run(() => acct.act('dispute_withdraw', { id: x.id }))} />{wd.note}</> : null}
     </Card>
