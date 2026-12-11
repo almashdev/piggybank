@@ -9,7 +9,7 @@ export type { WorldPlace };
 export interface PlaceCtx { slug: string; name: string; label: string; kind: WorldPlace['feature']; country: string; population: number | null; parent: { slug: string; name: string } | null }
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const dir = () => join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'world-places');
+export const dir = () => join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'world-places');
 interface Index { set: ReturnType<typeof loadWorldPlaces>; countryName: Map<string, string>; countryRow: Map<string, WorldPlace>; regionName: Map<string, WorldPlace>; grid: Map<string, WorldPlace[]>; children: Map<string, WorldPlace[]> }
 let cache: Index | null = null;
 const cell = (lat: number, lng: number) => `${Math.floor(lat * 2)},${Math.floor(lng * 2)}`;
@@ -49,6 +49,8 @@ export const isReviewed = (slug: string): boolean => { const r = placeBySlug(slu
 /** The places the sitemaps list: only reviewed ones, in a fixed order. */
 export const reviewedPlaces = (): string[] => (cacheReviewed ??= index().set.all().filter((r) => isReviewedRow(r) && inGrid(r)).map((r) => r.slug).sort());
 let cacheReviewed: string[] | null = null;
+/** Every row of the world place set, for the removed-place lookup. */
+export const worldRows = (): WorldPlace[] => index().set.all();
 export const placeCount = (): number => index().set.all().filter(inGrid).length;
 export function placeCtx(p: WorldPlace): PlaceCtx {
   const ix = index(); const tidy = (x: string) => x.trim().replace(/\s+/g, ' '); const country = tidy(ix.countryName.get(p.country) ?? p.country); const regionRow = ix.regionName.get(`${p.country}|${p.admin1}`); const region = regionRow ? { ...regionRow, name: tidy(regionRow.name) } : undefined; const base = tidy(p.name);

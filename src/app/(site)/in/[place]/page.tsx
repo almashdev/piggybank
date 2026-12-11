@@ -2,6 +2,8 @@ import '@almash/kit/seo-viz/viz.css';
 import { VizBoard } from '@almash/kit/seo-viz';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
+import { retiredSlug } from '@/lib/seo-grid/retired';
 import { Shell, TelegramButton } from '@/components/site';
 import { meta } from '@/features/site/content';
 import { childrenOf, isReviewed, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
@@ -17,7 +19,7 @@ export async function generateMetadata({ params }: P) {
   return meta({ title: `The PiggyBank card in ${p.label}`.slice(0, 46), path: `/in/${row.slug}`, noindex: !isReviewed(row.slug), description: `PiggyBank is offered worldwide, including ${p.label}. Pages for coins and networks, with the numbers that apply, and what to ask in the bot.`.slice(0, 158) });
 }
 export default async function Page({ params }: P) {
-  const row = placeBySlug((await params).place); if (!row) notFound();
+  const slug = (await params).place; const row = placeBySlug(slug); if (!row) { redirectIfRetired(`/in/${slug}`, retiredSlug); notFound(); }
   const p = placeCtx(row), kids = childrenOf(row, 30), near = nearby(row, 8);
   const bases = (await seoHub().catch(() => [])).filter((h) => h.family === 'spend_coin' || h.family === 'spend_pair');
   return (

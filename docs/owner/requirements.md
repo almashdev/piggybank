@@ -270,3 +270,12 @@ How to use this file:
 - Rule (5B): every grid serves every country, the Canadian provinces, every Canadian city and the Canadian neighbourhoods with a census population (3,250 places); 10,746 coins x 141 x 3,251 = about 4.9B. Earlier cut rule follows.
 - Rule: every coin, reason, feature and use stays (they are the searches); every grid serves every country (the owner statement: worldwide), the Canadian provinces and the 300 largest Canadian cities (565 places). 10,746 coins x 141 x 566 = 0.86B (was about 398B). Other places, including the 1,475 neighbourhoods that were reviewable, answer not found. The sitemaps list pages with no place only, so no sitemap URL is dropped.
 - Done when: the count is measured under 5B, the suite passes, and it is deployed.
+
+### REQ-072 Every removed page redirects once to its closest live page (platform REQ-101, CarmaCars REQ-858)
+- Status: in progress
+- Proof: src/lib/seo-grid/retired.ts; redirect before notFound in src/features/seo/CryptoView.tsx (/crypto), CompareCoins.tsx (/compare/coins, /compare/networks), SeoPage.tsx (/spend, /top-up, /compare, /alternatives) and src/app/(site)/in/[place]/page.tsx (/in); kit 0.32.1 removed-pages
+- Test: src/lib/seo-grid/retired.test.ts (a foreign city goes to its country, a small Canadian place to a served place, served and unknown slugs untouched, no chains)
+- Asked: Dec 11 2026 (owner via the coordinator: "Make sure that's done every single time from now on")
+- Owner: "Make sure that's done every single time from now on"
+- Rule: a place the 5B cap cut (REQ-071: only the grid places are served) answers a permanent redirect (Next.js sends 308) to the same page on its nearest served place; redirected addresses are never in a sitemap (sitemaps list reviewed grid places only); no chains. Any later cut ships with its redirect.
+- Done when: merged, deployed, and a cut place URL on live answers a permanent redirect.

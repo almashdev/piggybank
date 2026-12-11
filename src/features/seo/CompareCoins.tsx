@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
+import { retiredSlug } from '@/lib/seo-grid/retired';
 import { call } from '@/lib/db/repo';
 import '@almash/kit/seo-viz/viz.css';
 import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
@@ -38,7 +40,7 @@ export async function compareMetadata(segs: string[]): Promise<Metadata> {
   return meta({ title: b.text.title, description: b.text.description, path: b.path, noindex: !b.indexable || b.bad });
 }
 export async function CompareCoins({ segs }: { segs: string[] }) {
-  const b = await build(segs); if (!b || b.bad) notFound();
+  const b = await build(segs); if (!b || b.bad) { redirectIfRetired(`/compare/${segs.join('/')}`, retiredSlug); notFound(); }
   const { text, place, use } = b; const near = place ? nearby(placeBySlug(place.slug)!, 6) : [];
   return (
     <Shell path={b.path} trail={[['Home', '/'], ['Compare cards', '/compare'], [text.h1]] as never}>

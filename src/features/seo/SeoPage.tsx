@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
+import { retiredSlug } from '@/lib/seo-grid/retired';
 import type { Metadata } from 'next';
 import { call } from '@/lib/db/repo';
 import { evidencedCategories } from '@/server/seo';
@@ -56,6 +57,7 @@ export async function seoMetadata(family: Family, a: string, b?: string, c?: str
 export async function SeoPage({ family, a, b, c, mods = NO_MODS }: { family: Family; a: string; b?: string; c?: string; mods?: Mods }) {
   const r = await load(family, a, b, c, mods);
   const ctx = gridCtx(mods);
+  if (r && !ctx && mods.place) { const to = retiredSlug(mods.place); if (to) permanentRedirect(`${r.path}${modPath({ ...mods, place: to })}`); }
   if (!r || !ctx) notFound();
   const g = gridPage(family, r, mods, ctx, new Set(await evidencedCategories())), p = g.p;
   const extra = g.grid ? gridBlocks(g.sub, r.path, ctx) : [], extraFaq = g.grid ? gridFaq(g.sub, ctx) : [];
