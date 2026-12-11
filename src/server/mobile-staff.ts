@@ -1,0 +1,171 @@
+import 'server-only';
+import { call } from '@/lib/db/repo';
+import { burnPasswordCheck, verifyPassword } from '@/lib/auth/password';
+import { readSid, signSid } from '@/lib/auth/cookie';
+import { acceptedStep, newSecret, otpauthUri } from '@almash/kit/src/auth/totp.ts';
+import { hashRecovery, newRecoveryCodes } from '@/lib/auth/recovery';
+import { open, seal } from '@/lib/crypto/enc';
+import { env } from '@/lib/server/env';
+import { ipHash } from '@/lib/server/session';
+import type { Session } from '@/lib/server/session';
+import { createHash } from 'node:crypto';
+import { storageKey } from '@almash/kit/src/security/upload.ts';
+import { clausesFor } from '@/content/staff-agreement';
+import { learn } from '@/features/learn/server';
+import { checkMedia } from '@/integrations/social/media';
+import { ApiRefusal, bad, str, obj } from './mobile-core';
+import type { Ext } from './mobile-ext';
+import { fileStore } from './files';
+import { sendTelegramQueue } from './jobs';
+import { queueEmail } from './mail';
+
+// Staff and Admin in the app. The bearer token is the same signed staff session id the browser cookie holds
+// (the database session decides expiry). Sign-in is the site's own two steps: password, then the authenticator
+// code or a recovery code. Everything after that goes through the one database door (read and do), exactly as the site's pages
+// do, so the database checks the role on every call; this file only checks that the second step is done.
+const GENERIC = 'That email and password do not match, or the account is locked. Try again in 15 minutes if it keeps failing.';
+const sealTotp = (secret: string, staffId: string) => seal(env.keyEnc(), secret, `totp:${staffId}`).toString('base64');
+const openTotp = (b64: string, staffId: string) => open(env.keyEnc(), Buffer.from(b64, 'base64'), `totp:${staffId}`).toString();
+const token = (sid: string) => signSid(env.cookieSecret(), sid);
+
+async function sess(req: Request, needSecond = true): Promise<Session> {
+  const m = /^Bearer ([\x21-\x7e]{36,200})$/.exec(req.headers.get('authorization') ?? '');
+  const sid = m ? readSid(env.cookieSecret(), m[1]) : null;
+  const s = sid ? await call<Session | null>('session_get', { p_sid: sid }) : null;
+  if (!s) throw new ApiRefusal('auth', 'Sign in again.', 401);
+  if (needSecond && s.aal !== 'aal2') throw new ApiRefusal('auth', 'Finish the second step.', 401);
+  return s;
+}
+const me = (s: Session) => ({ staff_id: s.staff_id, email: s.email, name: s.name, role: s.role, aal: s.aal, enrolled: s.enrolled, expires_at: s.expires_at });
+
+export const staffRoutes: Ext = async (req, path, body) => {
+  if (path[0] !== 'staff') return undefined;
+  const route = `${req.method} /${path.slice(1).join('/')}`;
+  switch (route) {
+    case 'POST /sign-in': {
+      const email = str(body.email, 200).trim().toLowerCase(); const pw = str(body.password, 200);
+      if (!email || !pw) throw bad('Enter your email and password.');
+      const ip = await ipHash();
+      const start = await call<{ error?: string; staff_id: string | null; password_hash?: string }>('signin_start', { p_email: email, p_ip_hash: ip });
+      if (start.error === 'rate_limited') throw new ApiRefusal('rate', 'Too many attempts from this connection. Try again within the hour.', 429);
+      if (!start.staff_id || !start.password_hash) { await burnPasswordCheck(pw); throw new ApiRefusal('refused', GENERIC, 400); }
+      const good = await verifyPassword(pw, start.password_hash);
+      const r = await call<{ ok: boolean; sid?: string }>('signin_finish', { p_staff: start.staff_id, p_ok: good, p_ip_hash: ip, p_user_agent: str(req.headers.get('user-agent') ?? '', 300) });
+      if (!r.ok || !r.sid) throw new ApiRefusal('refused', GENERIC, 400);
+      const s = await call<Session | null>('session_get', { p_sid: r.sid });
+      return { token: token(r.sid), me: s ? me(s) : null };
+    }
+    case 'POST /second-factor': {
+      const s = await sess(req, false);
+      const raw = str(body.code, 40).trim();
+      if (/[a-z]/i.test(raw)) {
+        const r = await call<{ ok: boolean }>('recovery_use', { p_sid: s.sid, p_code_hash: hashRecovery(raw) });
+        if (!r.ok) throw new ApiRefusal('refused', 'That recovery code is not valid or was already used.', 400);
+        return { me: me(await sess(req)) };
+      }
+      const m = await call<{ secret_enc: string | null } | null>('totp_material', { p_sid: s.sid });
+      const step = m?.secret_enc ? acceptedStep(openTotp(m.secret_enc, s.staff_id), raw) : null;
+      if (step === null) {
+        const f = await call<{ ended: boolean }>('totp_fail', { p_sid: s.sid });
+        throw new ApiRefusal(f.ended ? 'auth' : 'refused', f.ended ? 'Too many wrong codes. Sign in again.' : 'That code is not right. Try the newest code from your app.', f.ended ? 401 : 400);
+      }
+      const r = await call<{ ok: boolean; error?: string }>('totp_pass', { p_sid: s.sid, p_step: step, p_recovery_hashes: null });
+      if (!r.ok) throw new ApiRefusal('refused', r.error === 'reused' ? 'That code was already used. Wait for the next one.' : 'Could not confirm. Try again.', 400);
+      return { me: me(await sess(req)) };
+    }
+    case 'POST /enrol/start': {
+      const s = await sess(req, false);
+      if (s.enrolled) throw bad('Your authenticator is already set up.');
+      const secret = newSecret();
+      if (!(await call<boolean>('totp_enrol_secret', { p_sid: s.sid, p_secret_enc: sealTotp(secret, s.staff_id) }))) throw bad('Could not start the setup. Sign in again.');
+      return { secret, uri: otpauthUri(secret, s.email, 'PiggyBank') };
+    }
+    case 'POST /enrol/confirm': {
+      const s = await sess(req, false);
+      const m = await call<{ secret_enc: string | null } | null>('totp_material', { p_sid: s.sid });
+      const step = m?.secret_enc ? acceptedStep(openTotp(m.secret_enc, s.staff_id), str(body.code, 12)) : null;
+      if (step === null) throw bad('That code is not right. Check the time on your phone and try the newest code.');
+      const codes = newRecoveryCodes();
+      const r = await call<{ ok: boolean; error?: string }>('totp_pass', { p_sid: s.sid, p_step: step, p_recovery_hashes: codes.map(hashRecovery) });
+      if (!r.ok) throw bad(r.error === 'reused' ? 'That code was already used. Wait for the next one.' : 'Could not confirm. Try again.');
+      return { codes };
+    }
+    case 'GET /me': return me(await sess(req));
+    case 'POST /sign-out': { const s = await sess(req, false); await call('signout', { p_sid: s.sid }); return {}; }
+    // The one door. tier is staff | admin | super; the database checks the role again for every call.
+    case 'POST /read':
+    case 'POST /do': {
+      const s = await sess(req);
+      const tier = str(body.tier, 8);
+      if (tier !== 'staff' && tier !== 'admin' && tier !== 'super') throw bad('Unknown tier.');
+      const name = str(body.name, 80);
+      if (!/^[a-z0-9_]+$/.test(name)) throw bad('Unknown name.');
+      return call('door', { p_sid: s.sid, p_call: `${tier}_${route === 'POST /read' ? 'read' : 'do'}`, p_name: name, p: obj(body.p) });
+    }
+    // ---- Pieces the site's pages build on the server without a door name (the app's team screens use these).
+    // The staff agreement's clauses live in site code, not in the database.
+    case 'GET /agreement/clauses': {
+      const s = await sess(req);
+      const a = await call<{ engagement: 'employee' | 'contractor' }>('door', { p_sid: s.sid, p_call: 'staff_read', p_name: 'agreement', p: {} });
+      return { clauses: clausesFor(a.engagement) };
+    }
+    // A door write with the side effects the site's form action adds: the bot sends a Telegram reply now, and a cardholder reply is emailed.
+    case 'POST /act': {
+      const s = await sess(req);
+      const name = str(body.name, 80);
+      if (name !== 'inbox_reply' && name !== 'cardholder_reply') throw bad('Unknown name.');
+      const out = await call<{ email?: string; body?: string } | null>('door', { p_sid: s.sid, p_call: 'staff_do', p_name: name, p: obj(body.p) });
+      if (name === 'inbox_reply') await sendTelegramQueue(5).catch(() => 0);
+      if (name === 'cardholder_reply' && out?.email) await queueEmail('cardholder_support_reply', out.email, { body: out.body });
+      return out ?? {};
+    }
+    // Guides and the academy (kit learn): the staff id always comes from the session.
+    case 'GET /learn/guides': return learn.guides((await sess(req)).staff_id);
+    case 'GET /learn/home': return learn.home((await sess(req)).staff_id);
+    case 'GET /learn/gate': return learn.gate((await sess(req)).staff_id);
+    case 'POST /learn/section': return learn.section((await sess(req)).staff_id, str(body.slug, 61));
+    case 'POST /learn/attempt': {
+      const answers = Array.isArray(body.answers) ? body.answers.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < 10) : [];
+      if (!answers.length || answers.length > 200) throw bad('Answer every question, then send your answers.');
+      return learn.attempt((await sess(req)).staff_id, str(body.slug, 61), answers);
+    }
+    case 'POST /learn/seen': return learn.seen((await sess(req)).staff_id, str(body.lesson, 40));
+    // A private file (a dispute's evidence, a social post's image or video) as base64: the team sees it after the same permission check.
+    case 'POST /file': {
+      const s = await sess(req);
+      const kind = str(body.kind, 10), id = str(body.id, 40);
+      if ((kind !== 'evidence' && kind !== 'social') || !/^[0-9a-f-]{36}$/.test(id)) throw bad('That file was not found.');
+      const r = await call<{ key: string; type: string; label?: string; title?: string } | null>('door', { p_sid: s.sid, p_call: 'staff_read', p_name: kind === 'evidence' ? 'card_evidence_file' : 'social_media_file', p: { id } });
+      const f = r ? await fileStore().get(r.key) : null;
+      if (!r || !f) throw new ApiRefusal('not_found', 'That file was not found.', 404);
+      return { type: f.contentType, name: `${r.label ?? r.title ?? 'file'}.${r.key.split('.').pop()}`, base64: Buffer.from(f.body).toString('base64') };
+    }
+    // Add or take off a social post's image or video: the same checks as the site's /staff/social/media route.
+    case 'POST /social/media': {
+      const s = await sess(req);
+      const id = str(body.id, 40);
+      if (!/^[0-9a-f-]{36}$/.test(id)) throw bad('Choose a file to upload.');
+      const door = <T,>(name: string, p: Record<string, unknown>, kind: 'read' | 'do') => call<T>('door', { p_sid: s.sid, p_call: `staff_${kind}`, p_name: name, p });
+      if (body.remove === true) {
+        const r = await door<{ old_key: string | null }>('social_media_clear', { id }, 'do');
+        if (r.old_key) await fileStore().delete(r.old_key).catch(() => undefined);
+        return { done: 'File removed.' };
+      }
+      const rules = await door<{ image_mb: number; video_mb: number; video_secs: number }>('social_media_rules', {}, 'read');
+      const lim = { imageBytes: rules.image_mb * 1048576, videoBytes: rules.video_mb * 1048576, videoSecs: rules.video_secs };
+      const data = str(body.base64, Math.ceil(Math.max(lim.imageBytes, lim.videoBytes) * 1.4) + 8);
+      if (!data) throw bad(`The file is larger than ${rules.video_mb} MB.`);
+      const bytes = new Uint8Array(Buffer.from(data, 'base64'));
+      const c = checkMedia(bytes, lim);
+      if (!c.ok) throw bad(c.message);
+      const key = storageKey('social', c.ext), store = fileStore();
+      await store.put(key, bytes, c.contentType);
+      try {
+        const r = await door<{ old_key: string | null }>('social_media_set', { id, key, type: c.kind, bytes: bytes.length, secs: c.secs, sha256: createHash('sha256').update(bytes).digest('hex') }, 'do');
+        if (r.old_key) await store.delete(r.old_key).catch(() => undefined);
+      } catch (e) { await store.delete(key).catch(() => undefined); throw e; }
+      return { done: c.kind === 'video' ? 'Video added. It is checked again before it can be approved.' : 'Image added. It is checked again before it can be approved.' };
+    }
+    default: throw new ApiRefusal('not_found', 'That does not exist.', 404);
+  }
+};

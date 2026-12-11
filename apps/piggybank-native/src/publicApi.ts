@@ -1,0 +1,25 @@
+// The public pages' calls (server: src/server/mobile-public.ts in the site). Pure: the client comes in, so it runs under node --test.
+import type { Answer } from '@almash/kit/native-app/api-core';
+import type { PageOut, Shell } from './blocks';
+
+export interface Client { get: <T>(path: string) => Promise<Answer<T>>; post: <T>(path: string, body?: unknown) => Promise<Answer<T>> }
+export interface SearchHit { path: string; title: string; snippet: string; kind: string }
+export interface ChatMsg { id: number; at: string; sender: 'visitor' | 'staff' | 'ai' | 'system'; body: string }
+
+export function createPublicApi(c: Client) {
+  return {
+    page: (path: string) => c.get<PageOut>(path === '/' ? '/page' : `/page${path}`),
+    shell: () => c.get<Shell>('/public/shell'),
+    search: (q: string) => c.get<{ q: string; hits: SearchHit[]; limited: boolean }>(`/public/search?q=${encodeURIComponent(q)}`),
+    key: () => c.post<{ key: string }>('/public/key', {}),
+    lead: (b: { form: string; email: string; name?: string; message?: string; consent_marketing: boolean; path: string; vid: string | null }) => c.post<{ message: string }>('/public/lead', b),
+    apply: (b: { slug: string; name: string; email: string; telegram?: string; link?: string; note: string }) => c.post<{ message: string }>('/public/apply', b),
+    play: (b: { email: string; consent_marketing: boolean; vid: string | null }) => c.post<{ again: boolean; prize: string; code: string; message: string }>('/public/play', b),
+    telegram: (from: string, vid: string | null) => c.post<{ url: string | null }>('/public/telegram', { from, vid }),
+    track: (kind: string, path: string, vid: string | null, declined: boolean) => c.post<Record<string, never>>('/public/track', { kind, path, vid, declined }),
+    unsubscribe: (e: string, t: string) => c.post<{ ok: boolean }>('/public/unsubscribe', { e, t }),
+    chatRead: (key: string, after: number) => c.post<{ status: string; messages: ChatMsg[] }>('/public/chat/read', { key, after }),
+    chatSend: (key: string, body: string, path: string) => c.post<{ status: string; messages: ChatMsg[] }>('/public/chat/send', { key, body, path })
+  };
+}
+export type PublicApi = ReturnType<typeof createPublicApi>;

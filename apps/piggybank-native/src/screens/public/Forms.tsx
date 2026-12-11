@@ -1,0 +1,68 @@
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { Button, Card, Field, Note } from '@almash/kit/native-app/ui';
+import { space, type, useTheme } from '@almash/kit/native-app/theme';
+import { pub, visitorId } from './store';
+
+// The site's forms (LeadForm, ApplyForm), same fields and words. They keep what was typed, list what is missing beside the
+// button, and show the server's answer in plain words.
+export function Check({ on, set, label }: { on: boolean; set: (v: boolean) => void; label: string }) {
+  const { c } = useTheme();
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => set(!on)} style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', minHeight: 44 }}>
+      <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: c.ink, backgroundColor: on ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Text style={{ color: c.onInk, fontWeight: '800' }}>v</Text> : null}</View>
+      <Text style={{ flex: 1, color: c.text, fontSize: type.body }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function useForm(send: () => Promise<{ ok: true; data: { message: string } } | { ok: false; error: string }>) {
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async () => { setBusy(true); const r = await send(); setBusy(false); setMsg(r.ok ? { kind: 'ok', text: r.data.message } : { kind: 'bad', text: r.error }); return r.ok; };
+  return { msg, busy, run, fail: (text: string) => setMsg({ kind: 'bad', text }) };
+}
+
+/** The email form of the home page and the contact page (withMessage). */
+export function LeadForm({ form, path, withMessage }: { form: string; path: string; withMessage?: boolean }) {
+  const [email, setEmail] = useState(''); const [name, setName] = useState(''); const [message, setMessage] = useState(''); const [news, setNews] = useState(false);
+  const f = useForm(async () => pub.lead({ form, email: email.trim(), name, message, consent_marketing: news, path, vid: await visitorId() }));
+  const submit = async () => {
+    const missing = [!EMAIL.test(email.trim()) && 'Email', withMessage && !message.trim() && 'Your question'].filter(Boolean);
+    if (missing.length) return f.fail(`Check: ${missing.join(', ')}.`);
+    if (await f.run()) { setEmail(''); setName(''); setMessage(''); }
+  };
+  return (
+    <Card>
+      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
+      {withMessage ? <><Field label="Name (optional)" value={name} onChangeText={setName} autoComplete="given-name" maxLength={120} /><Field label="Your question" value={message} onChangeText={setMessage} multiline maxLength={2000} style={{ minHeight: 96 }} /></> : null}
+      <Check on={news} set={setNews} label="Also send me PiggyBank news by email. Optional." />
+      {f.msg ? <Note kind={f.msg.kind === 'ok' ? 'ok' : 'bad'}>{f.msg.text}</Note> : null}
+      <Button title="Send" onPress={submit} busy={f.busy} />
+    </Card>
+  );
+}
+
+/** The application form of a role. */
+export function ApplyForm({ slug }: { slug: string }) {
+  const [v, setV] = useState({ name: '', email: '', telegram: '', link: '', note: '' });
+  const set = (k: keyof typeof v) => (t: string) => setV((o) => ({ ...o, [k]: t }));
+  const f = useForm(() => pub.apply({ slug, ...v, email: v.email.trim() }));
+  const submit = async () => {
+    const missing = [!v.name.trim() && 'Name', !EMAIL.test(v.email.trim()) && 'Email', !v.note.trim() && 'Why this role'].filter(Boolean);
+    if (missing.length) return f.fail(`Check: ${missing.join(', ')}.`);
+    await f.run();
+  };
+  return (
+    <Card>
+      <Field label="Name" value={v.name} onChangeText={set('name')} autoComplete="name" maxLength={120} />
+      <Field label="Email" value={v.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
+      <Field label="Telegram name (optional)" value={v.telegram} onChangeText={set('telegram')} autoCapitalize="none" maxLength={64} />
+      <Field label="Link to your work or profile (optional)" value={v.link} onChangeText={set('link')} keyboardType="url" autoCapitalize="none" maxLength={300} />
+      <Field label="Why this role" value={v.note} onChangeText={set('note')} multiline maxLength={3000} style={{ minHeight: 120 }} />
+      {f.msg ? <Note kind={f.msg.kind === 'ok' ? 'ok' : 'bad'}>{f.msg.text}</Note> : null}
+      <Button title="Send my application" onPress={submit} busy={f.busy} />
+    </Card>
+  );
+}

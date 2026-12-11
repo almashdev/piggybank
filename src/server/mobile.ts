@@ -1,31 +1,18 @@
 import 'server-only';
+export { ApiRefusal, API_VERSION, MIN_BUILD } from './mobile-core';
 import { call, dbMessage } from '@/lib/db/repo';
-import { readSid, signSid } from '@/lib/auth/cookie';
+import { signSid } from '@/lib/auth/cookie';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
-import { hGet, type Holder } from './account';
+import { hGet } from './account';
+import { ApiRefusal, API_VERSION, MIN_BUILD, bad, holder, obj, str } from './mobile-core';
+import { extensions } from './mobile-ext';
 import { queueEmail } from './mail';
 
 // The mobile API for the PiggyBank app (apps/piggybank-native). One catch-all route. The bearer token is the same signed
 // session id the browser cookie holds (HMAC, no JWT, so there is no algorithm to confuse), valid 30 days, revoked on
 // sign-out. Every call is rate limited per caller. Answers are { ok: true, data } or { ok: false, code, error }.
-export const API_VERSION = 1;
-export const MIN_BUILD = 1;
-type Code = 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app';
-export class ApiRefusal extends Error { constructor(public code: Code, message: string, public status: number) { super(message); } }
-const bad = (m: string) => new ApiRefusal('bad_request', m, 400);
-const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
-const str = (v: unknown, max: number) => (typeof v === 'string' && v.length <= max ? v : '');
-
-async function holder(req: Request): Promise<Holder> {
-  const m = /^Bearer ([\x21-\x7e]{36,200})$/.exec(req.headers.get('authorization') ?? '');
-  const sid = m ? readSid(env.cookieSecret(), m[1]) : null;
-  const h = sid ? await call<Omit<Holder, 'sid'> | null>('ch_session', { p_sid: sid }) : null;
-  if (!sid || !h) throw new ApiRefusal('auth', 'Sign in again.', 401);
-  return { ...h, sid };
-}
-
 export async function handle(req: Request, path: string[]): Promise<{ status: number; body: unknown }> {
   try {
     const build = Number(req.headers.get('x-pb-build') ?? '0');
@@ -71,7 +58,11 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
       case 'POST /push': { const h = await holder(req); const pl = str(body.platform, 10); if (pl !== 'ios' && pl !== 'android') throw bad('Unknown platform.'); await call('ch_native_push_put', { p_sid: h.sid, p_token: str(body.token, 400), p_platform: pl, p_device: str(body.device, 80) }); data = {}; break; }
       case 'POST /push/remove': { const h = await holder(req); await call('ch_native_push_remove', { p_sid: h.sid, p_token: str(body.token, 400) || null }); data = {}; break; }
       case 'POST /push/test': { const h = await holder(req); if (h.view_as) throw new ApiRefusal('refused', 'This is a read-only view.', 403); data = { n: await call<number>('ch_native_push_test', { p_sid: h.sid }) }; break; }
-      default: throw new ApiRefusal('not_found', 'That does not exist.', 404);
+      default: {
+        const hit = await extensions(req, path, body);
+        if (hit === undefined) throw new ApiRefusal('not_found', 'That does not exist.', 404);
+        data = hit;
+      }
     }
     return { status: 200, body: { ok: true, data } };
   } catch (e) {
