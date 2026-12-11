@@ -1,0 +1,54 @@
+name: apps-native-check
+# Proves the native app (apps/piggybank-native) compiles: a debug Android build and an iOS simulator build with dummy
+# Firebase files and no signing. Manual only, no secrets, no store upload.
+on:
+  workflow_dispatch:
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults: { run: { working-directory: apps/piggybank-native } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/piggybank-native/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci --no-audit --no-fund
+      - name: Dummy Firebase file
+        run: |
+          cat > google-services.json <<'JSON'
+          {"project_info":{"project_number":"1","project_id":"dummy","storage_bucket":"dummy.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:1:android:1","android_client_info":{"package_name":"cards.piggybank.app"}},"api_key":[{"current_key":"dummy"}]}],"configuration_version":"1"}
+          JSON
+      - run: npx expo prebuild --platform android --no-install
+      - name: Assemble debug
+        working-directory: apps/piggybank-native/android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults: { run: { working-directory: apps/piggybank-native } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/piggybank-native/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - name: Dummy Firebase file
+        run: |
+          cat > GoogleService-Info.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>API_KEY</key><string>dummy</string>
+          <key>GCM_SENDER_ID</key><string>1</string>
+          <key>BUNDLE_ID</key><string>cards.piggybank.app</string>
+          <key>PROJECT_ID</key><string>dummy</string>
+          <key>GOOGLE_APP_ID</key><string>1:1:ios:1</string>
+          </dict></plist>
+          PLIST
+      - run: npx expo prebuild --platform ios
+      - name: Build for the simulator
+        working-directory: apps/piggybank-native/ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace PiggyBank.xcworkspace -scheme PiggyBank -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tail -n 60

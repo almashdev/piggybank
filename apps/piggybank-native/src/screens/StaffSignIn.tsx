@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { Button, Field, H1, Note, P, Screen, success } from '@almash/kit/native-app/ui';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
+import { Qr } from './account/parts';
 import { door, setStaffToken, type StaffMe } from '../session';
 
 // Team sign-in, the site's two steps: email and password, then the code from the authenticator app (or a recovery code).
@@ -56,7 +57,8 @@ export function StaffSignIn({ onDone }: { onDone: (me: StaffMe) => void }) {
         <Button title="Set up my authenticator" busy={busy} onPress={start} />
       </> : null}
       {step === 'confirm' && setup ? <>
-        <P>Open the key in your authenticator app, or type the key into it.</P>
+        <P>Scan this code with your authenticator app, open it with the button, or type the key into the app.</P>
+        <Qr text={setup.uri} label="QR code to set up your authenticator app" />
         <Button title="Open in my authenticator app" kind="accent" onPress={() => { Linking.openURL(setup.uri).catch(() => setErr('No authenticator app opened. Type the key into one.')); }} />
         <Text selectable style={{ color: c.text, fontSize: type.h3, fontFamily: 'Courier', letterSpacing: 1 }}>{setup.secret.replace(/(.{4})/g, '$1 ').trim()}</Text>
         <Field label="The 6-digit code the app shows" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" maxLength={6} />

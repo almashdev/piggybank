@@ -3,15 +3,15 @@ import { Animated, Easing, Text, View } from 'react-native';
 import { HIT, motion, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
 import { Card, H2, P, Pressy } from '@almash/kit/native-app/ui';
 import type { BoardSection, BoardStat } from '../../blocks';
+import { Icon } from '../../icons';
 import { Inline } from './Inline';
 import { useOpen } from './store';
 
 // The site's SEO board (kit seo-viz) in native parts: an icon tile, the heading, the first paragraph with Read more,
-// figure tiles with meters, a gauge, a bar chart, a timeline, a table and link chips. No icon library: each icon is a glyph on a tile.
-const GLYPH: Record<string, string> = { coin: '$', dollar: '$', chart: '#', gauge: '%', clock: '~', globe: 'o', pin: '+', route: '>', shield: '*', users: '&', sparkle: '*', chat: '"', check: 'v', star: '*', card: '=', lock: '*', bell: '!', key: '?' };
-export function Glyph({ name }: { name?: string }) {
+// figure tiles with meters, a gauge, a bar chart, a timeline, a table and link chips. The icons are the site's line icons (src/icons.tsx).
+export function Glyph({ name, size = 32 }: { name?: string; size?: number }) {
   const { c } = useTheme();
-  return <View accessibilityElementsHidden style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.ink, fontWeight: '800', fontSize: type.body }}>{GLYPH[name ?? ''] ?? '*'}</Text></View>;
+  return <View accessibilityElementsHidden style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}><Icon name={name} size={Math.round(size * 0.6)} /></View>;
 }
 
 /** A thin bar that fills from empty when it shows, like the site's meters. */
@@ -26,6 +26,7 @@ function Stat({ s }: { s: BoardStat }) {
   const { c } = useTheme();
   return (
     <View style={{ flexGrow: 1, flexBasis: '45%', backgroundColor: c.surface, borderRadius: radius.inner, padding: space.m, gap: space.xs }}>
+      <Glyph name={s.icon} size={28} />
       <Text style={{ color: s.key ? c.ink : c.text, fontSize: type.h2, fontWeight: '800' }}>{s.value}{s.unit ? ` ${s.unit}` : ''}</Text>
       <Text style={{ color: c.text2, fontSize: type.small }}>{s.label}</Text>
       {typeof s.meter === 'number' ? <Meter value={Math.max(0, Math.min(1, s.meter))} /> : null}

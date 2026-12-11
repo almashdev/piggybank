@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import messaging from '@react-native-firebase/messaging';
-import { api, platform } from './session';
+import { api, door, platform } from './session';
 
 // Phone alerts: the site sends through Firebase Cloud Messaging on both platforms (@almash/kit/push; iPhone through
 // APNs with the key in Firebase), so the app registers its FCM token, never the raw APNs one. The topics and quiet hours
@@ -35,4 +35,22 @@ export async function refreshAlerts(): Promise<void> {
 export async function turnOffAlerts(): Promise<void> {
   const t = Device.isDevice ? await fcmToken().catch(() => null) : null;
   await api.pushRemove(t);
+}
+
+let stopStaffRefresh: (() => void) | null = null;
+/** The team's phone alerts: after a team sign-in the phone registers (the person is asked once), and again whenever Firebase rotates the token. */
+export async function registerStaffAlerts(): Promise<void> {
+  if (!Device.isDevice) return;
+  const cur = await Notifications.getPermissionsAsync();
+  const p = cur.granted || !cur.canAskAgain ? cur : await Notifications.requestPermissionsAsync();
+  if (!p.granted) return;
+  await door.pushRegister(await fcmToken(), platform, device());
+  stopStaffRefresh?.();
+  stopStaffRefresh = messaging().onTokenRefresh((t) => { void door.pushRegister(t, platform, device()); });
+}
+/** Team sign-out: this phone stops getting team alerts (call before the session ends). */
+export async function removeStaffAlerts(): Promise<void> {
+  stopStaffRefresh?.(); stopStaffRefresh = null;
+  const t = Device.isDevice ? await fcmToken().catch(() => null) : null;
+  await door.pushRemove(t);
 }

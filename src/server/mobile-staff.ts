@@ -102,6 +102,14 @@ export const staffRoutes: Ext = async (req, path, body) => {
       if (!/^[a-z0-9_]+$/.test(name)) throw bad('Unknown name.');
       return call('door', { p_sid: s.sid, p_call: `${tier}_${route === 'POST /read' ? 'read' : 'do'}`, p_name: name, p: obj(body.p) });
     }
+    // Phone alerts for the team: the signed-in staff member's phone (the Firebase token) is registered, or taken off at sign-out.
+    case 'POST /push': {
+      const s = await sess(req); const pl = str(body.platform, 10);
+      if (pl !== 'ios' && pl !== 'android') throw bad('Unknown platform.');
+      await call('staff_native_push_put', { p_staff: s.staff_id, p_token: str(body.token, 400), p_platform: pl, p_device: str(body.device, 80) });
+      return {};
+    }
+    case 'POST /push/remove': { const s = await sess(req, false); await call('staff_native_push_remove', { p_staff: s.staff_id, p_token: str(body.token, 400) || null }); return {}; }
     // ---- Pieces the site's pages build on the server without a door name (the app's team screens use these).
     // The staff agreement's clauses live in site code, not in the database.
     case 'GET /agreement/clauses': {

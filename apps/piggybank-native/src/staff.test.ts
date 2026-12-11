@@ -38,3 +38,15 @@ test('routeFor opens the screen a site link points to', () => {
   assert.deepEqual(routeFor('/staff/social?view=inbox'), { name: 'StaffSocial', params: { view: 'inbox' } });
   assert.equal(routeFor('/admin/cards'), null); assert.equal(routeFor('/staff'), null); assert.equal(routeFor(null), null);
 });
+
+test('a tapped team alert opens its page, or the alerts list', async () => {
+  const { staffTapUrl, tapTarget, holdTap, takeTap } = await import('./pushTap.ts');
+  assert.equal(staffTapUrl({ url: '/staff/leads/7' }), '/staff/leads/7');
+  assert.equal(staffTapUrl({ url: '/admin/usage' }), '/admin/usage');
+  assert.equal(staffTapUrl({ url: '/account' }), null);
+  assert.equal(staffTapUrl(null), null);
+  assert.deepEqual(tapTarget('/staff/leads/7'), { name: 'StaffLeadsItem', params: { id: '7' } });
+  assert.deepEqual(tapTarget('/admin/usage'), { name: 'StaffAlerts', params: {} });
+  holdTap('/staff/chat/3');
+  assert.equal(takeTap(), '/staff/chat/3'); assert.equal(takeTap(), null);
+});

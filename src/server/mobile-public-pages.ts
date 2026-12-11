@@ -1,6 +1,7 @@
 import 'server-only';
 import { call } from '@/lib/db/repo';
 import { FAQ, LEGAL, STEPS } from '@/features/site/content';
+import { ABOUT, FEES, HOW, paraMd } from '@/features/site/page-text';
 import { buildPage, linkLabel, type Family, type SeoRow } from '@/features/seo/page';
 import { factsSection, linkSection, stepsSection, textSection } from '@/features/seo/viz';
 import { FIXED_PAGES } from '@/lib/site';
@@ -177,29 +178,25 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
         { t: 'heading', level: 3, text: 'Prefer email?' }, ...texts(['Leave your address and a person will write back.']).map((x) => ({ ...x, muted: true }) as Block), { t: 'form', form: 'lead' }
       ]);
     }
-    case 'about': return page(path, 'About PiggyBank, the crypto card', [HOME, ['About']], [
-      ...head('About', 'Spend the crypto you already hold', 'PiggyBank is a crypto card you top up with crypto and use wherever cards are accepted, run from one Telegram chat.'),
-      { t: 'heading', level: 2, text: 'What the card does' }, ...texts([`You choose a coin and a network in the bot, send to the address it shows, and the balance lands on your card once the network confirms. Then you pay like any card. Your balance and your recent payments are in the bot whenever you want them. See ${link('how it works', '/how-it-works')} and the ${link('coins and networks', '/spend')} it takes.`]),
-      { t: 'heading', level: 2, text: 'What it does not do' }, ...texts(['PiggyBank is not an exchange, a wallet for holding savings or an investment product, and nothing here tells you what to buy, sell or hold. The card is provided by our card issuer, which keeps the card details; this website never sees a card number.']),
-      { t: 'heading', level: 2, text: 'People, not just a bot' }, ...texts(['Every message in the Telegram bot lands in our team inbox and a person replies. Outside support hours the bot tells you so, and we answer when support opens.']),
-      { t: 'heading', level: 2, text: 'Open about costs' }, ...texts([`Every fee is on the ${link('fees and limits page', '/fees')}, each line with its source and the date it was last checked. Network fees are charged by the network, on top.`]),
-      { t: 'heading', level: 2, text: 'A quiet website' }, ...texts([`This site runs no advertising trackers and counts visits on its own server. Read the ${link('privacy notice', '/legal/privacy')} and the ${link('common questions', '/faq')}, or ${link('contact us', '/contact')}.`]), tg]);
-    case 'how-it-works': return page(path, 'How the PiggyBank card works', [HOME, ['How it works']], [
-      ...head('How it works', 'From the bot to your first payment', 'Everything happens in one Telegram chat. Here is each step and what to check on the way.'),
+    case 'about': return page(path, ABOUT.title, [HOME, ['About']], [
+      ...head(ABOUT.kicker, ABOUT.h1, ABOUT.lead),
+      ...ABOUT.sections.flatMap((x): Block[] => [{ t: 'heading', level: 2, text: x.h2 }, ...texts(x.paras.map(paraMd))]), tg]);
+    case 'how-it-works': return page(path, HOW.title, [HOME, ['How it works']], [
+      ...head(HOW.kicker, HOW.h1, HOW.lead),
       { t: 'cards', items: STEPS.map((x, i) => ({ n: i + 1, title: x.title, body: x.body })) },
-      { t: 'heading', level: 2, text: 'What to check before you send crypto' },
-      { t: 'list', items: ['The coin and the network in your wallet match the ones the bot shows. A transfer on another network does not arrive.', 'You copied the address from the bot this time, and its first and last characters match.', `You read the fee your wallet shows. That network fee is charged by the network, on top of anything on our ${link('fees page', '/fees')}.`, 'If the route is new to you, send a small amount first.'] },
-      ...texts([`See the ${link('coins and networks', '/spend')} the card accepts, or read the ${link('common questions', '/faq')}.`]), tg]);
+      { t: 'heading', level: 2, text: HOW.checkHeading },
+      { t: 'list', items: HOW.checks.map(paraMd) },
+      ...texts([paraMd(HOW.outro)]), tg]);
     case 'faq': return page(path, 'PiggyBank card questions and answers', [HOME, ['Questions']], [
       ...head('Questions', 'Questions, with plain answers'), { t: 'faq', items: FAQ.slice() },
       { t: 'heading', level: 2, text: 'Something else?' }, ...texts(['Ask in the bot. A person replies.']), tg]);
     case 'fees': {
       const facts = await ownFacts();
-      return page(path, 'PiggyBank card fees and limits', [HOME, ['Fees and limits']], [
-        ...head('Fees and limits', 'What the card costs', 'Each line below names where the number comes from and when it was last checked.'),
-        ...(facts.length ? [{ t: 'facts', rows: factRows(facts) } as Block] : [{ t: 'heading', level: 2, text: 'The schedule is being confirmed' } as Block, ...texts(["We publish a fee or a limit here only once the card issuer has confirmed it, with its source and date. Until then, ask in the Telegram bot and a person will give you today's numbers."])]),
-        { t: 'heading', level: 2, text: 'Two costs that are never ours' },
-        ...texts(['The network fee for a crypto transfer is charged by the network and shown by your wallet before you confirm. A merchant or cash machine may add its own charge. Neither appears in the table above.', `Top-up details differ by coin and network. See ${link('coins and networks', '/spend')}.`]), tgAs('Ask about fees in the bot')]);
+      return page(path, FEES.title, [HOME, ['Fees and limits']], [
+        ...head(FEES.kicker, FEES.h1, FEES.lead),
+        ...(facts.length ? [{ t: 'facts', rows: factRows(facts) } as Block] : [{ t: 'heading', level: 2, text: FEES.emptyHeading } as Block, ...texts([FEES.emptyText])]),
+        { t: 'heading', level: 2, text: FEES.costsHeading },
+        ...texts(FEES.costs.map(paraMd)), tgAs(FEES.cta)]);
     }
     case 'legal': {
       const dd = LEGAL[b ?? '']; if (!dd) return NOT_FOUND(path);
