@@ -73,6 +73,9 @@ test('card data: a number in the 4-6-5 layout or with dashes is hidden wherever 
   assert.equal(c.last4, '0005');
 });
 
+// Pure modules (no secrets, no database) stay importable by node --test and by the app contract, so they are listed by name.
+const PURE = new Set(['src/server/investor-link.ts', 'src/server/mobile-account-lib.ts', 'src/server/mobile-public-blocks.ts']);
+
 test('server modules never reach the browser bundle', () => {
-  for (const f of SRC.filter((x) => x.startsWith('src/server/') && !x.includes('/actions/'))) assert.match(read(f), /^import 'server-only';/m, f);
+  for (const f of SRC.filter((x) => x.startsWith('src/server/') && !x.includes('/actions/') && !PURE.has(x))) assert.match(read(f), /^import 'server-only';/m, f);
 });
