@@ -73,12 +73,7 @@
         }
       ],
       "expo-secure-store",
-      [
-        "expo-notifications",
-        {
-          "color": "#FF4FA3"
-        }
-      ],
+      "expo-notifications",
       [
         "expo-local-authentication",
         {
@@ -93,7 +88,8 @@
           "microphonePermission": false
         }
       ],
-      "expo-document-picker"
+      "expo-document-picker",
+      "./plugins/withNonModularIncludes"
     ],
     "extra": {
       "apiBase": "https://piggybank.cards/api/m/v1",
