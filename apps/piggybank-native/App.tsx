@@ -11,7 +11,7 @@ import { theme } from './src/theme';
 import { AuthCtx } from './src/auth';
 import { api, door, getStaffToken, getToken, setStaffToken, setToken, unlock, type StaffMe } from './src/session';
 import { refreshAlerts, registerStaffAlerts, removeStaffAlerts } from './src/push';
-import { holdTap, staffTapUrl } from './src/pushTap';
+import { holdTap, staffTapUrl, tapTab } from './src/pushTap';
 import { SignIn } from './src/screens/SignIn';
 import { StaffSignIn } from './src/screens/StaffSignIn';
 import { publicTabs } from './src/portals/public';
@@ -29,7 +29,7 @@ function Root() {
   const [state, setState] = useState<'loading' | 'ready' | 'locked' | 'update'>('loading');
   const [gate, setGate] = useState<Gate>({ customer: false, staff: null });
   const [signing, setSigning] = useState<null | 'customer' | 'staff'>(null);
-  const [tapKey, setTapKey] = useState(0);
+  const [tapOpen, setTapOpen] = useState<{ portal: string; tab: string; n: number } | undefined>(undefined);
   const check = useCallback(async () => {
     const m = await api.meta();
     if (!m.ok && m.code === 'update_app') return setState('update');
@@ -50,7 +50,7 @@ function Root() {
   const staffId = gate.staff?.aal === 'aal2' ? gate.staff.staff_id : null;
   useEffect(() => { if (staffId) registerStaffAlerts().catch(() => {}); }, [staffId]);
   useEffect(() => {
-    const take = (r: Notifications.NotificationResponse | null) => { const u = staffTapUrl(r?.notification.request.content.data); if (u) { holdTap(u); setTapKey((k) => k + 1); } };
+    const take = (r: Notifications.NotificationResponse | null) => { const u = staffTapUrl(r?.notification.request.content.data); if (u) { holdTap(u); setTapOpen((o) => ({ portal: 'team', tab: tapTab(u), n: (o?.n ?? 0) + 1 })); } };
     void Notifications.getLastNotificationResponseAsync().then(take).catch(() => {});
     const sub = Notifications.addNotificationResponseReceivedListener(take);
     return () => sub.remove();
@@ -80,7 +80,7 @@ function Root() {
   ];
   return (
     <AuthCtx.Provider value={{ staff: gate.staff, customer: gate.customer, signOutCustomer: signedOut, signOutStaff: staffOut }}>
-      <PortalShell key={tapKey} portals={tapKey ? [...portals.filter((p) => p.id === 'team'), ...portals.filter((p) => p.id !== 'team')] : portals} roles={['customer', 'staff', 'investor', ...(isAdmin ? ['manager'] : [])]} />
+      <PortalShell open={tapOpen} portals={portals} roles={['customer', 'staff', 'investor', ...(isAdmin ? ['manager'] : [])]} />
     </AuthCtx.Provider>
   );
 }

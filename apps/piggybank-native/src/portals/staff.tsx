@@ -11,9 +11,9 @@ import { TapOpen } from '../screens/staff/TapOpen';
 
 // The staff slice owns this file: the tabs of the Team portal. Each tab is a Stack with its root screen; Gated applies the
 // site's layout rules (a new agreement version first, the academy gate) and watches for new alerts. Sign-out is in More.
-const tab = (id: string, label: string, root: React.ReactNode): PortalTab => ({ id, label, render: () => <Gated><Stack root={root} /></Gated> });
+const tab = (id: string, label: string, root: React.ReactNode): PortalTab => ({ id, label, render: () => <Gated><TapOpen /><Stack root={root} /></Gated> });
 export const staffTabs: PortalTab[] = [
-  tab('today', 'Today', <><TapOpen /><Staff /></>),
+  tab('today', 'Today', <Staff />),
   tab('inbox', 'Inbox', <StaffInbox />),
   tab('chat', 'Chat', <StaffChat />),
   tab('leads', 'Leads', <StaffLeads />),
