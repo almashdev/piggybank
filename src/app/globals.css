@@ -258,3 +258,6 @@ html:not([data-motion="reduced"]) .btn:not(.btn--primary)::before { background: 
 
 /* no text off the screen (owner Dec 6): a long unbroken word or web address in a data-driven page body wraps instead of widening the page */
 .page, .page :is(p, li, h1, h2, h3, td, th, dd, dt, a, small) { overflow-wrap: anywhere; }
+
+/* the kit cookie bar (REQ-096) takes the brand colours */
+:root { --ck-bg: var(--ink-2); --ck-fg: var(--text); --ck-accent: var(--pink); --ck-accent-fg: #0b0b10; --ck-border: var(--line); }

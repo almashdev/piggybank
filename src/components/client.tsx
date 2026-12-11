@@ -1,7 +1,8 @@
 'use client';
 import { useActionState, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import '@almash/kit/ui/cookie-bar.css';
+import { CookieBar } from '@almash/kit/ui/cookie-bar';
 
 const send = (kind: string, path: string, detail?: Record<string, string>) => {
   try {
@@ -38,18 +39,11 @@ export function Reveal() {
   return null;
 }
 
-/** Cookie notice: the site works either way. Accept keeps one first-party id so a return visit is recognised. */
+/** Cookie notice: the kit's one compact bar (REQ-096). The site works either way; OK keeps one first-party id so a return visit is recognised. */
 export function CookieNotice() {
-  const [show, setShow] = useState(false);
-  useEffect(() => { queueMicrotask(() => setShow(!/(?:^|; )pb_c=/.test(document.cookie))); }, []);
-  if (!show) return null;
-  const choose = (v: 'yes' | 'no') => { void fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ choice: v }) }); setShow(false); };
-  return (
-    <div className="cookie" role="region" aria-label="Cookie notice">
-      <p>We count visits with our own first-party cookie. No ad trackers, nothing shared. <Link href="/legal/cookies">Read more</Link>.</p>
-      <div className="row"><button className="btn btn--primary btn--sm" onClick={() => choose('yes')}>Accept</button><button className="btn btn--sm" onClick={() => choose('no')}>Decline</button></div>
-    </div>
-  );
+  return <CookieBar text="We count visits with our own first-party cookie. No ad trackers, nothing shared."
+    decided={() => /(?:^|; )pb_c=/.test(document.cookie)} privacyHref="/legal/cookies" okLabel="OK" essentialLabel="Decline"
+    onChoice={(c) => { void fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ choice: c === 'all' ? 'yes' : 'no' }) }); }} />;
 }
 
 export type FormState = { ok?: string; error?: string; detail?: string; code?: string; secret?: string } | null;
