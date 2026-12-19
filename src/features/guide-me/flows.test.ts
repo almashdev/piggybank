@@ -12,6 +12,6 @@ const code = (d: string): string => readdirSync(d).map((f) => { const p = join(d
 const flows = readdirSync(join(import.meta.dirname, 'flows')).map((f) => JSON.parse(readFileSync(join(import.meta.dirname, 'flows', f), 'utf8')) as Flow);
 
 test('Guide me step files: whole, and every element they name is on a live screen', () => {
-  assert.deepEqual(checkFlows(flows, { who: ['admin', 'super_admin', 'support', 'holder'], portals: ['staff', 'account'], code: code(SRC), bases: { staff: '', account: '' } }), []);
+  assert.deepEqual(checkFlows(flows, { who: ['admin', 'super_admin', 'support', 'holder'], portals: ['staff', 'account'], code: code(SRC) + code(join(SRC, '..', 'node_modules', '@almash', 'kit', 'src', 'bug-report')), bases: { staff: '', account: '' } }), []);
   assert.ok(flows.length >= 3);
 });

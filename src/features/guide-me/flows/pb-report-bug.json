@@ -1,5 +1,7 @@
-{ "id": "pb-report-bug", "title": "Report a bug", "summary": "Tell an admin what broke or confused you.", "who": ["admin", "super_admin", "support"], "start": "/staff/bug",
+{ "id": "pb-report-bug", "title": "Report a bug", "summary": "Tell an admin what broke or confused you, with a picture of the page.", "who": ["admin", "super_admin", "support"], "start": "/staff",
   "steps": [
-    { "id": "what", "target": "bug-what", "text": "Say what you did and what happened.", "on": "/staff/bug", "href": "/staff/bug", "done": { "filled": "bug-what" } },
-    { "id": "send", "target": "bug-send", "text": "Press Send report. An admin gets it at once.", "on": "/staff/bug", "done": { "clicked": "bug-send" } }
+    { "id": "open", "target": "bug-report-open", "text": "Press Report a bug in the menu. A picture of the page is taken first.", "done": { "exists": "bug-report-happened" } },
+    { "id": "happened", "target": "bug-report-happened", "text": "Say what you did and what you saw, in at least 30 characters.", "done": { "filled": "bug-report-happened" } },
+    { "id": "severity", "target": "bug-report-severity", "text": "Choose how bad it is. Blocks my work makes an urgent To do for the admins.", "done": { "checked": "bug-report-severity" } },
+    { "id": "send", "target": "bug-report-send", "text": "Press Send report. Follow it in Bug reports.", "done": { "exists": "bug-report-sent" } }
   ] }
