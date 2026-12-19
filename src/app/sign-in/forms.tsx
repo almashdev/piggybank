@@ -1,4 +1,5 @@
 'use client';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { useActionState } from 'react';
 import Link from 'next/link';
 import { confirmEnrolAction, signInAction, startEnrolAction, verifyCodeAction, type FormState } from './actions';
@@ -8,7 +9,7 @@ export function SignInForm({ next }: { next: string }) {
   return (
     <form action={run} className="stack" noValidate>
       <input type="hidden" name="next" value={next} />
-      <div className="field"><label className="label" htmlFor="email">Email</label><input className="input" id="email" name="email" type="email" autoComplete="username" required /></div>
+      <div className="field"><label className="label" htmlFor="email">Email</label><input className="input" id="email" name="email" type="email" autoComplete="username" required /><AppleRelayNote inputId="email" className="hint" /></div>
       <div className="field"><label className="label" htmlFor="password">Password</label><input className="input" id="password" name="password" type="password" autoComplete="current-password" required /></div>
       {st?.error && <p className="alert" role="alert">{st.error}</p>}
       <button className="btn btn--primary" type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined}>{pending ? 'Checking' : 'Continue'}</button>

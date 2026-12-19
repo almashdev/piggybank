@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Button, Card, Field, Note } from '@almash/kit/native-app/ui';
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { pub, visitorId } from './store';
+import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 // The site's forms (LeadForm, ApplyForm), same fields and words. They keep what was typed, list what is missing beside the
 // button, and show the server's answer in plain words.
@@ -36,6 +37,7 @@ export function LeadForm({ form, path, withMessage }: { form: string; path: stri
   return (
     <Card>
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
+      {isAppleRelay(email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
       {withMessage ? <><Field label="Name (optional)" value={name} onChangeText={setName} autoComplete="given-name" maxLength={120} /><Field label="Your question" value={message} onChangeText={setMessage} multiline maxLength={2000} style={{ minHeight: 96 }} /></> : null}
       <Check on={news} set={setNews} label="Also send me PiggyBank news by email. Optional." />
       {f.msg ? <Note kind={f.msg.kind === 'ok' ? 'ok' : 'bad'}>{f.msg.text}</Note> : null}
@@ -58,6 +60,7 @@ export function ApplyForm({ slug }: { slug: string }) {
     <Card>
       <Field label="Name" value={v.name} onChangeText={set('name')} autoComplete="name" maxLength={120} />
       <Field label="Email" value={v.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
+      {isAppleRelay(v.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
       <Field label="Telegram name (optional)" value={v.telegram} onChangeText={set('telegram')} autoCapitalize="none" maxLength={64} />
       <Field label="Link to your work or profile (optional)" value={v.link} onChangeText={set('link')} keyboardType="url" autoCapitalize="none" maxLength={300} />
       <Field label="Why this role" value={v.note} onChangeText={set('note')} multiline maxLength={3000} style={{ minHeight: 120 }} />

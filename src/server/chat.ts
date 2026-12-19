@@ -6,7 +6,7 @@ import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import { fakeLlm } from '@/integrations/llm';
 import { FAQ } from '@/features/site/content';
-import { safeReply, SYSTEM, wantsPerson } from '@/features/chat/guardrails';
+import { holdFor, safeReply, SYSTEM, wantsPerson } from '@/features/chat/guardrails';
 import { ownFacts, visitorId } from './public';
 
 // The website chat. The browser keeps a random key in an httpOnly cookie; the database knows only its hash, so a chat
@@ -49,5 +49,6 @@ export async function chatSendWith(key: string, vid: string | null, body: string
       text = safeReply(reply.text);
     } catch { text = null; }   // nothing in the FAQ matches: a person answers (REQ-086, no model)
   }
-  await call('chat_ai_reply', { p_chat: r.chat_id, p_body: text, p_handoff: !text });
+  // REQ-103: a card at risk or a refund reads a fixed answer at once; the hand-over to a person follows
+  await call('chat_ai_reply', { p_chat: r.chat_id, p_body: text ?? holdFor(body), p_handoff: !text });
 }

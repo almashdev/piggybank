@@ -9,6 +9,7 @@ import { acct } from '../../account-api';
 import { DataBox, Hint, useRun } from './parts';
 import { useTheme } from '@almash/kit/native-app/theme';
 import { space } from '@almash/kit/native-app/theme';
+import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 const LABEL: Record<string, string> = { card: 'Your cards (frozen, new, shipped, payment checks)', transactions: 'Payments, declines and refunds', funding: 'Top-ups', rewards: 'Points and tiers', cases: 'Cases and disputes', concierge: 'Concierge orders', support: 'Support replies', account: 'Your account and security', news: 'News from PiggyBank (off until you switch it on)' };
 const CHANNEL = { email: 'Email', push: 'Alert', telegram: 'Telegram' } as const;
@@ -92,6 +93,7 @@ function SignInBox() {
         <P>Email address</P>
         <Hint>{st.email ?? ''}</Hint>
         <Field label="New email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
+        {isAppleRelay(email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
         <Hint>We send a link to the new address. Nothing changes until you open it. Your card stays on this account.</Hint>
         <Button title="Send the confirmation link" busy={em.busy} onPress={() => em.run(() => acct.settingsAct({ action: 'email', email }))} />
         {em.note}

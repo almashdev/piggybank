@@ -13,6 +13,8 @@ sort: 12
 3. Set your 6-digit spending PIN under Security and make your recovery codes.
 4. Later you can also press **Sign in with Telegram** on the sign-in page and approve the sign-in in the bot, or press **Email me a link** if you added an email.
 
+> Tip: An Apple Hide My Email address may not get our messages. Use your real email address when you add one.
+
 > Important: PiggyBank never stores your full card number, security code or PIN, and never asks for them in a chat or by email. You see the card details only on the card issuer's secure screen, after your PIN, for 60 seconds.
 
 ## Your card and top-ups {#card}
@@ -32,6 +34,7 @@ sort: 12
 ## A lost or stolen card {#lost}
 1. In the bot tap /lost, or open the card and press **Freeze now**.
 2. Found it? Unfreeze it with your PIN. Gone for good? End it: a new virtual card is ready at once, and you see the recent payments to check.
+3. Asking about a lost card, fraud or a refund in the website chat gets these steps at once, and a person replies.
 
 ## Payments, statements and disputes {#payments}
 1. **Payments** lists every payment with search and filters, this month by category and the repeat payments we noticed.

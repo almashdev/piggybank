@@ -1,4 +1,5 @@
 import Script from 'next/script';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { headers } from 'next/headers';
 import { env } from '@/lib/server/env';
 import { ActionForm } from '@/components/client';
@@ -21,7 +22,7 @@ export function LeadForm({ form, path, withMessage }: { form: string; path: stri
   return (
     <ActionForm action={leadAction} submit="Send">
       <input type="hidden" name="form" value={form} /><input type="hidden" name="path" value={path} />
-      <div className="field"><label className="label" htmlFor={`${form}-email`}>Email</label><input className="input" id={`${form}-email`} name="email" type="email" autoComplete="email" required maxLength={254} data-track="form_started" /></div>
+      <div className="field"><label className="label" htmlFor={`${form}-email`}>Email</label><input className="input" id={`${form}-email`} name="email" type="email" autoComplete="email" required maxLength={254} data-track="form_started" /><AppleRelayNote inputId={`${form}-email`} className="hint" /></div>
       {withMessage && <>
         <div className="field"><label className="label" htmlFor={`${form}-name`}>Name (optional)</label><input className="input" id={`${form}-name`} name="name" autoComplete="given-name" maxLength={120} /></div>
         <div className="field"><label className="label" htmlFor={`${form}-message`}>Your question</label><textarea className="input" id={`${form}-message`} name="message" maxLength={2000} required /></div>
@@ -35,7 +36,7 @@ export function ApplyForm({ slug }: { slug: string }) {
     <ActionForm action={applyAction} submit="Send my application">
       <input type="hidden" name="slug" value={slug} />
       <div className="field"><label className="label" htmlFor="a-name">Name</label><input className="input" id="a-name" name="name" autoComplete="name" required maxLength={120} /></div>
-      <div className="field"><label className="label" htmlFor="a-email">Email</label><input className="input" id="a-email" name="email" type="email" autoComplete="email" required maxLength={254} /></div>
+      <div className="field"><label className="label" htmlFor="a-email">Email</label><input className="input" id="a-email" name="email" type="email" autoComplete="email" required maxLength={254} /><AppleRelayNote inputId="a-email" className="hint" /></div>
       <div className="field"><label className="label" htmlFor="a-tg">Telegram name (optional)</label><input className="input" id="a-tg" name="telegram" maxLength={64} /></div>
       <div className="field"><label className="label" htmlFor="a-link">Link to your work or profile (optional)</label><input className="input" id="a-link" name="link" type="url" maxLength={300} /></div>
       <div className="field"><label className="label" htmlFor="a-note">Why this role</label><textarea className="input" id="a-note" name="note" maxLength={3000} required /></div>
@@ -47,7 +48,7 @@ export function PlayForm() {
   return (
     <ActionForm action={playAction} submit="Spin">
       <input type="hidden" name="path" value="/play" />
-      <div className="field"><label className="label" htmlFor="g-email">Email (we send your prize code here)</label><input className="input" id="g-email" name="email" type="email" autoComplete="email" required maxLength={254} /></div>
+      <div className="field"><label className="label" htmlFor="g-email">Email (we send your prize code here)</label><input className="input" id="g-email" name="email" type="email" autoComplete="email" required maxLength={254} /><AppleRelayNote inputId="g-email" className="hint" /></div>
       <Consent /><Guard />
     </ActionForm>
   );
