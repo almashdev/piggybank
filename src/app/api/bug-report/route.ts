@@ -24,8 +24,8 @@ export async function POST(req: Request) {
   const host = req.headers.get('host') ?? 'piggybank.cards';
   const r = await readBugReport(await req.formData().catch(() => null), { origin: `https://${host}`, portals: ['staff'], schema: SCHEMA_MARKER, userAgent: req.headers.get('user-agent') });
   if (!r.ok) return Response.json({ ok: false, message: r.message }, { status: r.status, headers: H });
+  const shots: Shot[] = [];
   try {
-    const shots: Shot[] = [];
     for (const s of r.shots) {
       const path = bugShotKey(r.report.id, s.ext);
       await fileStore().put(path, s.bytes, s.mime);
@@ -34,6 +34,8 @@ export async function POST(req: Request) {
     const out = await call<{ id: string; number: string }>('bug_report_create', { p_by: by, p: { ...r.report, portal: 'staff', screenshots: shots } });
     return Response.json({ ok: true, data: out }, { headers: H });
   } catch (e) {
+    // refused (the daily limit, a bad field) or a picture failed: the pictures stored for it are removed, not left behind
+    await Promise.all(shots.map((x) => fileStore().delete(x.path).catch(() => undefined)));
     return Response.json({ ok: false, message: words(e, 'The report was not sent.') }, { status: 400, headers: H });
   }
 }
