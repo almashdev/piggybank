@@ -6,7 +6,7 @@ import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import { fakeLlm } from '@/integrations/llm';
 import { FAQ } from '@/features/site/content';
-import { holdFor, safeReply, SYSTEM, wantsPerson } from '@/features/chat/guardrails';
+import { planReply, safeReply, SYSTEM } from '@/features/chat/guardrails';
 import { ownFacts, visitorId } from './public';
 
 // The website chat. The browser keeps a random key in an httpOnly cookie; the database knows only its hash, so a chat
@@ -40,15 +40,14 @@ export async function chatSendWith(key: string, vid: string | null, body: string
   const r = await call<{ chat_id: string; ai: boolean; mode: string; history: Array<{ sender: string; body: string }> }>('chat_send', {
     p_key_hash: sha256hex(key), p_body: body, p_ip_key: await ipHash(), p_vid: vid, p_path: path.slice(0, 500) });
   if (!r.ai) return;
-  let text: string | null = null;
-  if (!wantsPerson(body)) {
+  // REQ-103: a card at risk or a refund skips the FAQ and the model: a fixed answer, then a person
+  const plan = await planReply(body, async () => {
     try {
       const facts = await ownFacts();
       const reply = await fakeLlm.reply({ system: SYSTEM, knowledge: [...FAQ.map((f) => ({ q: f.question, a: f.answer })), ...facts.map((f) => ({ q: f.label, a: `${f.label}: ${f.value}` }))],
         turns: r.history.map((m) => ({ role: m.sender === 'visitor' ? 'user' as const : 'assistant' as const, content: m.body })) });
-      text = safeReply(reply.text);
-    } catch { text = null; }   // nothing in the FAQ matches: a person answers (REQ-086, no model)
-  }
-  // REQ-103: a card at risk or a refund reads a fixed answer at once; the hand-over to a person follows
-  await call('chat_ai_reply', { p_chat: r.chat_id, p_body: text ?? holdFor(body), p_handoff: !text });
+      return safeReply(reply.text);
+    } catch { return null; }   // nothing in the FAQ matches: a person answers (REQ-086, no model)
+  });
+  await call('chat_ai_reply', { p_chat: r.chat_id, p_body: plan.body, p_handoff: plan.handoff });
 }

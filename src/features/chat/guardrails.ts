@@ -22,6 +22,15 @@ export const HOLD = {
 } as const;
 export const holdFor = (text: string): string | null => (AT_RISK.test(text) ? HOLD.atRisk : MONEY_BACK.test(text) ? HOLD.moneyBack : null);
 
+/** What the chat does with a visitor message: a held topic (card at risk, refund) or a request for a person skips the
+ *  FAQ and the model, reads the fixed answer and goes to a person; otherwise `ask` answers and null means a person does. */
+export async function planReply(body: string, ask: () => Promise<string | null>): Promise<{ body: string | null; handoff: boolean }> {
+  const hold = holdFor(body);
+  if (hold) return { body: hold, handoff: true };
+  const text = wantsPerson(body) ? null : await ask();
+  return { body: text, handoff: !text };
+}
+
 /** The visitor wants, or needs, a person: the AI does not try. */
 export const wantsPerson = (text: string): boolean => PERSON.test(text);
 

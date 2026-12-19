@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { holdFor, HOLD, safeReply, wantsPerson } from './guardrails.ts';
+import { holdFor, HOLD, planReply, safeReply, wantsPerson } from './guardrails.ts';
 import { bestAnswer, fakeLlm } from '../../integrations/llm/index.ts';
 
 const K = [{ q: 'How do I get a card?', a: 'Open the Telegram bot and press Start.' }, { q: 'Which coins can I top up with?', a: 'The Coins and networks page lists them.' }];
@@ -30,4 +30,13 @@ test('REQ-103: a card at risk or a refund gets a fixed answer at once, other que
   assert.equal(holdFor('Can I talk to a human?'), null);
   assert.equal(holdFor('my card is blocked'), null);
   for (const l of Object.values(HOLD)) assert.ok(!/\$\d|@|\d{3}[- ]\d{4}/.test(l));
+});
+
+test('REQ-103: a held topic skips the FAQ and the model and goes to a person with the fixed answer', async () => {
+  const boom = async () => { throw new Error('the model must not be asked'); };
+  assert.deepEqual(await planReply('my card was stolen', boom), { body: HOLD.atRisk, handoff: true });
+  assert.deepEqual(await planReply('I want a refund', boom), { body: HOLD.moneyBack, handoff: true });
+  assert.deepEqual(await planReply('How do I get a card?', async () => 'Open the bot.'), { body: 'Open the bot.', handoff: false });
+  assert.deepEqual(await planReply('Can I talk to a human?', boom), { body: null, handoff: true });
+  assert.deepEqual(await planReply('How do I get a card?', async () => null), { body: null, handoff: true });
 });
