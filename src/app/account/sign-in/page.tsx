@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { ActionForm } from '@/components/client';
 import { Guard } from '@/features/site/forms';
 import { TelegramButton } from '@/components/site';
@@ -17,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
     {sp.email === 'bad' && <p className="alert" role="alert">That link was already used, has expired, or the address belongs to another account. Nothing changed.</p>}
     {sp.tg === 'wait' && <p className="alert" role="alert">Telegram sign-in is not available right now. Use the email link.</p>}
     <div className="card"><ActionForm action={requestLinkAction} submit="Email me a link">
-      <div className="field"><label className="label" htmlFor="acct-email">Email</label><input className="input" id="acct-email" name="email" type="email" autoComplete="email" required maxLength={254} /></div>
+      <div className="field"><label className="label" htmlFor="acct-email">Email</label><input className="input" id="acct-email" name="email" type="email" autoComplete="email" required maxLength={254} /><AppleRelayNote inputId="acct-email" className="hint" /></div>
       <Guard />
     </ActionForm></div>
     {o.password && <details className="card" style={{ marginTop: 16 }}><summary>Sign in with a password instead</summary>

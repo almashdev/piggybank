@@ -12,6 +12,25 @@ export const SYSTEM = [
 const PERSON = /\b(human|person|agent|someone|somebody|staff|manager|complain|complaint|refund|chargeback|stolen|lost|fraud|scam|hack|hacked|blocked|frozen|urgent|lawyer|police)\b/i;
 const CLAIM = /\b(legal in|no id (required|needed)|no kyc|without (id|kyc|verification)|guarantee|guaranteed|100% (safe|secure|anonymous)|fully anonymous|untraceable|tax[- ]free|risk[- ]free|you should (buy|sell|hold|invest))\b/i;
 
+/** Instant reply (REQ-103; kit chat topics): what the visitor reads at once when the message goes to a person for a card at
+ *  risk or a refund. Fixed text from the cardholder guide (/lost in the bot, Freeze now); no amount, no promise, no contact. */
+const AT_RISK = /\b(lost|stolen|fraud|scam|hack|hacked)\b/i;
+const MONEY_BACK = /\b(refund|chargeback)\b/i;
+export const HOLD = {
+  atRisk: 'If your card is lost or stolen, tap /lost in the Telegram bot, or open the card and press Freeze now. A team member will reply here shortly.',
+  moneyBack: 'We will check this on our side. A team member will reply here shortly.'
+} as const;
+export const holdFor = (text: string): string | null => (AT_RISK.test(text) ? HOLD.atRisk : MONEY_BACK.test(text) ? HOLD.moneyBack : null);
+
+/** What the chat does with a visitor message: a held topic (card at risk, refund) or a request for a person skips the
+ *  FAQ and the model, reads the fixed answer and goes to a person; otherwise `ask` answers and null means a person does. */
+export async function planReply(body: string, ask: () => Promise<string | null>): Promise<{ body: string | null; handoff: boolean }> {
+  const hold = holdFor(body);
+  if (hold) return { body: hold, handoff: true };
+  const text = wantsPerson(body) ? null : await ask();
+  return { body: text, handoff: !text };
+}
+
 /** The visitor wants, or needs, a person: the AI does not try. */
 export const wantsPerson = (text: string): boolean => PERSON.test(text);
 

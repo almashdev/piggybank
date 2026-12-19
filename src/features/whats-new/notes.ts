@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-19-ports', date: '2026-12-19', summary: 'The chat answers a lost card or refund question at once.',
+    items: [
+      'A chat question about a lost, stolen or fraud card, or a refund, gets a fixed answer at once, and a person still replies.',
+      'A form that takes an email warns when it is an Apple Hide My Email address, which may not get our messages.'
+    ] },
   { release: 'p2026-12-19', date: '2026-12-19', summary: 'Report a bug is a button in the menu, and the pages fit a phone.',
     items: [
       'Report a bug takes a picture of the page, then asks what happened and how bad it is.',

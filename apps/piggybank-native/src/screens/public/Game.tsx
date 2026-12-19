@@ -5,6 +5,7 @@ import { Badge, Button, Card, Field, H2, Note, P, success } from '@almash/kit/na
 import { space, type, useTheme } from '@almash/kit/native-app/theme';
 import { Check } from './Forms';
 import { pub, visitorId } from './store';
+import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 // The welcome prize game of /play as a native wheel. The prize is drawn on the server (POST /public/play) before the wheel
 // moves; the wheel only shows it, exactly as the site's game does (kit games/play lays out the slices and the stop).
@@ -61,6 +62,7 @@ export function Game({ title, prizes }: { title: string; prizes: string[] }) {
       ) : (
         <Card>
           <Field label="Email (we send your prize code here)" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
+          {isAppleRelay(email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
           <Check on={news} set={setNews} label="Also send me PiggyBank news by email. Optional." />
           {err ? <Note kind="bad">{err}</Note> : null}
           <Button title={busy ? 'Spinning' : 'Spin'} onPress={spin} busy={busy} />

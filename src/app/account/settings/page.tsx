@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/client';
 import { accountOptions, getHolder } from '@/server/account';
@@ -25,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
     {h.view_as ? <p className="muted">Sign-in settings cannot be changed in a read-only view. Password set: {h.has_password ? 'yes' : 'no'}. Telegram connected: {h.telegram ? 'yes' : 'no'}.</p> : <>
       <h2>Email address</h2>
       <div className="card"><ActionForm action={emailChangeAction} submit="Send the confirmation link">
-        <div className="field"><label className="label" htmlFor="new-email">New email address</label><input className="input" id="new-email" name="email" type="email" autoComplete="email" required maxLength={254} /></div>
+        <div className="field"><label className="label" htmlFor="new-email">New email address</label><input className="input" id="new-email" name="email" type="email" autoComplete="email" required maxLength={254} /><AppleRelayNote inputId="new-email" className="hint" /></div>
         <p className="hint">We send a link to the new address. Nothing changes until you open it. Your card stays on this account.</p></ActionForm></div>
       {o.password && <><h2 style={{ marginTop: 32 }}>Password</h2>
         <div className="card"><p className="muted">{h.has_password ? 'A password is set. The email link keeps working too.' : 'Optional. The email link always signs you in, and it is how you get back in if you forget the password.'}</p>
