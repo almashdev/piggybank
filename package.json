@@ -20,6 +20,7 @@
     "learn:check": "node --experimental-strip-types --no-warnings node_modules/@almash/kit/bin/learn.mjs check",
     "check:old-features": "node scripts/check-old-features.mjs",
     "check:migrations": "node node_modules/@almash/kit/bin/check-migrations.mjs",
+    "check:registry": "node node_modules/@almash/kit/bin/check-notification-registry.mjs",
     "check:copy": "node tests/lint/copylint.mjs",
     "check:emails": "node emails/check.mjs",
     "check:smoke": "node --experimental-strip-types --no-warnings tests/lint/smoke.mjs",
@@ -27,7 +28,7 @@
     "bootstrap-owner": "node scripts/bootstrap-owner.mjs"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.40.0",
+    "@almash/kit": "github:almashdev/almash#kit-v0.42.0",
     "next": "16.4.6",
     "pdf-lib": "1.17.1",
     "postgres": "^3.4.9",
