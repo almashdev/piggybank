@@ -9,17 +9,61 @@ select test.mk_staff('SocAdmin', 'admin'), test.mk_staff('SocOwner', 'super_admi
 update pb.staff set social_approver = true where id = test.id('staff:SocApprover');
 update pb.social_channel set status = 'connected' where id in ('x', 'telegram_channel', 'instagram', 'facebook', 'threads');
 
--- ---------------------------------------------------------------- the monthly calendar
+-- ---------------------------------------------------------------- the monthly calendar (the kit's plan, 0059)
 select pg_temp.sp('cal', app._adm_social_generate(test.id('staff:SocAdmin'), '{"month": "2027-03-01"}') ->> 'calendar');
-select test.ok('a month gets a calendar with posts on every channel', (select count(distinct v.channel_id) = 6 from pb.social_variant v join pb.social_post p on p.id = v.post_id where p.calendar_id = pg_temp.s('cal')::uuid));
-select test.eq('X has one post a day', (select count(*) from pb.social_variant v join pb.social_post p on p.id = v.post_id where p.calendar_id = pg_temp.s('cal')::uuid and v.channel_id = 'x'), 31::bigint);
-select test.ok('pillars follow the mix (product about 30%)', (select count(*) filter (where p.pillar = 'product')::numeric / count(*) between 0.25 and 0.35 from pb.social_post p where p.calendar_id = pg_temp.s('cal')::uuid));
+select test.ok('a month gets a plan with posts on every channel', (select count(distinct channel) = 6 from app.social_plan_post where month = '2027-03-01'));
+select test.eq('X has one post a day', (select count(*) from app.social_plan_post where month = '2027-03-01' and channel = 'x'), 31::bigint);
+select test.eq('Instagram four days a week', (select count(*) from app.social_plan_post where month = '2027-03-01' and channel = 'instagram'), 18::bigint);
+select test.ok('pillars follow the mix (product about 30%)', (select count(*) filter (where pillar = 'Product and how-to')::numeric / count(*) between 0.25 and 0.35 from app.social_plan_post where month = '2027-03-01'));
 select test.ok('the calendar says why it looks this way', (select length(rationale) > 10 from pb.social_calendar where id = pg_temp.s('cal')::uuid));
-select test.ok('Telegram posts are never in the quiet hours', not exists (select 1 from pb.social_variant v join pb.social_post p on p.id = v.post_id where p.calendar_id = pg_temp.s('cal')::uuid and v.channel_id = 'telegram_channel' and v.lint -> 'errors' @> '[{"code": "quiet"}]'));
+select test.ok('each channel posts at its own time (Telegram never in the quiet hours)', (select bool_and(post_time = '10:00') from app.social_plan_post where month = '2027-03-01' and channel = 'telegram')
+  and (select bool_and(post_time = '12:30') from app.social_plan_post where month = '2027-03-01' and channel = 'x'));
 select test.ok('approvers are told the calendar is ready', exists (select 1 from pb.todo where dedupe = 'socialcal:2027-03-01'));
 select test.throws('one calendar per month', $$select app._adm_social_generate(test.id('staff:SocAdmin'), '{"month": "2027-03-01"}')$$, 'already has');
 select test.throws('a writer without the approver role cannot generate', $$select app._adm_social_generate(test.id('staff:SocWriter'), '{"month": "2027-04-01"}')$$, 'Admins and social approvers');
-select test.ok('every generated post waits as a draft', not exists (select 1 from pb.social_variant v join pb.social_post p on p.id = v.post_id where p.calendar_id = pg_temp.s('cal')::uuid and v.status <> 'draft'));
+select test.ok('every generated post waits as a draft, outside the approval queue', not exists (select 1 from app.social_plan_post where month = '2027-03-01' and (status <> 'draft' or variant_id is not null)));
+select pg_temp.sp('ig', (select id::text from app.social_plan_post where month = '2027-03-01' and channel = 'instagram' order by day limit 1));
+select pg_temp.sp('fb', (select id::text from app.social_plan_post where month = '2027-03-01' and channel = 'facebook' order by day limit 1));
+select test.throws('a writer cannot approve a plan post', $$select app._adm_social_plan_decide(test.id('staff:SocWriter'), jsonb_build_object('id', pg_temp.s('ig'), 'do', 'approve'))$$, 'Admins and social approvers');
+select test.lives('a writer edits a plan post', $$select app._adm_social_plan_decide(test.id('staff:SocWriter'), jsonb_build_object('id', pg_temp.s('fb'), 'do', 'regenerate'))$$);
+select app._adm_social_plan_decide(test.id('staff:SocApprover'), jsonb_build_object('id', pg_temp.s('ig'), 'do', 'approve'));
+select test.ok('an approved plan post waits in the approval queue for its exact text', (select v.status = 'review' and v.channel_id = 'instagram' and s.status = 'approved'
+  from app.social_plan_post s join pb.social_variant v on v.id = s.variant_id where s.id = pg_temp.s('ig')::uuid));
+select test.ok('the approver is named on the plan', (select r ->> 'by' from jsonb_array_elements(app._adm_social_plan(test.id('staff:SocWriter'), '{"month": "2027-03-01"}') -> 'rows') r where r ->> 'id' = pg_temp.s('ig')) is not null);
+select test.throws('a plan post is not marked posted before its text is approved', $$select app._adm_social_plan_decide(test.id('staff:SocApprover'), jsonb_build_object('id', pg_temp.s('ig'), 'do', 'posted'))$$, 'approval queue');
+select app._adm_social_plan_decide(test.id('staff:SocApprover'), jsonb_build_object('id', pg_temp.s('ig'), 'do', 'save', 'caption', 'Top up with USDT in about a minute, then spend.'));
+select test.ok('an edit in the plan takes the post back out of the queue', (select v.status = 'draft' and v.caption like 'Top up with USDT in about%' from app.social_plan_post s join pb.social_variant v on v.id = s.variant_id where s.id = pg_temp.s('ig')::uuid));
+select app._adm_social_plan_decide(test.id('staff:SocApprover'), jsonb_build_object('id', pg_temp.s('ig'), 'do', 'approve'));
+update pb.social_variant set status = 'published', url = 'https://example.test/p/1', published_at = now() where id = (select variant_id from app.social_plan_post where id = pg_temp.s('ig')::uuid);
+select test.ok('a published post is posted in the plan, with its link', (select status = 'posted' and posted_url = 'https://example.test/p/1' from app.social_plan_post where id = pg_temp.s('ig')::uuid));
+select test.throws('a kit refusal reaches the page in plain words', $$select app._adm_social_plan_decide(test.id('staff:SocApprover'), jsonb_build_object('id', pg_temp.s('ig'), 'do', 'save', 'caption', 'Too late now, it is out.'))$$, 'already out');
+-- the queue moves the plan back
+select app._adm_social_plan_decide(test.id('staff:SocApprover'), jsonb_build_object('id', pg_temp.s('fb'), 'do', 'approve'));
+select pg_temp.sp('fbv', (select variant_id::text from app.social_plan_post where id = pg_temp.s('fb')::uuid));
+select app._adm_social_decide(test.id('staff:SocApprover'), jsonb_build_object('id', pg_temp.s('fbv'), 'decision', 'changes', 'note', 'Shorter, please.'));
+select test.eq('sent back in the queue, the plan post is a draft again', (select status from app.social_plan_post where id = pg_temp.s('fb')::uuid), 'draft');
+select app._adm_social_edit(test.id('staff:SocWriter'), jsonb_build_object('id', pg_temp.s('fbv'), 'caption', 'A shorter video caption about topping up.', 'submit', true));
+select test.ok('a writer sending the text for review does not approve the plan, and the plan takes the new caption',
+  (select status = 'draft' and caption = 'A shorter video caption about topping up.' from app.social_plan_post where id = pg_temp.s('fb')::uuid));
+insert into pb.social_approval (variant_id, approver_id, decision, text_hash) select id, test.id('staff:SocApprover'), 'approve', text_hash from pb.social_variant where id = pg_temp.s('fbv')::uuid;
+update pb.social_variant set status = 'scheduled' where id = pg_temp.s('fbv')::uuid;
+select test.ok('a text approved in the queue approves the plan post with the approver''s name', (select status = 'approved' and decided_by = test.id('staff:SocApprover') from app.social_plan_post where id = pg_temp.s('fb')::uuid));
+select app._adm_social_plan_decide(test.id('staff:SocApprover'), jsonb_build_object('id', pg_temp.s('fb'), 'do', 'reject'));
+select app._adm_social_plan_decide(test.id('staff:SocApprover'), jsonb_build_object('id', pg_temp.s('fb'), 'do', 'approve'));
+select test.eq('the plan never writes an older caption over the queue''s', (select caption from pb.social_variant where id = pg_temp.s('fbv')::uuid), 'A shorter video caption about topping up.');
+update pb.social_variant set status = 'manual_task' where id = pg_temp.s('fbv')::uuid;
+select test.ok('a post by hand is the only one offered to mark as posted', (select bool_and((r ->> 'by_hand')::boolean = (r ->> 'id' = pg_temp.s('fb'))) from jsonb_array_elements(app._adm_social_plan(test.id('staff:SocWriter'), '{"month": "2027-03-01"}') -> 'rows') r));
+select test.throws('marking it posted needs the link', $$select app._adm_social_plan_decide(test.id('staff:SocApprover'), jsonb_build_object('id', pg_temp.s('fb'), 'do', 'posted'))$$, 'link of the live post');
+select app._adm_social_plan_decide(test.id('staff:SocApprover'), jsonb_build_object('id', pg_temp.s('fb'), 'do', 'posted', 'url', 'https://example.test/p/2'));
+select test.ok('a post by hand marked posted in the plan is published in the queue', (select status = 'published' and url = 'https://example.test/p/2' from pb.social_variant where id = pg_temp.s('fbv')::uuid));
+select pg_temp.sp('tg', (select id::text from app.social_plan_post where month = '2027-03-01' and channel = 'telegram' order by day limit 1));
+select app._adm_social_plan_decide(test.id('staff:SocApprover'), jsonb_build_object('id', pg_temp.s('tg'), 'do', 'approve'));
+update pb.social_variant set status = 'missed' where id = (select variant_id from app.social_plan_post where id = pg_temp.s('tg')::uuid);
+select test.eq('a missed slot is set aside in the plan', (select status from app.social_plan_post where id = pg_temp.s('tg')::uuid), 'rejected');
+select test.throws('a missed slot is not approved again', $$select app._adm_social_plan_decide(test.id('staff:SocApprover'), jsonb_build_object('id', pg_temp.s('tg'), 'do', 'approve'))$$, 'slot has passed');
+set role service_role;
+select test.throws('the server role reaches the plan only through the door', $$select app.social_decide('{}'::jsonb)$$, 'permission denied');
+reset role;
 
 -- ---------------------------------------------------------------- linter and disclaimers
 select pg_temp.sp('p1', app._adm_social_post_new(test.id('staff:SocWriter'), jsonb_build_object('pillar', 'product', 'title', 'Top up with USDT', 'caption', 'Top up your card with USDT in a minute.',

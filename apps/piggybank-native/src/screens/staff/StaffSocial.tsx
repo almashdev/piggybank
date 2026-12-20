@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { H1, Note, P, Screen } from '@almash/kit/native-app/ui';
+import { Button, H1, Note, P, Screen } from '@almash/kit/native-app/ui';
 import { door } from '../../session';
 import { useNav } from '../../nav';
 import { label, left, usd, when } from '../../staff';
 import { Bubble, DoForm, Head, Page, Section, StaffList, Status, Tabs, Tap, Tiles } from './kit';
 import { FileLink, MediaPicker } from './files';
+import { ACTION_WORDS, SOCIAL_EMPTY, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 
 // The Social module for the team: the approval queue with each channel's exact preview, a new post, channels, the inbox of
 // comments and messages, and the monthly results. Nothing is published without an approval record for the exact text (the
@@ -24,15 +25,16 @@ interface Report { month: string; published: number; signups: number; topups: nu
 const PILLARS: Array<[string, string]> = [['product', 'Product and how-to'], ['rewards', 'Rewards and perks'], ['trust', 'Trust and transparency'], ['culture', 'Culture and the pig'], ['community', 'Community and referral']];
 const CHANNELS: Array<[string, string]> = [['x', 'X'], ['telegram_channel', 'Telegram channel'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['threads', 'Threads'], ['tiktok', 'TikTok']];
 const STATUSES: Array<[string, string]> = [['open', 'Waiting'], ['scheduled', 'Scheduled'], ['manual_task', 'Post by hand'], ['published', 'Published'], ['failed', 'Failed'], ['missed', 'Missed'], ['all', 'All']];
-const VIEWS: Array<[string, string]> = [['queue', 'Approval queue'], ['new', 'New post'], ['channels', 'Channels'], ['inbox', 'Inbox'], ['report', 'Results']];
+const VIEWS: Array<[string, string]> = [['queue', 'Approval queue'], ['plan', 'Monthly plan'], ['new', 'New post'], ['channels', 'Channels'], ['inbox', 'Inbox'], ['report', 'Results']];
 
-export function StaffSocial({ view: first, id, msg }: { view?: string; status?: string; id?: string; msg?: string }) {
+export function StaffSocial({ view: first, id, msg, month }: { view?: string; status?: string; id?: string; msg?: string; month?: string }) {
   const [view, setView] = useState(VIEWS.some(([v]) => v === first) ? first! : 'queue');
   if (id) return <PostCard id={id} />;
   if (msg) return <MessageCard id={msg} />;
   const tabs = <Tabs value={view} options={VIEWS} onChange={setView} />;
   if (view === 'new') return <Screen><Head title="Social" purpose="The monthly calendar, approval per post and per channel, publishing to X, Telegram, Instagram, Facebook, Threads and TikTok, and results. Nothing posts without an approval of its exact text." />{tabs}<NewPost /></Screen>;
   if (view === 'report') return <Report tabs={tabs} />;
+  if (view === 'plan') return <Plan tabs={tabs} first={month} />;
   if (view === 'channels') return <Channels tabs={tabs} />;
   if (view === 'inbox') return <Inbox tabs={tabs} />;
   return <Queue tabs={tabs} onNew={() => setView('new')} />;
@@ -82,6 +84,40 @@ function PostCard({ id }: { id: string }) {
           {v.status === 'manual_task' ? <Section title="Post it by hand" hint="Download the media from the brief above. Copy the caption exactly as shown. Check the music rights. Switch on the promotional-content disclosure. Post it, then paste the link here.">
             <DoForm name="social_manual_done" set={{ id: v.id }} fields={[{ name: 'url', kind: 'url', label: 'Link of the live post', required: true, placeholder: 'https://' }]} submit="Mark as posted" done="Marked posted." onDone={reload} /></Section> : null}
           {v.url ? <P>{`Live post: ${v.url}`}</P> : null}
+        </>);
+      }}
+    </Page>
+  );
+}
+
+// The monthly plan from the shared kit (REQ-008): the same words and actions as the website. An approved post moves to
+// the approval queue, where its exact text is approved before it is published; only a post by hand is marked posted here.
+type PlanData = Omit<SocialPlan, 'rows'> & { rows: Array<SocialPlan['rows'][number] & { by_hand: boolean }> };
+const PLAN_INTRO = 'On the 20th next month\'s posts are written for each channel. Edit, write again, approve or set aside each one. An approved post moves to the approval queue, where its exact text is approved before it goes out.';
+function Plan({ tabs, first }: { tabs: React.ReactNode; first?: string }) {
+  const [month, setMonth] = useState(first);
+  return (
+    <Page<PlanData> load={() => door.read<PlanData>('staff', 'social_plan', month ? { month } : {})} topics={['social']} deps={[month]}>
+      {(plan, reload) => {
+        const drafts = plan.rows.filter((r) => r.status === 'draft');
+        return (<>
+          <Head title="Social" purpose={PLAN_INTRO} />{tabs}
+          <Section title={monthName(plan.month)} hint={planSummary(plan)}>
+            <Tap title="Make next month's calendar" name="social_generate" done="Made. The posts wait for review below." onDone={reload} />
+            {plan.months.length > 1 ? plan.months.map((m) => <Button key={m} title={monthName(m)} kind={m === plan.month ? 'primary' : 'quiet'} onPress={() => setMonth(m)} />) : null}
+            {drafts.length > 1 ? <Tap kind="primary" title={`Approve all ${drafts.length} drafts`} name="social_plan_decide" set={{ id: drafts[0]!.id, do: 'approve_all' }} done="Approved." confirm="Approve every draft of this month?" onDone={reload} /> : null}
+          </Section>
+          {plan.rows.length ? null : <P quiet>{SOCIAL_EMPTY}</P>}
+          {plan.rows.map((r) => {
+            const acts = postActions(r.status).filter((a) => a !== 'posted' || r.by_hand);
+            return (
+              <Section key={r.id} title={`${dayName(r.day)} at ${r.time}, ${channelName(r.channel)}`} hint={`${formatName(r.format)}, ${r.pillar}, ${STATE_WORDS[r.status] ?? r.status}${r.by ? ` by ${r.by}` : ''}`}>
+                {acts.includes('save') ? <DoForm name="social_plan_decide" set={{ id: r.id, do: 'save' }} fields={[{ name: 'caption', label: 'Caption', kind: 'long', required: true, min: 10, max: 2200, initial: r.caption }]} submit={ACTION_WORDS.save} kind="quiet" reset={false} onDone={reload} /> : <P>{r.caption}</P>}
+                {acts.filter((a) => a === 'approve' || a === 'regenerate' || a === 'reject').map((a) => <Tap key={a} kind={a === 'approve' ? 'primary' : 'quiet'} title={ACTION_WORDS[a]} name="social_plan_decide" set={{ id: r.id, do: a }} done="Saved." onDone={reload} />)}
+                {acts.includes('posted') ? <DoForm name="social_plan_decide" set={{ id: r.id, do: 'posted' }} fields={[{ name: 'url', kind: 'url', label: 'Link to the post', required: true, placeholder: 'https://' }]} submit={ACTION_WORDS.posted} done="Marked posted." onDone={reload} /> : null}
+                {r.posted_url ? <P quiet>{`Live post: ${r.posted_url}`}</P> : null}
+              </Section>);
+          })}
         </>);
       }}
     </Page>

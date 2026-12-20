@@ -3,6 +3,8 @@ import { Do, Head, Table, Tabs, Tiles, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
 import { label, usd } from '@/features/card/format';
 import { MediaUpload } from '@/features/social/client';
+import { SocialPlanView, type SocialFormProps, type SocialPlan } from '@almash/kit/social';
+import { SITE } from '@/lib/site';
 
 // The Social module (CARD_SPEC 7) for the Admin portal and the staff portal: the approval queue with each channel's
 // exact preview, the calendar, a new post, manual TikTok tasks, channels and the kill switch, paid requests and the
@@ -24,12 +26,13 @@ const PILLARS: Array<[string, string]> = [['product', 'Product and how-to'], ['r
 const CHANNELS: Array<[string, string]> = [['x', 'X'], ['telegram_channel', 'Telegram channel'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['threads', 'Threads'], ['tiktok', 'TikTok']];
 const STATUSES: Array<[string, string]> = [['open', 'Waiting'], ['scheduled', 'Scheduled'], ['manual_task', 'Post by hand'], ['published', 'Published'], ['failed', 'Failed'], ['missed', 'Missed'], ['all', 'All']];
 
-export async function SocialPage({ base, admin, view, status, id }: { base: string; admin: boolean; view: string; status: string; id?: string }) {
-  const tabs: Array<[string, string]> = [['queue', 'Approval queue'], ['new', 'New post'], ['channels', 'Channels'], ['inbox', 'Inbox'], ['report', 'Results'], ...(admin ? [['paid', 'Paid requests'] as [string, string]] : [])];
+export async function SocialPage({ base, admin, view, status, id, month }: { base: string; admin: boolean; view: string; status: string; id?: string; month?: string }) {
+  const tabs: Array<[string, string]> = [['queue', 'Approval queue'], ['plan', 'Monthly plan'], ['new', 'New post'], ['channels', 'Channels'], ['inbox', 'Inbox'], ['report', 'Results'], ...(admin ? [['paid', 'Paid requests'] as [string, string]] : [])];
   return (<>
     <Head title="Social" purpose="The monthly calendar, approval per post and per channel, publishing to X, Telegram, Instagram, Facebook, Threads and TikTok, paid requests and results. Nothing posts without an approval of its exact text." topics={['social']} />
     <Tabs base={base} name="view" value={view} options={tabs} />
     {view === 'queue' && <Queue base={base} status={status} id={id} />}
+    {view === 'plan' && <PlanView base={base} month={month} />}
     {view === 'new' && <NewPost base={base} />}
     {view === 'channels' && <Channels base={base} admin={admin} />}
     {view === 'inbox' && <InboxView base={base} status={status} />}
@@ -43,8 +46,6 @@ async function Queue({ base, status, id }: { base: string; status: string; id?: 
   const path = `${base}?view=queue&status=${status}`;
   return (<>
     <nav className="tabs" aria-label="Status">{STATUSES.map(([v, l]) => <Link key={v} href={`${base}?view=queue&status=${v}`} aria-current={v === status ? 'page' : undefined}>{l}</Link>)}</nav>
-    <section className="panel"><h2>Calendar</h2><p className="hint">On the 20th the next month&apos;s calendar is made from the pillar mix, the cadence and last month&apos;s results; approvers are told. Make it now if you need it early.</p>
-      <Do name="social_generate" path={path} submit="Make next month's calendar" done="Made. The posts wait for review below." /></section>
     {!rows.length && <p className="empty">{status === 'open' ? 'No posts waiting for approval.' : 'Nothing here.'}</p>}
     {rows.map((v) => <article key={v.id} className="panel" id={v.id}>
       <h2>{v.channel_name} · {when(v.at)} · {label(v.status)}</h2>
@@ -81,6 +82,23 @@ async function Queue({ base, status, id }: { base: string; status: string; id?: 
         <Do name="social_manual_done" path={path} set={{ id: v.id }} submit="Mark as posted" done="Marked posted."><label className="sr" htmlFor={`u-${v.id}`}>Link of the live post</label><input className="input" id={`u-${v.id}`} name="url" type="url" inputMode="url" placeholder="https://" required /></Do></div>}
       {v.url && <p><a href={v.url} rel="noopener noreferrer" target="_blank">Open the live post</a></p>}
     </article>)}
+  </>);
+}
+
+const PLAN_INTRO = 'On the 20th next month\'s posts are written for each channel. Edit, write again, approve or set aside each one. An approved post moves to the approval queue, where its exact text is approved before it goes out.';
+// The monthly plan from the shared kit (REQ-008): each channel's posts for next month. An approved post moves to the
+// approval queue, where its exact text is approved before it is published.
+// Posts go out by themselves once their text is approved: only a post to post by hand (or a failed one) is marked posted here.
+async function PlanView({ base, month }: { base: string; month?: string }) {
+  const plan = await read<Omit<SocialPlan, 'rows'> & { rows: Array<SocialPlan['rows'][number] & { by_hand: boolean }> }>('staff', 'social_plan', month ? { month } : {});
+  const path = `${base}?view=plan&month=${plan.month}`;
+  const byHand = new Set(plan.rows.filter((r) => r.by_hand).map((r) => r.id));
+  const Form = ({ label, hidden, children }: SocialFormProps) => (hidden.do === 'posted' && !byHand.has(hidden.id) ? null
+    : <Do name="social_plan_decide" path={path} set={hidden} submit={label} done="Saved." inline={!children}>{children}</Do>);
+  return (<>
+    <section className="panel"><h2>Calendar</h2><p className="hint">{PLAN_INTRO}</p>
+      <Do name="social_generate" path={`${base}?view=plan`} submit="Make next month's calendar" done="Made. The posts wait for review below." /></section>
+    <SocialPlanView plan={plan} origin={SITE.origin} monthHref={(m) => `${base}?view=plan&month=${m}`} Form={Form} />
   </>);
 }
 
