@@ -489,7 +489,7 @@ try {
   page = await get('/staff/agreement');
   ok('the agreement page shows the clauses', page.status === 200 && page.body.includes('Keep PiggyBank information private') && page.body.includes('No competing work'), String(page.status));
   sql(`insert into pb.staff_agreement (staff_id, version, engagement, typed_name) select id, app._setting_text('staff_agreement_version'), engagement, name from pb.staff on conflict do nothing`);
-  const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/shipments', '/admin/status', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity',
+  const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=plan', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/social?view=plan', '/staff/shipments', '/admin/status', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity',
     '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
   { const w = await widgetsFit(); ok("What's new and Report a bug fit a 360 px phone for the super admin (kit portal-widgets-width)", w.code === 0, w.o.slice(0, 2500)); }
@@ -502,11 +502,17 @@ try {
   // R6 social: generate, approve the exact text, publish through the channel adapters (test accounts), pull results
   const ownerId = sql(`select id from pb.staff where email = 'owner@example.test'`);
   // next month: its first day is at most 31 days away, inside the queue's 45-day window on any day (two months out fell outside it from Dec 1)
-  // from the 20th the social job may already have made next month's calendar: generate only when it has not
-  sql(`select app._social_generate(x.m, '${ownerId}') from (select (date_trunc('month', now()) + interval '1 month')::date as m) x where not exists (select 1 from pb.social_calendar c where c.month = x.m)`);
+  // from the 20th the social job may already have made next month's plan: make it only when it has not
+  const planM = sql(`select (date_trunc('month', now()) + interval '1 month')::date`);
+  sql(`select app._social_plan_make('${planM}', '${ownerId}') where not exists (select 1 from app.social_plan_post s where s.month = '${planM}')`);
+  // REQ-008: the kit's monthly plan; approving it moves each post to the approval queue for its exact text
+  const plan = await get(`/admin/social?view=plan&month=${planM}`);
+  ok('the monthly plan lists next month\'s posts', plan.status === 200 && plan.body.includes('data-testid="social-posts"'));
+  if (sql(`select count(*) from app.social_plan_post where month = '${planM}' and status = 'draft'`) !== '0') await submit(`/admin/social?view=plan&month=${planM}`, plan.body, (x) => x.includes('value="social_plan_decide"') && x.includes('value="approve_all"'), {});
+  ok('approved plan posts wait in the approval queue', sql(`select count(*) from app.social_plan_post s join pb.social_variant v on v.id = s.variant_id where s.month = '${planM}' and s.status = 'approved' and v.status = 'review'`) !== '0');
   let soc = await get('/admin/social');
   ok('the approval queue shows each channel preview with its count and disclaimers', soc.status === 200 && soc.body.includes('characters') && soc.body.includes('Approve this text'));
-  const vX = sql(`select v.id from pb.social_variant v join pb.social_post p on p.id = v.post_id where v.channel_id = 'x' and p.format = 'text' and not v.second_needed and v.lint -> 'errors' = '[]'::jsonb and v.status = 'draft' order by v.scheduled_at limit 1`);
+  const vX = sql(`select v.id from pb.social_variant v join pb.social_post p on p.id = v.post_id join app.social_plan_post s on s.variant_id = v.id where v.channel_id = 'x' and p.format = 'text' and not v.second_needed and v.lint -> 'errors' = '[]'::jsonb and v.status = 'review' order by v.scheduled_at limit 1`);
   soc = await get(`/admin/social?view=queue&id=${vX}`);
   await submit(`/admin/social?view=queue&id=${vX}`, soc.body, (x) => x.includes('value="social_decide"') && x.includes('value="approve"'), {});
   ok('approving records the text hash', sql(`select count(*) from pb.social_approval a join pb.social_variant v on v.id = a.variant_id where v.id = '${vX}' and a.text_hash = v.text_hash`) === '1');
@@ -517,6 +523,7 @@ try {
   ok('the approved post is published to the test account once', sql(`select status || ':' || (platform_post_id is not null) from pb.social_variant where id = '${vX}'`) === 'published:true');
   ok('its results are pulled back', sql(`select count(*) from pb.social_metric where variant_id = '${vX}' and impressions > 0`) === '1');
   ok('nothing unapproved was published', sql(`select count(*) from pb.social_variant v where v.status = 'published' and not app._social_approved(v)`) === '0');
+  ok('the published post is posted in the plan', sql(`select status from app.social_plan_post where variant_id = '${vX}'`) === 'posted');
 
   // R7 social media: a post with its file missing stays blocked; the file is checked from its bytes, stored privately and
   // handed to the platform through a short-lived signed link; sign-ups are counted on the post that brought them

@@ -114,7 +114,7 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 ## Social {#social}
 > blurb: The monthly calendar, approvals, publishing, paid requests and results.
 
-1. Open **Social**. On the 20th the next month's calendar is made and approvers are told.
+1. Open **Social**, then **Monthly plan**. On the 20th next month's posts are written for each channel and approvers are told. Edit each post, write it again, approve it or set it aside. An approved post moves to the approval queue.
 2. Each post shows exactly what each channel will show: the character count, the disclaimers added for you and any linter finding. Press **Approve this text** or **Ask for changes**. Editing an approved post sends it back to review. Fees, rewards, promotions and giveaways need a second approval from the owner or the compliance role.
 3. A post that was not approved before its time does not post: it becomes missed and you are told.
 4. TikTok posts are tasks to post by hand until TikTok's audit passes: follow the checklist, then press **Mark as posted** with the link.

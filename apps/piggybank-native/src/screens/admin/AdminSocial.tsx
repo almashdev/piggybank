@@ -6,6 +6,7 @@ import { adminApi } from '../../admin-api';
 import { label, usd, when, type FieldDef } from '../../admin-form';
 import { Act, Form, Page, Section, Status, Tiles, rd, type Block } from './kit';
 import { pickMedia } from './files';
+import { ACTION_WORDS, SOCIAL_EMPTY, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 
 // Social (Admin): the approval queue with each channel's exact preview, a new post with its picture or video, channels and the
 // kill switch, the inbox of comments and messages, results and paid requests. Nothing posts without an approval of its exact text.
@@ -22,7 +23,7 @@ interface Rules { image_mb: number; video_mb: number; video_secs: number }
 const PILLARS: Array<[string, string]> = [['product', 'Product and how-to'], ['rewards', 'Rewards and perks'], ['trust', 'Trust and transparency'], ['culture', 'Culture and the pig'], ['community', 'Community and referral']];
 const CHANNELS: Array<[string, string]> = [['x', 'X'], ['telegram_channel', 'Telegram channel'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['threads', 'Threads'], ['tiktok', 'TikTok']];
 const STATUSES: Array<[string, string]> = [['open', 'Waiting'], ['scheduled', 'Scheduled'], ['manual_task', 'Post by hand'], ['published', 'Published'], ['failed', 'Failed'], ['missed', 'Missed'], ['all', 'All']];
-const VIEWS: Array<[string, string]> = [['queue', 'Approval queue'], ['channels', 'Channels'], ['inbox', 'Inbox'], ['report', 'Results'], ['paid', 'Paid requests']];
+const VIEWS: Array<[string, string]> = [['queue', 'Approval queue'], ['plan', 'Monthly plan'], ['channels', 'Channels'], ['inbox', 'Inbox'], ['report', 'Results'], ['paid', 'Paid requests']];
 const left = (m: number) => (m < 0 ? `overdue by ${Math.abs(m) >= 60 ? `${Math.floor(Math.abs(m) / 60)} h ${Math.abs(m) % 60} min` : `${Math.abs(m)} min`}` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min left` : `${m} min left`);
 type Fl = { title: string; options: Array<[string, string]>; value: string; onChange: (v: string) => void };
 const head = (hint: string): Block => ({ id: 'intro', node: <Section title="Social" hint={hint} /> });
@@ -32,6 +33,7 @@ export function AdminSocial() {
   const [view, setView] = useState('queue'), [status, setStatus] = useState('open'), [inbox, setInbox] = useState('open');
   const filter: Fl = { title: 'View', options: VIEWS, value: view, onChange: setView };
   const sub = (title: string, options: Array<[string, string]>, value: string, onChange: (v: string) => void): Fl => ({ title, options, value, onChange });
+  if (view === 'plan') return <Plan views={filter} />;
   if (view === 'channels') return <Channels filter={filter} />;
   if (view === 'inbox') return <Inbox filter={sub('Messages', [['open', 'Waiting for a person'], ['auto', 'Answered by AI'], ['all', 'All']], inbox, setInbox)} views={filter} />;
   if (view === 'report') return <ReportView filter={filter} />;
@@ -59,6 +61,35 @@ function Media({ v, rules, reload }: { v: V; rules: Rules; reload: () => void })
   </>;
 }
 
+// The monthly plan from the shared kit (REQ-008): the same words and actions as the website. An approved post moves to
+// the approval queue, where its exact text is approved before it is published; only a post by hand is marked posted here.
+type PlanData = Omit<SocialPlan, 'rows'> & { rows: Array<SocialPlan['rows'][number] & { by_hand: boolean }> };
+const PLAN_INTRO = 'On the 20th next month\'s posts are written for each channel. Edit, write again, approve or set aside each one. An approved post moves to the approval queue, where its exact text is approved before it goes out.';
+function Plan({ views }: { views: Fl }) {
+  const [month, setMonth] = useState<string | undefined>();
+  return <Page filter={views} deps={[month]} load={() => rd<PlanData>('social_plan', month ? { month } : {}, 'staff')} blocks={(plan, reload) => {
+    const drafts = plan.rows.filter((r) => r.status === 'draft');
+    return [
+      head(PLAN_INTRO),
+      { id: 'month', node: <Section title={monthName(plan.month)} hint={planSummary(plan)}>
+        <Act title="Make next month's calendar" tier="staff" name="social_generate" done="Made. The posts wait for review below." onDone={reload} />
+        {plan.months.length > 1 ? plan.months.map((m) => <Button key={m} title={monthName(m)} kind={m === plan.month ? 'primary' : 'quiet'} onPress={() => setMonth(m)} />) : null}
+        {drafts.length > 1 ? <Act kind="primary" title={`Approve all ${drafts.length} drafts`} tier="staff" name="social_plan_decide" p={{ id: drafts[0]!.id, do: 'approve_all' }} done="Approved." confirm="Approve every draft of this month?" onDone={reload} /> : null}
+      </Section> },
+      ...(plan.rows.length ? [] : [{ id: 'empty', node: <P quiet>{SOCIAL_EMPTY}</P> }]),
+      ...plan.rows.map((r) => {
+        const acts = postActions(r.status).filter((a) => a !== 'posted' || r.by_hand);
+        return { id: r.id, find: `${r.channel} ${r.pillar} ${r.caption}`, node: (
+          <Section title={`${dayName(r.day)} at ${r.time}, ${channelName(r.channel)}`} hint={`${formatName(r.format)}, ${r.pillar}, ${STATE_WORDS[r.status] ?? r.status}${r.by ? ` by ${r.by}` : ''}`}>
+            {acts.includes('save') ? <Form fields={[{ key: 'caption', label: 'Caption', kind: 'long', required: true, init: r.caption }]} tier="staff" name="social_plan_decide" set={{ id: r.id, do: 'save' }} submit={ACTION_WORDS.save} reset={false} onDone={reload} /> : <P>{r.caption}</P>}
+            {acts.filter((a) => a === 'approve' || a === 'regenerate' || a === 'reject').map((a) => <Act key={a} kind={a === 'approve' ? 'primary' : 'quiet'} title={ACTION_WORDS[a]} tier="staff" name="social_plan_decide" p={{ id: r.id, do: a }} onDone={reload} />)}
+            {acts.includes('posted') ? <Form fields={[{ key: 'url', label: 'Link to the post', kind: 'url', required: true }]} tier="staff" name="social_plan_decide" set={{ id: r.id, do: 'posted' }} submit={ACTION_WORDS.posted} done="Marked posted." onDone={reload} /> : null}
+            {r.posted_url ? <Button title={`See the ${channelName(r.channel)} post`} kind="quiet" onPress={() => Linking.openURL(r.posted_url!)} /> : null}
+          </Section>) };
+      })];
+  }} />;
+}
+
 function Queue({ filter, views, status }: { filter: Fl; views: Fl; status: string }) {
   const newPost: FieldDef[] = [{ key: 'pillar', label: 'Pillar', kind: 'select', options: PILLARS, init: 'product' }, { key: 'kind', label: 'Organic or paid', kind: 'select', options: [['organic', 'Organic'], ['paid', 'Paid (a boost or ad request follows)']], init: 'organic' },
     { key: 'format', label: 'Format', kind: 'select', options: [['text', 'Text'], ['image', 'Image or carousel'], ['video', 'Short video'], ['telegram', 'Telegram post or poll']], init: 'text' }, { key: 'title', label: 'Title (for the team)' },
@@ -71,7 +102,6 @@ function Queue({ filter, views, status }: { filter: Fl; views: Fl; status: strin
     blocks={({ q, r }, reload) => [
       head(PURPOSE),
       { id: 'status', node: <Section title="Show"><>{STATUSES.map(([k, l]) => <Button key={k} title={l} kind={k === status ? 'primary' : 'quiet'} onPress={() => filter.onChange(k)} />)}</></Section> },
-      { id: 'cal', node: <Section title="Calendar" hint="On the 20th the next month's calendar is made from the pillar mix, the cadence and last month's results; approvers are told. Make it now if you need it early."><Act title="Make next month's calendar" tier="staff" name="social_generate" done="Made. The posts wait for review below." onDone={reload} /></Section> },
       ...q.map((v) => ({ id: v.id, find: `${v.title} ${v.channel_name} ${v.final_text}`, node: (
         <Section title={`${v.channel_name}, ${when(v.at)}, ${label(v.status)}`} hint={`${v.title}, ${label(v.pillar)}, ${label(v.format)}${v.kind === 'paid' ? ', paid' : ''}${v.second_needed ? ', needs a second approval (owner or compliance)' : ''}`}>
           <P>{v.final_text}</P>
