@@ -502,7 +502,8 @@ try {
   // R6 social: generate, approve the exact text, publish through the channel adapters (test accounts), pull results
   const ownerId = sql(`select id from pb.staff where email = 'owner@example.test'`);
   // next month: its first day is at most 31 days away, inside the queue's 45-day window on any day (two months out fell outside it from Dec 1)
-  sql(`select app._social_generate((date_trunc('month', now()) + interval '1 month')::date, '${ownerId}')`);
+  // from the 20th the social job may already have made next month's calendar: generate only when it has not
+  sql(`select app._social_generate(x.m, '${ownerId}') from (select (date_trunc('month', now()) + interval '1 month')::date as m) x where not exists (select 1 from pb.social_calendar c where c.month = x.m)`);
   let soc = await get('/admin/social');
   ok('the approval queue shows each channel preview with its count and disclaimers', soc.status === 200 && soc.body.includes('characters') && soc.body.includes('Approve this text'));
   const vX = sql(`select v.id from pb.social_variant v join pb.social_post p on p.id = v.post_id where v.channel_id = 'x' and p.format = 'text' and not v.second_needed and v.lint -> 'errors' = '[]'::jsonb and v.status = 'draft' order by v.scheduled_at limit 1`);

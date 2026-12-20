@@ -68,7 +68,8 @@ export function ActionForm({ action, children, submit, className = 'stack', smal
   );
 }
 
-/** A portal screen reloads its data when one of its topics moved (checked every 10 seconds while the tab is visible). */
+/** A portal screen reloads its data when one of its topics moved (checked every 10 seconds while the tab is visible),
+ *  never while the error panel is shown: a failing page is not sent back to a busy server every round (ddfd7354). */
 export function Live({ topics }: { topics: string[] }) {
   const router = useRouter();
   useEffect(() => {
@@ -79,7 +80,7 @@ export function Live({ topics }: { topics: string[] }) {
         const r = await fetch(`/api/live?topics=${encodeURIComponent(topics.join(','))}`, { cache: 'no-store' });
         if (!r.ok) return;
         const { v } = (await r.json()) as { v: number };
-        if (last !== null && v !== last) router.refresh();
+        if (last !== null && v !== last && !document.querySelector('[data-testid="error-panel"]')) router.refresh();
         last = v;
       } catch { /* try again on the next round */ }
     };

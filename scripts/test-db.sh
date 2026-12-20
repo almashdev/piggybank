@@ -9,7 +9,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ADMIN="${PB_PGURL:-postgresql://postgres@127.0.0.1:55409/postgres}"
 DB="${PB_DB:-pb_test}"
 DB_URL="${ADMIN%/*}/$DB"
-run() { psql -X -q -v ON_ERROR_STOP=1 "$@"; }
+# psql's own error lines can carry table values (DETAIL, literal): the CI log shows them hidden (infra/mask-sql-errors.sed).
+run() { psql -X -q -v ON_ERROR_STOP=1 "$@" 2> >(sed -E -f "$ROOT/infra/mask-sql-errors.sed" >&2); }
 
 run "$ADMIN" <<SQL
 drop database if exists $DB;

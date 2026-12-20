@@ -11,13 +11,28 @@ How to use this file:
 ## 1. PiggyBank
 
 ### REQ-001 Port the CarmaCars Nov 28 hotfixes
-- Status: not started
-- Proof: none yet (no docs/almash-port in this repo)
-- Test: GAP
+- Status: done except the design kit guard (waits on the source: it is not on the source main branch yet)
+- Proof: the checklist below, each item with its file and line (checked on the code Dec 20, platform REQ-033)
+- Test: src/app/portal-css.test.ts:5 and :12, src/lib/sitemap-guard.test.ts, src/lib/infra.test.ts:8 and :24, db/tests/36_definer_search_path.sql, db/tests/47_crash_todo_race.sql
 - Asked: Nov 28 14:01
 - Owner: "Apply every single one of these changes to the Almash builds as well, and make sure you haven't left any changes hanging."
 - Rule: Each applicable CarmaCars Nov 28 hotfix is built here by copying its code, or struck with a one-line reason (platform REQ-033).
-- Done when: a checklist lists every Nov 28 item as built with a Proof and Test, or struck.
+- Checklist (each: source commit, what, proof or reason):
+  - [~] 411ae7e7 settings cache: STRUCK. Settings are read from pb.setting directly (db/migrations/0001_foundation.sql:197, app._setting_on); no cached settings row to clear.
+  - [x] 411ae7e7 mask SQL values in logs. Proof: infra/mask-sql-errors.sed, infra/lib/migrate.sh:108 (deploy migrations), scripts/test-db.sh:13 (the database suite in CI, added Dec 20). Test: src/lib/infra.test.ts:8 'sql errors in the deploy log'.
+  - [x] ddfd7354 a raised To do gives way on its key. Every job-raised To do already inserts with on conflict do nothing (for example db/migrations/0028_card_ops.sql:143); the one that did not, the crash To do of app.site_error_log, now gives way on todo_open_dedupe (db/migrations/0058_crash_todo_race.sql:18). Test: db/tests/47_crash_todo_race.sql.
+  - [x] ddfd7354 live refresh on an error panel. Proof: src/components/client.tsx:83 (no refresh while [data-testid="error-panel"] is shown), src/lib/client-error/Recover.tsx:31 (the panel carries it; src/app/error.tsx:7 uses it). Test: src/app/portal-css.test.ts:12.
+  - [x] ddfd7354 deploy SES line. Proof: infra/lib/deploy.sh:108 (ses_report: SES on or off, names a missing key, never a value; marketing through Resend), called at infra/lib/deploy.sh:185. Test: src/lib/infra.test.ts:24.
+  - [x] ee7f4cfc sitemap fails with a reason. Proof: src/lib/sitemap-guard.ts:13 (503, Retry-After, x-pb-reason, logged), src/app/sitemap.xml/route.ts:12, src/app/sitemaps/[file]/route.ts:15. Test: src/lib/sitemap-guard.test.ts:12 and :21.
+  - [x] b7ac4b3f phone tiles 3 a row. Proof: src/app/globals.css:93 (three a row under 40rem, a lone last tile takes the row). Test: src/app/portal-css.test.ts:5. Account menu part STRUCK: Sign out is a visible button in the side menu (src/features/portal/ui.tsx:31).
+  - [~] 14892176 top bar direct buttons: STRUCK. The portal has no top bar with icons hiding pages; every page is a link in the side menu (src/features/portal/ui.tsx:23).
+  - [ ] 2ed6b22f design kit guard: OPEN, waiting. Only on the source's hotfix-design branch, not on its main branch (Dec 20); port when it merges.
+  - [x] 7d669f9e and 088cdae2 usage notices and Cloudflare wording: the usage page and its alerts name no mail provider (src/app/admin/usage/page.tsx). Wording check: no Worker, Cloudflare Email or Resend-limit text in src, emails, scripts, infra or .github (only src/content/deck-updates.json:119 'no Cloudflare Workers'). Test: GAP (a grep, no code).
+  - [x] 34c6e64d pg_temp last. Proof: db/tests/36_definer_search_path.sql:4 (every definer function in app and public, failures named). Test: that assertion in the database suite.
+  - [~] 86471cf3 academy quiz: STRUCK. src/app/staff/academy and src/app/admin/academy have no per-question no-AI note and no 'tries left' text (grep).
+  - [x] 40f1160f process: hotfixes, no new release number. Proof: CLAUDE.md:21 (rule 11). Test: not testable, a written rule.
+- Not applicable here: insurer rentals, referral credits from the source, partner e-sign, car or field-shift items, WhatsApp group names, ads facts, source-only branding.
+- Done when: a checklist lists every Nov 28 item as built with a Proof and Test, or struck; the design kit guard is ported once it reaches the source main branch.
 
 ### REQ-002 Own server and infrastructure like CarmaCars
 - Status: not started
