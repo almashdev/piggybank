@@ -12,6 +12,7 @@ import { StaffCardholdersItem } from './StaffCardholdersItem';
 import { StaffCases } from './StaffCases';
 import { StaffChat } from './StaffChat';
 import { StaffChatItem } from './StaffChatItem';
+import { StaffDataChecks } from './StaffDataChecks';
 import { StaffDisputes } from './StaffDisputes';
 import { StaffGuide } from './StaffGuide';
 import { StaffInbox } from './StaffInbox';
@@ -29,5 +30,5 @@ import { StaffUnanswered } from './StaffUnanswered';
 import { StaffVisitors } from './StaffVisitors';
 
 // Every team screen by the name the site's route maps to in parity.json; a screen opens another with useNav().push(name, params).
-registerScreens({ Staff, StaffAcademy, StaffAcademyItem, StaffActivity, StaffAgreement, StaffAlerts, StaffBug, StaffBugReports, StaffCardholders, StaffCardholdersItem, StaffCases, StaffChat, StaffChatItem, StaffDisputes, StaffGuide, StaffInbox, StaffInboxItem,
+registerScreens({ Staff, StaffAcademy, StaffAcademyItem, StaffActivity, StaffAgreement, StaffAlerts, StaffBug, StaffBugReports, StaffCardholders, StaffCardholdersItem, StaffCases, StaffChat, StaffChatItem, StaffDataChecks, StaffDisputes, StaffGuide, StaffInbox, StaffInboxItem,
   StaffLeads, StaffLeadsItem, StaffLiveNow, StaffNotifications, StaffReviews, StaffSearch, StaffShipments, StaffSocial, StaffTodos, StaffUnanswered, StaffVisitors });

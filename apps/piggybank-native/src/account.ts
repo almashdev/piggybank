@@ -72,12 +72,19 @@ export interface SignInSettings { email: string | null; has_password: boolean; t
 export interface File64 { name: string; type: string; data?: string; text?: string }
 export interface Confirm { op: string; summary: string; expires_at: string }
 export type Session = { token: string; expires_in_days: number };
+/** Details to check or fix (REQ-029): the account's own and each business this person runs. */
+export interface CheckIssue { key: string; severity: string; message: string; fix: string }
+export interface DataChecks { mine: CheckIssue[]; businesses: Array<{ id: string; name: string; issues: CheckIssue[] }> }
+/** The lines the account home shows: who, then must fix or please check, the message and the fix. */
+export const checkLines = (d: DataChecks | null): Array<{ key: string; blocking: boolean; text: string }> => !d ? [] : [
+  ...d.mine.map((i) => ({ key: `me:${i.key}`, blocking: i.severity === 'blocking', text: `${i.severity === 'blocking' ? 'Must fix' : 'Please check'}: ${i.message} ${i.fix}` })),
+  ...d.businesses.flatMap((b) => b.issues.map((i) => ({ key: `${b.id}:${i.key}`, blocking: i.severity === 'blocking', text: `${b.name}: ${i.message} ${i.fix}` })))];
 
 export function createAccount(c: Client) {
   const get = <T>(op: string, p: Record<string, unknown> = {}) => c.post<T>('/account/read', { op, p });
   const act = (op: string, p: Record<string, unknown> = {}) => c.post<Said>('/account/act', { op, p });
   return {
-    home: () => get<Home>('home'), cards: () => get<Cards>('cards'), funding: () => get<Funding>('funding'), spend: () => get<Spend>('spend'),
+    home: () => get<Home>('home'), dataChecks: () => get<DataChecks>('data_checks'), cards: () => get<Cards>('cards'), funding: () => get<Funding>('funding'), spend: () => get<Spend>('spend'),
     txs: (p: { q?: string; status?: string; category?: string; from?: string; to?: string; page?: number }) => get<Txs>('txs', { q: p.q ?? '', status: p.status ?? '', category: p.category ?? '', from: p.from ?? '', to: p.to ?? '', limit: 50, offset: (Math.max(p.page ?? 1, 1) - 1) * 50 }),
     tx: (id: string) => get<TxJson | null>('tx', { tx: id }), rewards: () => get<Rewards>('rewards'), tier: () => get<Tier>('tier'), referral: () => c.post<{ d: Refer; b: Board; link: string }>('/account/referral', {}),
     security: () => get<Security>('security'), cases: () => get<Case[]>('cases'), disputes: () => get<Disp[]>('disputes'), evidence: (id: string) => get<Ev[]>('dispute_evidence', { id }), physical: () => get<Physical>('physical'),

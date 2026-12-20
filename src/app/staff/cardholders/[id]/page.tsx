@@ -4,8 +4,9 @@ import { Do, Head, when } from '@/features/portal/ui';
 import { getSession, isAdmin, read } from '@/lib/server/session';
 import { viewAsStartAction } from '@/server/actions/view-as';
 import { CardMirror } from '@/features/card/staff';
+import { StaffDataCheck } from '@/features/portal/DataChecks';
 
-interface D { cardholder: { id: string; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; terms_accepted: string | null }; lead_id: string | null;
+interface D { cardholder: { id: string; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; terms_accepted: string | null }; lead_id: string | null; data_checks?: unknown;
   messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; by: string | null }> }
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -16,6 +17,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (<>
     <Head title={c.email ?? 'Telegram cardholder'} purpose="One cardholder: their account and the support thread. Your reply is saved here and emailed in the PiggyBank theme." topics={['support']}>
       <p>Status {c.status} · joined {when(c.created_at)} · last sign-in {when(c.last_sign_in_at) || 'never'} · terms {c.terms_accepted ?? 'not accepted'}{d.lead_id ? <> · <Link href={`/staff/leads/${d.lead_id}`}>their lead</Link></> : null}</p>
+      <StaffDataCheck issues={d.data_checks} who={c.email ?? 'this cardholder'} subject="cardholder" id={id} path={path} />
       {c.deletion_requested_at && <p className="alert">Deletion requested {when(c.deletion_requested_at)}. Close the card at the issuer, then close the account here.</p>}</Head>
     <div role="log" aria-label="Messages">{d.messages.map((m) => <p key={m.id} className={`bubble${m.direction === 'out' ? ' bubble--out' : ''}`}>{m.body}<small>{m.direction === 'in' ? 'Cardholder' : m.by ?? 'Team'} · {when(m.at)}</small></p>)}</div>
     {c.status === 'active' && <div className="panel"><h2>Reply</h2><Do name="cardholder_reply" path={path} set={{ id }} submit="Send reply" done="Sent." inline={false}><textarea className="input" name="body" aria-label="Reply" required maxLength={4000} /></Do></div>}

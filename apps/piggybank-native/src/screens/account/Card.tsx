@@ -5,7 +5,7 @@ import { useTheme, space, type } from '@almash/kit/native-app/theme';
 import { api } from '../../session';
 import { acct } from '../../account-api';
 import { useNav } from '../../nav';
-import { at, future, day, label, pts, usd, type Home } from '../../account';
+import { at, checkLines, future, day, label, pts, usd, type DataChecks, type Home } from '../../account';
 import { Bar, CardFace, DataBox, Hint, Page, Safety, Section, useRun } from './parts';
 import type { Me } from '../../api';
 
@@ -46,6 +46,7 @@ function Body({ d, reload, email, deletion }: { d: Home; reload: () => Promise<v
   const active = d.cards.some((x) => x.status === 'active');
   return (
     <>
+      <Checks />
       {d.restricted ? <Note kind="warn">Your account has an open case and your cards are paused. Your balance is safe.</Note> : null}
       {d.restricted ? <Button title="See what happens next" kind="quiet" onPress={() => nav.push('AccountCases')} /> : null}
       {d.pause_until && !d.restricted ? <Note kind="warn">Your cards are paused until {day(d.pause_until)}.</Note> : null}
@@ -85,4 +86,11 @@ function Body({ d, reload, email, deletion }: { d: Home; reload: () => Promise<v
       <Safety />
     </>
   );
+}
+
+// Details to check or fix (REQ-029), as the site's pop-up on /account.
+function Checks() {
+  const [d, setD] = useState<DataChecks | null>(null);
+  useEffect(() => { acct.dataChecks().then((r) => { if (r.ok) setD(r.data); }); }, []);
+  return <>{checkLines(d).map((l) => <Note key={l.key} kind={l.blocking ? 'bad' : 'warn'}>{l.text}</Note>)}</>;
 }
