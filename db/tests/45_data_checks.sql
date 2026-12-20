@@ -49,6 +49,13 @@ select test.eq('the reminder reopens a later answer and reaches the cardholder',
 select test.ok('a portal update names what to check', (select body like 'Your account: 2 details to check.%' from pb.holder_notice where cardholder_id = test.id('dc-a') and code = 'data_check'));
 select test.eq('the later answer was reopened', (select count(*) from app.data_check_answer where key = 'cardholder_pin' and subject_id = test.id('dc-a')), 0::bigint);
 select test.throws('a second reminder the same day is refused', $$select app._data_check_remind(test.id('staff:dcadmin'), jsonb_build_object('subject', 'cardholder', 'id', test.id('dc-a')))$$, 'last day');
+-- 0057: the notice dedupe is the person and the day, so a repeat the same day is held back; a bad id is refused
+select test.ok('the dedupe key is the person and the day', exists (select 1 from pb.holder_notice where cardholder_id = test.id('dc-a') and code = 'data_check' and dedupe = 'dc:' || test.id('dc-a') || ':' || to_char(now() at time zone 'UTC', 'YYYYMMDD')));
+update app.data_check_reminder set sent_at = now() - interval '21 hours' where subject = 'cardholder' and subject_id = test.id('dc-a');
+select test.eq('a second reminder to the same person that day sends nothing', app._data_check_remind(test.id('staff:dcadmin'), jsonb_build_object('subject', 'cardholder', 'id', test.id('dc-a'))) ->> 'sent', '0');
+select test.eq('one portal update that day', (select count(*) from pb.holder_notice where cardholder_id = test.id('dc-a') and code = 'data_check'), 1::bigint);
+select test.throws('a bad id in a reminder is refused in plain words', $$select app._data_check_remind(test.id('staff:dcadmin'), '{"subject":"cardholder","id":"nope"}'::jsonb)$$, 'not found');
+select test.throws('a bad id in an answer is refused in plain words', $$select app._data_check_answer(test.id('staff:dcadmin'), '{"key":"cardholder_pin","subject_id":"nope","answer":"later"}'::jsonb)$$, 'not found');
 select test.throws('nothing open, no reminder', $$select app._data_check_remind(test.id('staff:dcadmin'), jsonb_build_object('subject', 'cardholder', 'id', test.id('dc-b')))$$, 'Nothing is open');
 select test.throws('a business needs someone to remind', $$select app._data_check_remind(test.id('staff:dcadmin'), jsonb_build_object('subject', 'business', 'id', test.id('dc-biz')))$$, 'no business admin');
 insert into pb.business_member (business_id, cardholder_id) values (test.id('dc-biz'), test.id('dc-b'));
