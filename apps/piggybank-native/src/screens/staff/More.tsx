@@ -6,7 +6,7 @@ import { useNav } from '../../nav';
 // Every team page the site's side menu lists, in the same order, and the sign-out.
 const MENU: Array<[string, string, string]> = [
   ['StaffUnanswered', 'Unanswered', 'Chats, messages and leads that wait for a person'], ['StaffLiveNow', 'Live now', 'Who is on the site and which chats are open'],
-  ['StaffCardholders', 'Cardholders', 'Accounts, support messages and the card side'], ['StaffCases', 'Cases', 'Account actions and support cases'], ['StaffDisputes', 'Disputes', 'Card disputes and their evidence'],
+  ['StaffCardholders', 'Cardholders', 'Accounts, support messages and the card side'], ['StaffDataChecks', 'Data checks', 'Details to check or fix, and reminders'], ['StaffCases', 'Cases', 'Account actions and support cases'], ['StaffDisputes', 'Disputes', 'Card disputes and their evidence'],
   ['StaffShipments', 'Physical cards', 'Where each physical card order is'], ['StaffReviews', 'Reviews', 'Publish or hide cardholder reviews'], ['StaffVisitors', 'Visitors', 'Who is on the site and what they looked at'],
   ['StaffTodos', 'To do', 'Things that need a person'], ['StaffAlerts', 'Alerts', 'What the site noticed'], ['StaffActivity', 'Activity', 'What happened, and who did it'], ['StaffSearch', 'Search', 'Find a lead, cardholder, request or chat'],
   ['StaffSocial', 'Social', 'Posts, approvals, channels and results'], ['StaffAcademy', 'Academy', 'Short lessons and quizzes for your role'], ['StaffGuide', 'Guide', 'How to use the portal'], ['StaffAgreement', 'Staff agreement', 'Read and sign'],

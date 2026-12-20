@@ -6,8 +6,10 @@ import { call } from '@/lib/db/repo';
 import { getHolder } from '@/server/account';
 import { bizDeclineAction, bizOfferAction, bizQuoteAction } from '@/server/actions/concierge';
 import type { Req } from '../concierge/page';
+import { DataCheckPopup } from '@almash/kit/data-checks/popup';
+import { readIssues } from '@almash/kit/data-checks';
 
-interface Home { businesses: Array<{ id: string; slug: string; name: string }>; offers: Array<{ id: string; business_id: string; title: string; summary: string; active: boolean }>; requests: Req[]; routes: string[] }
+interface Home { businesses: Array<{ id: string; slug: string; name: string; data_checks?: unknown }>; offers: Array<{ id: string; business_id: string; title: string; summary: string; active: boolean }>; requests: Req[]; routes: string[] }
 export default async function Page() {
   const h = await getHolder();
   if (!h) redirect('/account/sign-in');
@@ -16,6 +18,7 @@ export default async function Page() {
   return (<>
     <p className="kicker">Business</p><h1>{d.businesses.map((b) => b.name).join(', ')}</h1>
     <p className="muted">You see only your own business&apos;s offers and requests. Cardholder emails are masked.</p>
+    {d.businesses.map((b) => <DataCheckPopup key={b.id} issues={readIssues(b.data_checks)} who={b.name} />)}
     <h2>Requests</h2>
     {d.requests.length === 0 && <p className="muted">No requests yet.</p>}
     {d.requests.map((r) => <div className="card" key={r.id} style={{ marginBottom: 12 }}>

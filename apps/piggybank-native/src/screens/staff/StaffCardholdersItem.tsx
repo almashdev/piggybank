@@ -4,8 +4,9 @@ import { door } from '../../session';
 import { useAuth } from '../../auth';
 import { label, pts, when, usd } from '../../staff';
 import { Bubble, DoForm, Page, Section, Status, Tap, useGo } from './kit';
+import { DataCheckBlock, type CheckIssue } from './DataCheckBlock';
 
-interface D { cardholder: { id: string; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; terms_accepted: string | null }; lead_id: string | null;
+interface D { cardholder: { id: string; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; terms_accepted: string | null }; lead_id: string | null; data_checks?: CheckIssue[];
   messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; by: string | null }> }
 interface H { id: string; tier: string; tier_source: string; paid_until: string | null; balance_cents: number; pending_cents: number; points_available: number; points_pending: number; points_hold: string | null; restricted_case: string | null; spend_90d_cents: number;
   cards: Array<{ id: string; kind: string; label: string; status: string; frozen_by: string | null; spent_today: number }>;
@@ -30,6 +31,7 @@ export function StaffCardholdersItem({ id }: { id: string }) {
         return (<>
           <H1>{c.email ?? 'Telegram cardholder'}</H1>
           <P quiet>{`Status ${c.status} · joined ${when(c.created_at)} · last sign-in ${when(c.last_sign_in_at) || 'never'} · terms ${c.terms_accepted ?? 'not accepted'}. Your reply is saved here and emailed in the PiggyBank theme.`}</P>
+          <DataCheckBlock issues={d.data_checks} subject="cardholder" id={id} onDone={reload} />
           {d.lead_id ? <Button title="Open their lead" kind="quiet" onPress={() => go(`/staff/leads/${d.lead_id}`)} /> : null}
           {c.deletion_requested_at ? <Note kind="warn">{`Deletion requested ${when(c.deletion_requested_at)}. Close the card at the issuer, then close the account here.`}</Note> : null}
           {d.messages.map((m) => <Bubble key={m.id} out={m.direction === 'out'} body={m.body} meta={`${m.direction === 'in' ? 'Cardholder' : m.by ?? 'Team'} · ${when(m.at)}`} />)}

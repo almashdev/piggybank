@@ -11,6 +11,8 @@ import { acceptTermsAction, accountSignOutAction, deleteRequestAction, supportAc
 import { cardAct } from '@/server/actions/card';
 import { CardFace, CardNav, Empty, Footer, Money, Progress, Section, TxRows, type CardJson, type TxJson } from '@/features/card/ui';
 import { pts, usd } from '@/features/card/format';
+import { DataCheckPopup } from '@almash/kit/data-checks/popup';
+import { readIssues } from '@almash/kit/data-checks';
 
 interface Home { balance_cents: number; pending_cents: number; points_available: number; points_pending: number; points_value_cents: number; points_min: number; tier: string; tier_name: string; tier_rate: number;
   spend_90d_cents: number; next_tier: string | null; next_tier_name: string | null; next_tier_cents: number | null; grace_until: string | null; cards: CardJson[]; recent: TxJson[]; open_cases: number;
@@ -33,6 +35,7 @@ export default async function Page() {
     <p className="kicker">Your account</p><h1>Your money</h1>
     <CardNav here="/account" />
     <p className="muted">{h.email ?? (h.telegram_username ? `@${h.telegram_username}` : 'Your Telegram account')}{st.mode === 'fake' ? ' · test issuer: everything here is sample data, not a real card' : ''}</p>
+    <Suspense fallback={null}><MyChecks h={h} /></Suspense>
     <Suspense fallback={<><SkelCard /><SkelTable rows={5} /></>}><Dashboard h={h} /></Suspense>
     <Suspense fallback={<SkelCard />}><Support h={h} /></Suspense>
     {!h.view_as && <Section title="Your data">
@@ -78,4 +81,13 @@ async function Support({ h }: { h: Holder }) {
     {!h.view_as && <div className="card"><ActionForm action={supportAction} submit="Send to support"><div className="field"><label className="label" htmlFor="sup">Your message</label><textarea className="input" id="sup" name="body" required maxLength={4000} enterKeyHint="send" /></div></ActionForm></div>}
     <p className="hint">Support never messages you first and never asks for your PIN or card details.</p>
   </Section>);
+}
+
+// Details to check or fix (REQ-029): the account's own, then each business this person runs.
+async function MyChecks({ h }: { h: Holder }) {
+  const d = await hGet<{ mine: unknown; businesses: Array<{ id: string; name: string; issues: unknown }> }>(h, 'data_checks');
+  return (<>
+    <DataCheckPopup issues={readIssues(d.mine)} who="your account" />
+    {d.businesses.map((b) => <DataCheckPopup key={b.id} issues={readIssues(b.issues)} who={b.name}><Link href="/account/business">Open your business page</Link></DataCheckPopup>)}
+  </>);
 }

@@ -52,6 +52,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `tier_notice` | cardholder | transactional | A tier change is coming in 30 days | yes |
 | `tier_down` | cardholder | transactional | The tier goes down | yes |
 | `card_security` | cardholder | transactional | A security change (PIN, recovery codes, sessions, card details viewed) | yes |
+| `data_check` | cardholder | transactional | Staff remind a cardholder or a business admin of details to check or fix (once a day at most) | yes |
 | `concierge_closed` | cardholder | transactional | A concierge request is cancelled, declined by the business or its price runs out | yes |
 | `concierge_payment_problem` | cardholder | transactional | A concierge payment arrives with an amount that does not match the quote | yes |
 | `case_update` | cardholder | transactional | A case opens, gets a reply or a decision | yes |
@@ -72,4 +73,5 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 - Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
 - Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
 - Verified: Investor portal emails (sign_in, invite, document_updated, kit investor/email.ts) are sent in every brand but are in no brand catalogue, so no registry lists them.
+- Done (0056): data check reminders (`data_check`); db/tests/46_notification_matrix.sql fails when a catalogued email has no recipient or channel, or a notice the database sends has no notice kind or email.
 - Done Dec 20: CI runs almash-check-notification-registry (REQ-030, kit 0.42.0): an email in the catalogue with no row here fails the build.

@@ -92,6 +92,7 @@
  "/staff/bug-reports": "StaffBugReports",
  "/staff/cardholders": "StaffCardholders",
  "/staff/cardholders/[id]": "StaffCardholdersItem",
+ "/staff/data-checks": "StaffDataChecks",
  "/staff/cases": "StaffCases",
  "/staff/chat": "StaffChat",
  "/staff/chat/[id]": "StaffChatItem",
