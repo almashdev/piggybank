@@ -7,6 +7,7 @@ select test.eq('the feed lists open postings', jsonb_array_length(app.careers_fe
 select test.eq('an application is stored', app.job_apply('{"slug":"support-agent","name":"Jo","email":"jo@example.test","ip_key":"c1"}') ->> 'created', 'true');
 select test.eq('the same person applying twice is one row', app.job_apply('{"slug":"support-agent","name":"Jo","email":"jo@example.test","ip_key":"c1"}') ->> 'created', 'false');
 select test.throws('a closed role refuses', $$select app.job_apply('{"slug":"nope","name":"Jo","email":"jo@example.test"}')$$, 'closed');
+select test.eq('the default game title is the cookie jar one', app.game_state() ->> 'title', 'Guess the cookies for a welcome prize');
 select test.eq('the game is off without prizes', app.game_state() ->> 'on', 'false');
 select pg_temp.adm('setting_set', '{"key":"games_on","value":true}');
 select test.throws('still closed with no prize', $$select app.game_play('{"email":"gamer@example.test","ip_key":"g1"}')$$, 'closed');

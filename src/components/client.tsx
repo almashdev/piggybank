@@ -3,6 +3,7 @@ import { useActionState, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import '@almash/kit/ui/cookie-bar.css';
 import { CookieBar } from '@almash/kit/ui/cookie-bar';
+import { PlayReveal } from '@/features/play/PlayReveal';
 
 const send = (kind: string, path: string, detail?: Record<string, string>) => {
   try {
@@ -46,11 +47,11 @@ export function CookieNotice() {
     onChoice={(c) => { void fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ choice: c === 'all' ? 'yes' : 'no' }) }); }} />;
 }
 
-export type FormState = { ok?: string; error?: string; detail?: string; code?: string; secret?: string } | null;
+export type FormState = { ok?: string; error?: string; detail?: string; code?: string; secret?: string; prize?: string } | null;
 type Action = (s: FormState, fd: FormData) => Promise<FormState>;
 
 /** A form that keeps what was typed, says what is missing beside the button, and shows the server's answer in plain words. */
-export function ActionForm({ action, children, submit, className = 'stack', small, guide }: { action: Action; children: React.ReactNode; submit: string; className?: string; small?: boolean; guide?: string }) {
+export function ActionForm({ action, children, submit, className = 'stack', small, guide, reveal }: { action: Action; children: React.ReactNode; submit: string; className?: string; small?: boolean; guide?: string; /** the answer's prize shows in the cookie jar first (the welcome prize game) */ reveal?: boolean }) {
   const [st, run, pending] = useActionState<FormState, FormData>(action, null);
   const [missing, setMissing] = useState<string[]>([]);
   return (
@@ -61,8 +62,12 @@ export function ActionForm({ action, children, submit, className = 'stack', smal
       {children}
       {missing.length > 0 && <p className="alert" role="alert">Check: {missing.join(', ')}.</p>}
       {st?.error && <p className="alert" role="alert">{st.error}</p>}
-      {st?.ok && <p className="ok-note" role="status">{st.ok}{st.secret ? <> <strong className="mono">{st.secret}</strong></> : null}</p>}
-      {st?.code && <p className="ok-note mono" role="status">{st.code}</p>}
+      {reveal && st?.ok && st.prize ? <PlayReveal prize={st.prize}>
+        <p className="ok-note" role="status">{st.ok}</p>{st.code && <p className="ok-note mono" role="status">{st.code}</p>}
+      </PlayReveal> : <>
+        {st?.ok && <p className="ok-note" role="status">{st.ok}{st.secret ? <> <strong className="mono">{st.secret}</strong></> : null}</p>}
+        {st?.code && <p className="ok-note mono" role="status">{st.code}</p>}
+      </>}
       <button className={`btn btn--primary${small ? ' btn--sm' : ''}${st?.ok ? ' is-done' : ''}`} type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} data-guide={guide}>{pending ? 'Working' : submit}</button>
     </form>
   );

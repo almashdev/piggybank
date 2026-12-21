@@ -44,6 +44,6 @@ export async function playAction(_: FormState, fd: FormData): Promise<FormState>
     const r = await call<{ again: boolean; prize: string; detail: string | null; code: string; email: string }>('game_play', { p: {
       ...(await ctx(fd)), email: String(fd.get('email') ?? ''), consent_marketing: fd.get('consent_marketing') === 'on' } });
     if (!r.again) await queueEmail('game_prize', r.email, { prize: r.prize, detail: r.detail, code: r.code }, `prize:${r.code}`);
-    return { ok: `${r.again ? 'You already played. Your prize' : 'You won'}: ${r.prize}. We emailed the code too.`, code: r.code };
+    return { ok: `${r.again ? 'You already played. Your prize' : 'You won'}: ${r.prize}. We emailed the code too.`, code: r.code, ...(r.again ? {} : { prize: r.prize }) };
   } catch (e) { return { error: dbMessage(e) }; }
 }
