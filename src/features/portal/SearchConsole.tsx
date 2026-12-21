@@ -1,3 +1,4 @@
+import { rewriteReasonText } from '@almash/kit/seo';
 import { gscConfig } from '@/integrations/search';
 import { Badge, Do, Table, when } from './ui';
 
@@ -48,7 +49,7 @@ export function SearchConsole({ gsc, saved }: { gsc: Gsc; saved?: string }) {
           </section>
           <section className="panel"><h2>Top pages</h2><Table rows={gsc.pages} rowKey={(p) => p.path} empty="No figures yet." cols={[{ label: 'Page', cell: (p) => p.path }, { label: 'Clicks', cell: (p) => p.clicks }, { label: 'Shown', cell: (p) => p.impressions }, { label: 'Click rate', cell: (p) => pct(p.ctr) }, { label: 'Position', cell: (p) => pos(p.position) }]} /></section>
           <section className="panel"><h2>Top searches</h2><Table rows={gsc.queries} rowKey={(p) => `${p.page}|${p.query}`} empty="No figures yet." cols={[{ label: 'Search', cell: (p) => p.query }, { label: 'Page', cell: (p) => p.page }, { label: 'Clicks', cell: (p) => p.clicks }, { label: 'Shown', cell: (p) => p.impressions }, { label: 'Position', cell: (p) => pos(p.position) }]} /></section>
-          <section className="panel"><h2>Pages worth writing again</h2><Table rows={gsc.rewrite} rowKey={(p) => p.path} empty="None right now. A page lands here when it ranks at position 8 to 20, or is shown often and rarely clicked." cols={[{ label: 'Page', cell: (p) => p.path }, { label: 'Why', cell: (p) => (p.reason === 'position' ? 'Close to page one' : 'Shown, rarely clicked') }, { label: 'Shown', cell: (p) => p.impressions }, { label: 'Searches', cell: (p) => p.queries.map((x) => x.query).join(', ') }]} /></section>
+          <section className="panel"><h2>Pages worth writing again</h2><Table rows={gsc.rewrite} rowKey={(p) => p.path} empty="None right now. A page lands here when it ranks at position 8 to 20, or is shown often and rarely clicked." cols={[{ label: 'Page', cell: (p) => p.path }, { label: 'Why', cell: (p) => rewriteReasonText(p.reason) }, { label: 'Shown', cell: (p) => p.impressions }, { label: 'Searches', cell: (p) => p.queries.map((x) => x.query).join(', ') }]} /></section>
         </>)}
     </>
   );

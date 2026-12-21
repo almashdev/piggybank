@@ -294,3 +294,12 @@ How to use this file:
 - Owner: "Make sure that's done every single time from now on"
 - Rule: a place the 5B cap cut (REQ-071: only the grid places are served) answers a permanent redirect (Next.js sends 308) to the same page on its nearest served place; redirected addresses are never in a sitemap (sitemaps list reviewed grid places only); no chains. Any later cut ships with its redirect.
 - Done when: merged, deployed, and a cut place URL on live answers a permanent redirect.
+
+### REQ-073 Fresh pages for Google's January 2027 core update (platform REQ-110, CarmaCars REQ-1229)
+- Status: in progress (queue side only; PiggyBank has no dated written-page table yet)
+- Proof: db/migrations/0061_content_freshness.sql (stale reason in gsc_rewrite_queue and gsc_sync_finish); src/features/portal/SearchConsole.tsx (rewriteReasonText); kit 0.44.2
+- Test: db/tests/61_content_freshness.sql
+- Asked: Dec 21 2026 (owner, via the coordinator: "Follow this everywhere", on a post about Google's January 2027 freshness update)
+- Owner: "Follow this everywhere". A date is the day the facts changed, never a stamp; find old pages that still win clicks, fix what changed, answer the next question, then the date moves.
+- Rule: a written page's date moves only when its content changes. A page with 3 or more clicks in 28 days and no content change for 180 days is queued for a rewrite with reason stale.
+- Done when: a dated written-page table exists with the kit trigger and content_dates, merged, deployed, and Search Console in /staff lists a stale page with the reason "Still clicked, content not changed for 180 days".
