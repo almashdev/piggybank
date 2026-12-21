@@ -18,7 +18,7 @@ export default async function Page() {
       <div className="wrap narrow page">
         <p className="kicker">Prize game</p><h1>{g.on ? g.title : 'The prize game is closed right now'}</h1>
         {g.on ? <>
-          <p className="lead">One spin per person. Every spin wins one of the prizes below, and the code arrives by email.</p>
+          <p className="lead">One play per person. Guess how many cookies are in the jar. Every guess wins one of the prizes below, and the code arrives by email.</p>
           <ul className="chips" aria-label="Prizes">{g.prizes.map((p) => <li key={p}><span className="badge">{p}</span></li>)}</ul>
           <div className="card" style={{ marginTop: 24 }}><PlayForm /></div>
           <p className="hint">The draw is made on our server and each prize has a fixed chance. We use your email to send the code and to reply if you write to us.</p>

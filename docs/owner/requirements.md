@@ -303,3 +303,13 @@ How to use this file:
 - Owner: "Follow this everywhere". A date is the day the facts changed, never a stamp; find old pages that still win clicks, fix what changed, answer the next question, then the date moves.
 - Rule: a written page's date moves only when its content changes. A page with 3 or more clicks in 28 days and no content change for 180 days is queued for a rewrite with reason stale.
 - Done when: a dated written-page table exists with the kit trigger and content_dates, merged, deployed, and Search Console in /staff lists a stale page with the reason "Still clicked, content not changed for 180 days".
+
+### REQ-074 A cookie jar guessing game (platform REQ-111, CarmaCars REQ-1250)
+- Status: in progress
+- Proof: src/features/play/PlayReveal.tsx, src/components/client.tsx (reveal), db/migrations/0062_cookie_jar_title.sql; kit 0.45.1 games/Jar
+- Test: db/tests/07_careers_games.sql
+- Asked: Dec 16 2026 (owner, relayed Dec 21)
+- Owner: "Add in a game about guessing how many cookies are in the cookie jar, and add it to all Almash businesses as well."
+- Rule: the welcome prize is revealed by the cookie jar; the database still draws the prize from the prizes already set; no new discounts.
+- Done when: deployed (blocked on the server) and /play shows the jar.
+

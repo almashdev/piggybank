@@ -46,7 +46,7 @@ export function ApplyForm({ slug }: { slug: string }) {
 }
 export function PlayForm() {
   return (
-    <ActionForm action={playAction} submit="Spin">
+    <ActionForm action={playAction} submit="Play" reveal>
       <input type="hidden" name="path" value="/play" />
       <div className="field"><label className="label" htmlFor="g-email">Email (we send your prize code here)</label><input className="input" id="g-email" name="email" type="email" autoComplete="email" required maxLength={254} /><AppleRelayNote inputId="g-email" className="hint" /></div>
       <Consent /><Guard />
