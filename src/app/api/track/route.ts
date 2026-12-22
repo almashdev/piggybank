@@ -1,3 +1,4 @@
+import { pageField } from '@almash/kit/track';
 import { cookies } from 'next/headers';
 import { call } from '@/lib/db/repo';
 import { isBot, deviceOf, MAX_BEACON_BYTES } from '@almash/kit/src/track/shared.ts';
@@ -20,15 +21,15 @@ export async function POST(req: Request) {
     // message without addresses or numbers, and at most 10 an hour from one address (the database counts, by the salted hash).
     if (b.kind === 'client_error') {
       const message = typeof (b as { message?: unknown }).message === 'string' ? (b as { message: string }).message : '';
-      const path = b.path.split(/[?#]/)[0]!;
+      const path = pageField(b.path, 500)!;
       if (path.length <= 300 && /^\/[A-Za-z0-9._~%/@+=,:;!$&*()-]*$/.test(path) && clientErrorKind({ message, filename: typeof (b as { filename?: unknown }).filename === 'string' ? (b as { filename: string }).filename : null, origin: env.origin() }) === 'crash')
         await call('site_error_log', { p: { kind: 'crash', path, message: maskPersonal(message).slice(0, 300), ip_key: await ipHash() } });
       return done;
     }
     const declined = (await cookies()).get('pb_c')?.value === 'no';
     await call('track', { p: {
-      vid: (declined ? null : await visitorId()) ?? (await dailyKey()), ip_key: await ipHash(), kind: b.kind.slice(0, 40), path: b.path.split(/[?#]/)[0]!.slice(0, 500),
-      referrer: typeof b.referrer === 'string' ? b.referrer.split('?')[0]!.slice(0, 300) : null, device: deviceOf(ua),
+      vid: (declined ? null : await visitorId()) ?? (await dailyKey()), ip_key: await ipHash(), kind: b.kind.slice(0, 40), path: pageField(b.path, 500),
+      referrer: pageField(b.referrer) ?? null, device: deviceOf(ua),
       utm: b.utm && typeof b.utm === 'object' ? Object.fromEntries(Object.entries(b.utm as Record<string, unknown>).filter(([k, v]) => /^utm_[a-z]{2,10}$/.test(k) && typeof v === 'string').slice(0, 5).map(([k, v]) => [k, String(v).slice(0, 80)])) : {} } });
   } catch { /* never an error to the browser */ }
   return done;

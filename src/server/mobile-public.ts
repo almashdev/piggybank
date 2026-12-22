@@ -1,3 +1,4 @@
+import { pageField } from '@almash/kit/track';
 import 'server-only';
 import { call } from '@/lib/db/repo';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
@@ -53,7 +54,7 @@ export const publicRoutes: Ext = async (req, path, body) => {
       const email = str(body.email, 254).trim();
       if (!EMAIL.test(email)) throw bad('Enter a valid email address.');
       const r = await call<{ lead_id: string; created: boolean; email: string }>('lead_capture', { p: {
-        vid: await vidOf(body.vid), ip_key: await ipHash(), path: str(body.path, 500) || '/', email, name: str(body.name, 120), message: str(body.message, 2000),
+        vid: await vidOf(body.vid), ip_key: await ipHash(), path: pageField(body.path, 500) || '/', email, name: str(body.name, 120), message: str(body.message, 2000),
         form: str(body.form, 40) || 'contact', consent_marketing: body.consent_marketing === true } });
       if (r.created) await queueEmail('lead_welcome', r.email, { name: str(body.name, 120).trim().slice(0, 60) }, `welcome:${r.lead_id}`);
       return { message: 'Thanks. A person will reply by email. For a faster answer, open the Telegram bot.' };
@@ -79,14 +80,14 @@ export const publicRoutes: Ext = async (req, path, body) => {
       let token: string | undefined;
       try {
         const t = randomToken(18);
-        if (await call<boolean>('tg_start_new', { p_vid: await vidOf(body.vid), p_path: str(body.from, 500).split('?')[0] || '/', p_token: t })) token = t;
+        if (await call<boolean>('tg_start_new', { p_vid: await vidOf(body.vid), p_path: pageField(body.from, 500) || '/', p_token: t })) token = t;
       } catch { /* the link still opens the bot */ }
       return { url: botLink(bot, token) };
     }
     case 'POST /public/track': {
       const kind = str(body.kind, 40);
       if (!kind) return {};
-      await call('track', { p: { vid: body.declined === true ? await dailyKey() : await vidOf(body.vid), ip_key: await ipHash(), kind, path: str(body.path, 500).split(/[?#]/)[0] || '/', referrer: null, device: body.device === 'tablet' ? 'tablet' : 'phone', utm: {} } }).catch(() => undefined);
+      await call('track', { p: { vid: body.declined === true ? await dailyKey() : await vidOf(body.vid), ip_key: await ipHash(), kind, path: pageField(body.path, 500) || '/', referrer: null, device: body.device === 'tablet' ? 'tablet' : 'phone', utm: {} } }).catch(() => undefined);
       return {};
     }
     case 'POST /public/unsubscribe': {

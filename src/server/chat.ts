@@ -1,3 +1,4 @@
+import { pageField } from '@almash/kit/track';
 import 'server-only';
 import { cookies } from 'next/headers';
 import { call } from '@/lib/db/repo';
@@ -38,7 +39,7 @@ export async function chatSend(body: string, path: string): Promise<void> {
 }
 export async function chatSendWith(key: string, vid: string | null, body: string, path: string): Promise<void> {
   const r = await call<{ chat_id: string; ai: boolean; mode: string; history: Array<{ sender: string; body: string }> }>('chat_send', {
-    p_key_hash: sha256hex(key), p_body: body, p_ip_key: await ipHash(), p_vid: vid, p_path: path.slice(0, 500) });
+    p_key_hash: sha256hex(key), p_body: body, p_ip_key: await ipHash(), p_vid: vid, p_path: pageField(path, 500) });
   if (!r.ai) return;
   // REQ-103: a card at risk or a refund skips the FAQ and the model: a fixed answer, then a person
   const plan = await planReply(body, async () => {
