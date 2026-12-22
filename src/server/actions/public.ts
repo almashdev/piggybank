@@ -1,4 +1,5 @@
 'use server';
+import { pageField } from '@almash/kit/track';
 import { headers } from 'next/headers';
 import { call, dbMessage } from '@/lib/db/repo';
 import { formGuard as guard } from '../form-guard';
@@ -10,7 +11,7 @@ import type { FormState } from '@/components/client';
 
 // Public forms. Each one: honeypot, Turnstile when configured, then one database function that holds the rate limit
 // and the rules. Refusals come back in plain words and the form keeps what was typed.
-const ctx = async (fd: FormData) => ({ vid: (await visitorId()) ?? (await dailyKey()), ip_key: await ipHash(), path: String(fd.get('path') ?? (await headers()).get('x-path') ?? '/').slice(0, 500) });
+const ctx = async (fd: FormData) => ({ vid: (await visitorId()) ?? (await dailyKey()), ip_key: await ipHash(), path: pageField(fd.get('path') ?? (await headers()).get('x-path'), 500) ?? '/' });
 
 export async function leadAction(_: FormState, fd: FormData): Promise<FormState> {
   const bad = await guard(fd);
