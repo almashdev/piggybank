@@ -265,3 +265,9 @@ html:not([data-motion="reduced"]) .btn:not(.btn--primary)::before { background: 
 /* REQ-008: the kit's social plan on the dark portal (its own --sp-* variables) */
 .sp { --sp-line: var(--line-strong); --sp-surface: var(--surface); --sp-muted: var(--text-2); --sp-chip: #2a2a36; --sp-good-bg: #14532d; --sp-info-bg: #1e3a8a; --sp-bad-bg: #7f1d1d; }
 .sp-input { background: var(--bg); color: var(--text); }
+
+/* The kit alerts list and leads dashboard in this brand's colours (REQ-112). */
+:root {
+  --akal-ink: var(--text); --akal-line: var(--line-strong); --akal-muted: var(--text-2); --akal-surface: var(--surface); --akal-accent: var(--pink); --akal-urgent: var(--bad); --akal-radius: 12px;
+  --akld-ink: var(--text); --akld-line: var(--line-strong); --akld-muted: var(--text-2); --akld-surface: var(--surface); --akld-accent: var(--pink); --akld-second: var(--coin); --akld-third: var(--ok); --akld-radius: 12px;
+}

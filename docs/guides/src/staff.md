@@ -50,6 +50,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 1. Open **Leads** and open the lead.
 2. Press **Claim this lead**. If you cannot work it, press **Release**.
 3. Write what happened and press **Add note**. Set the status and press **Set status**.
+4. Admins: press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
 
 ## Help a cardholder {#cardholders}
 1. Open **Cardholders** and open the account.
