@@ -49,6 +49,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund
+      - name: "Native parity (REQ-094), every site page has a native screen and no web view"
+        run: node node_modules/@almash/kit/bin/native-parity-check.mjs piggybank
       - name: Chromium for the SEO overflow check (kit almash-seo-overflow runs in the smoke step)
         run: npx playwright install --with-deps chromium
       - name: Playwright for the screenshot run (kept out of the app's own dependencies)
