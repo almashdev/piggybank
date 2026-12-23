@@ -26,7 +26,7 @@ function index(): Index {
   }
   return (cache = { set, countryName, countryRow, regionName, grid, children });
 }
-/** REQ-071 (Abbas Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): every grid serves every country,
+/** REQ-071 (owner Dec 6 08:14: "I think 1 billion pages is too little. Let's keep it at 5 billion pages"): every grid serves every country,
  *  the Canadian provinces, every Canadian city and the Canadian neighbourhoods with a census population, largest first, 3,250 places in all.
  *  Every other place answers not found. */
 export const GRID_PLACES = 3250;
