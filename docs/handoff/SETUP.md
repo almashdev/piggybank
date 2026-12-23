@@ -16,7 +16,6 @@ Standalone: PiggyBank has its OWN accounts for everything. Nothing is shared wit
 | 8 | Search Console | R1 | Sign in to Google once; click Allow on Admin > SEO "Connect Search Console". |
 | 9 | Card issuer access | Before R2 | Ask the issuer for API credentials or the portal integration kit (OPEN_QUESTIONS 1) and paste the keys with `pb secret set`. |
 | 10 | Crypto receiving addresses | Before R3 | Type the receiving wallet addresses per chain into Admin > Settings > Payments yourself. Claude never handles keys or seed phrases. |
-| 11 | Resend fallback | R1 | Sign up with the brand email; Claude adds the domain and key. |
 | 12 | App store accounts (PiggyBank's own) | Before R2A | Not Almash's accounts. D-U-N-S number for the PiggyBank company (developer.apple.com/enroll/duns-lookup, free, up to 5 business days); Apple Developer Program as an Organization with a PiggyBank Apple Account and two-step sign-in (US$99 a year, ID check); Google Play Console as an Organization (US$25 once, identity check). Then create an App Store Connect API key (App Manager) and a Play service account with release rights and paste both with `pb secret set` where Claude asks. |
 | 13 | Push and store review | R2A | Sign in to a PiggyBank Google account so Claude creates the Firebase project; upload the Apple push key (APNs .p8) when Claude shows the screen; click Submit for review in App Store Connect and Play Console once Claude has uploaded builds, listing copy and screenshots. |
 

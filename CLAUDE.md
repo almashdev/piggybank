@@ -33,7 +33,7 @@ Owner decision 2026-11-13: every business ships real iOS and Android apps. Piggy
 
 - Next.js (App Router, TypeScript, `output: 'standalone'`) in one Docker container on its own server, behind Caddy, with Cloudflare's free proxy in front.
 - Postgres with a slim Supabase set: auth, rest, storage on its OWN server. No Kong, no Studio, no Edge Functions runtime: anything CarmaCars runs as an Edge Function runs here in the minute tick (`/api/tick`).
-- Email: Amazon SES, Resend as the transactional fallback. Messages: Telegram. Payments: crypto payment flow (no card processor by default).
+- Email: Amazon SES only. Messages: Telegram. Payments: crypto payment flow (no card processor by default).
 - Files: Supabase Storage on disk, served through the app after a permission check.
 - Node 22. No package without a size check. Heavy libraries by dynamic `import()`.
 
@@ -166,7 +166,7 @@ Every email this business sends: transactional, marketing, staff, owner, supplie
 - Build a feature once and reuse it everywhere (owner, Dec 6: "Don't rebuild a feature everywhere it has to be used."). A feature two or more Almash businesses need lives in the kit (almashdev/almash packages/kit) and this repo only configures it (words, colours, settings, data). Never copy kit files or another brand's feature into this repo; change the kit, publish it with that repo's `scripts/kit-release.sh` (tag kit-vX.Y.Z) and bump the version here (almash REQ-078).
 - Database layout: tables in schema `pb`, functions in schema `app`, no table privilege for any role but the owner. The door takes the session id, `app.door(p_sid, p_call, p_name, p)`, and checks the session, the second step and the role itself. The slim Supabase services (auth, rest, storage) are not needed in R1: staff sign in through this app, and the server connects as a login role that is a member of `service_role`.
 - The minute tick runs inside the Node process (`TICK=on`).
-- Email (kit 0.1.2): SES only for transactional, account and staff mail; Resend only for marketing (held without its key). No fallback between them.
+- Email (kit 0.1.2): Amazon SES for every email, marketing included. No second provider.
 - Checks run by `scripts/check.sh` (the same list CI runs).
 - The schema header is `x-schema` (not the platform's header name): public responses of this standalone brand name no other company.
 - Next.js is pinned to a release with no open high or critical advisory (`npm audit --omit=dev` is part of CI).

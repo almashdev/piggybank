@@ -1,9 +1,10 @@
 'use client';
 import { useActionState, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import '@almash/kit/ui/cookie-bar.css';
 import { CookieBar } from '@almash/kit/ui/cookie-bar';
 import { PlayReveal } from '@/features/play/PlayReveal';
+import { Said } from '@almash/kit/ui/said';
 
 const send = (kind: string, path: string, detail?: Record<string, string>) => {
   try {
@@ -54,6 +55,7 @@ type Action = (s: FormState, fd: FormData) => Promise<FormState>;
 export function ActionForm({ action, children, submit, className = 'stack', small, guide, reveal }: { action: Action; children: React.ReactNode; submit: string; className?: string; small?: boolean; guide?: string; /** the answer's prize shows in the cookie jar first (the welcome prize game) */ reveal?: boolean }) {
   const [st, run, pending] = useActionState<FormState, FormData>(action, null);
   const [missing, setMissing] = useState<string[]>([]);
+  const portal = /^\/(staff|admin|account|business)(\/|$)/.test(usePathname() ?? ''); // a public form keeps its answer on the page
   return (
     <form action={run} className={className} noValidate onSubmit={(e) => {
       const bad = [...e.currentTarget.querySelectorAll<HTMLInputElement>('input,textarea,select')].filter((i) => !i.checkValidity());
@@ -65,7 +67,7 @@ export function ActionForm({ action, children, submit, className = 'stack', smal
       {reveal && st?.ok && st.prize ? <PlayReveal prize={st.prize}>
         <p className="ok-note" role="status">{st.ok}</p>{st.code && <p className="ok-note mono" role="status">{st.code}</p>}
       </PlayReveal> : <>
-        {st?.ok && <p className="ok-note" role="status">{st.ok}{st.secret ? <> <strong className="mono">{st.secret}</strong></> : null}</p>}
+        {st?.ok && (st.secret || !portal ? <p className="ok-note" role="status">{st.ok}{st.secret ? <> <strong className="mono">{st.secret}</strong></> : null}</p> : <Said text={st.ok} at={st} className="ok-note" />)}
         {st?.code && <p className="ok-note mono" role="status">{st.code}</p>}
       </>}
       <button className={`btn btn--primary${small ? ' btn--sm' : ''}${st?.ok ? ' is-done' : ''}`} type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined} data-guide={guide}>{pending ? 'Working' : submit}</button>

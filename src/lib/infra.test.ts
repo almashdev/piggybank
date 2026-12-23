@@ -22,10 +22,10 @@ function reportErr(env: string): string {
   return execFileSync('bash', ['-c', script], { env: { ...process.env, PB_HOME: home }, encoding: 'utf8' });
 }
 test('the deploy says whether email goes through Amazon SES and names a missing key, never a value', () => {
-  const ok = reportErr("AWS_SES_ACCESS_KEY_ID='AKIAXXXX'\nAWS_SES_SECRET_ACCESS_KEY='topsecret'\nRESEND_API_KEY='re_123'\n");
-  assert.ok(ok.includes('goes through Amazon SES (region ca-central-1)') && ok.includes('marketing goes through Resend'));
-  assert.ok(!/AKIAXXXX|topsecret|re_123/.test(ok));
+  const ok = reportErr("AWS_SES_ACCESS_KEY_ID='AKIAXXXX'\nAWS_SES_SECRET_ACCESS_KEY='topsecret'\n");
+  assert.ok(ok.includes('every email goes through Amazon SES (region ca-central-1)'));
+  assert.ok(!/AKIAXXXX|topsecret/.test(ok));
   const off = reportErr("AWS_SES_ACCESS_KEY_ID='AKIAXXXX'\n");
-  assert.ok(off.includes('Amazon SES is off for pb: AWS_SES_SECRET_ACCESS_KEY not set') && off.includes('RESEND_API_KEY not set'));
+  assert.ok(off.includes('Amazon SES is off for pb: AWS_SES_SECRET_ACCESS_KEY not set'));
   assert.ok(!off.includes('AKIAXXXX'));
 });
