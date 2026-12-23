@@ -170,7 +170,7 @@ input, select, textarea { font-size: max(1rem, 16px); }
   .reveal-stagger > * { opacity: 1; transform: none; } .btn:active { transform: none; }
 }
 
-/* ---- Card platform (CARD_SPEC 6): money in tabular numerals, the card faces, the quote, progress, undo toasts, the
+/* ---- Card platform (CARD_SPEC 6): money in tabular numerals, the card faces, the quote, progress, the
    reveal view. OKLCH colours, alpha borders, nested radius = outer minus padding, motion under 300 ms, ease-in-out. ---- */
 :root { --c-pink: oklch(0.7 0.21 350); --c-black: oklch(0.18 0.01 285); --c-grey: oklch(0.62 0.01 285); --c-white: oklch(0.97 0.005 285); --c-metal: oklch(0.32 0.01 260);
   --c-line: oklch(1 0 0 / 0.12); --c-line-strong: oklch(1 0 0 / 0.2); --c-ok: oklch(0.8 0.17 150); --c-bad: oklch(0.7 0.19 25); --c-warn: oklch(0.86 0.16 90);
@@ -192,8 +192,6 @@ input, select, textarea { font-size: max(1rem, 16px); }
 .quote dt { color: var(--text-2); } .quote dd { margin: 0; text-align: right; font-weight: 650; } .quote .quote__total { font-size: 1.25rem; color: var(--text); border-top: 1px solid var(--c-line); padding-top: var(--s-2); }
 .stage { position: relative; z-index: 2; box-shadow: 0 0 0 100vmax oklch(0 0 0 / 0.55); border-radius: var(--r-outer); }
 .progress { height: 10px; border-radius: 999px; background: oklch(1 0 0 / 0.08); overflow: hidden; } .progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg in oklch, var(--c-pink), var(--coin)); transition: width var(--t-3) var(--ease-in-out); }
-.toast { position: fixed; left: 50%; bottom: max(var(--s-4), env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 40; display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap;
-  max-width: calc(100vw - 32px); padding: var(--s-3) var(--s-4); border-radius: 14px; background: var(--ink-3); border: 1px solid var(--c-line-strong); overscroll-behavior: contain; }
 .reveal-view { border-radius: var(--r-outer); padding: var(--r-pad); border: 1px solid var(--c-line-strong); } .reveal-view iframe { width: 100%; min-height: 14rem; border: 0; border-radius: var(--r-inner); background: var(--ink-2); }
 .reveal-view.is-hidden iframe { filter: blur(12px); pointer-events: none; }
 .kv { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: var(--s-2) var(--s-4); } .kv dt { color: var(--text-2); } .kv dd { margin: 0; overflow-wrap: anywhere; }

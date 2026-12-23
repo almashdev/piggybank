@@ -20,7 +20,7 @@ State today: R1 to R4.2 plus the R48 port (books, notification preferences, staf
 
 | # | Area | Exactly what to click | Browser or laptop on | Unblocks |
 |---|---|---|---|---|
-| 1 | Server and DNS | Order one small VPS in PiggyBank's own provider account and paste its address once. Sign in to Cloudflare when Claude asks; if `piggybank.cards` is not a Cloudflare zone yet, replace the two nameservers at the registrar with the two Cloudflare shows. Claude then makes every record by API: `@`, `www`, `api` (proxied), the email records (SES DKIM, SPF, DMARC, Resend), the BIMI record, the Search Console record, SSL Full (strict) and the bot-check widget | Yes | Everything below |
+| 1 | Server and DNS | Order one small VPS in PiggyBank's own provider account and paste its address once. Sign in to Cloudflare when Claude asks; if `piggybank.cards` is not a Cloudflare zone yet, replace the two nameservers at the registrar with the two Cloudflare shows. Claude then makes every record by API: `@`, `www`, `api` (proxied), the email records (SES DKIM, SPF, DMARC), the BIMI record, the Search Console record, SSL Full (strict) and the bot-check widget | Yes | Everything below |
 | 2 | Code home | Create the GitHub organisation for PiggyBank if it does not exist and approve the Claude GitHub app. In repo settings, Environments, `production`, confirm `DEPLOY_HOST` when Claude asks; Claude adds `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS` | Yes | CI deploy |
 | 3 | Email | Sign in to AWS when Claude asks and press Submit on the SES production access form (Claude pre-fills it). Paste the Resend API key (marketing only) | Yes | Every email |
 | 4 | Telegram | In BotFather send `/token`; on the server `pb secret set TELEGRAM_BOT_TOKEN` | Yes | The bot, the inbox, urgent notices |
@@ -52,7 +52,6 @@ Server env file (names in `.env.example`). Status: **every value is missing toda
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` | The bot | Step 4 |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Bot check on public forms | Step 1 |
 | `EMAIL_FROM`, `AWS_SES_*`, `SES_SNS_TOPIC_ARN` | Account, staff and urgent email | Step 3 |
-| `RESEND_API_KEY` | Marketing email only | Step 3 |
 
 ### Optional (each feature runs on its fake, or stays off, until set)
 

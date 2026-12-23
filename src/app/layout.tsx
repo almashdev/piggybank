@@ -4,6 +4,7 @@ import './globals.css';
 import '@almash/kit/src/search/search.css';
 import '@almash/kit/src/whatsnew/whatsnew.css';
 import '@almash/kit/src/ui/button-motion.css';
+import '@almash/kit/src/ui/pill.css';
 import '@almash/kit/site-menu/site-menu.css';
 import '@almash/kit/data-checks/data-checks.css';
 import { ButtonMotion } from '@almash/kit/src/ui/button-motion.tsx';

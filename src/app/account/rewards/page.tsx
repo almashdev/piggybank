@@ -39,7 +39,7 @@ async function Body({ h }: { h: Holder }) {
     </Section>}
     <Section title="Redeemed">
       {r.redemptions.length ? <ul className="stack">{r.redemptions.map((x) => <li key={x.id}>{at(x.at)}: {pts(x.points)} pts, {usd(x.value_cents)} {label(x.kind)}{x.item ? ` (${x.item})` : ''} · {label(x.status)}
-        {!h.view_as && x.status === 'done' && future(x.undo_until) && <span className="toast" role="status">Redeemed {usd(x.value_cents)}. Undo in <Countdown until={x.undo_until ?? ''} />
+        {!h.view_as && x.status === 'done' && future(x.undo_until) && <span className="ok-note" role="status">Redeemed {usd(x.value_cents)}. Undo in <Countdown until={x.undo_until ?? ''} />
           <ActionForm action={cardAct} submit="Undo" className="inline" small><input type="hidden" name="_op" value="redeem_undo" /><input type="hidden" name="_path" value="/account/rewards" /><input type="hidden" name="id" value={x.id} /></ActionForm></span>}</li>)}</ul>
         : <p className="muted">Nothing redeemed yet.</p>}
     </Section>

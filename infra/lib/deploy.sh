@@ -104,20 +104,19 @@ verify_live() {
 }
 
 # ses_report <slug>: says whether the app's email goes through Amazon SES, and names what is missing. Names only, never a
-# value. People-asked email (account, card, concierge, staff) goes through SES only; marketing through Resend only.
+# value. Every email goes through SES, marketing included.
 ses_report() {
-  local f ak sk resend region missing=()
+  local f ak sk region missing=()
   f=$(env_file "$1")
-  ak=$(env_get "$f" AWS_SES_ACCESS_KEY_ID); sk=$(env_get "$f" AWS_SES_SECRET_ACCESS_KEY); resend=$(env_get "$f" RESEND_API_KEY)
+  ak=$(env_get "$f" AWS_SES_ACCESS_KEY_ID); sk=$(env_get "$f" AWS_SES_SECRET_ACCESS_KEY)
   region=$(env_get "$f" AWS_SES_REGION)
   [ -n "$ak" ] || missing+=(AWS_SES_ACCESS_KEY_ID)
   [ -n "$sk" ] || missing+=(AWS_SES_SECRET_ACCESS_KEY)
   if [ "${#missing[@]}" -gt 0 ]; then
-    say "WARNING email: Amazon SES is off for $1: ${missing[*]} not set in its env file, so account, card and staff email is held until they are"
+    say "WARNING email: Amazon SES is off for $1: ${missing[*]} not set in its env file, so every email is held until they are"
   else
-    say "$1: email: account, card, concierge and staff email goes through Amazon SES (region ${region:-ca-central-1})"
+    say "$1: email: every email goes through Amazon SES (region ${region:-ca-central-1})"
   fi
-  if [ -n "$resend" ]; then say "$1: email: marketing goes through Resend"; else say "WARNING email: RESEND_API_KEY not set for $1, so marketing email is held"; fi
 }
 
 prune_images() {

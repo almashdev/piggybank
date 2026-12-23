@@ -125,6 +125,7 @@ try {
   const feed = JSON.parse((await get('/careers/feed.json')).body);
   ok('the careers feed has exactly the contract shape and no pay field', JSON.stringify(Object.keys(feed)) === '["roles","updated_at"]' && feed.roles.length === 1 && JSON.stringify(Object.keys(feed.roles[0])) === '["id","title","business","type","location","summary","apply_url"]' && feed.roles[0].business === 'piggybank' && feed.roles[0].apply_url === `${BASE}/careers/support-agent` && !JSON.stringify(feed).match(/salary|pay/i));
   ok('/app sends a stranger home and the link files wait for their ids', (await get('/app')).headers.get('location') === `${BASE}/` && (await get('/.well-known/assetlinks.json')).status === 404 && (await get('/.well-known/apple-app-site-association')).status === 404);
+  ok('the share image is a PNG (REQ-090)', (await fetch(BASE + '/og?title=Test')).headers.get('content-type') === 'image/png');
   ok('llms.txt lists the pages', (await get('/llms.txt')).body.includes('/how-it-works'));
 
   // ---------------------------------------------------------------- 2. SEO audit
