@@ -1,4 +1,5 @@
-import { whenUtc } from '@/lib/dates';
+import { at } from '@/features/card/format';
+import { Empty, Footer } from '@/features/card/ui';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { call } from '@/lib/db/repo';
@@ -13,12 +14,10 @@ export default async function Page() {
   const n = await call<Notices>('ch_notices', { p_sid: h.sid, p_limit: 50 });
   if (n.unread && !h.view_as) await call('ch_notices_read', { p_sid: h.sid });
   return (<>
-    <p className="kicker">Your account</p><h1>Your updates</h1>
-    <p className="lead">Everything we sent you about your card, concierge orders and support, newest first. We email every update. When something cannot wait, the PiggyBank bot also messages you on Telegram.</p>
-    <p><Link className="btn btn--sm" href="/account">Back to your card</Link></p>
-    {n.rows.length ? <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>{n.rows.map((r) => <li key={r.id} className="card" style={r.urgent && !r.read ? { borderColor: 'var(--accent)' } : undefined}>
-      <h2 style={{ marginTop: 0, fontSize: '1.1rem' }}>{r.read ? null : <span className="badge badge--active">New</span>} {r.title}</h2>
-      <p>{r.body}</p><p className="hint">{whenUtc(r.at)} · <Link href={r.link}>Open</Link></p></li>)}</ul>
-      : <p className="muted">No updates yet. When we send you a quote or a reply, it shows here too.</p>}
+    <h1>Updates</h1>
+    <p className="muted">Everything we sent you, newest first. Urgent ones also reach you by Telegram.</p>
+    {n.rows.length ? <ul className="tx">{n.rows.map((r) => <li key={r.id}><Link className="tx__row" href={r.link}><strong>{r.title}</strong>{r.read ? <span /> : <span className="badge badge--active">New</span>}<small className="tx__why">{r.body}</small><small className="tx__why" style={{ textAlign: 'left' }}>{at(r.at)}</small></Link></li>)}</ul>
+      : <Empty text="No updates yet. When something happens on your card or with support, it shows here too." />}
+    <Footer />
   </>);
 }

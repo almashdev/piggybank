@@ -1,15 +1,29 @@
+import '@/styles/account.css';
 import Link from 'next/link';
+import { ToastHost } from '@/components/toast';
+import { BottomBar, SideMenu } from '@/features/account/AccountMenu';
+import { MotionChoice } from '@/features/account/motion';
+import { call } from '@/lib/db/repo';
 import { getHolder } from '@/server/account';
 import { viewAsExitAction } from '@/server/actions/view-as';
 
 export const metadata = { title: 'Your PiggyBank account', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  const h = await getHolder().catch(() => null);
-  return (<>
-    <header className="site-head"><div className="wrap"><Link className="logo" href="/" aria-label="PiggyBank home"><b>Piggy</b>Bank<i /></Link><Link className="btn btn--sm" href="/contact">Help</Link></div></header>
-    {h?.view_as && <div className="wrap narrow" data-testid="view-as"><form action={viewAsExitAction} className="alert" role="status" style={{ marginTop: 16 }}>
-      <strong>Read-only view.</strong> You are looking at the account of {h.email} as a team member. Nothing can be changed here and card data is hidden. <button className="btn btn--sm" type="submit">Leave this view</button></form></div>}
-    <main id="main" className="wrap narrow page">{children}</main>
-  </>);
+  const h = await getHolder().catch(() => null), open = !!h?.terms_ok;
+  const unread = open && !h.view_as ? await call<{ unread: number }>('ch_notices', { p_sid: h.sid, p_limit: 1 }).then((n) => n.unread).catch(() => 0) : 0;
+  return (<div className={`acct${open ? ' acct--in' : ''}`}>
+    <ToastHost /><MotionChoice />
+    <header className="site-head"><div className="wrap acct-wrap"><Link className="logo" href={open ? '/account' : '/'} aria-label={open ? 'Your account' : 'PiggyBank home'}><b>Piggy</b>Bank<i /></Link>
+      <Link className="btn btn--sm" href={open ? '/account/cases' : '/contact'}>Help</Link></div></header>
+    <div className="wrap acct-wrap acct-grid">
+      {open && <SideMenu unread={unread} />}
+      <main id="main" className="page acct-main">
+        {h?.view_as && <form action={viewAsExitAction} className="alert" role="status" data-testid="view-as"><p><strong>Read-only view.</strong> You are looking at the account of {h.email} as a team member. Nothing can be changed here and card data is hidden.</p>
+          <button className="btn btn--sm" type="submit">Leave this view</button></form>}
+        {children}
+      </main>
+    </div>
+    {open && <BottomBar unread={unread} />}
+  </div>);
 }

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { ActionForm } from '@/components/client';
@@ -30,5 +31,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
       </ActionForm></details>}
     {o.telegram && <form action={tgLoginStartAction} className="card" style={{ marginTop: 16 }}><p>Connected Telegram on your account page? Sign in through our bot.</p>
       <button className="btn btn--sm" type="submit" data-testid="tg-login">Sign in with Telegram</button></form>}
+    <p style={{ marginTop: 20 }}>Lost your Telegram account or your email? <Link href="/account/recover">Use a recovery code</Link></p>
   </>);
 }

@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/client';
 import { getHolder, hGet } from '@/server/account';
 import { cardAct, recoveryCodesAction } from '@/server/actions/card';
-import { CardNav, Footer, Section } from '@/features/card/ui';
+import { Footer, Section } from '@/features/card/ui';
 import { at, future } from '@/features/card/format';
 
 export const metadata = { title: 'Security' };
@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const [s, sp] = await Promise.all([hGet<S>(h, 'security'), searchParams]);
   const ro = h.view_as;
   return (<>
-    <p className="kicker">Your account</p><h1>Security</h1><CardNav here="/account/security" />
+    <h1>Security</h1>
     {sp.recovered && <p className="alert" role="status">You signed in with a recovery code. Money actions wait until {at(s.money_out_hold_until)}. Connect your new Telegram account in <Link href="/account/settings">Settings</Link>.</p>}
     <p className="muted">Last sign-in {at(s.last_sign_in_at) || 'now'}. PiggyBank will never ask for your PIN, CVV or Telegram code, and support never messages you first.</p>
     <Section title="Spending PIN">
