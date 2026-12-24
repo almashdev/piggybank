@@ -225,6 +225,12 @@ async function toastStays({ ok, browser, BASE, UA, who }) {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, userAgent: UA, bypassCSP: true });
   await ctx.addCookies([{ name: 'pb_acct_dev', value: who.jar, url: BASE }]);
   const pg = await ctx.newPage();
+  await pg.goto(`${BASE}/account/cards/${who.card}/reveal`, { waitUntil: 'load' });
+  await pg.waitForTimeout(800);
+  await pg.getByLabel('Your 6-digit PIN').fill(PIN);
+  await pg.getByRole('button', { name: 'Show card details' }).click();
+  const digits = await pg.frameLocator('iframe').getByText(/\d{4} ?\d{4} ?\d{4} ?\d{4}/).first().waitFor({ timeout: 10_000 }).then(() => true, () => false);
+  ok('card details show in the issuer view after the PIN, and never in our own page', digits && !/\d{4} ?\d{4} ?\d{4} ?\d{4}/.test(await pg.locator('main').innerText()));
   await pg.goto(`${BASE}/account`, { waitUntil: 'load' });
   await pg.waitForTimeout(800);
   const freeze = pg.getByRole('button', { name: /^Freeze/ });
