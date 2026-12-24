@@ -20,7 +20,7 @@ export default async function Page() {
   return (
     <Shell path={path} trail={[['Home', '/'], ['Reviews']]} ld={ld ? [{ '@type': 'Product', name: 'PiggyBank concierge', aggregateRating: ld.aggregateRating, review: ld.review }] : []}>
       <div className="wrap narrow page">
-        <p className="kicker">Reviews</p><h1>What cardholders wrote</h1>
+        <h1>What cardholders wrote</h1>
         <p className="lead">Only a cardholder with a paid order can leave a review, one per order. We show them as written. A person on our team reads each one before it appears.</p>
         {r.count === 0 ? <div className="card"><h2>No reviews yet</h2><p>When cardholders review their orders, the reviews appear here. We never write our own.</p></div>
           : <><p>{`${r.average} out of 5, from ${r.count} ${r.count === 1 ? 'review' : 'reviews'}.`}</p>
