@@ -544,6 +544,9 @@ begin
     perform app._dispute_event(t, e.type, v_id, -d.won_cents);
     perform app._money_todo('A won dispute was reversed: ' || app._usd(d.won_cents) || ' at ' || t.merchant_name || ' went back to the merchant. Check it with the issuer', t.cardholder_id, 'cbrev:' || v_id);
     perform app._below_zero(t.cardholder_id);
+  elsif e.type = 'chargeback.opened' and d.status in ('won', 'lost') then return 'done';   -- a late notice: it is decided already
+  elsif e.type in ('chargeback.opened', 'chargeback.representment') and exists (select 1 from pb.dispute x where x.tx_id = t.id and x.status in ('submitted', 'sent', 'merchant_response') and x.id is distinct from d.id and (d.id is not null or x.issuer_dispute_id is not null)) then
+    perform app._money_todo('The issuer has two open disputes on one payment (' || t.merchant_name || '). Ask which one counts', t.cardholder_id, 'cbtwo:' || t.id);
   else perform app._dispute_event(t, e.type, v_id, v_amt); end if;
   return 'done';
 end $$;
