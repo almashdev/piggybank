@@ -1,11 +1,11 @@
-# PiggyBank: notification registry (generated Dec 5 2026)
+# PiggyBank: notification registry
 
-Source: this repo's email catalogue plus the kit investor emails. Reference: the CarmaCars alert matrix. Email goes through the notification outbox (Amazon SES).
+Every email this business can send, from emails/catalogue.json. `npm run check:registry` fails when one has no row here.
 
 - Portals: public site, cardholder account, partners, staff, admin, investor, Telegram bot
 - Push: web push (src/app/api/push/subscribe) and FCM
 - SMS: none
-- In-app: staff notifications page; no rule table
+- In-app: portal updates for cardholders; to-dos and the alert rules at /admin/alerts for staff
 
 ## Emails
 
@@ -61,17 +61,35 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `admin_digest` | admins | staff | From 07:00 Toronto, when staff emails were held for an Admin the day before (the Admin's daily summary) | yes |
 | `referral_update` | cardholder | transactional | A referral payout is held for review, approved or not paid | yes |
 | `physical_order` | cardholder | transactional | A physical card is ordered | yes |
-| `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
-| `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
-| `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
+| `licence_invoice` | business admin | transactional | A licence invoice is issued | yes |
+| `licence_due` | business admin | transactional | A licence invoice is due in 3 days and still open | yes |
+| `licence_overdue` | business admin | transactional | A licence invoice passes its due date unpaid | yes |
+| `licence_paid` | business admin | transactional | A licence invoice is paid | yes |
+| `applicant_result` | applicant | transactional | Staff invite an applicant, make an offer or decline | yes |
+| `status_confirm` | visitor | transactional | Someone asks for status updates by email (they confirm the address first) | yes |
+| `status_incident` | status subscriber | transactional | An incident opens, changes or is resolved, for people who asked for status updates by email | yes |
+| `account_deletion_asked` | cardholder | transactional | A cardholder asks to delete the account, or staff close it: the holding period starts | yes |
+| `account_deletion_cancelled` | cardholder | transactional | The deletion is stopped inside the holding period | yes |
+| `account_deletion_done` | cardholder (deleted) | transactional | The personal data is erased after the holding period; the last email, then the address is removed | yes |
+| `tier_receipt` | cardholder | transactional | A tier is bought from the balance | yes |
+| `tier_renewal` | cardholder | transactional | A bought tier ends in 30 days, and again in 7 days | yes |
+| `monthly_statement` | cardholder | transactional | On the 1st, for the month that ended, when the account had activity | yes |
+| `sign_in_alert` | cardholder | transactional | A sign-in from a device or country not seen before | yes |
+| `referral_paid` | cardholder | transactional | Referral earnings were paid: one notice a day with the sum | yes |
+| `friend_joined` | cardholder | transactional | A friend opens an account with the link (never who) | yes |
+| `rewards_terms_change` | cardholder | transactional | A change to point value, expiry, fees or tiers is announced, 60 days before it starts | yes |
+| `investor_sign_in` | investor | transactional | An investor asks to sign in | yes |
+| `investor_invite` | investor | transactional | Staff invite an investor | yes |
+| `investor_document_updated` | investor | transactional | An investor document is added or updated | yes |
 
-## Gaps against the CarmaCars standard
+## Staff alerts by role
 
-- Done (0051): concierge cancellation (`concierge_closed`) and payment problem (`concierge_payment_problem`). Card declines already had `card_declined`.
-- Candidate: staff alerts by role (only 1 waiting/escalation code)
-- Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
-- Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
-- Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
-- Verified: Investor portal emails (sign_in, invite, document_updated, kit investor/email.ts) are sent in every brand but are in no brand catalogue, so no registry lists them.
-- Done (0056): data check reminders (`data_check`); db/tests/46_notification_matrix.sql fails when a catalogued email has no recipient or channel, or a notice the database sends has no notice kind or email.
-- Done Dec 20: CI runs almash-check-notification-registry (REQ-030, kit 0.42.0): an email in the catalogue with no row here fails the build.
+`pb.staff_alert_event` lists every alert the team can get. `pb.staff_alert_rule` holds one row per event, role and channel (email, push, Telegram): on or off, with quiet hours. An Admin sets them at /admin/alerts, and the sender reads them each time (`app._staff_allows`). A person's own switches under Settings can only make it quieter. A to-do is always made.
+
+## How a cardholder hears
+
+- Email: the outbox (Amazon SES), in one brand layout. Security, money and terms notices always go; the rest follows the cardholder's own choices.
+- Portal update and push: the same news, from the same database event.
+- Telegram: urgent notices only, for a linked account.
+- Status incidents: the status page, its email list (double opt-in) and the Telegram channel when one is set.
+- Text messages: none.

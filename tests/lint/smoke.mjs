@@ -235,7 +235,7 @@ try {
   ok('the top-up page names the one fee and lists the deposit with its fee', topup.status === 200 && topup.body.includes('One fee: 4%') && topup.body.includes('$96.00 (fee $4.00)'), String(topup.status));
   ok('the credit is queued as a branded email and a portal update', sql(`select count(*) from pb.card_mail where code = 'fund_credited'`) === '1' && sql(`select count(*) from pb.holder_notice where code = 'fund_credited'`) === '1');
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
-  ok('the card email goes out in the brand theme', sql(`select count(*) from pb.notification_outbox where code = 'fund_credited' and to_address = 'ben@example.test' and html like '%Piggy</span>Bank%'`) === '1');
+  ok('the card email goes out in the brand theme', sql(`select count(*) from pb.notification_outbox where code = 'fund_credited' and to_address = 'ben@example.test' and html like '%/email/logo.png%alt="PiggyBank"%'`) === '1');
   // issuer webhooks: a JIT decision and a clearing, signed like the issuer signs them; a wrong signature is refused
   const benCard = sql(`select issuer_card_id from pb.card c where cardholder_id = '${benId}' and status = 'active' limit 1`);
   const signed = (path, payload, secret = ISSUER_SECRET) => { const body = JSON.stringify(payload), t = Math.floor(Date.now() / 1000);
@@ -601,7 +601,7 @@ try {
   page = await get(`/staff/cardholders/${amyId}`);
   ok('staff see the support message and no card data', page.body.includes('Smoke: my top-up has not arrived.') && !/•••• •••• ••••/.test(page.body));
   await submit(`/staff/cardholders/${amyId}`, page.body, (f) => f.includes('value="cardholder_reply"'), { body: 'It has arrived now.' });
-  ok('a staff reply is saved and emailed in the brand theme', sql(`select count(*) from pb.notification_outbox where code = 'cardholder_support_reply' and to_address = 'amy@example.test' and html like '%Piggy</span>Bank%'`) === '1');
+  ok('a staff reply is saved and emailed in the brand theme', sql(`select count(*) from pb.notification_outbox where code = 'cardholder_support_reply' and to_address = 'amy@example.test' and html like '%/email/logo.png%alt="PiggyBank"%'`) === '1');
   // R3 in the portal: push after a staff reply, chat reply, review moderation, staff search, campaign, promo code, partner
   await tk();
   ok('the staff reply woke the cardholder device with a push that carries no text', sql(`select n.status || ':' || n.topic from pb.push_notice n join pb.push_subscription s on s.id = n.subscription_id where s.endpoint = '${EP}'`) === 'sent:support');
@@ -638,7 +638,7 @@ try {
   await submit('/admin/campaigns', page.body, (f) => f.includes('value="sending"'), {});
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
-  ok('the campaign goes once, only to who agreed, in the brand theme with an unsubscribe link and the code', sql(`select count(*) || ':' || bool_and(html like '%Piggy</span>Bank%' and html like '%Unsubscribe%' and html like '%SMOKE10%' and html like '%/fees%') || ':' || min(to_address) || ':' || min(status) from pb.notification_outbox where code = 'marketing_campaign'`) === '1:true:news@example.test:sent'
+  ok('the campaign goes once, only to who agreed, in the brand theme with an unsubscribe link and the code', sql(`select count(*) || ':' || bool_and(html like '%/email/logo.png%alt="PiggyBank"%' and html like '%Unsubscribe%' and html like '%SMOKE10%' and html like '%/fees%') || ':' || min(to_address) || ':' || min(status) from pb.notification_outbox where code = 'marketing_campaign'`) === '1:true:news@example.test:sent'
     && sql(`select status from pb.campaign where name = 'Smoke news'`) === 'sent');
   ok('usage is metered', sql(`select string_agg(meter, ',' order by meter) from pb.usage_day where units > 0`) === 'ai,campaign,chat,email,push' && (await get('/admin/usage')).body.includes('AI replies today'));
 
@@ -719,7 +719,7 @@ try {
        insert into pb.concierge_request (cardholder_id, offer_id, business_id, note, created_at) select c.id, o.id, o.business_id, 'waiting long', now() - interval '6 hours' from pb.cardholder c, pb.offer o where c.email = 'ben2@example.test' and o.title = 'Smoke offer'`);
   const tick = await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
-  ok('reminders go out once, in the brand theme', sql(`select (select count(*) from pb.notification_outbox where code = 'business_request_waiting' and to_address = 'biz@example.test' and html like '%Piggy</span>Bank%') || ':' || (select count(*) from pb.notification_outbox where code = 'staff_daily_digest' and to_address = 'owner@example.test')`) === '1:1');
+  ok('reminders go out once, in the brand theme', sql(`select (select count(*) from pb.notification_outbox where code = 'business_request_waiting' and to_address = 'biz@example.test' and html like '%/email/logo.png%alt="PiggyBank"%') || ':' || (select count(*) from pb.notification_outbox where code = 'staff_daily_digest' and to_address = 'owner@example.test')`) === '1:1');
   ok('the tick runs its jobs', tick.status === 200 && JSON.parse(tick.body).jobs.length >= 3, tick.body.slice(0, 200));
 
   // roles and suspension, decided by the database on every request
