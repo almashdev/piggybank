@@ -1,4 +1,4 @@
--- 0066: access and approvals (almash REQ-076). Two-person limits that cannot be split or switched off by one Admin,
+-- 0066: access and approvals (REQ-076). Two-person limits that cannot be split or switched off by one Admin,
 -- approvals that show old and new values, settings with ranges, account closing that never strands money, sign-in links
 -- that need a tap, proof of the person before a sign-in setting changes, PIN reset, a session list and passkeys.
 -- docs/changes/0066_access_and_approvals.md says which part answers which finding.
@@ -678,8 +678,7 @@ select pg_temp.patch_fn('app.ch_tg_unlink(uuid)'::regprocedure, $o$  update pb.c
 -- a change of email: the new address confirms it, then it waits; the old address can stop it
 alter table pb.cardholder_email_change add column cancel_hash text unique check (cancel_hash ~ '^[0-9a-f]{64}$'), add column apply_at timestamptz, add column applied_at timestamptz, add column cancelled_at timestamptz;
 create index cardholder_email_change_due on pb.cardholder_email_change (apply_at) where applied_at is null and cancelled_at is null and apply_at is not null;
-drop function app.ch_email_change_start(uuid, text, text);
-create function app.ch_email_change_start(p_sid uuid, p_new text, p_token_hash text, p_cancel_hash text default null) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+create or replace function app.ch_email_change_start(p_sid uuid, p_new text, p_token_hash text) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare c pb.cardholder := app._ch_need(p_sid); v_new citext := coalesce(app._email_norm(p_new), '')::citext;
 begin
   if v_new !~ '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$' or length(v_new) > 254 then raise exception 'Enter a valid email address.' using errcode = '22023'; end if;
@@ -687,7 +686,7 @@ begin
   if not app._rate('chemail:' || c.id, 3, interval '1 hour') then raise exception 'Too many tries. Wait an hour.' using errcode = '22023'; end if;
   perform app._need_proof(p_sid, c);
   delete from pb.cardholder_email_change where cardholder_id = c.id and applied_at is null;
-  insert into pb.cardholder_email_change (token_hash, cardholder_id, new_email, expires_at, cancel_hash) values (p_token_hash, c.id, v_new, now() + interval '60 minutes', p_cancel_hash);
+  insert into pb.cardholder_email_change (token_hash, cardholder_id, new_email, expires_at) values (p_token_hash, c.id, v_new, now() + interval '60 minutes');
   return jsonb_build_object('old', c.email, 'new', v_new, 'hours', case when c.email is null then 0 else app._setting_num('account_change_hold_hours', 24) end);
 end $$;
 /** An account that only exists because its address was typed somewhere: nobody ever signed in to it or used it. */
@@ -714,7 +713,9 @@ begin
   return jsonb_build_object('ok', true, 'old', c.email, 'new', e.new_email);
 end $$;
 revoke all on function app._holder_unused(pb.cardholder), app._email_change_apply(pb.cardholder_email_change) from public, anon, authenticated, service_role;
-create or replace function app.ch_email_change_finish(p_token_hash text) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+drop function app.ch_email_change_finish(text);
+/** The new address is confirmed. p_cancel_hash: the token of the link that goes to the old address and stops the change. */
+create function app.ch_email_change_finish(p_token_hash text, p_cancel_hash text default null) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare e pb.cardholder_email_change; c pb.cardholder; o pb.cardholder; v timestamptz; v_h int := app._setting_num('account_change_hold_hours', 24)::int;
 begin
   update pb.cardholder_email_change set used_at = now() where token_hash = p_token_hash and used_at is null and cancelled_at is null and expires_at > now() returning * into e;
@@ -725,7 +726,7 @@ begin
   select * into o from pb.cardholder where email = e.new_email;
   if found and not app._holder_unused(o) then return jsonb_build_object('ok', false, 'taken', true); end if;
   v := now() + make_interval(hours => v_h);
-  update pb.cardholder_email_change set apply_at = v where token_hash = e.token_hash;
+  update pb.cardholder_email_change set apply_at = v, cancel_hash = p_cancel_hash where token_hash = e.token_hash;
   update pb.cardholder set money_out_hold_until = greatest(coalesce(money_out_hold_until, now()), v) where id = c.id;
   perform app._audit_write('cardholder_email_change_waiting', 'cardholder', c.id::text, jsonb_build_object('until', v));
   return jsonb_build_object('ok', true, 'waiting', true, 'at', v, 'hours', v_h, 'old', c.email, 'new', e.new_email);
@@ -836,6 +837,12 @@ create function app._op_session_end(c pb.cardholder, p jsonb) returns jsonb lang
 begin
   update pb.cardholder_session set revoked_at = now() where cardholder_id = c.id and id::text = p ->> 'id' and revoked_at is null and view_as_staff is null;
   return jsonb_build_object('ok', true, 'say', case when found then '✅ Signed out.' else 'That browser is already signed out.' end);
+end $$;
+/** The owner of the account stops a waiting change of email from the Security page. */
+create function app._op_email_change_cancel(c pb.cardholder, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+begin
+  update pb.cardholder_email_change set cancelled_at = now() where cardholder_id = c.id and applied_at is null and cancelled_at is null;
+  return jsonb_build_object('ok', true, 'say', 'Your email address stays as it is.');
 end $$;
 /** "Not me" on a sign-in alert: that browser, and every other one, is signed out, and a waiting change of email stops. */
 create function app._op_session_not_me(c pb.cardholder, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
@@ -952,10 +959,10 @@ begin
   perform app._cev(v, 'card_security', jsonb_build_object('what', 'A Telegram account was connected to your account.'), 'tgon:' || (p ->> 't'));
   return jsonb_build_object('ok', true, 'say', '✅ Connected. This chat now opens your PiggyBank account ' || app._holder_name(v) || '. The empty account it had is closed.');
 end $$;
-revoke all on function app._op_sessions_list(pb.cardholder, jsonb), app._op_session_end(pb.cardholder, jsonb), app._op_session_not_me(pb.cardholder, jsonb), app._op_pin_reset_start(pb.cardholder, jsonb),
+revoke all on function app._op_sessions_list(pb.cardholder, jsonb), app._op_session_end(pb.cardholder, jsonb), app._op_session_not_me(pb.cardholder, jsonb), app._op_email_change_cancel(pb.cardholder, jsonb), app._op_pin_reset_start(pb.cardholder, jsonb),
   app._op_pin_reset_finish(pb.cardholder, jsonb), app._holder_empty(uuid), app._op_tg_merge(pb.cardholder, jsonb) from public, anon, authenticated, service_role;
 insert into app.holder_op (op, fn, kind, web, bot, money) values ('sessions_list', '_op_sessions_list', 'read', true, false, false), ('session_end', '_op_session_end', 'write', true, false, false),
-  ('session_not_me', '_op_session_not_me', 'write', false, true, false), ('pin_reset_start', '_op_pin_reset_start', 'write', true, false, false), ('pin_reset_finish', '_op_pin_reset_finish', 'write', true, false, false),
+  ('session_not_me', '_op_session_not_me', 'write', false, true, false), ('email_change_cancel', '_op_email_change_cancel', 'write', true, false, false), ('pin_reset_start', '_op_pin_reset_start', 'write', true, false, false), ('pin_reset_finish', '_op_pin_reset_finish', 'write', true, false, false),
   ('tg_merge', '_op_tg_merge', 'write', false, true, false);
 
 create or replace function app.tg_account_start(p_token_hash text, p_tg_user bigint) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
@@ -1213,7 +1220,7 @@ end $$;
 select pg_temp.patch_fn('app._second_factor_reset(uuid, jsonb)'::regprocedure, $o$  delete from pb.staff_recovery_code where staff_id = v_id;$o$, $n$  delete from pb.staff_recovery_code where staff_id = v_id;
   delete from pb.passkey where staff_id = v_id;$n$);
 
-revoke all on function app.ch_prove_need(uuid), app.ch_prove(uuid, jsonb), app.ch_email_change_start(uuid, text, text, text), app.ch_email_change_due(), app.ch_email_change_stop(text), app.ch_login_start(text, text, text, text, text),
+revoke all on function app.ch_prove_need(uuid), app.ch_prove(uuid, jsonb), app.ch_email_change_finish(text, text), app.ch_email_change_due(), app.ch_email_change_stop(text), app.ch_login_start(text, text, text, text, text),
   app.ch_link_peek(text, text), app.ch_session_seen(uuid, text, text, text), app.ch_recovery_sign_in(text, text, text), app.ch_tg_login_start(text, text, text, text, text, text), app.staff_call(uuid, text, jsonb), app.ch_guide(uuid, jsonb),
   app.ch_passkeys(uuid), app.ch_passkey_begin(uuid, text), app.ch_passkey_add(uuid, text, jsonb), app.ch_passkey_remove(uuid, text), app.passkey_start(text, text), app.passkey_key(text, uuid), app.ch_passkey_finish(text, text, bigint),
   app.staff_passkeys(uuid), app.staff_passkey_begin(uuid, text), app.staff_passkey_add(uuid, text, jsonb), app.staff_passkey_remove(uuid, text), app.staff_passkey_start(uuid, text), app.staff_passkey_pass(uuid, text, text, bigint)

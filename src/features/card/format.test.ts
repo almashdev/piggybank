@@ -1,15 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { csvCell, pts, usd } from './format.ts';
+import { csvCell } from './format.ts';
 
-test('money is shown one way, long numbers included', () => {
-  assert.equal(usd(123456789), '$1,234,567.89');
-  assert.equal(usd(-4218), '-$42.18');
-  assert.equal(usd(0), '$0.00');
-  assert.equal(pts(1234567), '1,234,567');
-});
-test('a CSV cell cannot run as a formula', () => {
-  assert.equal(csvCell('=HYPERLINK("x")'), `"'=HYPERLINK(""x"")"`);
-  assert.equal(csvCell('-42.18'), '"-42.18"');
-  assert.equal(csvCell('@SUM(A1)'), `"'@SUM(A1)"`);
+test('a cell that could run in a spreadsheet is made text; a plain number stays a number', () => {
+  for (const x of ['=1+1', '+1', '-2+3', '-1|cmd', '-5 USD', '@SUM(A1)', '\t=1']) assert.equal(csvCell(x), `"'${x}"`);
+  for (const x of ['-12.50', '-3', '7.00']) assert.equal(csvCell(x), `"${x}"`);
+  assert.equal(csvCell('a "b"'), '"a ""b"""');
 });

@@ -10,7 +10,7 @@ export default async function AcademySectionPage({ params, searchParams }: { par
   const staff = await requireStaff(LEARN.academy);
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   let section: StudySection | null = null; let refused: string | null = null;
-  try { section = await learn.section(staff.staff_id, slug); } catch (e) { refused = learnError(e); }
+  try { section = await learn.section(staff.sid, slug); } catch (e) { refused = learnError(e); }
   if (!section) return <div className="lr"><p><a href={LEARN.academy}>Academy</a></p><LearnNotice error={refused} /></div>;
   return <StudyView section={section} base={LEARN.academy} quiz={learnQuiz} seen={learnSeen} error={sp.error} />;
 }

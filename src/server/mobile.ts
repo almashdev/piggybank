@@ -5,8 +5,9 @@ import { signSid } from '@/lib/auth/cookie';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
-import { hGet } from './account';
-import { ApiRefusal, API_VERSION, MIN_BUILD, bad, holder, obj, str } from './mobile-core';
+import { deviceHash, hGet } from './account';
+import { powChallenge, powOk } from '@/lib/auth/pow';
+import { ApiRefusal, API_VERSION, MIN_BUILD, appSeen, bad, holder, obj, str } from './mobile-core';
 import { extensions } from './mobile-ext';
 import { queueEmail } from './mail';
 
@@ -25,10 +26,18 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
     let data: unknown;
     switch (route) {
       case 'GET /meta': data = { version: API_VERSION, min_build: MIN_BUILD, site: env.origin(), help: `${env.origin()}/contact`, privacy: `${env.origin()}/legal/privacy`, terms: `${env.origin()}/legal/terms`, delete_account: `${env.origin()}/account/settings` }; break;
+      case 'GET /auth/challenge': data = powChallenge(env.cookieSecret()); break;
       case 'POST /auth/link': {
         // same answer for every address, so nobody learns who has an account
-        const token = randomToken(32);
-        const r = await call<{ send: boolean; email?: string }>('ch_login_start', { p_email: str(body.email, 254), p_token_hash: sha256hex(token), p_ip_key: await ipHash() });
+        const token = randomToken(32), nonce = str(body.nonce, 100), solution = str(body.solution, 32);
+        // the bot check (GET /auth/challenge); a build from before it sends no nonce and shares a small hourly limit
+        if (nonce) {
+          const fresh = powOk(env.cookieSecret(), nonce, solution) && await call<boolean>('rate_check', { p_key: `pow:${sha256hex(nonce).slice(0, 32)}`, p_limit: 1, p_window: '5 minutes' }).catch(() => false);
+          if (!fresh) throw new ApiRefusal('refused', 'That took too long. Try again.', 400);
+        }
+        const r = await call<{ send: boolean; email?: string; error?: string }>('ch_login_start', { p_email: str(body.email, 254), p_token_hash: sha256hex(token), p_ip_key: await ipHash(), p_via: nonce ? 'app' : 'app_old', p_known: deviceHash(req.headers.get('x-pb-install')) });
+        if (r.error === 'busy_old') throw new ApiRefusal('update_app', 'Please update the PiggyBank app, or sign in on the website.', 426);
+        if (r.error) throw new ApiRefusal('rate', 'We are very busy right now. Try again in a few minutes.', 503);
         if (r.send && r.email) { await queueEmail('cardholder_magic_link', r.email, { link: `${env.origin()}/account/verify?t=${token}` }); }
         data = { sent: true }; break;
       }
@@ -37,6 +46,7 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
         if (!/^[A-Za-z0-9_-]{20,80}$/.test(t)) throw new ApiRefusal('refused', 'That link does not work. Ask for a new one.', 400);
         const sid = await call<string | null>('ch_login_finish', { p_token_hash: sha256hex(t) });
         if (!sid) throw new ApiRefusal('refused', 'That link does not work. Ask for a new one.', 400);
+        await appSeen(req, sid);
         data = { token: signSid(env.cookieSecret(), sid), expires_in_days: 30 }; break;
       }
       case 'POST /auth/sign-out': { const h = await holder(req); await call('ch_sign_out', { p_sid: h.sid }); data = {}; break; }

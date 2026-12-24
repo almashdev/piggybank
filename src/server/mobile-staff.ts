@@ -24,6 +24,7 @@ import { queueEmail } from './mail';
 // code or a recovery code. Everything after that goes through the one database door (read and do), exactly as the site's pages
 // do, so the database checks the role on every call; this file only checks that the second step is done.
 const GENERIC = 'That email and password do not match, or the account is locked. Try again in 15 minutes if it keeps failing.';
+const LOCKED = 'Too many wrong codes. The second step is locked for a while. Try again later.';
 const sealTotp = (secret: string, staffId: string) => seal(env.keyEnc(), secret, `totp:${staffId}`).toString('base64');
 const openTotp = (b64: string, staffId: string) => open(env.keyEnc(), Buffer.from(b64, 'base64'), `totp:${staffId}`).toString();
 const token = (sid: string) => signSid(env.cookieSecret(), sid);
@@ -59,8 +60,8 @@ export const staffRoutes: Ext = async (req, path, body) => {
       const s = await sess(req, false);
       const raw = str(body.code, 40).trim();
       if (/[a-z]/i.test(raw)) {
-        const r = await call<{ ok: boolean }>('recovery_use', { p_sid: s.sid, p_code_hash: hashRecovery(raw) });
-        if (!r.ok) throw new ApiRefusal('refused', 'That recovery code is not valid or was already used.', 400);
+        const r = await call<{ ok: boolean; error?: string }>('recovery_use', { p_sid: s.sid, p_code_hash: hashRecovery(raw) });
+        if (!r.ok) throw new ApiRefusal('refused', r.error === 'locked' ? LOCKED : 'That recovery code is not valid or was already used.', 400);
         return { me: me(await sess(req)) };
       }
       const m = await call<{ secret_enc: string | null } | null>('totp_material', { p_sid: s.sid });
@@ -70,7 +71,7 @@ export const staffRoutes: Ext = async (req, path, body) => {
         throw new ApiRefusal(f.ended ? 'auth' : 'refused', f.ended ? 'Too many wrong codes. Sign in again.' : 'That code is not right. Try the newest code from your app.', f.ended ? 401 : 400);
       }
       const r = await call<{ ok: boolean; error?: string }>('totp_pass', { p_sid: s.sid, p_step: step, p_recovery_hashes: null });
-      if (!r.ok) throw new ApiRefusal('refused', r.error === 'reused' ? 'That code was already used. Wait for the next one.' : 'Could not confirm. Try again.', 400);
+      if (!r.ok) throw new ApiRefusal('refused', r.error === 'reused' ? 'That code was already used. Wait for the next one.' : r.error === 'locked' ? LOCKED : 'Could not confirm. Try again.', 400);
       return { me: me(await sess(req)) };
     }
     case 'POST /enrol/start': {
@@ -87,7 +88,7 @@ export const staffRoutes: Ext = async (req, path, body) => {
       if (step === null) throw bad('That code is not right. Check the time on your phone and try the newest code.');
       const codes = newRecoveryCodes();
       const r = await call<{ ok: boolean; error?: string }>('totp_pass', { p_sid: s.sid, p_step: step, p_recovery_hashes: codes.map(hashRecovery) });
-      if (!r.ok) throw bad(r.error === 'reused' ? 'That code was already used. Wait for the next one.' : 'Could not confirm. Try again.');
+      if (!r.ok) throw bad(r.error === 'reused' ? 'That code was already used. Wait for the next one.' : r.error === 'locked' ? LOCKED : 'Could not confirm. Try again.');
       return { codes };
     }
     case 'GET /me': return me(await sess(req));
@@ -127,17 +128,17 @@ export const staffRoutes: Ext = async (req, path, body) => {
       if (name === 'cardholder_reply' && out?.email) await queueEmail('cardholder_support_reply', out.email, { body: out.body });
       return out ?? {};
     }
-    // Guides and the academy (kit learn): the staff id always comes from the session.
-    case 'GET /learn/guides': return learn.guides((await sess(req)).staff_id);
-    case 'GET /learn/home': return learn.home((await sess(req)).staff_id);
-    case 'GET /learn/gate': return learn.gate((await sess(req)).staff_id);
-    case 'POST /learn/section': return learn.section((await sess(req)).staff_id, str(body.slug, 61));
+    // Guides and the academy (kit learn): the session says who.
+    case 'GET /learn/guides': return learn.guides((await sess(req)).sid);
+    case 'GET /learn/home': return learn.home((await sess(req)).sid);
+    case 'GET /learn/gate': return learn.gate((await sess(req)).sid);
+    case 'POST /learn/section': return learn.section((await sess(req)).sid, str(body.slug, 61));
     case 'POST /learn/attempt': {
       const answers = Array.isArray(body.answers) ? body.answers.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < 10) : [];
       if (!answers.length || answers.length > 200) throw bad('Answer every question, then send your answers.');
-      return learn.attempt((await sess(req)).staff_id, str(body.slug, 61), answers);
+      return learn.attempt((await sess(req)).sid, str(body.slug, 61), answers);
     }
-    case 'POST /learn/seen': return learn.seen((await sess(req)).staff_id, str(body.lesson, 40));
+    case 'POST /learn/seen': return learn.seen((await sess(req)).sid, str(body.lesson, 40));
     // A private file (a dispute's evidence, a social post's image or video) as base64: the team sees it after the same permission check.
     case 'POST /file': {
       const s = await sess(req);

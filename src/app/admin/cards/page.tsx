@@ -11,7 +11,7 @@ interface O { holders: number; signups_today: number; cards: Record<string, numb
   declines: Array<{ code: string; n: number }>; declines_by_mcc: Array<{ mcc: number; category: string; pct: number; n: number }>; cases_open: number; cases_late: number; referrals_due: number; issuer_failed: number; events_failed: number; events_waiting: number;
   approvals_open: number; deposits_held: number; shipments_open?: number; vault_left: number; issuer_mode: string; last_recon: { at: string; mismatches: number } | null;
   holders_list: Array<{ id: string; name: string; tier: string; balance_cents: number; restricted: boolean; created_at: string }> }
-type Appr = { id: string; kind: string; summary: string; at: string; by: string; mine: boolean; decided_at: string | null; approved: boolean | null; decider: string | null };
+type Appr = { id: string; kind: string; summary: string; at: string; by: string; mine: boolean; decided_at: string | null; approved: boolean | null; decider: string | null; diff: Array<{ label: string; old: string; new: string }>; holder: string | null };
 type Ref = { id: number; referrer: string; referred: string; cents: number; status: string; pay_after: string; due_at: string; paid_at: string | null; late: boolean; note: string | null };
 type Bc = { id: string; body: string; audience: string; status: string; recipients: number; sent: number; via: string; at: string; by: string; decider: string | null; finished_at: string | null; mine: boolean };
 type Red = { id: string; holder: string; kind: string; points: number; value_cents: number; status: string; item: string | null; at: string };
@@ -55,8 +55,9 @@ async function Overview({ q }: { q: string }) {
 }
 async function Approvals({ path }: { path: string }) {
   const rows = await read<Appr[]>('admin', 'card_approvals');
-  return (<section className="panel"><h2>Waiting for a second Admin</h2><p className="hint">Balance corrections above the threshold, releasing a held deposit, and tier rule changes. The Admin who asked cannot approve.</p>
-    <Table rows={rows} rowKey={(a) => a.id} empty="Nothing is waiting." cols={[{ label: 'What', cell: (a) => a.summary }, { label: 'Asked', cell: (a) => `${a.by}, ${when(a.at)}` },
+  return (<section className="panel"><h2>Waiting for a second Admin</h2><p className="hint">Balance corrections and refunds above the limit (added up over 24 hours), held deposits, tier rules, broadcasts and settings about money. The Admin who asked cannot approve.</p>
+    <Table rows={rows} rowKey={(a) => a.id} empty="Nothing is waiting." cols={[{ label: 'What', cell: (a) => <>{a.summary}{a.holder && <> <Link href={`/staff/cardholders/${a.holder}`}>Open the cardholder</Link></>}</> },
+      { label: 'Now, then after', cell: (a) => (a.diff.length ? <ul className="acc-diff">{a.diff.map((d) => <li key={d.label}>{d.label}: <del>{d.old}</del> to <strong>{d.new}</strong></li>)}</ul> : '') }, { label: 'Asked', cell: (a) => `${a.by}, ${when(a.at)}` },
       { label: 'Decision', cell: (a) => (a.decided_at ? `${a.approved ? 'Approved' : 'Refused'} by ${a.decider}` : a.mine ? 'Another Admin decides' : <span className="row">
         <Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: true }} submit="Approve" done="Approved and applied." /><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: false }} submit="Refuse" done="Refused." /></span>) }]} /></section>);
 }
@@ -81,10 +82,10 @@ async function Rules({ path }: { path: string }) {
     <section className="panel"><h2>Tiers</h2><p className="hint">A change is a new version from a date, approved by a second Admin, and listed on the transparency page. Points already earned never change.</p>
       {[...current.values()].map((x) => <Do key={String(x.key)} tier="admin" name="card_tier_save" path={path} set={{ key: String(x.key) }} submit={`Propose a change to ${String(x.name)}`} done="Waiting for a second Admin." inline={false}>
         <h3>{String(x.name)} (version {String(x.version)})</h3>
-        {([['points_per_usd', 'Points per $1', x.points_per_usd], ['monthly_cap_pts', 'Monthly points cap (empty: none)', x.monthly_cap_pts], ['referral_bps', 'Referral share (basis points)', x.referral_bps], ['limit_day_usd', 'Day limit (USD)', Number(x.limit_day_cents) / 100],
+        {([['points_per_usd', 'Points per $1', x.points_per_usd], ['monthly_cap_pts', 'Monthly points cap (empty: none)', x.monthly_cap_pts], ['referral_bps', 'Referral share (basis points)', x.referral_bps], ['limit_tx_usd', 'Payment limit (USD)', Number(x.limit_tx_cents) / 100], ['limit_day_usd', 'Day limit (USD)', Number(x.limit_day_cents) / 100],
           ['limit_month_usd', 'Month limit (USD)', Number(x.limit_month_cents) / 100], ['qualify_usd', '90-day spend to qualify (USD)', Number(x.qualify_spend_90d_cents) / 100], ['price_usd', 'Price (USD, empty: not for sale)', x.paid_price_cents === null ? '' : Number(x.paid_price_cents) / 100],
-          ['support_hours', 'First reply within (hours)', x.support_hours], ['effective_from', 'From (date, empty: today)', '']] as const).map(([k, l, v]) =>
-          <span key={k} className="field"><label className="label" htmlFor={`${String(x.key)}-${k}`}>{l}</label><input className="input" id={`${String(x.key)}-${k}`} name={k} defaultValue={String(v ?? '')} type={k === 'effective_from' ? 'date' : 'text'} inputMode={k === 'effective_from' ? undefined : 'decimal'} /></span>)}
+          ['virtual_max', 'Virtual cards', x.virtual_max], ['support_hours', 'First reply within (hours)', x.support_hours], ['perks', 'Perks (up to 400 characters)', x.perks], ['effective_from', 'From (date, empty: today)', '']] as const).map(([k, l, v]) =>
+          <span key={k} className="field"><label className="label" htmlFor={`${String(x.key)}-${k}`}>{l}</label><input className="input" id={`${String(x.key)}-${k}`} name={k} defaultValue={String(v ?? '')} type={k === 'effective_from' ? 'date' : 'text'} inputMode={k === 'effective_from' || k === 'perks' ? undefined : 'decimal'} /></span>)}
       </Do>)}</section>
     <section className="panel"><h2>No points on these kinds of shop</h2>
       <Table rows={t.exclusions} rowKey={(x) => String(x.mcc)} empty="None." cols={[{ label: 'MCC', cell: (x) => x.mcc }, { label: 'Why', cell: (x) => x.reason }, { label: '', cell: (x) => <Do tier="admin" name="card_mcc_set" path={path} set={{ mcc: x.mcc, reason: x.reason, active: !x.active }} submit={x.active ? 'Let it earn' : 'Exclude again'} done="Saved." /> }]} />

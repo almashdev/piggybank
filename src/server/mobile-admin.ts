@@ -104,14 +104,14 @@ export const adminRoutes: Ext = async (req, path, body) => {
     }
     case 'POST /admin/academy': {
       const s = await staff(req);
-      const d = await learn.admin(s.staff_id).catch((e) => { throw refuse(e); }) as AcademyAdminData;
+      const d = await learn.admin(s.sid).catch((e) => { throw refuse(e); }) as AcademyAdminData;
       return { ...d, sections: d.sections.map((x) => ({ ...x, lessons: x.lessons.map((l) => ({ id: l.id, sort: l.sort, title: l.title, scenes_text: scenesText(l.scenes) })) })) };
     }
     case 'POST /admin/academy/save': {
       const s = await staff(req);
       const change = parseAdminChange(form(body));
       if (!change) throw bad('That change was not understood.');
-      await learn.save(s.staff_id, change).catch((e) => { throw refuse(e); });
+      await learn.save(s.sid, change).catch((e) => { throw refuse(e); });
       return {};
     }
     case 'POST /admin/deck': { await staff(req); return { deck, updates }; }

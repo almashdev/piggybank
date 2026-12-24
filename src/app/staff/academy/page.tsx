@@ -6,5 +6,5 @@ import { learn, LEARN } from '@/features/learn/server';
 export const metadata = { title: 'Academy' };
 export default async function AcademyPage() {
   const staff = await requireStaff(LEARN.academy);
-  return <AcademyHomeView home={await learn.home(staff.staff_id)} base={LEARN.academy} setup={LEARN.setup} />;
+  return <AcademyHomeView home={await learn.home(staff.sid)} base={LEARN.academy} setup={LEARN.setup} />;
 }

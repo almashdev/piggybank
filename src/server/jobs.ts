@@ -96,6 +96,13 @@ async function sendReminders(): Promise<number> {
   return due.length;
 }
 
+/** Changes of a cardholder's email whose waiting time is over: applied by the database, then the old address hears it. */
+async function finishEmailChanges(): Promise<number> {
+  const done = await call<Array<{ old: string | null; new: string }>>('ch_email_change_due');
+  for (const c of done) if (c.old) await queueEmail('cardholder_security_notice', c.old, { what: 'The email address of your account was changed. This address no longer signs in.' });
+  return done.length;
+}
+
 /** Push notices: a push carries no text, it only wakes the browser. Without the push keys nothing is sent and notices wait. */
 async function sendPush(): Promise<number> {
   const sender = push();
@@ -180,6 +187,7 @@ const JOBS: Job[] = [
   { name: 'ledger', every: 1, run: postLedger },
   { name: 'digests', every: 60, run: sendDigests },
   { name: 'reminders', every: 5, run: sendReminders },
+  { name: 'email_changes', every: 5, run: finishEmailChanges },
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'usage', every: 5, run: () => call('job_usage') },
   { name: 'indexnow', every: 5, run: sendIndexNow },

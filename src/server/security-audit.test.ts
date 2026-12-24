@@ -26,7 +26,7 @@ test('finding 1: the payment watcher matches transfers by route and amount, neve
 });
 
 test('finding 2: every form that formGuard checks draws the bot check', () => {
-  const guarded = ['requestLinkAction', 'passwordSignInAction', 'leadAction', 'applyAction', 'playAction'];
+  const guarded = ['requestLinkAction', 'recoverAction', 'passwordSignInAction', 'leadAction', 'applyAction', 'playAction'];
   for (const name of guarded) {
     const users = SRC.filter((f) => f.endsWith('.tsx') && read(f).includes(`action={${name}}`));
     assert.ok(users.length > 0, `${name} is drawn somewhere`);
@@ -40,7 +40,7 @@ test('finding 2: every form that formGuard checks draws the bot check', () => {
 test('finding 3: a new account is tied to a referral partner only after the sign-in link was opened', () => {
   assert.doesNotMatch(read('src/server/actions/account.ts'), /refAttach\('account'/);
   assert.doesNotMatch(read('src/server/mobile.ts'), /refAttach\('account'/);
-  const verify = read('src/app/account/verify/route.ts');
+  const verify = read('src/server/actions/sign-in-links.ts');
   assert.ok(verify.indexOf("refAttach('account'") > verify.indexOf('ch_login_finish'));
 });
 

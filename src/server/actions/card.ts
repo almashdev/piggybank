@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { call, dbMessage } from '@/lib/db/repo';
 import { sha256hex } from '@/lib/crypto/enc';
+import { holderRecoveryCode } from '@/lib/auth/recovery';
 import { ipHash } from '@/lib/server/session';
 import { getHolder, hDo, setHolderCookie, type Holder } from '../account';
 import { cardIssuer, ensureAddress, liveRate } from '../card';
@@ -16,7 +17,7 @@ async function need(): Promise<Holder> { const h = await getHolder(); if (!h) re
 const PATH = /^\/account(\/[a-z0-9/_-]*)?$/;
 const refusal = (e: unknown): FormState => ((e as { code?: string }).code === 'PB401' ? { error: 'Enter your 6-digit PIN to continue.', code: 'pin' } : { error: dbMessage(e) });
 const OPS = new Set(['card_freeze', 'card_unfreeze', 'card_rename', 'card_limits', 'card_controls', 'merchant_block', 'card_new', 'card_delete', 'lost_freeze', 'lost_found', 'lost_gone',
-  'pause_set', 'pause_end', 'low_balance', 'pin_set', 'sessions_end', 'quote_cancel', 'deposit_accept', 'deposit_refund', 'redeem', 'redeem_undo', 'redeem_merch', 'tier_buy',
+  'pause_set', 'pause_end', 'low_balance', 'pin_set', 'sessions_end', 'session_end', 'email_change_cancel', 'quote_cancel', 'deposit_accept', 'deposit_refund', 'redeem', 'redeem_undo', 'redeem_merch', 'tier_buy',
   'concierge_pay', 'dispute_open', 'dispute_withdraw', 'case_reply', 'support_open', 'not_me', 'leaderboard_set']);
 
 /** Hidden fields _op, _path, _done; n:x is a number, b:x a boolean; the rest are text. */
@@ -80,9 +81,9 @@ export async function revealAction(_: RevealState, fd: FormData): Promise<Reveal
 export async function recoveryCodesAction(_: FormState, fd: FormData): Promise<FormState> {
   const h = await need();
   try {
-    const r = await hDo<{ ok: boolean; error?: string; codes?: string[] }>(h, 'recovery_new', { pin: String(fd.get('pin') ?? '') });
+    const r = await hDo<{ ok: boolean; error?: string; codes?: string[]; name?: string }>(h, 'recovery_new', { pin: String(fd.get('pin') ?? '') });
     if (!r.ok || !r.codes) return { error: r.error ?? 'That did not work.' };
-    return { ok: 'Your 10 recovery codes. Each works once. Save them somewhere safe now; they are not shown again:', secret: r.codes.join('  ') };
+    return { ok: `Your 10 recovery codes for the account ${r.name ?? 'you use here'}. Each works once. Save them with that name somewhere safe now; they are not shown again:`, secret: r.codes.join('  ') };
   } catch (e) { return refusal(e); }
 }
 
@@ -101,10 +102,10 @@ export async function confirmRunAction(_: FormState, fd: FormData): Promise<Form
 export async function recoverAction(_: FormState, fd: FormData): Promise<FormState> {
   const bad = await formGuard(fd);
   if (bad) return { error: bad };
-  const code = String(fd.get('code') ?? '').trim().toLowerCase().replace(/\s+/g, '');
-  if (!/^[0-9a-f]{5}-?[0-9a-f]{5}$/.test(code)) return { error: 'A recovery code looks like ab12c-34de5.' };
-  const sid = await call<string | null>('ch_recovery_sign_in', { p_code_hash: sha256hex(code.includes('-') ? code : `${code.slice(0, 5)}-${code.slice(5)}`), p_ip_key: await ipHash() }).catch(() => null);
-  if (!sid) return { error: 'That code does not work. Each code works once.' };
+  const code = holderRecoveryCode(String(fd.get('code') ?? ''));
+  if (!code) return { error: 'Check the recovery code. It looks like ab12c-34de5-67f89-0ab12.' };
+  const sid = await call<string | null>('ch_recovery_sign_in', { p_code_hash: sha256hex(code), p_ip_key: await ipHash(), p_who: String(fd.get('who') ?? '') }).catch(() => null);
+  if (!sid) return { error: 'That account and code do not match. Each code works once.' };
   await setHolderCookie(sid, 86400);
   redirect('/account/security?recovered=1');
 }

@@ -2,11 +2,11 @@
 // of the values an app sends. No server-only import, so node --test can run it.
 
 /** The reads the site's account pages make through app.ch_get (hGet). */
-export const READ_OPS = new Set(['home', 'cards', 'funding', 'spend', 'txs', 'tx', 'rewards', 'tier', 'refer', 'leaderboard', 'security', 'cases', 'disputes', 'dispute_evidence', 'physical', 'statement', 'data_checks']);
+export const READ_OPS = new Set(['home', 'cards', 'funding', 'spend', 'txs', 'tx', 'rewards', 'tier', 'refer', 'leaderboard', 'security', 'sessions_list', 'cases', 'disputes', 'dispute_evidence', 'physical', 'statement', 'data_checks']);
 /** The same list as OPS in src/server/actions/card.ts (a test keeps them equal). The card actions that need server work
  *  (quotes, reveal, recovery codes, the physical order, evidence files) have their own routes. */
 export const ACT_OPS = new Set(['card_freeze', 'card_unfreeze', 'card_rename', 'card_limits', 'card_controls', 'merchant_block', 'card_new', 'card_delete', 'lost_freeze', 'lost_found', 'lost_gone',
-  'pause_set', 'pause_end', 'low_balance', 'pin_set', 'sessions_end', 'quote_cancel', 'deposit_accept', 'deposit_refund', 'redeem', 'redeem_undo', 'redeem_merch', 'tier_buy',
+  'pause_set', 'pause_end', 'low_balance', 'pin_set', 'sessions_end', 'session_end', 'email_change_cancel', 'quote_cancel', 'deposit_accept', 'deposit_refund', 'redeem', 'redeem_undo', 'redeem_merch', 'tier_buy',
   'concierge_pay', 'dispute_open', 'dispute_withdraw', 'case_reply', 'support_open', 'not_me', 'leaderboard_set']);
 
 export type Prim = string | number | boolean;

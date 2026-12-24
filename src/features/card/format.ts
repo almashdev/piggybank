@@ -9,7 +9,7 @@ const T = 'America/Toronto';
 export const day = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: T, month: 'short', day: 'numeric', year: 'numeric' }) : '');
 export const at = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: T, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '');
 export const label = (s: string | null | undefined): string => (s ? s.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : '');
-/** CSV cell: quoted, and a leading = + - @ is neutralised so a spreadsheet never runs it as a formula. */
-export const csvCell = (v: unknown): string => { const s = String(v ?? ''); const safe = /^[=+\-@\t\r]/.test(s) && !/^-?\d/.test(s) ? `'${s}` : s; return `"${safe.replace(/"/g, '""')}"`; };
+/** CSV cell: quoted, and a leading = + - @ is neutralised so a spreadsheet never runs it as a formula; a plain number keeps its minus. */
+export const csvCell = (v: unknown): string => { const s = String(v ?? ''); const safe = /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s) ? `'${s}` : s; return `"${safe.replace(/"/g, '""')}"`; };
 /** Is this time still ahead? (for undo windows and deadlines shown on a page) */
 export const future = (iso: string | null | undefined): boolean => !!iso && Date.parse(iso) > Date.now();

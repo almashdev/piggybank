@@ -1,0 +1,9 @@
+/* Lists of browsers and passkeys on the Security page (REQ-076): the text wraps, the button keeps its place. */
+.acc-list { list-style: none; margin: 0; padding: 0; }
+.acc-row { display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: space-between; align-items: center; padding: var(--s-3) 0; border-top: 1px solid var(--line); }
+.acc-row:first-child { border-top: 0; }
+.acc-row > span { min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; }
+.acc-list + details, .acc-list + form { margin-top: var(--s-3); }
+.acc-diff { margin: 0; padding: 0; list-style: none; }
+.acc-diff li { overflow-wrap: anywhere; }
+.acc-diff del { opacity: .75; }

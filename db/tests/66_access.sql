@@ -192,9 +192,9 @@ select test.ok('for one change', app.ch_password_set(pg_temp.c('oli_s')::uuid, '
 select test.throws('and only one', format($$select app.ch_password_remove(%L)$$, pg_temp.c('oli_s')), 'Enter your PIN');
 -- the change of email waits, and the old address can stop it
 select app.ch_prove(pg_temp.c('oli_s')::uuid, '{"pin": "482916"}');
-select app.ch_email_change_start(pg_temp.c('oli_s')::uuid, 'ax-new@example.test', repeat('a', 63) || '1', repeat('a', 63) || '3');
+select app.ch_email_change_start(pg_temp.c('oli_s')::uuid, 'ax-new@example.test', repeat('a', 63) || '1');
 select test.eq('the link page shows a masked address before anything happens', app.ch_link_peek('email', repeat('a', 63) || '1') ->> 'who', 'a***@example.test');
-select test.eq('confirming it starts the wait', app.ch_email_change_finish(repeat('a', 63) || '1') ->> 'hours', '24');
+select test.eq('confirming it starts the wait', app.ch_email_change_finish(repeat('a', 63) || '1', repeat('a', 63) || '3') ->> 'hours', '24');
 select test.ok('money actions wait too', (select money_out_hold_until > now() + interval '23 hours' from pb.cardholder where id = pg_temp.c('oli')::uuid));
 select test.eq('the old address stops it', app.ch_email_change_stop(repeat('a', 63) || '3') ->> 'ok', 'true');
 update pb.cardholder_email_change set apply_at = now() where cardholder_id = pg_temp.c('oli')::uuid;
