@@ -7,5 +7,5 @@ import { read } from '@/lib/server/session';
  *  the page refreshes itself when alerts move, so the count changes and the cue plays once. A failed read changes nothing. */
 export async function PortalSound() {
   const rows = await read<Array<{ seen: boolean }>>('staff', 'alerts').catch(() => [] as Array<{ seen: boolean }>);
-  return (<span className="portal-sound"><Live topics={['alerts']} /><AlertSound count={rows.filter((a) => !a.seen).length} /><MuteButton /></span>);
+  return (<span className="portal-sound"><Live topics={['alerts', 'inbox', 'chat', 'support', 'cases', 'todos']} /><AlertSound count={rows.filter((a) => !a.seen).length} /><MuteButton /></span>);
 }

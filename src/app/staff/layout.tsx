@@ -1,3 +1,4 @@
+import '@/styles/team.css';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { gateAllows } from '@almash/kit/src/learn/index.ts';

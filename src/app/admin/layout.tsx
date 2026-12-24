@@ -1,3 +1,4 @@
+import '@/styles/team.css';
 import { PortalShell } from '@/features/portal/ui';
 import { requireAdmin } from '@/lib/server/session';
 

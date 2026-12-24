@@ -1,22 +1,23 @@
+import Link from 'next/link';
 import { Badge, Do, Head, Table, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
 
-interface H { jobs: Array<{ job: string; at: string; ok: boolean; ms: number; error: string | null }>; owner_steps: Array<{ n: number; title: string; needed_for: string; how: string; done_at: string | null }>; schema: number; audit_chain_ok: boolean }
-interface B { id: string; at: string; path: string | null; what: string; status: string; by: string | null }
+interface Job { job: string; at: string; ok: boolean; ms: number; error: string | null }
+interface H { jobs: Job[]; owner_steps: Array<{ n: number; title: string; needed_for: string; how: string; done_at: string | null }>; schema: number; audit_chain_ok: boolean }
 const P = '/admin/health';
+const Jobs = ({ rows, empty }: { rows: Job[]; empty: string }) => <Table rows={rows} rowKey={(j) => j.job} empty={empty} cols={[{ label: 'Job', cell: (j) => j.job.replace(/_/g, ' ') }, { label: 'Last run', cell: (j) => when(j.at) }, { label: 'Result', cell: (j) => <Badge s={j.ok ? 'ok' : 'failed'} /> }, { label: 'Took', cell: (j) => `${j.ms} ms` }, { label: 'Problem', cell: (j) => j.error ?? '' }]} />;
 export default async function Page() {
-  const [h, bugs] = await Promise.all([read<H>('admin', 'health'), read<B[]>('admin', 'bugs')]);
+  const h = await read<H>('admin', 'health'), failed = h.jobs.filter((j) => !j.ok), open = h.owner_steps.filter((s) => !s.done_at), done = h.owner_steps.filter((s) => s.done_at);
   return (<>
-    <Head title="Health and owner steps" purpose="Background jobs, the steps only the owner can do, and bug reports from the team." topics={['alerts']}>
-      <p>Site built for schema {Number(SCHEMA_MARKER)}, database at {h.schema}. Audit log chain: {h.audit_chain_ok ? 'intact' : 'BROKEN'}.</p></Head>
+    <Head title="Health and owner steps" purpose="Background jobs and the steps only the owner can do. Bug reports from the team have their own page." topics={['alerts']}>
+      <p className="hint">Site built for schema {Number(SCHEMA_MARKER)}, database at {h.schema}. Audit log chain: {h.audit_chain_ok ? 'intact' : 'broken, look at the audit log now'}.</p>
+      <p><Link className="btn btn--sm" href="/staff/bug-reports">Open bug reports</Link></p></Head>
     <h2>Background jobs</h2>
-    <Table rows={h.jobs} rowKey={(j) => j.job} empty="No job has run yet. The minute tick starts with the server." cols={[{ label: 'Job', cell: (j) => j.job }, { label: 'Last run', cell: (j) => when(j.at) }, { label: 'Result', cell: (j) => <Badge s={j.ok ? 'ok' : 'failed'} /> }, { label: 'Took', cell: (j) => `${j.ms} ms` }, { label: 'Problem', cell: (j) => j.error ?? '' }]} />
-    <h2>Owner steps</h2>
-    <Table rows={h.owner_steps} rowKey={(s) => String(s.n)} empty="" cols={[{ label: 'Step', cell: (s) => <strong>{s.title}</strong> }, { label: 'For', cell: (s) => s.needed_for }, { label: 'What to do', cell: (s) => s.how },
-      { label: 'Done', cell: (s) => (s.done_at ? <>{when(s.done_at)} <Do tier="admin" name="owner_step_done" path={P} set={{ n: s.n, done: false }} submit="Undo" /></> : <Do tier="admin" name="owner_step_done" path={P} set={{ n: s.n, done: true }} submit="Mark done" />) }]} />
-    <h2>Bug reports</h2>
-    <Table rows={bugs} rowKey={(b) => b.id} empty="No bug reports." cols={[{ label: 'When', cell: (b) => when(b.at) }, { label: 'By', cell: (b) => b.by ?? '' }, { label: 'Page', cell: (b) => b.path ?? '' }, { label: 'What', cell: (b) => b.what },
-      { label: 'Status', cell: (b) => <Do tier="admin" name="bug_set_status" path={P} set={{ id: b.id }} submit="Set"><select className="input" name="status" aria-label="Status" defaultValue={b.status}><option>open</option><option>fixed</option><option>closed</option></select></Do> }]} />
+    {!h.jobs.length ? <p className="empty">No job has run yet. The minute tick starts with the server.</p> : failed.length ? <><p className="alert">{failed.length === 1 ? '1 job failed' : `${failed.length} jobs failed`} on the last run. Each one tries again by itself.</p><Jobs rows={failed} empty="" /></> : <p className="ok-note">All {h.jobs.length} jobs ran well.</p>}
+    {h.jobs.length > 0 && <details className="fold"><summary>Every job ({h.jobs.length})</summary><Jobs rows={h.jobs} empty="" /></details>}
+    <h2 id="steps">Owner steps</h2>
+    <Table rows={open} rowKey={(s) => String(s.n)} empty="Every owner step is done." cols={[{ label: 'Step', cell: (s) => <strong>{s.title}</strong> }, { label: 'For', cell: (s) => s.needed_for }, { label: 'What to do', cell: (s) => s.how }, { label: 'Done', cell: (s) => <Do tier="admin" name="owner_step_done" path={P} set={{ n: s.n, done: true }} submit="Mark done" done="Marked done." /> }]} />
+    {done.length > 0 && <details className="fold"><summary>Done ({done.length})</summary><Table rows={done} rowKey={(s) => String(s.n)} empty="" cols={[{ label: 'Step', cell: (s) => s.title }, { label: 'Done', cell: (s) => when(s.done_at) }, { label: 'Undo', cell: (s) => <Do tier="admin" name="owner_step_done" path={P} set={{ n: s.n, done: false }} submit="Undo" done="Open again." /> }]} /></details>}
   </>);
 }

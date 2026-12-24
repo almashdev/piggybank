@@ -13,6 +13,12 @@ const config: NextConfig = {
   // the proxy (crawler shield, CSP) buffers a request body up to this size and cuts it off beyond it: a social video is up to the
   // largest cap in settings (64 MB by default) and must arrive whole. The upload route checks the real cap and the signed-in role.
   experimental: { proxyClientMaxBodySize: '72mb' },
+  // the one inbox (REQ-080): the addresses of the five old ones, still in to-dos, alerts and emails, open the same conversation there
+  async redirects() {
+    const to = (source: string, destination: string, view?: string) => ({ source, destination, permanent: false, ...(view ? { has: [{ type: 'query' as const, key: 'view', value: view }] } : {}) });
+    return [to('/staff/inbox/:chat(-?\\d{1,20})', '/staff/inbox?show=all&open=telegram%3A:chat'), to('/staff/chat/:id([0-9a-f-]{36})', '/staff/inbox?show=all&open=chat%3A:id'), to('/staff/chat', '/staff/inbox?channel=chat'), to('/staff/unanswered', '/staff/inbox'),
+      to('/staff/social', '/staff/inbox?channel=social', 'inbox'), to('/admin/social', '/staff/inbox?channel=social', 'inbox')];
+  },
   // the Search Console and Bing verification slot (kit 0.1.7)
   async rewrites() {
     return [

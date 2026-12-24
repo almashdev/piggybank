@@ -45,6 +45,7 @@ select pg_temp.patch_fn('app.job_leads_unassigned()', $o$  return n;$o$, $n$  if
   return n;$n$);
 select pg_temp.patch_fn('app._lead_json(pb.lead)', $o$'score', l.score,$o$, $n$'why', (select h.why from app._lead_heat(l.visitor) h), 'last_signal_at', (select max(g.at) from pb.visitor_signal g where g.visitor = l.visitor), 'score', l.score,$n$);
 select pg_temp.patch_fn('app._leads_list(uuid,jsonb)', $o$l.status = p ->> 'status')$o$, $n$l.status = p ->> 'status' or (p ->> 'status' = 'hot' and l.level = 'hot' and l.status in ('new', 'contacted', 'qualified')))$n$);
+select pg_temp.patch_fn('app._lead_get(uuid,jsonb)', $o$jsonb_build_object('lead', app._lead_json(l),$o$, $n$jsonb_build_object('lead', app._lead_json(l), 'chat', (select c.chat_id::text from pb.tg_chat c where c.lead_id = l.id order by c.last_in_at desc nulls last limit 1),$n$);
 select pg_temp.patch_fn('app._leads_list(uuid,jsonb)', 'limit 300', 'limit 2000');
 select pg_temp.patch_fn('app._cardholders(uuid,jsonb)', 'limit 300', 'limit 2000');
 select pg_temp.patch_fn('app._cardholders(uuid,jsonb)', 'c.is_test,', $n$c.is_test, c.telegram_username as telegram, c.tier, app._bal(c.id) as balance_cents, c.restricted_case is not null as restricted,$n$);

@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Badge, Do, Head, Table, when } from '@/features/portal/ui';
+import { Badge, Do, Head, Table, waited, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
-import { who, type Lead } from '../page';
+import { who, type Lead } from '@/features/portal/lists';
 
-interface Detail { lead: Lead; notes: Array<{ at: string; body: string; by: string | null }>; signals: Array<{ at: string; kind: string; path: string; label: string }> }
+interface Detail { lead: Lead; chat: string | null; notes: Array<{ at: string; body: string; by: string | null }>; signals: Array<{ at: string; kind: string; path: string; label: string }> }
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
@@ -13,16 +13,18 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const l = d.lead, path = `/staff/leads/${id}`;
   return (<>
     <Head title={who(l)} purpose="One lead: who they are, what they did on the site, and your notes." topics={['leads']}>
-      <p><Badge s={l.status} /> <Badge s={l.level} /> score {l.score} · from {l.source} · {when(l.created_at)}{l.owner ? ` · owner ${l.owner}` : ' · no owner'}</p>
+      <p className="tags"><Badge s={l.status} /><Badge s={l.level} /></p>
+      {l.why && <p>{l.why}{l.last_signal_at ? `, ${waited(l.last_signal_at)} ago` : ''}. <span className="hint">Interest {l.score}, it cools down with time.</span></p>}
+      <p className="hint">From {l.source} · {when(l.created_at)}{l.owner ? ` · owner ${l.owner}` : ' · no owner'}</p>
     </Head>
     <div className="panel"><h2>Contact</h2>
       {l.email && <p>Email: <a href={`mailto:${l.email}`}>{l.email}</a></p>}
-      {l.has_telegram && <p>Telegram{l.telegram_username ? `: @${l.telegram_username}` : ''}. <Link href="/staff/inbox">Open the inbox</Link> to reply.</p>}
+      {l.has_telegram && <p>Telegram{l.telegram_username ? `: @${l.telegram_username}` : ''}. {d.chat ? <Link href={`/staff/inbox?open=telegram:${d.chat}`}>Open the chat to reply</Link> : <Link href="/staff/inbox?channel=telegram&show=all">Open the inbox to reply</Link>}</p>}
       {l.message && <p className="bubble">{l.message}</p>}
       <div className="row">
         {!l.owner_id ? <Do name="lead_claim" path={path} set={{ id }} submit="Claim this lead" /> : <Do name="lead_release" path={path} set={{ id }} submit="Release" />}
         <Do name="lead_set_status" path={path} set={{ id }} submit="Set status">
-          <select className="input" name="status" aria-label="Status" defaultValue={l.status}>{['new', 'contacted', 'qualified', 'won', 'lost', 'spam'].map((s) => <option key={s}>{s}</option>)}</select>
+          <select className="input" name="status" aria-label="Status" defaultValue={l.status}>{['new', 'contacted', 'qualified', 'won', 'lost', 'spam'].map((s) => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}</select>
         </Do>
       </div>
     </div>
