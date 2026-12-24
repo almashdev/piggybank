@@ -15,6 +15,7 @@ import { unsubscribeHeaders } from '@almash/kit/src/email/outbox.ts';
 import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest.ts';
 import { maskPersonal } from '@almash/kit/src/db/friendly.ts';
 import { processIssuerEvents, reconcile, runIssuerCommands, sendCardMail } from './card';
+import { deleteAccounts } from './deletion';
 import { statusChannel, statusProbe } from './status-checks';
 import { channelHealth, publishDue, pullInbox, pullMetrics, socialTick } from './social';
 
@@ -199,6 +200,7 @@ const JOBS: Job[] = [
   { name: 'health', every: 5, run: health },
   { name: 'crash_sweep', every: 60, run: () => call('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: sendAdminDigests },
+  { name: 'account_deletion', every: 5, run: deleteAccounts },
   { name: 'purge', every: 1440, run: () => call('job_purge') },
   { name: 'notices_purge', every: 1440, run: () => call('holder_notices_purge') }
 ];

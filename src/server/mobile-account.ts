@@ -12,6 +12,7 @@ import { addressFrom, sealAddress } from '@/features/card/address';
 import { statementCsv, statementPdf, type Statement } from '@/features/card/statement';
 import { accountOptions, hDo, hGet, issuerState, tgCode, type Holder } from './account';
 import { cardIssuer, ensureAddress, liveRate } from './card';
+import type { DeleteState } from './deletion';
 import { fileStore } from './files';
 import { queueEmail } from './mail';
 import { publicSettings } from './public';
@@ -142,7 +143,9 @@ export const accountRoutes: Ext = async (req, path, body) => {
       return { d, b, link: pub.telegram_bot ? botLink(pub.telegram_bot, `ref_${d.code}`) : '' };
     }
     case 'support/log': { const h = await holder(req); return call('ch_support', { p_sid: h.sid }); }
-    case 'delete': { const h = await writer(req); await call('ch_delete_request', { p_sid: h.sid }); return { say: 'We have your request to delete this account.' }; }
+    case 'delete': { const h = await writer(req); await call('ch_delete_request', { p_sid: h.sid }); return { say: 'We have your request to delete this account. You can stop it here until the day comes.' }; }
+    case 'delete/state': { const h = await holder(req); return call<DeleteState>('ch_delete_state', { p_sid: h.sid }); }
+    case 'delete/cancel': { const h = await writer(req); return { say: (await call<boolean>('ch_delete_cancel', { p_sid: h.sid })) ? 'Stopped. Your account stays open.' : 'There is no deletion to stop.' }; }
     // ------------------------------------------------------------------ concierge (cardholder side) and business
     case 'concierge': {
       const h = await holder(req);

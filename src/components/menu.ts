@@ -8,7 +8,7 @@ export const MENU: MenuItem[] = [
   { label: 'Compare', href: '/compare', hint: 'PiggyBank against other crypto cards' },
   { label: 'Learn', href: '/guide', allLabel: 'Cardholder guide', children: [
     { label: 'Cardholder guide', href: '/guide' }, { label: 'Countries', href: '/in' }, { label: 'Questions', href: '/faq' },
-    { label: 'Reviews', href: '/reviews' }, { label: 'Transparency', href: '/transparency' }, { label: 'About', href: '/about' },
+    { label: 'Reviews', href: '/reviews' }, { label: 'Transparency', href: '/transparency' }, { label: 'Service status', href: '/status' }, { label: 'Support', href: '/support' }, { label: 'About', href: '/about' },
   ] },
   { label: 'Contact', href: '/contact' },
 ];

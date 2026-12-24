@@ -13,7 +13,7 @@ import { useLoad } from '../../load';
 import { useAuth } from '../../auth';
 import { api } from '../../session';
 import { acct } from '../../account-api';
-import { share, label, type CardJson } from '../../account';
+import { at, share, label, type CardJson } from '../../account';
 
 /** A screen that loads one answer: skeleton, the error with a retry, and pull down to refresh or open the action tray. */
 export function Page<T>({ title, load, deps, actions, onAction, children }: { title: string; load: () => Promise<Answer<T>>; deps?: unknown[]; actions?: PullAction[]; onAction?: (id: string) => void; children: (d: T, reload: () => Promise<void>) => ReactNode }) {
@@ -94,21 +94,28 @@ export function Form({ title, children, submit, onSubmit, busy, note }: { title?
 }
 export const num = (s: string) => (s.trim() === '' ? undefined : Number(s));
 
-/** "Your data": ask for deletion, and sign out (the site's account page). */
-export function DataBox({ asked, onAsked }: { asked: boolean; onAsked?: () => void }) {
+/** "Your data": delete the account (typed confirm), see the day and what is in the way, stop it, and sign out (the site's /account/delete). */
+export function DataBox({ onAsked }: { asked?: boolean; onAsked?: () => void }) {
   const { signOutCustomer } = useAuth();
   const [sure, setSure] = useState(false);
-  const { busy, run, note } = useRun(onAsked);
+  const [word, setWord] = useState('');
+  const { data: d, reload } = useLoad(() => acct.deleteState());
+  const { busy, run, note } = useRun(async () => { await reload(); onAsked?.(); });
+  const blockers = d?.blockers.length ? <><Hint>{d.due_at ? 'Settle this before the day. Nothing is erased while one is open:' : 'In the way today:'}</Hint>{d.blockers.map((b) => <P key={b}>{b}</P>)}</> : null;
   return (
     <Section title="Your data">
-      {asked ? <Note kind="ok">We have your request to delete this account. A person confirms once the cards are closed and any balance is sent back.</Note> : <>
-        <Hint>Ask us to delete this account and what we hold about you.</Hint>
-        <Button title="Request deletion" kind="quiet" onPress={() => setSure(true)} /></>}
+      {d?.due_at ? <>
+        <Note kind="warn">{`This account will be deleted on ${at(d.due_at)}. Until then everything works as before.`}</Note>{blockers}
+        <Button title="Stop the deletion" busy={busy} onPress={() => run(() => acct.deleteCancel())} /></> : <>
+        <Hint>{`Delete this account and what we hold about you. It is erased ${d?.days ?? 30} days after you ask, and you can stop it until then.`}</Hint>
+        <Button title="Delete account" kind="quiet" onPress={() => setSure(true)} /></>}
       {note}
       <Button title="Sign out" kind="quiet" onPress={async () => { await acct_signOut(); await signOutCustomer(); }} />
       <Sheet open={sure} onClose={() => setSure(false)} title="Delete this account?">
-        <P>A person closes your cards and sends back any balance first. This cannot be undone once they confirm.</P>
-        <Button title="Yes, request deletion" busy={busy} onPress={async () => { await run(() => acct.deleteAccount()); setSure(false); }} />
+        <P>Your cards end, your points are lost and everything personal is erased. Money records stay, without your name.</P>
+        {blockers}
+        <Field label="Type DELETE to confirm" value={word} onChangeText={setWord} autoCapitalize="characters" autoComplete="off" maxLength={10} />
+        <Button title="Delete my account" busy={busy} disabled={word.trim().toUpperCase() !== 'DELETE'} onPress={async () => { await run(() => acct.deleteAccount()); setWord(''); setSure(false); }} />
       </Sheet>
     </Section>
   );

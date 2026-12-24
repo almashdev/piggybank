@@ -1,6 +1,9 @@
 import 'server-only';
 import { call } from '@/lib/db/repo';
-import { FAQ, LEGAL, STEPS } from '@/features/site/content';
+import { FAQ, STEPS } from '@/features/site/content';
+import { LEGAL, LEGAL_VERSION, RULES, type LegalDoc } from '@/features/site/legal';
+import { STATUS_WORD, statusDate, statusLead, actionsText, attestRows, changeText, feeRows, incidentText, monthRow, slaText, ATTEST_NONE, ATTEST_WHAT, MONTH_HEAD, SECURITY_TEXT, WALLETS_LATER, type StatusData, type TransparencyData } from '@/features/site/status';
+import { termsData } from './terms';
 import { ABOUT, FEES, HOW, paraMd } from '@/features/site/page-text';
 import { buildPage, linkLabel, type Family, type SeoRow } from '@/features/seo/page';
 import { factsSection, linkSection, stepsSection, textSection } from '@/features/seo/viz';
@@ -26,6 +29,10 @@ const tg: Block = { t: 'cta', kind: 'telegram', label: 'Open the Telegram bot' }
 const tgAs = (label: string): Block => ({ t: 'cta', kind: 'telegram', label });
 const geonames = (kind?: string): Block => ({ t: 'text', muted: true, text: `Place data: ${link('GeoNames', 'https://www.geonames.org')} (CC BY 4.0)${kind === 'neighbourhood' ? `, ${link('OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright')} (ODbL)` : ''}.` });
 const NOT_FOUND = (path: string): PageOut => ({ status: 'not_found', path, title: 'Page not found', trail: [], blocks: [] });
+/** A legal page as blocks: the same text the website draws (features/site/LegalPage.tsx). */
+const legalBlocks = (d: LegalDoc): Block[] => [...head(d.kicker ?? '', d.h1 ?? d.title, d.lead),
+  ...d.sections.flatMap((x): Block[] => [{ t: 'heading', level: 2, text: x.h }, ...texts(x.p ?? []), ...(x.rows?.length ? [{ t: 'facts', rows: x.rows } as Block] : []), ...(x.list?.length ? [{ t: 'list', items: x.list } as Block] : [])]),
+  ...(d.cta ? [{ t: 'cta', kind: 'go', label: d.cta.label, path: d.cta.path } as Block] : [])];
 const factRows = (facts: Array<{ label: string; value: string; source: string; as_of: string }>) => facts.map((f) => ({ label: f.label, value: f.value, note: `${f.source}, ${day(f.as_of)}` }));
 const SLUG = /^[A-Za-z0-9-]{2,40}$/;
 
@@ -200,7 +207,12 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
     }
     case 'legal': {
       const dd = LEGAL[b ?? '']; if (!dd) return NOT_FOUND(path);
-      return page(path, dd.title, [HOME, [dd.title]], [...head('Legal', dd.title), { t: 'text', muted: true, text: 'Version of November 2026. This text is a working draft until the company\'s lawyer has reviewed it.' }, ...dd.sections.flatMap(([h, ps]) => [{ t: 'heading', level: 2, text: h } as Block, ...texts(ps)])]);
+      return page(path, dd.title, [HOME, [dd.title]], legalBlocks({ kicker: `Version of ${LEGAL_VERSION}`, ...dd }));
+    }
+    case 'rewards-terms': case 'cardholder-terms': case 'freeze-policy': case 'support': case 'delete-account': {
+      const r = RULES[path]; if (!r || b) return NOT_FOUND(path);
+      const t = await termsData();
+      return page(path, r.title, [HOME, [r.name]], t ? legalBlocks(r.doc(t)) : [...head('', r.name), { t: 'heading', level: 2, text: 'This page is loading slowly' }, ...texts(['Try again in a minute, or ask in the bot.']), tgAs('Ask the bot')]);
     }
     case 'contact': {
       const s = await publicSettings();
@@ -219,44 +231,35 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
       return page(path, j.title, [HOME, ['Careers', '/careers'], [j.title]], [...head([j.team, j.location, j.kind].filter(Boolean).join(' · '), j.title, j.summary), ...texts(j.body.split(/\n{2,}/).filter(Boolean)), { t: 'heading', level: 2, text: 'Apply' }, { t: 'form', form: 'apply', slug: j.slug }]);
     }
     case 'status': {
-      interface C { key: string; name: string; status: string; note: string | null; uptime_90d: number | null; days: Array<{ d: string; ok: number }> }
-      interface I { id: string; component: string; title: string; impact: string; status: string; started_at: string; resolved_at: string | null; updates: Array<{ status: string; body: string; at: string }> }
-      const WORD: Record<string, string> = { operational: 'Working', degraded: 'Slower than normal', partial_outage: 'Partly down', major_outage: 'Down' };
-      const t = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
-      const s = await call<{ at: string; overall: number; components: C[]; incidents: I[] }>('status_public').catch(() => null);
+      if (b) return NOT_FOUND(path);
+      const s = await call<StatusData>('status_public').catch(() => null);
       return page(path, 'PiggyBank service status', [HOME, ['Service status']], [
         ...head('Service status', 'Is PiggyBank working?'),
         ...(!s ? <Block[]>[{ t: 'heading', level: 2, text: 'Status is loading slowly' }, ...texts(['We could not read the live status just now. If something is not working, message the bot and a person will tell you.'])] : <Block[]>[
-          ...texts([s.overall === 0 ? 'Everything is working.' : s.overall === 1 ? 'Something is slower than normal. Details below.' : 'Something is down. Details and updates below.'], true),
-          { t: 'text', muted: true, text: `Checked every minute. Last check ${t(s.at)} (Toronto time).` },
-          ...s.components.map((x) => ({ t: 'status', name: x.name, state: x.status, word: WORD[x.status] ?? x.status, uptime: x.uptime_90d, days: x.days.slice(-90).map((q) => q.ok) }) as Block),
+          ...texts([statusLead(s)], true),
+          { t: 'text', muted: true, text: s.at ? `Checked every few minutes. Last check ${statusDate(s.at)} (Toronto time).` : 'The first check has not run yet.' },
+          ...s.components.map((x) => ({ t: 'status', name: x.name, state: x.status, word: STATUS_WORD[x.status] ?? x.status, uptime: x.uptime_90d, days: x.days.slice(-90).map((q) => q.ok) }) as Block),
           { t: 'heading', level: 2, text: 'Incidents in the last 90 days' },
-          ...(s.incidents.length ? s.incidents.map((i) => ({ t: 'cards', items: [{ title: i.title, meta: `${i.component} · ${i.status === 'resolved' ? `resolved ${t(i.resolved_at ?? i.started_at)}` : i.status} · started ${t(i.started_at)}`, body: i.updates.map((u) => `${t(u.at)}: ${u.body}`).join('\n') }] }) as Block) : [{ t: 'text', muted: true, text: 'No incidents in the last 90 days.' } as Block])]),
-        ...texts([`See also ${link('transparency numbers', '/transparency')}. The official status updates are also posted in our Telegram channel.`]), tgAs('Ask the bot')]);
+          ...(s.incidents.length ? s.incidents.map((i) => ({ t: 'cards', items: [{ title: i.title, meta: `${i.component} · ${i.status === 'resolved' ? `resolved ${statusDate(i.resolved_at ?? i.started_at)}` : i.status} · started ${statusDate(i.started_at)}`, body: i.updates.map((u) => `${statusDate(u.at)}: ${u.body}`).join('\n') }] }) as Block) : [{ t: 'text', muted: true, text: 'No incidents in the last 90 days.' } as Block])]),
+        ...texts([`See also ${link('transparency numbers', '/transparency')}.${s?.channel ? ` Incidents are also posted in ${link('our Telegram channel', `https://t.me/${s.channel}`)}.` : ''}`]), tgAs('Ask the bot')]);
     }
     case 'transparency': {
-      interface T { fee_bps: number; fx: string; tiers: Array<{ name: string; design: string; price_cents: number | null; one_time: boolean; rate: number }>; physical_usd: number; point_cents: number; custody: string; wallets: string; security_contact: string; last_pentest: string; wind_down_days: number; wind_down_months: number; month: string;
-        actions: { cases: number; by_reason: Record<string, number>; median_hours: number | null; returned_pct: number | null }; disputes: { opened: number; won: number; lost: number }; sla: Array<{ tier: string; target_hours: number; on_time_pct: number | null }>;
-        attestation: { at: string; balances_cents: number; points_cents: number; pending_topups: number; program_cents: number | null } | null; terms: Array<{ at: string; what: string }> }
-      const usd = (n: number | null | undefined) => `$${(Number(n ?? 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-      const d = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'long', day: 'numeric', year: 'numeric' });
-      const x = await call<T>('transparency_public').catch(() => null);
+      const x = await call<TransparencyData>('transparency_public').catch(() => null);
+      const d = (iso: string) => new Date(iso).toLocaleDateString('en-US', { timeZone: 'America/Toronto', month: 'long', day: 'numeric', year: 'numeric' });
       const body: Block[] = !x ? [{ t: 'heading', level: 2, text: 'The numbers are loading slowly' }, ...texts(['Try again in a minute, or ask in the bot.'])] : [
         { t: 'heading', level: 2, text: 'Fees: the whole list' },
-        { t: 'facts', rows: [{ label: 'Top-up', value: `${x.fee_bps / 100}% of each top-up, shown before you send`, note: 'Your wallet pays its own network fee' }, { label: 'Spending, declines, disputes, refunds', value: '$0' }, { label: 'Foreign purchases', value: x.fx },
-          ...x.tiers.map((q) => ({ label: `${q.name} tier`, value: q.price_cents ? `${usd(q.price_cents)}${q.one_time ? ' once, with 12 months' : ' a year'}, or by spend` : 'Free', note: q.design })),
-          { label: 'Physical replacement card', value: usd(x.physical_usd * 100) }, { label: 'Points', value: `1 point = ${x.point_cents} cents as card balance`, note: 'Never paid out as crypto or cash' }] },
+        { t: 'facts', rows: feeRows(x) },
         { t: 'heading', level: 2, text: 'Where the money is' }, ...texts([x.custody]),
-        ...(x.wallets ? [...texts(['Our deposit wallets, for anyone to check on chain:']), { t: 'mono', text: x.wallets } as Block] : [{ t: 'text', muted: true, text: 'Our deposit wallet addresses are published here once the funding processor is live.' } as Block]),
-        ...(x.attestation ? texts([`On ${d(x.attestation.at)}: cardholder balances ${usd(x.attestation.balances_cents)}, points owed ${usd(x.attestation.points_cents)}, ${x.attestation.pending_topups} top-ups in progress${x.attestation.program_cents !== null ? `, program account ${usd(x.attestation.program_cents)}` : ''}. An outside attestation is planned.`]) : []),
-        { t: 'heading', level: 2, text: `When we act on an account (${x.month})` },
-        ...texts([`Accounts restricted: ${x.actions.cases}${Object.keys(x.actions.by_reason).length ? ` (${Object.entries(x.actions.by_reason).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`).join(', ')})` : ''}. Median time to a decision: ${x.actions.median_hours ?? 'none yet'}${x.actions.median_hours !== null ? ' hours' : ''}. Restored or balance returned: ${x.actions.returned_pct ?? 'none yet'}${x.actions.returned_pct !== null ? '%' : ''}.`,
-          'Our promise: a case card at once with the reason, a first human reply within 24 hours, a decision within 5 business days, and the remaining balance returned unless a legal order stops it. Extra checks happen only after a flagged deposit, chargeback abuse, an issuer request or a legal order.',
-          `Disputes: ${x.disputes.opened} opened, ${x.disputes.won} won, ${x.disputes.lost} lost. Disputes are always free.`]),
-        { t: 'heading', level: 2, text: 'Support times we hit' }, { t: 'list', items: x.sla.map((q) => `${q.tier}: first reply promised within ${q.target_hours} hours, on time ${q.on_time_pct ?? 'n/a'}${q.on_time_pct !== null ? '%' : ''}`) },
-        { t: 'heading', level: 2, text: 'If we ever close' }, ...texts([`${x.wind_down_days} days' notice, and balances stay withdrawable for ${x.wind_down_months} months.`]),
-        { t: 'heading', level: 2, text: 'Security' }, ...texts([`PiggyBank never stores a card number or security code: the card issuer holds them and shows them only in its own secure view. Online payment checks (3DS) are on by default. Report a security problem to ${x.security_contact}${x.last_pentest ? `. Last outside security test: ${x.last_pentest}` : ''}.`]),
-        { t: 'heading', level: 2, text: 'Rewards terms changes' }, ...(x.terms.length ? [{ t: 'list', items: x.terms.map((q) => `${d(q.at)}: ${q.what}`) } as Block] : [{ t: 'text', muted: true, text: "No changes since launch. A change only affects future earning, with 30 days' notice." } as Block])];
+        ...(x.wallets ? [...texts(['Our deposit wallets, for anyone to check on chain:']), { t: 'mono', text: x.wallets } as Block] : [{ t: 'text', muted: true, text: WALLETS_LATER } as Block]),
+        { t: 'heading', level: 2, text: 'Monthly balance statement' }, ...texts([ATTEST_WHAT]),
+        ...(x.attestations.length ? x.attestations.map((a) => ({ t: 'facts', rows: attestRows(a) }) as Block) : [{ t: 'text', muted: true, text: ATTEST_NONE } as Block]),
+        { t: 'heading', level: 2, text: 'When we act on an account' }, ...texts([actionsText(x), `The rules are on the ${link('account actions page', '/freeze-policy')}. Extra checks happen only after a flagged top-up, dispute abuse, an issuer request or a legal order.`]),
+        { t: 'table', head: MONTH_HEAD, rows: x.months.map(monthRow) },
+        { t: 'heading', level: 2, text: 'Support times we hit' }, { t: 'list', items: x.sla.map(slaText) },
+        { t: 'heading', level: 2, text: 'Incident log' }, ...(x.incidents.length ? [{ t: 'list', items: x.incidents.map(incidentText) } as Block] : [{ t: 'text', muted: true, text: 'No incidents in the last 12 months.' } as Block]),
+        { t: 'heading', level: 2, text: 'If we ever close' }, ...texts([`You get ${x.wind_down_days} days of notice, and balances stay withdrawable for ${x.wind_down_months} months.`]),
+        { t: 'heading', level: 2, text: 'Security' }, ...texts([`${SECURITY_TEXT} Report a security problem to ${x.security_contact}.${x.last_pentest ? ` Last outside security test: ${x.last_pentest}.` : ''}`]),
+        { t: 'heading', level: 2, text: 'Changes to points, fees and tiers' }, ...texts([`A change that is worse for you starts ${x.notice_days} days after we tell you.`]), ...(x.terms.length ? [{ t: 'list', items: x.terms.map((q) => `${d(q.at)}: ${changeText(q)}`) } as Block] : [{ t: 'text', muted: true, text: 'No changes since launch.' } as Block])];
       return page(path, 'PiggyBank transparency', [HOME, ['Transparency']], [...head('Transparency', 'The numbers behind the card'), ...body, ...texts([`See the live ${link('service status', '/status')} and the ${link('fee schedule', '/fees')}.`]), tgAs('Ask the bot')]);
     }
     case 'reviews': {
@@ -362,7 +365,7 @@ export async function publicShell() {
     menu: MENU, pages: pages.map((p) => ({ path: p.path, name: p.name, note: p.note })),
     footer: [
       { title: 'PiggyBank', links: ['/how-it-works', '/fees', '/spend', '/compare', '/in', '/faq', '/guide', '/about', '/reviews', '/search'].map((p) => ({ path: p, label: FIXED_PAGES.find((f) => f.path === p)?.name ?? p })) },
-      { title: 'More', links: [{ path: '/contact', label: 'Contact' }, { path: '/careers', label: 'Careers' }, ...(s.games_on ? [{ path: '/play', label: 'Prize game' }] : []), { path: '/legal/privacy', label: 'Privacy' }, { path: '/legal/terms', label: 'Terms' }, { path: '/legal/cancellation', label: 'Cancellation' }, { path: '/legal/cookies', label: 'Cookies' }] }
+      { title: 'More', links: [{ path: '/contact', label: 'Contact' }, { path: '/support', label: 'Support' }, { path: '/careers', label: 'Careers' }, ...(s.games_on ? [{ path: '/play', label: 'Prize game' }] : []), { path: '/legal/privacy', label: 'Privacy' }, { path: '/legal/terms', label: 'Terms' }, { path: '/cardholder-terms', label: 'Cardholder terms' }, { path: '/rewards-terms', label: 'Points terms' }, { path: '/freeze-policy', label: 'Account actions' }, { path: '/delete-account', label: 'Delete your account' }, { path: '/legal/cancellation', label: 'Cancellation' }, { path: '/legal/cookies', label: 'Cookies' }] }
     ],
     games_on: !!s.games_on, game_title: s.game_title ?? '', chat_on: !!s.chat_on, chat_greeting: s.chat_greeting || 'Hi. Ask us anything about the card.',
     support_email: s.support_email ?? '', legal_line: `${s.legal_entity || 'PiggyBank'}${s.postal_address ? `, ${s.postal_address}` : ''}.`, disclaimer: 'Crypto prices move. Nothing on this site is investment advice.'

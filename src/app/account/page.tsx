@@ -7,7 +7,7 @@ import { SkelCard, SkelTable } from '@/components/Skeleton';
 import { whenUtc } from '@/lib/dates';
 import { call } from '@/lib/db/repo';
 import { getHolder, hGet, issuerState, type Holder } from '@/server/account';
-import { acceptTermsAction, accountSignOutAction, deleteRequestAction, supportAction } from '@/server/actions/account';
+import { acceptTermsAction, accountSignOutAction, supportAction } from '@/server/actions/account';
 import { cardAct } from '@/server/actions/card';
 import { CardFace, CardNav, Empty, Footer, Money, Progress, Section, TxRows, type CardJson, type TxJson } from '@/features/card/ui';
 import { pts, usd } from '@/features/card/format';
@@ -26,7 +26,7 @@ export default async function Page() {
   if (!h.terms_ok) return (<>
     <p className="kicker">Before you continue</p><h1>Cardholder terms</h1>
     <p className="lead">Read the cardholder terms (version {st.terms_version}), then accept them to open your account. Your first virtual card is made right after.</p>
-    <p><a href="/legal/terms" target="_blank" rel="noopener">Read the terms</a></p>
+    <p><a href="/cardholder-terms" target="_blank" rel="noopener">Read the cardholder terms</a> · <a href="/rewards-terms" target="_blank" rel="noopener">Read the points terms</a></p>
     {h.view_as ? <p className="muted">This cardholder has not accepted the current terms yet, so their account pages are closed.</p> : <>
       <form action={acceptTermsAction}><button className="btn btn--primary" type="submit">I accept the terms</button></form>
       <form action={accountSignOutAction} style={{ marginTop: 16 }}><button className="btn btn--sm" type="submit">Sign out</button></form></>}
@@ -39,8 +39,8 @@ export default async function Page() {
     <Suspense fallback={<><SkelCard /><SkelTable rows={5} /></>}><Dashboard h={h} /></Suspense>
     <Suspense fallback={<SkelCard />}><Support h={h} /></Suspense>
     {!h.view_as && <Section title="Your data">
-      {h.deletion_requested ? <p className="ok-note">We have your request to delete this account. A person confirms once the cards are closed and any balance is sent back.</p>
-        : <form action={deleteRequestAction}><p className="muted">Ask us to delete this account and what we hold about you.</p><button className="btn btn--sm" type="submit">Request deletion</button></form>}
+      {h.delete_due_at ? <p className="alert" role="status">This account will be deleted on {whenUtc(h.delete_due_at)}. <Link href="/account/delete">See what is in the way, or stop it</Link></p>
+        : <p className="muted">See <Link href="/legal/privacy">what we hold about you</Link>, or <Link href="/account/delete">delete your account</Link>.</p>}
       <form action={accountSignOutAction} style={{ marginTop: 24 }}><button className="btn btn--sm" type="submit">Sign out</button></form></Section>}
     <Footer />
   </>);
