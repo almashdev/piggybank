@@ -10,17 +10,16 @@ import { ORIGIN } from '@/lib/site';
 import { BRAND } from '../../emails/src/brand.ts';
 import { requireAdmin } from '@/lib/server/session';
 
-// The investor portal (kit investor; reference platform release 50, 4300 and 4301): PiggyBank's own documents and
-// release notes only. The database decides everything through app.investor(p_name, p). FILE_LINK_SECRET signs the
+// The investor portal (kit investor): PiggyBank's own documents and
+// release notes only (src/lib/infra.test.ts fails when a release note names another company). The database decides everything through app.investor(p_name, p). FILE_LINK_SECRET signs the
 // 5-minute document links (at least 32 characters; without it documents do not open).
 export const BUSINESS = BRAND.name;
-const SISTERS = ['CarmaCars', 'Ajar', 'EJAR', 'Boook', 'BuyBack', 'CleanGuys', 'Clean Guys', 'TokenRocket', 'PiggyBank', 'Zillions', 'AdRunners', 'Almash'].filter((b) => b !== BRAND.name);
 let deps: InvestorDeps | null = null;
 export function investorDeps(): InvestorDeps {
   deps ??= {
     slug: 'piggybank', base: '/investor', secure: ORIGIN.startsWith('https://'),
     fileSecret: (process.env.FILE_LINK_SECRET ?? '').trim(),
-    brand: { name: BRAND.name, origin: ORIGIN, accent: BRAND.pinkDeep, accentText: '#ffffff', footer: 'PiggyBank, a brand of Almash Corp, Toronto, Ontario, Canada.', contactEmail: 'investors@piggybank.cards' },
+    brand: { name: BRAND.name, origin: ORIGIN, accent: BRAND.pinkDeep, accentText: '#ffffff', footer: 'PiggyBank, piggybank.cards.', contactEmail: 'investors@piggybank.cards' },
     call: <T,>(name: string, p: Record<string, unknown>) => call<T>('investor', { p_name: name, p })
   };
   return deps;
@@ -38,4 +37,4 @@ export async function requireInvestor(): Promise<{ me: InvestorMe; cookie: strin
 }
 export const readLibrary = (cookie: string): Promise<Library> => investorLibrary(investorDeps(), cookie);
 export const markNoticesRead = (cookie: string): Promise<void> => investorNoticesRead(investorDeps(), cookie);
-export const investorFeedItems = (): FeedItem[] => investorFeed(updates as DeckUpdate[], { brands: SISTERS });
+export const investorFeedItems = (): FeedItem[] => investorFeed(updates as DeckUpdate[]);

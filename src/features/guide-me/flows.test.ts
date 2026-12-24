@@ -6,7 +6,7 @@ import { checkFlows } from '@almash/kit/src/guide-me/check.ts';
 import type { Flow } from '@almash/kit/src/guide-me/engine.ts';
 
 // Guide me step files (0039): whole, only PiggyBank's roles, people and portals, and every element a step names is on a
-// live screen (a data-guide="..." in the code; kit check.ts, as the Almash site's flows.test.ts).
+// live screen (a data-guide="..." in the code; kit check.ts).
 const SRC = join(import.meta.dirname, '..', '..');
 const code = (d: string): string => readdirSync(d).map((f) => { const p = join(d, f); return statSync(p).isDirectory() ? code(p) : /\.tsx?$/.test(f) ? readFileSync(p, 'utf8') : ''; }).join('\n');
 const flows = readdirSync(join(import.meta.dirname, 'flows')).map((f) => JSON.parse(readFileSync(join(import.meta.dirname, 'flows', f), 'utf8')) as Flow);
