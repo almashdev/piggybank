@@ -3,6 +3,7 @@ import { StaffBugReport, StaffGuide } from '@/features/guide-me/Help';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ActionForm, Live } from '@/components/client';
+import { ToastHost } from '@/components/toast';
 import { act } from '@/server/actions/portal';
 import { signOutAction } from '@/app/sign-in/actions';
 import { isAdmin, type Session } from '@/lib/server/session';
@@ -16,7 +17,7 @@ const ADMIN: Array<[string, string]> = [['/admin', 'Overview'], ['/admin/cards',
 /** One shell for the staff portal and the Admin portal: the same pages for every role, Admin adds its own section. */
 export function PortalShell({ s, children }: { s: Session; children: ReactNode }) {
   return (
-    <div className="portal">
+    <div className="portal"><ToastHost />
       <aside className="side">
         <Link className="logo" href="/staff"><b>Piggy</b>Bank<i /></Link>
         <p className="hint">{s.name} · {s.role.replace('_', ' ')}</p>
