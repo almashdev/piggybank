@@ -7,6 +7,9 @@ select test.eq('more than 254 characters is refused', app._email_norm(repeat('a'
 update pb.setting set value = '"fake"' where key = 'issuer_mode';
 select app.ch_login_start('sec-one@example.test', repeat('5', 63) || 'a', 'sa1');
 select app.ch_login_start('ＳＥＣ-ONE@example.test', repeat('5', 63) || 'b', 'sa2');
+select test.eq('asking for a link makes no account', (select count(*) from pb.cardholder where email::text like 'sec-one%'), 0::bigint);
+select app.ch_login_finish(repeat('5', 63) || 'a');
+select app.ch_login_finish(repeat('5', 63) || 'b');
 select test.eq('a look-alike address signs in to the same account, not a new one', (select count(*) from pb.cardholder where email::text like '%sec-one%' or email::text like '%ＳＥＣ%'), 1::bigint);
 select test.throws('a Cyrillic look-alike makes no account', format($$select app.ch_login_start(%L, %L, 'sa3')$$, E'sec-оne@example.test', repeat('5', 63) || 'c'), 'valid email');
 select test.throws('the table refuses a look-alike written directly', $$insert into pb.cardholder (email) values (E'аdmin@example.test')$$, 'valid email');

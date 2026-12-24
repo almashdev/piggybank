@@ -2,7 +2,8 @@
 select test.suite('phone_alerts');
 update pb.setting set value = '"fake"' where key = 'issuer_mode';
 select app.ch_login_start('pa@example.test', repeat('9', 63) || '1', 'pa1');
-create temp table t_pa as select app.ch_login_finish(repeat('9', 63) || '1') as sid, (select id from pb.cardholder where email = 'pa@example.test') as holder;
+create temp table t_pa as select app.ch_login_finish(repeat('9', 63) || '1') as sid, null::uuid as holder;
+update t_pa set holder = (select id from pb.cardholder where email = 'pa@example.test');
 select app.ch_native_push_put((select sid from t_pa), repeat('a', 40), 'ios', 'Test phone');
 
 select app._push((select holder from t_pa), 'support', 'PiggyBank support replied', 'my secret card question', '/account');
