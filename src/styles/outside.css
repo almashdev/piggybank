@@ -1,0 +1,6 @@
+/* Pages for people outside the team: the business portal, a document to sign, a referral partner's own page (REQ-080). */
+.desk h2 { font-size: 1.5rem; margin-top: var(--s-6); }
+@media (max-width: 60rem) {
+  .site-head .btn--sm, .desk .btn { min-height: 44px; }
+  .desk summary { min-height: 44px; align-content: center; cursor: pointer; }
+}

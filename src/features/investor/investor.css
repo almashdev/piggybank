@@ -1,0 +1,7 @@
+/* The documents an investor reads on the site: tables become one block per row on a phone. */
+.iv-read { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; } .iv-read li { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; } .iv-read .iv-doc { flex: 1 1 14rem; display: grid; gap: 2px; min-width: 0; }
+.iv-table table { width: 100%; border-collapse: collapse; } .iv-table :is(th, td) { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: break-word; } .iv-table thead th { color: var(--text-2); font-size: 0.875rem; }
+@media (max-width: 39.99rem) {
+  .iv-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .iv-table :is(table, tbody, tr, th, td) { display: block; } .iv-table tr { border-bottom: 1px solid var(--line); padding: 8px 0; } .iv-table tbody :is(th, td) { border: 0; padding: 2px 0; }
+  .iv-table td::before { content: attr(data-label) ': '; color: var(--text-2); font-size: 0.875rem; }
+}
