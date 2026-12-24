@@ -714,6 +714,14 @@ insert into app.door_entry (call, name, fn) values
   ('staff_read', 'townhalls', '_townhalls'), ('admin_do', 'townhall_save', '_townhall_save'),
   ('admin_read', 'esign', '_esign'), ('admin_do', 'esign_publish', '_esign_publish'), ('admin_do', 'esign_void', '_esign_void'), ('admin_do', 'esign_file', '_esign_file');
 
+-- ---- a referral payout is marked paid with the transfer it went out in
+alter table pb.referral_commission add column paid_ref text check (length(paid_ref) between 4 and 120);
+select pg_temp.patch_fn('app._referral_commission_paid(uuid,jsonb)', $o$begin
+  update pb.referral_commission set status = 'paid', paid_at = now(), paid_by = p_staff where$o$, $n$begin
+  if length(btrim(coalesce(p ->> 'ref', ''))) not between 4 and 120 then raise exception 'Enter the reference of the transfer, for example its transaction hash.' using errcode = '22023'; end if;
+  update pb.referral_commission set status = 'paid', paid_at = now(), paid_by = p_staff, paid_ref = btrim(p ->> 'ref') where$n$);
+select pg_temp.patch_fn('app._referral_stats(uuid)', $o$'paid_at', paid_at)$o$, $n$'paid_at', paid_at, 'ref', paid_ref)$n$);
+
 select app._lock_tables();
 select app.attach_audit();
 -- the server's list grows by the e-signature functions only (by name: app._grant_server() would open social_decide again, see 0059)

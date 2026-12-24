@@ -111,7 +111,7 @@
         "A review"
       ],
       "answer": 0,
-      "explain": "Bug reports reach the Admins on the health page."
+      "explain": "Bug reports reach the Admins at once, on their own page."
     },
     {
       "prompt": "What does a second sign-in step protect?",

@@ -1,6 +1,6 @@
 ---
 title: PiggyBank team guide
-blurb: Leads, the Telegram inbox, website chat, cardholders and reviews, step by step.
+blurb: Today, the one inbox, leads, cardholders, cases and social, step by step.
 audience: staff
 sort: 1
 ---
@@ -10,53 +10,81 @@ sort: 1
 
 You sign in to the PiggyBank team portal with your own account and a second sign-in step. The menu shows your pages; an Admin also sees the Admin section.
 
-1. Sign in. You land on **Today**.
-2. Open **To do** for your list. Press **Done** when a task is finished or **Tomorrow** to move it.
-3. Add your own task under Add a to-do and press **Add**.
+1. Sign in. You land on **Today**: one list of everything that waits for a person, in the order to do it. Late work is first, then money, then hot leads, then the longest wait.
+2. Each row has its action: **Reply**, **Claim**, **Done** or **Open**. Work from the top.
+3. Open **To do** for your own tasks. Press **Done** when one is finished or **Tomorrow** to move it. Tick several rows to finish them together.
 4. Read this guide, then pass your path in the **Academy**.
 
 | Menu item | What it is for |
 | --- | --- |
+| **Today** | Everything that waits for a person |
+| **Inbox** | Telegram, website chat, support, cases and social in one list |
 | **Leads** | People who showed interest on the site |
-| **Telegram inbox** | Messages from the Telegram bot |
-| **Website chat** | Chats started on the website |
 | **Cardholders** | Cardholder accounts, their card side and their messages |
 | **Cases** | Account actions and support cases, with their promised times |
 | **Disputes** | Card disputes and their timeline |
 | **Reviews** | Reviews waiting to be published |
 | **Search** | Find a person, a chat or a lead |
-| **Visitors** | Who is on the site |
+| **Live now** | Who is on the site this minute |
+| **Visitors** | Who came to the site |
+| **Data checks** | Records with something missing or wrong |
+| **Physical cards** | Card orders and where they are |
+| **Social** | Posts and their approval |
+| **Townhall** | The next team call, its agenda and the notes |
 | **Alerts** | What changed that you should know |
 | **Activity** | Recent events |
 | **Report a bug** | Tell the Admins something is broken |
 
 > Important: never ask a cardholder for their full card number, security code or PIN. The site never shows or stores them.
 
-## Answer the Telegram inbox {#inbox}
-> blurb: The main way people reach us.
+## Answer people in the inbox {#inbox}
+> blurb: Every channel in one list, the longest wait first.
 
-1. Open **Telegram inbox** and open a chat.
-2. Write your answer and press **Send in Telegram**.
-3. When it is answered, press **Close chat**. A new message from that person reopens it, or press **Reopen**.
-4. A chat that is spam or abuse: press **Block**.
+1. Open **Inbox**. **Waiting** shows everyone who waits for an answer. **Mine** shows the ones you answer. **All** shows the answered ones too. Pick a channel above the list if you want only that one.
+2. Open a conversation. The messages are in the middle, and who the person is stands beside them (below them on a small screen).
+3. Pick from **Saved replies** or write your own. Read it before you send. What you type is kept on this device until you send it.
+4. Press the send button, or **Send and next** to open the next person who waits.
+5. When a chat is answered, press **Close chat**. A new message opens it again, or press **Reopen**.
+6. Spam or abuse in Telegram: press **Block this chat**.
 
-> Good to know: while you are talking with someone, the automatic out-of-hours answer and the website AI wait, so the person hears from you only.
+> Good to know: while you talk with someone, the automatic answers wait, so the person hears from you only.
 
-## Answer a website chat {#chat}
-1. Open **Website chat** and open the chat.
-2. Write your answer and press **Send reply**. Press **Close chat** when it is done.
+## Find anything, and the keys {#search}
+> blurb: Search from every page, and work without the mouse.
+
+1. Press / or Ctrl and K on any page. Type a name, an email, a Telegram name, a case number, the last four digits of a card or a transaction hash.
+2. On a list, press j for the next row and k for the one before. Enter opens it.
+3. Press r to go to the reply box and e to press **Done** on the row. Press g, then i, to open the inbox.
+
+| Key | What it does |
+| --- | --- |
+| / or Ctrl K | Search |
+| j and k | Next and previous row |
+| r | Go to the reply |
+| e | Done |
+| g then t, i, l, c, k or d | Today, Inbox, Leads, Cardholders, Cases, To do |
 
 ## Work a lead {#leads}
-1. Open **Leads** and open the lead.
-2. Press **Claim this lead**. If you cannot work it, press **Release**.
+1. Open **Leads**. **Hot** shows the people most likely to act now, with the reason, for example that they opened the bot page twice today. Interest cools down by itself when nothing happens.
+2. Open the lead and press **Claim this lead**. If you cannot work it, press **Release**.
 3. Write what happened and press **Add note**. Set the status and press **Set status**.
-4. Admins: press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+4. Several at once: tick the rows, then choose the action in the bar that appears.
+5. Filters and sorting are kept in the address. Press **Save this view** to keep a filter you use often.
+6. Admins: press **Dashboard** at the top of Leads to see where leads come from and what became of them.
 
 ## Help a cardholder {#cardholders}
-1. Open **Cardholders** and open the account.
-2. Read the messages, write your answer and press **Send reply**.
-3. Press **View account (read only)** to see the portal as the cardholder does. Card data is not shown in this view.
-4. When a cardholder asked to delete their account and the card is closed, press **Close this account**.
+> blurb: One page per person, in six tabs.
+
+1. Open **Cardholders** and open the account. **Summary** says what waits, the balance, the tier and the last events.
+2. **Money** lists top-ups, payments and the balance history. **Cards** shows each card and its state. **Cases** lists cases and disputes.
+3. **Notes** is for the team only. The person never sees them.
+4. Answer the messages in the **Inbox**.
+5. An Admin finds the account actions under **Actions**. Each one says what will happen before it asks you to confirm.
+
+## See the account as the person sees it {#account-view}
+1. An Admin opens the account, then **Actions**, and presses **View account (read only)**.
+2. You see the pages of the person. Nothing can be changed and card data is hidden. The view ends by itself, and each one is in the audit log.
+3. Press **Leave this view** to go back.
 
 ## Reviews {#reviews}
 1. Open **Reviews**. Press **Publish** to show a real review or **Hide** to keep it off the site.
@@ -85,28 +113,43 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 | A cardholder sends a card number in chat | Do not repeat it. Ask them to delete the message and never send it again. |
 | A cardholder asks about a payment you cannot see | The card service may not be answering. Tell them we will check, and add a to-do. |
 | Someone asks if the card needs ID | Answer from the cardholder terms only; never promise anything the terms do not say. |
-| A chat is spam | Press **Block** in **Telegram inbox**. |
+| A chat is spam | Press **Block this chat** in the **Inbox**. |
 | A page shows an error | Reload the page once. If it stays, use **Report a bug**. |
 
 ## Cases {#cases}
 > blurb: The account-action promise: a case card at once, a reply in 24 hours, a decision in 5 business days.
 
-1. Open **Cases**. Late ones are marked; you also get a to-do and a push an hour before a first reply is due.
-2. Write your reply and press **Send reply**. The bot delivers it with your first name. Set what we need from the person, and whether we are waiting on them.
-3. An Admin decides: restored (the cards work again), balance returned, legal hold or resolved. The person sees the decision at once.
-4. To protect an account, open the cardholder and use Freeze this account with a reason category. Every card freezes and the person sees a case card.
+1. Open **Cases**, or answer them in the **Inbox**. Late ones are marked; you also get a to-do an hour before a first reply is due.
+2. Write your reply and press **Send reply**. The bot delivers it with your first name.
+3. If you need something, open **Say what we need from them** before you send, and say whether the next step is theirs.
+4. An Admin decides: restored, balance returned, legal hold or resolved. The person sees the decision at once.
+5. To protect an account, an Admin opens the cardholder, then **Actions**. Every card freezes and the person gets a case.
 
 > Important: never promise an outcome or a date the case does not show, and never ask for identity documents.
 
 ## Disputes {#disputes}
 1. Open **Disputes**. Disputes are free for the cardholder. There is no credit while one is open; the money comes back only when the card network decides for the cardholder.
-2. When the issuer has no disputes connection, move a dispute along by hand with a short note the person sees.
+2. Read the reason and the files the person added. Opening a file is recorded in the audit log.
+3. When the issuer has no disputes connection, move the dispute along by hand: choose the status, write a short note the person sees and press **Update**.
 
-## Disputes, physical cards and social {#r6}
-> blurb: Evidence files, physical card orders and the Social queue.
+## Physical cards {#shipments}
+1. Open **Physical cards** to see every order: ordered, engraving, shipped with its tracking number, delivered.
+2. Tell the cardholder what you see. An Admin ships the cards and is the only one who can open an address.
 
-1. On **Disputes** each dispute lists the files the cardholder added. Opening one is recorded in the audit log.
-2. **Physical cards** shows every order and where it is, so you can answer the cardholder. Admins ship them.
-3. On **Social** write and edit posts. If you are a social approver, press **Approve this text** or **Ask for changes**. Image and video posts need their file first: use **Add the file** on the post.
-4. **Inbox** (in Social) lists the comments and DMs that need a person, with the time left to reply. Answer with **Send the reply**. Never promise a refund or discuss a balance in public: ask the person to write to the bot.
+## Social posts {#social}
+1. Open **Social**. The queue is a week calendar. Open a post to see exactly what each channel will show.
+2. If you are a social approver, press **Approve this text** or **Ask for changes**. To approve several, tick them in the calendar and use the bar that appears. A post that needs a fix or a file cannot be ticked.
+3. Image and video posts need their file first: use **Add the file** on the post.
+4. Comments and direct messages that need a person are in the **Inbox**. Never promise a refund or discuss a balance in public: ask the person to write to the bot.
 
+## Live now {#live-now}
+1. Open **Live now** to see who is on the site this minute, the page they are on and where they came from.
+2. A visitor is a random id until they leave an email or start the bot. Then the row links to the lead.
+
+## Data checks {#data-checks}
+1. Open **Data checks**. Each line is a record with something missing or wrong, and says what to do.
+2. Open the record, fix it, and the line goes away by itself.
+
+## Townhall {#townhall}
+1. Open **Townhall** for the next team call. Read the agenda and press **Join the call** when it starts.
+2. The notes of earlier calls stay on the same page.

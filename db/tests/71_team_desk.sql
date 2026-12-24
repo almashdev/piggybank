@@ -107,4 +107,5 @@ select test.eq('the signature queues its signed copy', (select count(*) from app
 select test.throws('a signature cannot be changed', $$update app.signature set signed_name = 'x'$$, 'cannot be changed');
 select test.ok('the signature chain holds', app.signature_chain_check() is null);
 select test.eq('no account or owner step names a card processor or a second email provider', (select count(*) from app.ledger_account where name ilike '%stripe%') + (select count(*) from pb.owner_step where title ilike '%fallback%'), 0::bigint);
+select test.throws('a referral payout is never marked paid without its transfer', format($$select app._referral_commission_paid(%L, '{"id": 1}')$$, (select id from pb.staff limit 1)), 'reference of the transfer');
 select set_config('app.staff_role', '', false);
