@@ -59,10 +59,10 @@ export function SiteScripts({ path, bot, fee }: { path: string; bot: boolean; fe
 export function CookieChoices() { return <button type="button" className="linklike" onClick={() => window.dispatchEvent(new Event('pb:cookies'))}>Cookie choices</button>; }
 
 type Search = ComponentType<{ brand: string; groups: Record<string, string>; placeholder?: string; hint?: string }>;
-/** The search button of the header. The kit's dialog is fetched on the first use and opens at once; "/" and Ctrl+K work from the start. */
+/** The search button of the header. The kit's dialog is fetched on the first use together with its list, so it opens ready to answer; "/" and Ctrl+K work from the start. */
 export function SearchButton({ groups }: { groups: Record<string, string> }) {
   const router = useRouter(), [Box, setBox] = useState<Search | null>(null), host = useRef<HTMLSpanElement>(null);
-  const open = () => { void import('./search-box').then((m) => setBox(() => m.default as Search)).catch(() => router.push('/search')); };
+  const open = () => { void Promise.all([import('./search-box'), fetch('/api/search/index', { credentials: 'omit' }).then((r) => r.text()).catch(() => '')]).then(([m]) => setBox(() => m.default as Search)).catch(() => router.push('/search')); };
   useEffect(() => { if (Box) host.current?.querySelector<HTMLButtonElement>('[data-testid="site-search"]')?.click(); }, [Box]);
   useEffect(() => {
     if (Box) return;

@@ -9,7 +9,7 @@
 .pj-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 24rem; margin-top: 4px; }
 
 .rn { max-width: 26rem; } .rn--wait { min-height: 520px; }
-.rn-bar { display: flex; align-items: center; gap: 14px; min-height: 48px; font-size: 0.9375rem; color: var(--text-2); font-variant-numeric: tabular-nums; } .rn-bar b { color: var(--text); font-size: 1.125rem; }
+.rn-bar { display: flex; align-items: center; gap: 14px; min-height: 48px; font-size: 0.9375rem; color: var(--text-2); font-variant-numeric: tabular-nums; } .rn-bar b { color: var(--text); font-size: 1.125rem; } .rn-bar > span { white-space: nowrap; } .rn-bar { margin-bottom: 8px; } @media (max-width: 22rem) { .rn-bar { gap: 8px; font-size: 0.8125rem; } .rn-bar .btn { padding-inline: 8px; } }
 .rn-lives { display: inline-flex; gap: 5px; margin-left: auto; } .rn-lives i { width: 12px; height: 12px; border-radius: 50%; background: rgb(255 255 255 / 0.15); } .rn-lives i.is-on { background: var(--pink); }
 .rn-mute { inline-size: 44px; block-size: 44px; color: var(--text); flex: none; } .rn-pause { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--text); font: 600 0.9375rem/1 var(--ff); cursor: pointer; }
 .rn-stage { position: relative; height: 440px; max-height: 66dvh; min-height: 320px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid rgb(255 255 255 / 0.14); border-radius: 20px; background: var(--ink-2); overflow: hidden; outline: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; }

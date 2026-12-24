@@ -52,7 +52,7 @@ export function proxy(req: NextRequest) {
   if (display) res.headers.set('x-frame-options', 'SAMEORIGIN');
   res.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
   const seg = req.nextUrl.pathname.split('/')[1] ?? '';
-  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'r', 'search', 'fake-issuer'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); res.headers.set('cache-control', 'no-store'); }
+  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'r', 'search', 'fake-issuer'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); if (!req.nextUrl.pathname.startsWith('/api/search/')) res.headers.set('cache-control', 'no-store'); }
   return res;
 }
 

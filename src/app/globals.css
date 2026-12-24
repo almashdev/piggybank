@@ -230,7 +230,7 @@ html:not([data-motion="reduced"]) .btn:not(.btn--primary)::before { background: 
 
 /* REQ-083: the kit's site menu. Below 56rem the row hides and a Menu button opens the list. */
 .nav .sm { --sm-fg: var(--text-2); --sm-hover: var(--text); --sm-panel-bg: #17171f; --sm-panel-fg: var(--text); --sm-border: var(--line); --sm-gap: var(--s-5); }
-.nav-phone { position: relative; } .nav-phone summary { list-style: none; cursor: pointer; padding: 8px 12px; min-height: 44px; display: flex; align-items: center; font-weight: 600; border: 1px solid var(--line); border-radius: 10px; }
+.nav-phone { position: relative; } .nav-phone > summary { list-style: none; cursor: pointer; padding: 8px 12px; min-height: 44px; display: flex; align-items: center; font-weight: 600; border: 1px solid var(--line); border-radius: 10px; }
 .nav-phone summary::-webkit-details-marker { display: none; }
 .nav-phone__panel { position: absolute; right: 0; top: calc(100% + 8px); width: min(88vw, 20rem); background: #17171f; border: 1px solid var(--line); border-radius: 12px; padding: 8px 16px; max-height: 75vh; overflow: auto; z-index: 30; --sm-fg: var(--text); --sm-hover: var(--pink); --sm-border: var(--line); }
 @media (min-width: 56rem) { .nav-phone { display: none; } }
