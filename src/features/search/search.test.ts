@@ -15,6 +15,11 @@ test('every word must match, and a title match ranks first', () => {
   assert.deepEqual(searchItems(ITEMS, '  '), []);
   assert.deepEqual(searchItems(ITEMS, '<script>'), []);
 });
+test('a question comes before a coin page that only carries the word as a search word', () => {
+  const coins: SearchItem[] = ['Bitcoin', 'Dai'].map((n) => ({ path: `/crypto/${n}`, title: n, text: `Can ${n} top up the card?`, words: 'fees', kind: 'Guide' }));
+  const cost: SearchItem = { path: '/faq#cost', title: 'What does it cost?', text: '4% when you top up.', words: 'fees', kind: 'Question' };
+  assert.equal(searchItems([...coins, cost], 'fees')[0]!.path, '/faq#cost');
+});
 test('queries are cut to words; a long text gets a short snippet around the match', () => {
   assert.deepEqual(tokens('USDT, usdt & TRC-20!'), ['usdt', 'trc', '20']);
   const long = `${'intro words '.repeat(30)}the needle is here ${'more words '.repeat(30)}`;
