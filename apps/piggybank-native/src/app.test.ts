@@ -182,3 +182,8 @@ test('a store build carries no widget unless asked, keeps no phone backup of the
   assert.equal(JSON.parse(read('eas.json')).cli.appVersionSource, 'remote');
   assert.ok(!/google-services|GoogleService/.test(read('.easignore')), 'the build server needs these two files');
 });
+
+test('a row in the team lists that names an Admin page opens it', () => {
+  assert.deepEqual(placeOf('/admin/concierge'), { k: 'go', portal: 'admin', tab: 'overview', name: 'AdminConcierge' });
+  assert.match(read('src/screens/staff/kit.tsx'), /const p = placeOf\(url\); if \(p\) go\(p\)/);
+});
