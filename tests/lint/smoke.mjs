@@ -19,7 +19,7 @@ import { signMediaToken } from '../../src/integrations/social/media.ts';
 const ROOT = new URL('../..', import.meta.url).pathname;
 const ADMIN = process.env.PB_PGURL ?? 'postgresql://postgres@127.0.0.1:55409/postgres';
 const PORT = process.env.PORT ?? '3109';
-const BASE = `http://127.0.0.1:${PORT}`;
+const BASE = `http://${process.env.PB_SMOKE_HOST ?? '127.0.0.1'}:${PORT}`;   // a browser makes passkeys for a name, never for a number: PB_SMOKE_HOST=localhost to try them by hand
 const DB = process.env.PB_SMOKE_DB ?? 'pb_smoke';   // its own name per run, so two runs can share one Postgres
 const DB_ADMIN = `${ADMIN.replace(/\/[^/]*$/, '')}/${DB}`;
 const u = new URL(ADMIN);
@@ -198,11 +198,14 @@ try {
     const f = await get('/account/sign-in');
     await submit('/account/sign-in', f.body, (x) => x.includes('name="email"'), { email });
     const link = /href="[^"]*(\/account\/verify\?t=[A-Za-z0-9_-]+)"/.exec(sql(`select html from pb.notification_outbox where code = 'cardholder_magic_link' and to_address = '${email}' order by created_at desc limit 1`))?.[1];
-    const v = await get(link ?? '/account/verify?t=missing');
-    return { link, status: v.status, to: v.headers.get('location') ?? '' };
+    // opening the link changes nothing (mail scanners do it); the button on the page signs in
+    const page = await get(link ?? '/account/verify?t=missing');
+    const v = page.status === 200 ? await submit(link, page.body, (x) => x.includes('name="t"'), {}) : page;
+    return { link, page, status: v.status, to: v.headers.get('location') ?? '' };
   };
   const amy = await signInAs('amy@example.test');
   ok('the emailed link signs the cardholder in', amy.status === 303 && amy.to.endsWith('/account'), `${amy.status} ${amy.to}`);
+  ok('the page behind the link names the masked address and asks for a tap', amy.page.status === 200 && amy.page.body.includes('a***@example.test') && !amy.page.body.includes('amy@example.test') && !amy.page.body.includes('name="mine"'));
   ok('the link works once', ((await get(amy.link)).headers.get('location') ?? '').includes('link=bad'));
   let acct = await get('/account');
   ok('new terms must be accepted first', acct.body.includes('I accept the terms') && !acct.body.includes('data-testid="card"'));
@@ -219,6 +222,23 @@ try {
   ok('the freeze is sent to the issuer', sql(`select count(*) from pb.issuer_cmd where op = 'freeze'`) !== '0');
   await submit('/account', acct.body, (x) => x.includes('id="sup"'), { body: 'Smoke: my top-up has not arrived.' });
   const amyJar = jar.get('pb_acct_dev');
+  // a link asked for in another browser: the page warns, and the button works only with the box ticked
+  { const f = await get('/account/sign-in');
+    jar.delete('pb_acct_dev');
+    const f2 = await get('/account/sign-in');
+    await submit('/account/sign-in', f2.body, (z) => z.includes('name="email"'), { email: 'amy@example.test' });
+    ok('a signed-in person skips the sign-in page', f.status === 307);
+    const link = /href="[^"]*(\/account\/verify\?t=[A-Za-z0-9_-]+)"/.exec(sql(`select html from pb.notification_outbox where code = 'cardholder_magic_link' and to_address = 'amy@example.test' order by created_at desc limit 1`))?.[1];
+    jar.delete('pb_lnk');
+    const p1 = await get(link), no = await submit(link, p1.body, (z) => z.includes('name="t"'), {});
+    ok('a browser that did not ask for the link is warned and cannot just continue', p1.body.includes('asked for in another browser') && no.status === 200 && no.body.includes('Tick the box') && !jar.has('pb_acct_dev'));
+    const yes = await submit(link, p1.body, (z) => z.includes('name="t"'), { mine: 'on' });
+    ok('with the box ticked the link signs in', yes.status === 303 && jar.has('pb_acct_dev'), `${yes.status}`);
+    const sec = await get('/account/security');
+    ok('the Security page lists both browsers by name and offers to sign one out', (sec.body.match(/Chrome on Linux/g) ?? []).length >= 2 && sec.body.includes('value="session_end"') && sec.body.includes('Passkeys') && sec.body.includes('(this one)'), String(sec.status));
+    await submit('/account/security', sec.body, (z) => z.includes('value="session_end"'), {});
+    ok('one browser is signed out on its own', sql(`select count(*) from pb.cardholder_session s join pb.cardholder c on c.id = s.cardholder_id where c.email = 'amy@example.test' and s.revoked_at is null`) === '1');
+    sql(`update pb.cardholder_session set revoked_at = null where cardholder_id = (select id from pb.cardholder where email = 'amy@example.test')`); }
   await signInAs('ben@example.test');
   acct = await get('/account');
   await submit('/account', acct.body, (x) => x.includes('I accept the terms'), {});
@@ -345,9 +365,11 @@ try {
   ok('an unknown address gets the same answer', x.body.includes('do not match'));
   x = await submit('/account/sign-in', si.body, (f) => f.includes('name="password"'), { email: 'amy@example.test', password: PW });
   ok('the right password signs in', x.status === 303 && (x.headers.get('location') ?? '').endsWith('/account') && (await get('/account')).body.includes('amy@example.test'), `${x.status}`);
-  // connect Telegram, then sign in through the bot with the code only this browser shows
+  // connect Telegram (with the current password: there is no PIN), then sign in through the bot with the number only this browser shows
   set = await get('/account/settings');
-  x = await submit('/account/settings', set.body, (f) => f.includes('data-testid="tg-link"'), {});
+  x = await submit('/account/settings', set.body, (f) => f.includes('id="tg-proof"'), { current: 'not-the-password-1' });
+  ok('a sign-in setting does not change without the current password', x.status === 200 && x.body.includes('not your current password') && sql(`select count(*) from pb.cardholder_tg_token where kind = 'link'`) === '0');
+  x = await submit('/account/settings', set.body, (f) => f.includes('id="tg-proof"'), { current: PW });
   const linkTok = /^https:\/\/t\.me\/PiggySmokeBot\?start=(link_[A-Za-z0-9_-]{20,56})$/.exec(x.headers.get('location') ?? '')?.[1];
   ok('connecting Telegram opens the bot with a one-time link', x.status === 303 && !!linkTok, x.headers.get('location') ?? '');
   const tgMsg = (id, text) => hook({ update_id: id, message: { message_id: id, text, chat: { id: 555010088, type: 'private' }, from: { id: 555010088, first_name: 'Amy' } } }, WEBHOOK_SECRET);
@@ -380,10 +402,31 @@ try {
   const elink = /href="[^"]*(\/account\/email\?t=[A-Za-z0-9_-]+)"/.exec(mail)?.[1];
   ok('the confirmation goes to the new address and the old one is told', !!elink && sql(`select count(*) from pb.notification_outbox where code = 'cardholder_security_notice' and to_address = 'ben@example.test'`) === '1' && sql(`select count(*) from pb.cardholder where email = 'ben@example.test'`) === '1');
   x = await get(elink ?? '/account/email?t=missing');
-  ok('the link changes the address and ends every session', (x.headers.get('location') ?? '').includes('email=changed') && sql(`select count(*) from pb.cardholder where email in ('ben@example.test')`) === '0' && ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in'));
+  ok('opening the link changes nothing', x.status === 200 && x.body.includes('Use this address') && sql(`select count(*) from pb.cardholder_email_change where used_at is not null`) === '0');
+  await submit(elink, x.body, (f) => f.includes('name="t"'), {});
+  const stopLink = () => /href="[^"]*(\/account\/email\?stop=[A-Za-z0-9_-]+)"/.exec(sql(`select html from pb.notification_outbox where code = 'cardholder_email_hold' and to_address = 'ben@example.test' order by created_at desc limit 1`))?.[1];
+  ok('after the button the change waits, and the old address gets the link that stops it', !!stopLink() && sql(`select count(*) from pb.cardholder where email = 'ben@example.test'`) === '1' && (await get('/account/security')).body.includes('Your email address changes on') && (await get(stopLink())).body.includes('Stop the change'));
   ok('the link works once', ((await get(elink)).headers.get('location') ?? '').includes('email=bad'));
+  sql(`update pb.cardholder_email_change set apply_at = now() - interval '1 minute'`);
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  ok('when the wait is over the address changes and every session ends', sql(`select count(*) from pb.cardholder where email = 'ben2@example.test'`) === '1' && sql(`select count(*) from pb.cardholder where email = 'ben@example.test'`) === '0' && ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in'));
+  sql(`update pb.cardholder set money_out_hold_until = null where email = 'ben2@example.test'`); // the day's wait is tested in db/tests/66
   await signInAs('ben2@example.test');
   ok('after the change the same card is on the account', !!ben4 && (await get('/account')).body.includes(`•••• ${ben4}`));
+
+  // the app: a bot check before a sign-in link (docs/changes/0066), used once
+  { sql(`delete from app.rate_limit_hits where key like 'chlogin-ip:%'`); // the run asked for its five links of this hour already
+    const api = (path, body) => get(`/api/m/v1/${path}`, { ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}), headers: { 'content-type': 'application/json', 'x-pb-build': '99' } });
+    const ch = JSON.parse((await api('auth/challenge')).body).data; let n = 0;
+    while (createHash('sha256').update(`${ch.nonce}:${n}`).digest().readUIntBE(0, 3) >= 1 << (24 - ch.bits)) n++;
+    await new Promise((r) => setTimeout(r, 100)); // the count above kept this process busy: let closed connections be noticed
+    const good = { email: 'app@example.test', nonce: ch.nonce, solution: String(n) };
+    ok('the app gets a sign-in link after the bot check', ch.bits === 20 && (await api('auth/link', good)).status === 200 && sql(`select count(*) from pb.notification_outbox where to_address = 'app@example.test'`) === '1');
+    ok('the same answer does not work twice, a wrong one not at all', (await api('auth/link', good)).status === 400 && (await api('auth/link', { ...good, solution: 'x' })).status === 400);
+    sql(`update pb.setting set value = '0' where key = 'signin_links_old_app_per_hour'`);
+    const old = await api('auth/link', { email: 'app@example.test' });
+    ok('an app without the check is asked to update once the small shared limit is used up', old.status === 426 && JSON.parse(old.body).code === 'update_app', old.body);
+    sql(`update pb.setting set value = '60' where key = 'signin_links_old_app_per_hour'`); }
 
   // ---------------------------------------------------------------- 4e. referral link, promo code, tax, invoice, review, partner page
   const post = (path, body, o = {}) => get(path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', origin: BASE, ...(o.headers ?? {}) } });
@@ -492,7 +535,7 @@ try {
   ok('the agreement page shows the clauses', page.status === 200 && page.body.includes('Keep PiggyBank information private') && page.body.includes('No competing work'), String(page.status));
   sql(`insert into pb.staff_agreement (staff_id, version, engagement, typed_name) select id, app._setting_text('staff_agreement_version'), engagement, name from pb.staff on conflict do nothing`);
   const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=plan', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/social?view=plan', '/staff/shipments', '/admin/status', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity',
-    '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck'];
+    '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/staff/passkeys'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
   { const w = await widgetsFit(); ok("What's new and Report a bug fit a 360 px phone for the super admin (kit portal-widgets-width)", w.code === 0, w.o.slice(0, 2500)); }
   // site errors (migration 0042): a crash beacon is kept with no address or number in it, a path that is not a site path is dropped
@@ -624,6 +667,14 @@ try {
   x = await get('/reviews');
   ok('a published review of a real account shows as written', x.body.includes('Smoke review: quick answer and a fair price.') && x.body.includes('1 review') && !x.body.includes('ref@example.test') && !/<meta name="robots" content="noindex/.test(x.body));
   sql(`update pb.cardholder set is_test = true where email = 'ref@example.test'`);
+  // REQ-076: a setting about money waits for a second Admin, who sees the old and the new value
+  page = await get('/admin/settings');
+  x = await submit('/admin/settings', page.body, (f) => f.includes('value="card_two_person_usd"'), { 'n:value': '9000' });
+  ok('a money setting waits for a second Admin', x.body.includes('Waiting for a second Admin') && sql(`select value from pb.setting where key = 'card_two_person_usd'`) === '250');
+  x = await submit('/admin/settings', page.body, (f) => f.includes('value="view_as_minutes"'), { 'n:value': '100000' });
+  ok('a value outside the limits is refused in plain words', /from 1 to 240/.test(x.body), x.body.match(/role="alert">[^<]*/)?.[0] ?? '');
+  page = await get('/admin/cards?view=approvals');
+  ok('the approval shows old and new, and the Admin who asked cannot decide', /<del>[^<]*250/.test(page.body) && page.body.includes('9000') && page.body.includes('Another Admin decides'));
   page = await get('/admin/money');
   ok('the money page lists the rule, the code and the invoice', page.body.includes('Test tax') && page.body.includes('SMOKE10') && page.body.includes(inv[1]));
   await submit('/admin/money', page.body, (f) => f.includes('value="promo_save"') && f.includes('name="code"'), { code: 'form20', 'n:pct': '20', max_uses: '', expires_at: '', business_id: '' });

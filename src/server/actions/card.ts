@@ -83,7 +83,7 @@ export async function recoveryCodesAction(_: FormState, fd: FormData): Promise<F
   try {
     const r = await hDo<{ ok: boolean; error?: string; codes?: string[]; name?: string }>(h, 'recovery_new', { pin: String(fd.get('pin') ?? '') });
     if (!r.ok || !r.codes) return { error: r.error ?? 'That did not work.' };
-    return { ok: `Your 10 recovery codes for the account ${r.name ?? 'you use here'}. Each works once. Save them with that name somewhere safe now; they are not shown again:`, secret: r.codes.join('  ') };
+    return { ok: `Your 10 recovery codes for the account ${r.name ?? 'you use here'}. Each works once. Save them with that name somewhere safe now; they are not shown again:`, secret: r.codes.join('\n') };
   } catch (e) { return refusal(e); }
 }
 

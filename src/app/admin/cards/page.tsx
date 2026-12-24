@@ -56,10 +56,11 @@ async function Overview({ q }: { q: string }) {
 async function Approvals({ path }: { path: string }) {
   const rows = await read<Appr[]>('admin', 'card_approvals');
   return (<section className="panel"><h2>Waiting for a second Admin</h2><p className="hint">Balance corrections and refunds above the limit (added up over 24 hours), held deposits, tier rules, broadcasts and settings about money. The Admin who asked cannot approve.</p>
-    <Table rows={rows} rowKey={(a) => a.id} empty="Nothing is waiting." cols={[{ label: 'What', cell: (a) => <>{a.summary}{a.holder && <> <Link href={`/staff/cardholders/${a.holder}`}>Open the cardholder</Link></>}</> },
-      { label: 'Now, then after', cell: (a) => (a.diff.length ? <ul className="acc-diff">{a.diff.map((d) => <li key={d.label}>{d.label}: <del>{d.old}</del> to <strong>{d.new}</strong></li>)}</ul> : '') }, { label: 'Asked', cell: (a) => `${a.by}, ${when(a.at)}` },
-      { label: 'Decision', cell: (a) => (a.decided_at ? `${a.approved ? 'Approved' : 'Refused'} by ${a.decider}` : a.mine ? 'Another Admin decides' : <span className="row">
-        <Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: true }} submit="Approve" done="Approved and applied." /><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: false }} submit="Refuse" done="Refused." /></span>) }]} /></section>);
+    {rows.length === 0 ? <p className="empty">Nothing is waiting.</p> : <ul className="acc-list">{rows.map((a) => <li key={a.id} className="acc-row"><div>
+      <p>{a.summary}{a.holder && <> <Link href={`/staff/cardholders/${a.holder}`}>Open the cardholder</Link></>}</p>
+      {a.diff.length > 0 && <ul className="acc-diff">{a.diff.map((d) => <li key={d.label}>{d.label}: <del>{d.old}</del> to <strong>{d.new}</strong></li>)}</ul>}
+      <p className="hint">Asked by {a.by}, {when(a.at)}{a.decided_at ? `. ${a.approved ? 'Approved' : 'Refused'} by ${a.decider}` : a.mine ? '. Another Admin decides' : ''}</p></div>
+      {!a.decided_at && !a.mine && <span className="row"><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: true }} submit="Approve" done="Approved and applied." /><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: false }} submit="Refuse" done="Refused." /></span>}</li>)}</ul>}</section>);
 }
 async function Referrals({ path }: { path: string }) {
   const rows = await read<Ref[]>('admin', 'card_referrals');

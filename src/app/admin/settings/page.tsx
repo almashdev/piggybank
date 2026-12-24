@@ -15,8 +15,8 @@ export default async function Page() {
     <AdminEmailRules rows={emailRules} set={emailRuleSet} />
     {groups.map((g) => <section className="panel" key={g}><h2>{g.charAt(0).toUpperCase() + g.slice(1)}</h2><div className="stack">
       {rows.filter((r) => r.grp === g).map((r) => (
-        <Do key={r.key} tier="admin" name="setting_set" path="/admin/settings" set={{ key: r.key }} submit={r.money ? 'Ask a second Admin' : 'Save'} inline={r.kind !== 'longtext'}>
-          <label className="label" htmlFor={`s-${r.key}`}>{r.label}{r.money && <> <span className="badge">second Admin</span></>}</label>
+        <div key={r.key}><Do tier="admin" name="setting_set" path="/admin/settings" set={{ key: r.key }} submit={r.money ? 'Ask a second Admin' : 'Save'} inline={r.kind !== 'longtext'}>
+          <label className="label" htmlFor={`s-${r.key}`}>{r.label}{r.money && <> <span className="badge">needs a second Admin</span></>}</label>
           {r.choices ? <select className="input" id={`s-${r.key}`} name={r.kind === 'number' ? 'n:value' : 'value'} defaultValue={String(r.value ?? '')}>{r.choices.map((c) => <option key={c} value={c}>{c.replace(/_/g, ' ') || 'not set'}</option>)}</select>
             : r.kind === 'switch' ? <select className="input" id={`s-${r.key}`} name="j:value" defaultValue={String(r.value === true)}><option value="true">On</option><option value="false">Off</option></select>
             : r.kind === 'number' ? <input className="input" id={`s-${r.key}`} name="n:value" type="number" min={r.min ?? undefined} max={r.max ?? undefined} step={r.whole ? 1 : 'any'} defaultValue={Number(r.value)} required />
@@ -24,7 +24,7 @@ export default async function Page() {
             : <input className="input" id={`s-${r.key}`} name="value" defaultValue={String(r.value ?? '')} maxLength={4000} type={r.kind === 'url' ? 'url' : 'text'} />}
           {(range(r) || r.hint) && <span className="hint">{[r.kind === 'number' ? range(r) : '', r.hint].filter(Boolean).join('. ')}</span>}
           {r.waiting !== null && <span className="badge badge--hot">Waiting for a second Admin: {r.waiting}</span>}
-        </Do>))}
+        </Do></div>))}
     </div></section>)}
     <section className="panel"><h2>Lead intent points</h2><p className="hint">Points per action. Each action counts at most 3 times in 7 days. Hot at 60, warm at 30.</p><div className="stack">
       {weights.map((w) => <Do key={w.kind} tier="admin" name="signal_weight_set" path="/admin/settings" set={{ kind: w.kind }} submit="Save"><label className="label" htmlFor={`w-${w.kind}`}>{w.label}</label><input className="input" id={`w-${w.kind}`} name="n:points" type="number" min={0} max={100} defaultValue={w.points} required /></Do>)}

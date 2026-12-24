@@ -2,8 +2,18 @@
 .acc-list { list-style: none; margin: 0; padding: 0; }
 .acc-row { display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: space-between; align-items: center; padding: var(--s-3) 0; border-top: 1px solid var(--line); }
 .acc-row:first-child { border-top: 0; }
-.acc-row > span { min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; }
+.acc-row > div { min-width: 0; flex: 1 1 240px; overflow-wrap: anywhere; } .acc-row > div p { margin: 0 0 var(--s-2); }
+.acc-row > span:not(.row) { min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; }
 .acc-list + details, .acc-list + form { margin-top: var(--s-3); }
 .acc-diff { margin: 0; padding: 0; list-style: none; }
 .acc-diff li { overflow-wrap: anywhere; }
 .acc-diff del { opacity: .75; }
+.acc-controls { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-5); margin-top: var(--s-4); }
+.tbl .btn, .acc-row .btn { white-space: nowrap; overflow-wrap: normal; }
+.panel > .scroll + h3, .panel > form + h3, .panel > ul + h3 { margin-top: var(--s-5); }
+/* the account pages: hidden fields take no room at the top of a form, and a link under a card keeps its distance */
+.narrow form.stack > input[type="hidden"]:first-child + :not(input[type="hidden"]), .narrow form.stack > input[type="hidden"] + label.row { margin-top: 0; }
+.narrow > .card + p, .narrow > form + p { margin-top: var(--s-4); }
+.narrow details { margin-top: var(--s-3); } .narrow details > summary { margin-bottom: var(--s-3); }
+.narrow section > form + p { margin-top: var(--s-3); }
+.narrow .ok-note strong.mono { display: block; margin-top: var(--s-2); white-space: pre-line; }

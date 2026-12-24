@@ -19,7 +19,7 @@ insert into pb.setting (key, value, label, grp, kind) values
   ('account_change_hold_hours', '24', 'Hours money actions wait after a PIN reset or a change of email', 'card security', 'number'),
   ('card_new_per_day', '5', 'New virtual cards one person may make in a day', 'card security', 'number'),
   ('signin_links_per_hour', '2000', 'Sign-in links sent in one hour, all people together', 'account', 'number'),
-  ('signin_links_old_app_per_hour', '60', 'Of those, links asked for by an app version without the bot check', 'account', 'number')
+  ('signin_links_old_app_per_hour', '60', 'Sign-in links in one hour for app versions without the bot check', 'account', 'number')
 on conflict (key) do nothing;
 
 update pb.setting s set lo = v.lo, hi = v.hi, whole = v.whole, money = v.money
