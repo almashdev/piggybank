@@ -760,7 +760,7 @@ try {
   ok('no channel cookie after the visit counter was declined', ch.status === 302 && !/pb_ch/.test(ch.headers.get('set-cookie') ?? ''));
   ok('an unknown channel link lands on the home page', (await fetch(`${BASE}/r/ref_nope`, { redirect: 'manual', headers: { 'user-agent': UA } })).headers.get('location')?.endsWith('/') === true);
   // the country is stored only with the proxy's own mark
-  const visit = (o, a) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': a, ...o }, body: JSON.stringify({ kind: 'pageview', path: '/fees' }) });
+  const visit = (o, a) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': a, ...o }, body: JSON.stringify({ kind: 'page_view', path: '/fees' }) });
   await visit({ 'cf-ipcountry': 'PT' }, `${UA} one`); await visit({ 'cf-ipcountry': 'BR', 'cf-ray': '1-GRU' }, `${UA} two`);
   ok('a visitor country needs the mark of the proxy', sql(`select coalesce(string_agg(distinct country, ','), '') from pb.visitor where country is not null`) === 'BR', sql(`select string_agg(coalesce(country, '-'), ',') from pb.visitor`));
   ok('the map names the country', (await get('/staff/visitors')).body.includes('Brazil: 1 visitor'));

@@ -1,6 +1,7 @@
 import 'server-only';
 import { call } from '@/lib/db/repo';
 import { env } from '@/lib/server/env';
+import { bankRates } from '@/features/books/rates';
 import { holidaysBetween, torontoToday } from '@/features/growth/holidays';
 import { fetchPublicPage, readLink, UnsafeUrl, type LinkState } from '@/integrations/link-check';
 import { queueEmail } from './mail';
@@ -25,11 +26,6 @@ export async function checkLinks(): Promise<number> {
   return due.length;
 }
 
-/** The rows of the Bank of Canada's answer: [{ d: day, FXUSDCAD: { v: rate } }]. Anything else is no rate at all. */
-export function bankRates(j: unknown): Array<{ day: string; rate: string }> {
-  const o = (j as { observations?: unknown })?.observations;
-  return (Array.isArray(o) ? o : []).flatMap((x: { d?: unknown; FXUSDCAD?: { v?: unknown } }) => (typeof x?.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.d) && typeof x.FXUSDCAD?.v === 'string' && /^\d+(\.\d+)?$/.test(x.FXUSDCAD.v) ? [{ day: x.d, rate: x.FXUSDCAD.v }] : []));
-}
 /** Daily rates for the books. Off unless an Admin chose the public source: the Bank of Canada's Valet service is free and needs no key
  *  (https://www.bankofcanada.ca/valet-api-how-to/, read Dec 2026). The path and the answer's shape are from its long-standing format and
  *  could not be tried from the build machine: an answer that does not fit stores nothing and the missing-rate to-do stays open. */

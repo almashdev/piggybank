@@ -15,3 +15,4 @@
 - **Books**: bills and receipts, daily rates and reconciliation. A to-do appears when a rate is missing.
 - **Profit** shows what each cardholder and each sign-up month earns.
 - **Licensing** has each licensee, its plan, keys, invoices and domain.
+- Also patched: `social_done` (a thread that stopped half way is posted once and staff are told what is missing), `_whoami` (adds `social_approver`), and the Instagram check that a picture is a JPEG.

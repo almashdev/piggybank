@@ -39,7 +39,7 @@ export async function Campaigns({ d, path, admin }: { d: CampaignData; path: str
     <section className="panel"><details><summary>Write a new campaign</summary><Do tier={tier} name={save} path={path} submit="Save draft" done="Draft saved." inline={false}><Fields /></Do></details></section>
     {!d.campaigns.length && <p className="empty">No campaigns yet. The first holiday draft appears 21 days before the day.</p>}
     {d.campaigns.map((c) => <section className="panel" key={c.id} id={c.id}><h2>{c.name} <State s={c.status} /></h2>
-      <ul className="facts-line">{c.holiday && <li><b>{c.holiday}</b> is on {longDay(day(c.holiday_on))}</li>}<li>{c.send_on ? <>Goes out <b>{longDay(day(c.send_on))}</b></> : 'No send date yet'}</li><li>{c.tested_at ? `Test sent ${when(c.tested_at)}` : 'No test sent yet'}</li>{c.approved_at && <li>Approved by {c.approved_by ?? 'an Admin'} {when(c.approved_at)}</li>}</ul>
+      <ul className="facts-line">{c.holiday && <li><b>{c.holiday}</b> is on {longDay(day(c.holiday_on))}</li>}{html.has(c.id) && <><li>{c.send_on ? <>Goes out <b>{longDay(day(c.send_on))}</b></> : 'No send date yet'}</li><li>{c.tested_at ? `Test sent ${when(c.tested_at)}` : 'No test sent yet'}</li></>}{c.approved_at && <li>Approved by {c.approved_by ?? 'an Admin'} {when(c.approved_at)}</li>}</ul>
       <p><strong>{c.subject}</strong></p>
       {c.status === 'draft' && <details><summary>Edit</summary><Do tier={tier} name={save} path={path} set={{ id: c.id }} submit="Save draft" done="Draft saved." inline={false}><Fields c={c} /></Do></details>}
       {html.has(c.id) && <><details><summary>Preview the email</summary>
@@ -51,7 +51,7 @@ export async function Campaigns({ d, path, admin }: { d: CampaignData; path: str
           {admin && <Do tier="admin" name="campaign_set" path={path} set={{ id: c.id, to: 'cancelled' }} submit="Discard" done="Discarded." />}</div>
         {admin && c.status === 'draft' && <details><summary>Send it now instead</summary><Do tier="admin" name="campaign_set" path={path} set={{ id: c.id, to: 'sending' }} submit={`Send to ${people(c)} ${people(c) === 1 ? 'person' : 'people'} now`} done="Sending started." /></details>}
         {!admin && c.status === 'draft' && <p className="hint">An Admin approves and schedules it.</p>}</>}
-      {!html.has(c.id) && <><p>{c.heading}</p><p className="bubble">{c.body}</p><p className="hint">{c.queued} emails queued. Started {when(c.started_at) || 'not yet'}{c.finished_at ? `, finished ${when(c.finished_at)}` : ''}.</p>
+      {!html.has(c.id) && <><p>{c.heading}</p><p className="bubble">{c.body}</p><p className="hint">{c.queued} {c.queued === 1 ? 'email' : 'emails'} queued. Started {when(c.started_at) || 'not yet'}{c.finished_at ? `, finished ${when(c.finished_at)}` : ''}.</p>
         {admin && c.status === 'sending' && <Do tier="admin" name="campaign_set" path={path} set={{ id: c.id, to: 'cancelled' }} submit="Stop sending" done="Stopped." />}</>}
     </section>)}
   </>);
