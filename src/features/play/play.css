@@ -1,7 +1,24 @@
-/* The kit games' stage and live line, in the PiggyBank dark theme (class prefix pbg). */
-.pbg-stage { min-height: 300px; display: grid; gap: 12px; justify-items: center; align-content: start; }
-.pbg-live { margin: 0; min-height: 1.4em; text-align: center; font-weight: 700; font-size: 1rem; }
-.pbg-live b { color: var(--accent-text); }
-.fxg { position: relative; }
-.fxg__mute { position: absolute; top: 0; right: 0; z-index: 2; inline-size: 40px; block-size: 40px; color: var(--text); }
-@media (max-width: 599px) { .pbg-stage { min-height: 260px; } }
+/* The two games of /play: the glass pig of the prize draw (class prefix pbg from the kit's stage) and "Right network" (rn). */
+.pbg-stage { min-height: 340px; display: grid; gap: 14px; justify-items: center; align-content: start; }
+.pbg-live { margin: 0; min-height: 3em; text-align: center; font-weight: 650; max-width: 24rem; } .pbg-live b { color: var(--accent-text); }
+.fxg { position: relative; } .fxg__mute { position: absolute; top: 0; right: 0; z-index: 2; inline-size: 44px; block-size: 44px; color: var(--text); }
+.pj { position: relative; width: min(260px, 74vw); } .pj svg { display: block; width: 100%; }
+.pj-glass { fill: rgb(255 79 163 / 0.16); stroke: rgb(255 79 163 / 0.75); stroke-width: 2.5; } .pj-line { fill: none; stroke: rgb(255 255 255 / 0.55); stroke-width: 3; } .pj-eye { fill: #14060d; stroke: rgb(255 255 255 / 0.4); stroke-width: 1.5; } .pj-shine { fill: none; stroke: rgb(255 255 255 / 0.55); stroke-width: 6; stroke-linecap: round; } .pj-slot { stroke: #08060a; stroke-width: 9; stroke-linecap: round; }
+.pj-c circle { fill: #c98a4b; stroke: #7b4a1e; stroke-width: 1.4; } .pj-c path { stroke: #3a2210; stroke-width: 3; stroke-linecap: round; } .pj.is-counting .pj-c { opacity: 0.4; } .pj.is-counting .pj-c.is-on { opacity: 1; } .pj-c.is-on circle { fill: #e6ab68; }
+.pj > b { position: absolute; left: 50%; bottom: -8px; translate: -50% 0; min-width: 72px; padding: 4px 14px; border-radius: 999px; background: #fff; color: #14060d; text-align: center; font-size: 1.5rem; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.pj-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 24rem; margin-top: 4px; }
+
+.rn { max-width: 26rem; } .rn--wait { min-height: 520px; }
+.rn-bar { display: flex; align-items: center; gap: 14px; min-height: 48px; font-size: 0.9375rem; color: var(--text-2); font-variant-numeric: tabular-nums; } .rn-bar b { color: var(--text); font-size: 1.125rem; } .rn-bar > span { white-space: nowrap; } .rn-bar { margin-bottom: 8px; } @media (max-width: 22rem) { .rn-bar { gap: 8px; font-size: 0.8125rem; } .rn-bar .btn { padding-inline: 8px; } }
+.rn-lives { display: inline-flex; gap: 5px; margin-left: auto; } .rn-lives i { width: 12px; height: 12px; border-radius: 50%; background: rgb(255 255 255 / 0.15); } .rn-lives i.is-on { background: var(--pink); }
+.rn-mute { inline-size: 44px; block-size: 44px; color: var(--text); flex: none; } .rn-pause { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--text); font: 600 0.9375rem/1 var(--ff); cursor: pointer; }
+.rn-stage { position: relative; height: 440px; max-height: 66dvh; min-height: 320px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid rgb(255 255 255 / 0.14); border-radius: 20px; background: var(--ink-2); overflow: hidden; outline: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.rn-lane { appearance: none; display: flex; align-items: flex-end; min-width: 0; padding: 8px 6px; border: 0; background: none; color: var(--text); font: 650 0.875rem/1.15 var(--ff); cursor: pointer; } .rn-lane + .rn-lane { border-left: 1px solid rgb(255 255 255 / 0.08); } .rn-lane.is-at { background: rgb(255 255 255 / 0.05); } .rn-lane:focus-visible { outline: 3px solid var(--coin); outline-offset: -4px; border-radius: 20px; }
+.rn-gate { flex: 1; min-width: 0; display: grid; place-items: center; min-height: 50px; padding: 4px; border-radius: 12px; background: var(--ink-3); border-top: 4px solid #050507; text-align: center; overflow-wrap: anywhere; }
+.rn-gate.is-ok { animation: rn-ok 420ms ease-in-out; } .rn-gate.is-bad { animation: rn-bad 420ms ease-in-out; }
+@keyframes rn-ok { 30% { background: #1d6b3c; transform: scale(1.05); } } @keyframes rn-bad { 20% { background: #8a2433; transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { background: #8a2433; transform: translateX(-3px); } }
+.rn-x { position: absolute; top: 10px; left: 0; width: 33.3333%; pointer-events: none; transition: transform 130ms ease-out; } .rn-x.is-calm { top: 32%; }
+.rn-coin { display: grid; justify-items: center; gap: 4px; will-change: transform; font-size: 0.8125rem; line-height: 1.2; text-align: center; } .rn-coin .cdot { width: 58px; height: 58px; font-size: 0.875rem; box-shadow: inset 0 0 0 4px rgb(0 0 0 / 0.14), 0 6px 14px rgb(0 0 0 / 0.4); } .rn-coin > span:last-child { padding: 2px 8px; border-radius: 8px; background: rgb(11 11 16 / 0.85); }
+.rn-over { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; text-align: center; background: rgb(11 11 16 / 0.86); } .rn-over p { margin: 0; max-width: 17rem; font-size: 1.0625rem; } .rn-big { font: 800 4.5rem/1 var(--ff-head), var(--ff); color: var(--coin); }
+.rn-say { min-height: 3em; margin: 10px 0 0; color: var(--text-2); }
+@media (prefers-reduced-motion: reduce) { .rn-gate { animation: none !important; } .rn-x { transition: none; } }

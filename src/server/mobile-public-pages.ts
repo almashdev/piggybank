@@ -1,17 +1,24 @@
 import 'server-only';
 import { call } from '@/lib/db/repo';
-import { FAQ, LEGAL, STEPS } from '@/features/site/content';
+import { LEGAL, STEPS } from '@/features/site/content';
 import { ABOUT, FEES, HOW, paraMd } from '@/features/site/page-text';
+import { faqGroups, faqHome, placeNames } from '@/features/site/faq';
+import { conciergeExample, conciergePct, feeRows, fillTokens, hours, howToGet, num, pct, tierRows, topUp, usd, type SiteData } from '@/features/site/figures';
+import { CONCIERGE, REFER, TIERS, TITLES, VAULT, askAnyCard, conciergeFaq, feeFaq, referFaq, tierFaq, vaultGet } from '@/features/site/product';
+import { coinAnswer } from '@/features/seo/answer';
+import { render } from '@almash/kit/src/guides/markdown.ts';
 import { buildPage, linkLabel, type Family, type SeoRow } from '@/features/seo/page';
 import { factsSection, linkSection, stepsSection, textSection } from '@/features/seo/viz';
 import { FIXED_PAGES } from '@/lib/site';
 import { CATEGORIES, USES, catBySlug, usageBySlug } from '@/lib/seo-grid/dims';
-import { LETTERS, REASONS, FEATURES, SPEND_SLUG, coinBySlug, cryptoH1, cryptoPath, cryptoText, featureBySlug, indexableCoins, parseCrypto, reasonBySlug, safeBlocks, coinsByLetter } from '@/lib/seo-grid/crypto';
-import { compareBases, modPath, NO_MODS, parseCompare, parseMods, type Mods } from '@/lib/seo-grid/grid';
-import { childrenOf, countries, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
+import { LETTERS, REASONS, FEATURES, MAJOR, SPEND_SLUG, coinBySlug, cryptoH1, cryptoPath, cryptoText, featureBySlug, indexableCoins, parseCrypto, reasonBySlug, safeBlocks, coinsByLetter } from '@/lib/seo-grid/crypto';
+import { modPath, NO_MODS, parseCompare, parseMods, type Mods } from '@/lib/seo-grid/grid';
+import { anyPlace, childrenOf, countries, inGrid, isRestricted, nearby, placeBySlug, placeCtx, type WorldPlace } from '@/lib/seo-grid/places';
 import { compareText, gridBlocks, gridFaq, unsafe, variantH1, type Ctx, type Subject } from '@/lib/seo-grid/text';
 import { careers, reviewsPublic, seoHub } from './seo';
 import { ownFacts, publicSettings } from './public';
+import { compareGroups } from './compare-list';
+import { restrictedPlaces, siteData, siteGuides } from './site-data';
 import { MENU } from '@/components/menu';
 import { learn } from '@/features/learn/server';
 import { link, crumbs, texts, htmlBlocks, type Block, type BoardSection, type PageOut } from './mobile-public-blocks';
@@ -21,8 +28,18 @@ import { link, crumbs, texts, htmlBlocks, type Block, type BoardSection, type Pa
 const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const HOME: [string, string] = ['Home', '/'];
 const page = (path: string, title: string, trail: ReadonlyArray<readonly [string, string?]>, blocks: Block[], noindex = false): PageOut => ({ status: 'ok', path, title, trail: crumbs(trail), blocks, ...(noindex ? { noindex } : {}) });
-const head = (kicker: string, h1: string, lead?: string): Block[] => [{ t: 'heading', level: 1, text: h1, kicker }, ...(lead ? texts([lead], true) : [])];
+const head = (kicker: string, h1: string, lead?: string): Block[] => [{ t: 'heading', level: 1, text: h1, ...(kicker ? { kicker } : {}) }, ...(lead ? texts([lead], true) : [])];
 const tg: Block = { t: 'cta', kind: 'telegram', label: 'Open the Telegram bot' };
+const h2 = (text: string): Block => ({ t: 'heading', level: 2, text });
+const steps = (items: ReadonlyArray<{ title: string; body: string }>): Block => ({ t: 'cards', items: items.map((x, i) => ({ n: i + 1, title: x.title, body: x.body })) });
+const go = (label: string, path: string): Block => ({ t: 'cta', kind: 'go', label, path });
+const tierTable = (d: SiteData): Block => ({ t: 'table', head: ['', ...d.tiers.map((t) => t.name)], rows: tierRows(d).map((r) => [r.label, ...r.values]) });
+const feeFacts = (d: SiteData): Block => ({ t: 'facts', rows: feeRows(d) });
+/** The worked sum of the site's calculator, for $1,000 on the card. */
+const quoteFacts = (d: SiteData): Block => { const q = topUp('target', 100_000, d.fee_bps); return { t: 'facts', rows: [{ label: 'You send crypto worth', value: usd(q.send, true) }, { label: `Our fee, ${pct(d.fee_bps)}`, value: usd(q.fee, true) }, { label: 'On your card', value: usd(q.net, true) }] }; };
+/** NotOffered of the site: a place where the card is not offered (setting card_restricted_places). */
+const notOffered = (row: WorldPlace, path: string): PageOut => page(path, `PiggyBank and ${row.name}`, [HOME, ['Countries', '/in'], [row.name]], [...head('', `The card is not offered in ${row.name}`, 'We cannot open an account for someone who lives there, or send a card to an address there.'), ...texts([`If you moved, or you think this page is wrong about where you live, ${link('write to a person', '/contact')}.`]), go('See where it is offered', '/in')], true);
+const near6 = (row: WorldPlace, cut: ReadonlySet<string>, n = 6) => nearby(row, 24).filter((q) => inGrid(q) && !isRestricted(q, cut)).slice(0, n);
 const tgAs = (label: string): Block => ({ t: 'cta', kind: 'telegram', label });
 const geonames = (kind?: string): Block => ({ t: 'text', muted: true, text: `Place data: ${link('GeoNames', 'https://www.geonames.org')} (CC BY 4.0)${kind === 'neighbourhood' ? `, ${link('OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright')} (ODbL)` : ''}.` });
 const NOT_FOUND = (path: string): PageOut => ({ status: 'not_found', path, title: 'Page not found', trail: [], blocks: [] });
@@ -35,10 +52,10 @@ async function seoLoad(family: Family, a: string, b?: string, c?: string): Promi
   if (r.status === 'redirect' && r.to) return { redirect: r.to };
   return r.status === 'ok' ? r : null;
 }
-function gridCtx(m: Mods): Ctx | null {
+function gridCtx(m: Mods, cut: ReadonlySet<string>): Ctx | null {
   const row = m.place ? placeBySlug(m.place) : null;
   if (m.place && !row) return null;
-  return { cat: catBySlug(m.cat), use: usageBySlug(m.use), place: row ? placeCtx(row) : null };
+  return { cat: catBySlug(m.cat), use: usageBySlug(m.use), place: row ? placeCtx(row, cut) : null };
 }
 const subjectOf = (family: Family, r: SeoRow): Subject & { title: string } => {
   const sym = r.coin?.symbol ?? '', net = r.network?.name ?? '';
@@ -51,7 +68,7 @@ const section = (s: ReturnType<typeof textSection>): BoardSection => s as BoardS
 
 /** The programmatic family: SeoPage of the site (spend, compare, alternatives, top-up). */
 async function seoPage(family: Family, a: string, b?: string, c?: string, mods: Mods = NO_MODS): Promise<PageOut> {
-  const r = await seoLoad(family, a, b, c), ctx = gridCtx(mods);
+  const r = await seoLoad(family, a, b, c), cut = await restrictedPlaces(), ctx = gridCtx(mods, cut);
   const here = `/${family === 'topup' ? 'top-up' : family === 'spend_coin' || family === 'spend_pair' ? 'spend' : family === 'compare' ? 'compare' : 'alternatives'}`;
   if (r && 'redirect' in r) return { status: 'redirect', path: here, title: '', trail: [], blocks: [], redirect: `${r.redirect}${modPath(mods)}` };
   if (!r || !ctx) return NOT_FOUND(here);
@@ -60,7 +77,7 @@ async function seoPage(family: Family, a: string, b?: string, c?: string, mods: 
   const extra = grid ? gridBlocks(sub, r.path, ctx) : [], extraFaq = grid ? gridFaq(sub, ctx) : [];
   const faq = [...extraFaq, ...p.faq];
   const trail = grid ? [...p.trail.slice(0, -1), [p.trail[p.trail.length - 1]![0], r.path] as const, ...[ctx.cat?.name, ctx.use?.name, ctx.place?.name].filter((x): x is string => !!x).map((x) => [x] as const)] : p.trail;
-  const near = ctx.place ? nearby(placeBySlug(ctx.place.slug)!, 6) : [];
+  const near = ctx.place ? near6(placeBySlug(ctx.place.slug)!, cut) : [];
   const base = !(ctx.cat || ctx.use || ctx.place);
   const links: Array<{ title: string; items: Array<{ href: string; label: string }> }> = family === 'topup' ? [] : [
     ...(base ? [{ title: 'By kind of spending', items: CATEGORIES.map((x) => ({ href: `${r.path}${modPath({ ...mods, cat: x.slug })}`, label: x.name })) }, { title: 'By use', items: USES.map((x) => ({ href: `${r.path}${modPath({ ...mods, use: x.slug })}`, label: x.name })) }] : []),
@@ -93,25 +110,25 @@ async function compareCoins(segs: string[]): Promise<PageOut> {
   const c = parseCompare(segs); if (!c) return NOT_FOUND('/compare');
   const m = parseMods(c.rest, { cats: false }); if (!m) return NOT_FOUND('/compare');
   const row = m.place ? placeBySlug(m.place) : null; if (m.place && !row) return NOT_FOUND('/compare');
-  const place = row ? placeCtx(row) : null, use = usageBySlug(m.use);
+  const cut = await restrictedPlaces(), place = row ? placeCtx(row, cut) : null, use = usageBySlug(m.use);
   const rd = async (family: 'spend_coin' | 'spend_pair', a: string, b?: string) => { const r = await seoLoad(family, a, b); return r && !('redirect' in r) ? r : null; };
   const [x, y] = c.kind === 'coins' ? [await rd('spend_coin', c.a), await rd('spend_coin', c.b)] : [await rd('spend_pair', c.coin!, c.a), await rd('spend_pair', c.coin!, c.b)];
   if (!x || !y) return NOT_FOUND('/compare');
   const side = (r: SeoRow, name: string) => ({ name, facts: r.facts, extra: c.kind === 'coins' ? (r.networks ?? []).map((n) => n.name) : [r.coin!.symbol] });
   const text = compareText(c.kind, side(x, c.kind === 'coins' ? x.coin!.symbol : x.network!.name), side(y, c.kind === 'coins' ? y.coin!.symbol : y.network!.name), { use, place }, c.kind === 'networks' ? x.coin!.symbol : '');
   if (unsafe(text.blocks, text.faq)) return NOT_FOUND('/compare');
-  const near = place ? nearby(placeBySlug(place.slug)!, 6) : [];
+  const near = place ? near6(placeBySlug(place.slug)!, cut) : [];
   const board: BoardSection[] = [
     ...[0, 1].map((n) => ({ id: `side-${n}`, heading: text.head[n]!, icon: 'coin', paras: [] as string[], table: { head: ['Item', text.head[n]!], rows: text.rows.map((r) => [r[0]!, r[n + 1]!]) } })),
     ...text.blocks.filter((q) => q.heading).map((q, i) => section(textSection(`b${i}`, q.heading, q.paragraphs, 'gauge'))),
     ...(use ? [section(textSection('use', use.name, [use.plan.join(' ')], 'users'))] : []),
-    ...(place ? [section(textSection('place', `In ${place.name}`, [`PiggyBank is offered worldwide${place.kind === 'country' ? `, ${place.label} included` : ''}. Ask in the Telegram bot, where a person answers, about anything that depends on your situation.`], 'globe'))] : [])
+    ...(place ? [section(textSection('place', `In ${place.name}`, [`PiggyBank is offered worldwide${place.kind === 'country' ? `, ${place.label} included${place.except ? ` except ${place.except}` : ''}` : ''}. Ask in the Telegram bot, where a person answers, about anything that depends on your situation.`], 'globe'))] : [])
   ];
   const rel = [{ href: x.path, label: `${x.coin!.symbol}${x.network ? ` on ${x.network.name}` : ''}` }, { href: y.path, label: `${y.coin!.symbol}${y.network ? ` on ${y.network.name}` : ''}` },
     ...(!use && !place ? USES.map((u) => ({ href: `${c.base}${modPath({ cat: null, use: u.slug, place: m.place })}`, label: u.name })) : []),
     ...(place ? near.map((q) => ({ href: `${c.base}${modPath({ cat: null, use: m.use, place: q.slug })}`, label: q.name })) : [])];
-  return page(`${c.base}${modPath(m)}`, text.h1, [HOME, ['Compare cards', '/compare'], [text.h1]], [
-    ...head('Compare', text.h1, text.blocks.find((q) => !q.heading)?.paragraphs[0]), tg,
+  return page(`${c.base}${modPath(m)}`, text.h1, [HOME, ['Compare', '/compare'], [text.h1]], [
+    ...head('', text.h1, text.blocks.find((q) => !q.heading)?.paragraphs[0]), tg,
     { t: 'board', sections: board }, { t: 'faq', items: text.faq },
     { t: 'board', sections: [section(linkSection('related', 'Related', rel))] }, ...(place ? [geonames()] : [])
   ]);
@@ -122,8 +139,8 @@ async function cryptoPage(slug: string, rest: string[]): Promise<PageOut> {
   const coin = coinBySlug(slug), m = parseCrypto(rest);
   if (!coin || !m) return NOT_FOUND('/crypto');
   const row = m.place ? placeBySlug(m.place) : null; if (m.place && !row) return NOT_FOUND('/crypto');
-  const reason = reasonBySlug(m.reason), feature = featureBySlug(m.feature), place = row ? placeCtx(row) : null;
-  const t = cryptoText(coin, reason, feature, place), blocks = safeBlocks(t.blocks);
+  const reason = reasonBySlug(m.reason), feature = featureBySlug(m.feature), cut = await restrictedPlaces(), place = row ? placeCtx(row, cut) : null, d = await siteData(), ans = coinAnswer(coin, d);
+  const t = cryptoText(coin, reason, feature, place, ans), blocks = safeBlocks(t.blocks);
   const spend = SPEND_SLUG[coin.slug], hubPaths = new Set((await seoHub().catch(() => [])).filter((h) => h.family === 'spend_coin').map((h) => h.path));
   const spendPath = spend && hubPaths.has(`/spend/${spend}`) ? `/spend/${spend}` : null;
   const path = cryptoPath(coin.slug, m);
@@ -131,12 +148,13 @@ async function cryptoPage(slug: string, rest: string[]): Promise<PageOut> {
   if (reason) crumbList.push(feature || place ? [reason.short, cryptoPath(coin.slug, { reason: reason.slug, feature: null, place: null })] : [reason.short]);
   if (feature) crumbList.push(place ? [feature.short, cryptoPath(coin.slug, { reason: m.reason, feature: m.feature, place: null })] : [feature.short]);
   if (place) crumbList.push([place.name]);
-  const around = place ? nearby(row!, 16) : [], near = around.filter((q) => placeBySlug(q.slug)).slice(0, 6), intro = blocks.find((b) => b.id === 'intro');
+  const near = place ? near6(row!, cut) : [], intro = blocks.find((b) => b.id === 'intro');
   const asOf = '2026-12-06';
   const f = [{ subject: coin.slug, label: 'Name', value: coin.name, source: 'Open token lists', as_of: asOf }, { subject: coin.slug, label: 'Symbol', value: coin.symbol, source: 'Open token lists', as_of: asOf }, ...(coin.networks.length ? [{ subject: coin.slug, label: 'Networks', value: coin.networks.join(', '), source: 'Open token lists', as_of: asOf }] : [])];
   const h1 = cryptoH1(coin, { reason, feature }, place);
   return page(path, h1, crumbList, [
-    ...head(reason ? 'Crypto card' : 'Coin', h1), ...(intro ? texts(intro.paragraphs, true) : []), tg,
+    ...head('', h1), ...(ans ? [{ t: 'heading', level: 3, text: ans.head } as Block] : []), ...(intro ? texts(intro.paragraphs, true) : []), tg,
+    ...(!reason && !place && d ? [h2('What it costs'), quoteFacts(d)] : []),
     { t: 'board', sections: [section(factsSection(`${coin.name} in the open token lists`, f)), ...blocks.filter((b) => b.id !== 'intro' && b.id !== 'next').map((b) => section(textSection(b.id, b.heading, b.paragraphs))), ...blocks.filter((b) => b.id === 'next').map((b) => section(textSection(b.id, b.heading, b.paragraphs, 'chat')))] },
     { t: 'faq', title: `Questions about ${coin.name}`, items: t.faq },
     { t: 'board', sections: [
@@ -149,54 +167,68 @@ async function cryptoPage(slug: string, rest: string[]): Promise<PageOut> {
   ]);
 }
 
-const MAJOR = ['bitcoin', 'ethereum', 'tether', 'usd-coin', 'solana', 'binancecoin', 'ripple', 'dogecoin', 'tron', 'litecoin', 'the-open-network', 'dai'];
 const letterLabel = (l: string) => (l === '0' ? '0 to 9' : l.toUpperCase());
 const chips = (items: Array<{ label: string; path: string }>, title?: string): Block => ({ t: 'links', ...(title ? { title } : {}), items });
 
 export async function publicPage(segs: string[], query: URLSearchParams): Promise<PageOut> {
   const path = `/${segs.join('/')}`.toLowerCase().replace(/\/+$/, '') || '/';
   const [a, b, c, d, ...rest] = segs;
+  // no address for a place where the card is not offered can promise the card: the place is asked first (the site does the same)
+  const placeSlug = a === 'in' ? b : segs.length > 3 && segs[segs.length - 2] === 'in' ? segs[segs.length - 1] : undefined;
+  if (placeSlug) { const row = anyPlace(placeSlug); if (row && isRestricted(row, await restrictedPlaces())) return notOffered(row, `/in/${row.slug}`); }
   switch (a ?? '') {
     case '': {
-      const [facts, s] = await Promise.all([ownFacts(), publicSettings()]);
+      const [x, s] = await Promise.all([siteData(), publicSettings()]), q = x ? topUp('target', 100_000, x.fee_bps) : null, ex = x ? conciergeExample(x) : null, cp = x ? conciergePct(x) : null;
       return page('/', 'PiggyBank: the crypto card in Telegram', [], [
-        { t: 'hero', kicker: 'Crypto card', title: 'Spend your crypto.', em: 'Start in Telegram.', lead: 'PiggyBank is a crypto card you get and manage in a Telegram chat. Top up with crypto, pay where cards are accepted, and reach a person in the same chat.',
-          chat: [{ who: 'me', text: 'Get my card' }, { who: 'bot', text: 'Your PiggyBank card is ready.' }, { who: 'me', text: 'Top up with crypto' }, { who: 'bot', text: 'Topped up. Pay where cards are accepted.' }, { who: 'person', text: 'A person is in this chat if you need one.' }] },
-        tg, { t: 'cta', kind: 'go', label: 'See how it works', path: '/how-it-works' },
-        { t: 'heading', level: 2, text: 'Three steps, all in one chat', kicker: 'How it works' },
-        { t: 'cards', items: STEPS.map((x, i) => ({ n: i + 1, title: x.title, body: x.body })) },
-        { t: 'heading', level: 2, text: 'Built around the chat you already use', kicker: 'Why PiggyBank' },
-        { t: 'cards', items: [
-          { title: 'A person replies', body: 'Every message in the bot lands in our team inbox. You are not left with a form and a ticket number.' },
-          { title: 'Fees with their sources', body: 'Each fee and limit we publish names where the number comes from and when it was last checked.', path: '/fees', meta: 'Fees and limits' },
-          { title: 'Little data on this site', body: 'This website keeps an email if you leave one and a first-party visit count. Card details stay with the card issuer.', path: '/legal/privacy', meta: 'Privacy notice' }] },
-        ...(facts.length ? [{ t: 'heading', level: 2, text: 'The numbers, up front', kicker: 'Fees and limits' } as Block, { t: 'facts', rows: facts.slice(0, 6).map((f) => ({ label: f.label, value: f.value })) } as Block, { t: 'cta', kind: 'go', label: 'See the full schedule', path: '/fees' } as Block] : []),
-        { t: 'heading', level: 2, text: 'Before you start', kicker: 'Questions' }, { t: 'faq', items: FAQ.slice(0, 5) }, { t: 'cta', kind: 'go', label: 'All questions', path: '/faq' },
-        { t: 'heading', level: 2, text: 'Open the bot and say hello', kicker: 'Get started' },
-        ...texts(['It takes one tap. The bot shows each step and a person is there when you need one.'], true), tg,
-        ...(s.games_on ? [{ t: 'cta', kind: 'go', label: s.game_title || 'Play for a welcome prize', path: '/play' } as Block] : []),
-        { t: 'heading', level: 3, text: 'Prefer email?' }, ...texts(['Leave your address and a person will write back.']).map((x) => ({ ...x, muted: true }) as Block), { t: 'form', form: 'lead' }
+        { t: 'hero', kicker: 'Crypto card', title: 'Crypto in. Card out.', em: 'All in one chat.', lead: 'Top up with the crypto you hold, then pay where cards are accepted. You get the card, watch the balance and reach a person in the same Telegram chat.',
+          chat: q && x ? [{ who: 'me', text: 'I want $1,000 on my card' }, { who: 'bot', text: `You send ${usd(q.send, true)}. Fee, ${pct(x.fee_bps)}: ${usd(q.fee, true)}. On your card: ${usd(q.net, true)}.` }, { who: 'me', text: 'Sent' }, { who: 'bot', text: `${usd(q.net, true)} is on your card.` }] : [{ who: 'me', text: 'Get my card' }, { who: 'bot', text: 'Here is how to start.' }] },
+        tgAs('Get the card'), go('How it works', '/how-it-works'),
+        ...(x ? [{ t: 'facts', rows: [{ label: 'When you top up', value: pct(x.fee_bps) }, { label: 'When you pay', value: '$0' }, { label: 'Abroad', value: x.fx.replace(/\.$/, '') }] } as Block, h2('See the whole cost before you send'), quoteFacts(x), go('Every fee on one page', '/fees')] : []),
+        h2('From hello to paying, in three steps'), steps(STEPS),
+        ...(x ? [h2('Three cards. The fee is the same on each.'), { t: 'cards', items: x.tiers.map((t) => ({ title: t.name, meta: howToGet(t), body: `${num(t.rate)} ${t.rate === 1 ? 'point' : 'points'} per $1. Up to ${usd(t.day_cents)} a day. ${t.virtual_max} virtual cards. First reply within ${hours(t.support_hours)}.`, path: t.key === 'vault' ? '/vault' : '/tiers' })) } as Block, go('Compare every detail', '/tiers')] : []),
+        h2('You hold the switches'), ...texts(['Freeze a card in one tap. Set your own limits, turn off online payments, cash machines or foreign shops, and block a single shop that keeps charging you.']),
+        ...(x && ex && cp !== null ? [h2(`Ask for a hotel. Pay ${cp}% less.`), ...texts([`The concierge is a person who books flights, hotels, cars, rides and subscriptions for you, aiming for ${cp}% under the public price. Example: a public price of ${usd(ex.retail)} becomes ${usd(ex.price)}.`]), go('How the concierge works', '/concierge')] : []),
+        ...(x ? [h2('What we put in writing'), { t: 'facts', rows: [{ label: 'To dispute a settled payment', value: `${x.dispute_days} days` }, { label: 'Notice if the card program ever closed', value: `${x.wind_down_days} days` }, { label: 'Then, to take your balance out', value: `${x.wind_down_months} months` }] } as Block, ...texts([x.custody])] : []),
+        h2('Before you start'), { t: 'faq', items: faqHome(x) }, go('All questions', '/faq'),
+        h2('Say hello to the bot'), ...texts([`It shows each step, and a person is in the same chat when you want one.${x?.restricted.length ? ` The card is offered worldwide, except ${placeNames(x.restricted)}.` : ''}`], true), tgAs('Get the card'),
+        ...(s.games_on ? [go(s.game_title || 'Play for a welcome prize', '/play')] : []),
+        { t: 'heading', level: 3, text: 'Prefer email?' }, ...texts(['Leave your address and a person will write back.']).map((q2) => ({ ...q2, muted: true }) as Block), { t: 'form', form: 'lead' }
       ]);
     }
+    case 'tiers': case 'vault': case 'concierge': case 'refer': {
+      if (b) return NOT_FOUND(path);
+      const x = await siteData(), key = `/${a}` as '/tiers' | '/vault' | '/concierge' | '/refer', title = TITLES[key].title;
+      if (key === '/tiers') return page(path, title, [HOME, ['Tiers and rewards']], [...head('', TIERS.h1, x ? TIERS.lead(x) : undefined), tgAs('Get the card'), ...(x ? [tierTable(x), h2('About tiers and points'), { t: 'faq', items: tierFaq(x) } as Block, go('The numbered Vault card', '/vault')] : [])]);
+      if (key === '/vault') return page(path, title, [HOME, ['Tiers', '/tiers'], ['Vault']], [...head('', VAULT.h1, VAULT.lead), tgAs('Ask for a number'), ...(x ? [{ t: 'facts', rows: [{ label: 'Numbers open today', value: `${num(x.vault.left)} of ${num(x.vault.total)}` }] } as Block, h2('What comes with it'), { t: 'cards', items: VAULT.points(x).map(([k, v]) => ({ title: k, body: v })) } as Block, h2('Two ways to get one'), ...texts([vaultGet(x)])] : []), go('Compare the tiers', '/tiers')]);
+      if (key === '/concierge') { const ex = x ? conciergeExample(x) : null; return page(path, title, [HOME, ['Concierge']], [...head('', CONCIERGE.h1, CONCIERGE.lead), tgAs('Ask in the bot'), ...(ex ? [{ t: 'facts', rows: [{ label: 'Example: public price, hotel, 3 nights', value: usd(ex.retail) }, { label: 'Your price', value: usd(ex.price), note: 'Nothing is charged until you accept.' }] } as Block] : []), h2('What you can ask for'), { t: 'list', items: [...CONCIERGE.covers] }, ...(x ? [h2('How a request goes'), steps(CONCIERGE.steps(x)), ...(x.offers.length ? [h2('Open offers today'), { t: 'cards', items: x.offers.map((o) => ({ title: o.title, body: o.summary, meta: o.business })) } as Block] : []), h2('Before you ask'), { t: 'faq', items: conciergeFaq(x) } as Block] : [])]); }
+      return page(path, title, [HOME, ['Refer a friend']], [...head('', REFER.h1, REFER.lead), tgAs('Get your link'), ...(x ? [{ t: 'facts', rows: x.tiers.map((t) => ({ label: t.name, value: pct(t.referral_bps) })) } as Block, h2('How it runs'), steps(REFER.steps(x)), h2('Plain answers'), { t: 'faq', items: referFaq(x) } as Block] : [])]);
+    }
+    case 'guides': {
+      const [all, x] = await Promise.all([siteGuides(), siteData()]);
+      if (!b) return page(path, TITLES['/guides'].title, [HOME, ['Guides']], [...head('', 'Guides', 'One question each, answered in a few minutes.'), { t: 'cards', items: all.map((g) => ({ title: g.title, body: g.description, path: `/guides/${g.slug}` })) }], all.length === 0);
+      const g = all.find((y) => y.slug === b); if (!g || c) return NOT_FOUND(path);
+      return page(path, g.title, [HOME, ['Guides', '/guides'], [g.title]], [...head('', g.title, g.description), { t: 'text', muted: true, text: `Updated ${day(g.updated_at)}` }, ...(x ? htmlBlocks(render(fillTokens(g.body_md, x)).html) : []), tgAs('Ask a person in the bot')]);
+    }
     case 'about': return page(path, ABOUT.title, [HOME, ['About']], [
-      ...head(ABOUT.kicker, ABOUT.h1, ABOUT.lead),
+      ...head('', ABOUT.h1, ABOUT.lead),
       ...ABOUT.sections.flatMap((x): Block[] => [{ t: 'heading', level: 2, text: x.h2 }, ...texts(x.paras.map(paraMd))]), tg]);
     case 'how-it-works': return page(path, HOW.title, [HOME, ['How it works']], [
-      ...head(HOW.kicker, HOW.h1, HOW.lead),
+      ...head('', HOW.h1, HOW.lead),
       { t: 'cards', items: STEPS.map((x, i) => ({ n: i + 1, title: x.title, body: x.body })) },
       { t: 'heading', level: 2, text: HOW.checkHeading },
       { t: 'list', items: HOW.checks.map(paraMd) },
       ...texts([paraMd(HOW.outro)]), tg]);
-    case 'faq': return page(path, 'PiggyBank card questions and answers', [HOME, ['Questions']], [
-      ...head('Questions', 'Questions, with plain answers'), { t: 'faq', items: FAQ.slice() },
-      { t: 'heading', level: 2, text: 'Something else?' }, ...texts(['Ask in the bot. A person replies.']), tg]);
+    case 'faq': { const x = await siteData(); return page(path, 'PiggyBank card questions and answers', [HOME, ['Questions']], [
+      ...head('', 'Questions, with plain answers'), ...faqGroups(x).flatMap((g): Block[] => [h2(g.title), { t: 'faq', items: g.items }]),
+      h2('Something else?'), ...texts([`The ${link('guides', '/guides')} go deeper, and a person answers in the bot.`]), tg]); }
     case 'fees': {
-      const facts = await ownFacts();
+      const [facts, x] = await Promise.all([ownFacts(), siteData()]);
       return page(path, FEES.title, [HOME, ['Fees and limits']], [
-        ...head(FEES.kicker, FEES.h1, FEES.lead),
-        ...(facts.length ? [{ t: 'facts', rows: factRows(facts) } as Block] : [{ t: 'heading', level: 2, text: FEES.emptyHeading } as Block, ...texts([FEES.emptyText])]),
-        { t: 'heading', level: 2, text: FEES.costsHeading },
-        ...texts(FEES.costs.map(paraMd)), tgAs(FEES.cta)]);
+        ...head('', x ? `${pct(x.fee_bps)} when you top up. $0 after that.` : FEES.h1, x ? FEES.lead : FEES.emptyText),
+        ...(x ? [h2('For $1,000 on the card'), quoteFacts(x), h2('Every price there is'), feeFacts(x), h2('Spending limits by tier'), { t: 'table', head: ['Tier', 'One payment', 'A day', 'A month'], rows: x.tiers.map((t) => [t.name, usd(t.tx_cents), usd(t.day_cents), usd(t.month_cents)]) } as Block] : []),
+        h2(FEES.costsHeading), ...texts(FEES.costs.map(paraMd)),
+        ...(facts.length ? [h2(FEES.factsHeading), { t: 'facts', rows: factRows(facts) } as Block] : []),
+        ...(x ? [h2('About the fee'), { t: 'faq', items: feeFaq(x) } as Block] : []), tgAs(FEES.cta)]);
     }
     case 'legal': {
       const dd = LEGAL[b ?? '']; if (!dd) return NOT_FOUND(path);
@@ -205,7 +237,7 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
     case 'contact': {
       const s = await publicSettings();
       return page(path, 'Contact the PiggyBank team', [HOME, ['Contact']], [
-        ...head('Contact', 'Talk to us'),
+        ...head('', 'Talk to us'),
         ...(query.get('bot') === 'soon' ? [{ t: 'note', kind: 'warn', text: 'The Telegram bot link is being set up. Leave your email here and we will write to you.' } as Block] : []),
         ...texts(['The Telegram bot is the fastest way. Your message lands in our team inbox and a person replies in the same chat.'], true), tg,
         ...(s.support_email ? [{ t: 'text', text: `Email: ${link(s.support_email, `mailto:${s.support_email}`)}` } as Block] : []),
@@ -213,7 +245,7 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
     }
     case 'careers': {
       const jobs = await careers();
-      if (!b) return page(path, 'Careers at PiggyBank', [HOME, ['Careers']], [...head('Careers', 'Work with PiggyBank', 'We are a small remote team. Our customers reach us in Telegram, and we answer like people.'),
+      if (!b) return page(path, 'Careers at PiggyBank', [HOME, ['Careers']], [...head('', 'Work with PiggyBank', 'We are a small remote team. Our customers reach us in Telegram, and we answer like people.'),
         ...(jobs.length ? [{ t: 'cards', items: jobs.map((j) => ({ title: j.title, meta: [j.team, j.location, j.kind].filter(Boolean).join(' · '), body: j.summary, path: `/careers/${j.slug}` })) } as Block] : [{ t: 'heading', level: 2, text: 'No open roles today' } as Block, ...texts(['New roles are posted on this page first.'])])]);
       const j = jobs.find((x) => x.slug === b); if (!j) return NOT_FOUND(path);
       return page(path, j.title, [HOME, ['Careers', '/careers'], [j.title]], [...head([j.team, j.location, j.kind].filter(Boolean).join(' · '), j.title, j.summary), ...texts(j.body.split(/\n{2,}/).filter(Boolean)), { t: 'heading', level: 2, text: 'Apply' }, { t: 'form', form: 'apply', slug: j.slug }]);
@@ -263,18 +295,18 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
       const r = await reviewsPublic(5_000);
       const when = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
       return page(path, 'PiggyBank reviews from cardholders', [HOME, ['Reviews']], [
-        ...head('Reviews', 'What cardholders wrote', 'Only a cardholder with a paid order can leave a review, one per order. We show them as written. A person on our team reads each one before it appears.'),
+        ...head('', 'What cardholders wrote', 'Only a cardholder with a paid order can leave a review, one per order. We show them as written. A person on our team reads each one before it appears.'),
         ...(r.count === 0 ? [{ t: 'heading', level: 2, text: 'No reviews yet' } as Block, ...texts(['When cardholders review their orders, the reviews appear here. We never write our own.'])]
           : [{ t: 'text', text: `${r.average} out of 5, from ${r.count} ${r.count === 1 ? 'review' : 'reviews'}.` } as Block, ...r.items.map((x) => ({ t: 'review', rating: x.rating, body: x.body, meta: `${x.offer} at ${x.business} · ${when(x.at)}`, reply: x.reply }) as Block)]),
         { t: 'heading', level: 2, text: 'Questions about the card?' }, tg]);
     }
-    case 'search': return page(path, 'Search PiggyBank', [HOME, ['Search']], [...head('Search', 'Search this site'), { t: 'search' }, { t: 'heading', level: 2, text: 'Rather ask a person?' }, tg], true);
+    case 'search': return page(path, 'Search PiggyBank', [HOME, ['Search']], [...head('', 'Search this site'), { t: 'search' }, { t: 'heading', level: 2, text: 'Rather ask a person?' }, tg], true);
     case 'play': {
       const g = await call<{ on: boolean; title: string; prizes: string[] }>('game_state').catch(() => ({ on: false, title: '', prizes: [] as string[] }));
       return page(path, 'PiggyBank welcome prize game', [HOME, ['Prize game']], g.on ? [
-        ...head('Prize game', g.title), ...texts(['One spin per person. Every spin wins one of the prizes below, and the code arrives by email.'], true),
+        ...head('', g.title), ...texts(['One spin per person. Every spin wins one of the prizes below, and the code arrives by email.'], true),
         { t: 'game', title: g.title, prizes: g.prizes }, { t: 'text', muted: true, text: 'The draw is made on our server and each prize has a fixed chance. We use your email to send the code and to reply if you write to us.' }]
-        : [...head('Prize game', 'The prize game is closed right now', 'Check back soon, or open the bot to get started today.'), tg], !g.on);
+        : [...head('', 'The prize game is closed right now', 'Check back soon, or open the bot to get started today.'), tg], !g.on);
     }
     case 'guide': {
       const g = await learn.publicGuide('cardholder').catch(() => null);
@@ -285,25 +317,22 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
     case 'unsubscribe': return page(path, 'Unsubscribe', [HOME, ['Unsubscribe']], [...head('Email', 'Unsubscribe')], true);
     case 'crypto': {
       if (!b) return page(path, 'Spend Crypto With a Card, by Coin', [HOME, ['Crypto']], [
-        ...head('Crypto', 'Spend crypto with a card, by coin', `Pick the coin you hold. Each page shows how to plan a top-up for one of ${REASONS.length} reasons, from travel to monthly budgets. We cover ${indexableCoins().length.toLocaleString('en-CA')} coins and tokens from the open token lists. Which coins actually top up the card is on the ${link('coins and networks', '/spend')} page.`),
-        { t: 'heading', level: 2, text: 'Popular coins' }, chips(MAJOR.map((s) => coinBySlug(s)).filter((x) => !!x).map((x) => ({ label: x!.name, path: `/crypto/${x!.slug}` }))),
+        ...head('', 'Can I spend my coin?', `Look it up. Each page says whether the coin tops up the card today, and what to do if it does not. We list ${indexableCoins().length.toLocaleString('en-US')} coins and tokens. The coins and networks that top up the card are on ${link('coins and networks', '/spend')}.`),
+        { t: 'heading', level: 2, text: 'The ones most people hold' }, chips(MAJOR.map((s) => coinBySlug(s)).filter((x) => !!x).map((x) => ({ label: x!.name, path: `/crypto/${x!.slug}` }))),
         { t: 'heading', level: 2, text: 'Every coin, by first letter' }, chips(LETTERS.map((l) => ({ label: letterLabel(l), path: `/crypto-list/${l}` }))), tg]);
       return cryptoPage(b, [c, d, ...rest].filter((x): x is string => !!x));
     }
     case 'crypto-list': {
       const l = b ?? ''; if (!LETTERS.includes(l)) return NOT_FOUND(path);
-      return page(path, `Crypto Coins Starting With ${letterLabel(l)}`, [HOME, ['Crypto', '/crypto'], [letterLabel(l)]], [...head('Crypto', `Coins starting with ${letterLabel(l)}`), chips(coinsByLetter(l).map((x) => ({ label: x.name, path: `/crypto/${x.slug}` })))]);
+      return page(path, `Crypto Coins Starting With ${letterLabel(l)}`, [HOME, ['Crypto', '/crypto'], [letterLabel(l)]], [...head('', `Coins starting with ${letterLabel(l)}`), chips(coinsByLetter(l).map((x) => ({ label: x.name, path: `/crypto/${x.slug}` })))]);
     }
     case 'spend': {
-      const all = await seoHub();
       if (!b) {
-        const list = all.filter((h) => h.family !== 'compare' && h.family !== 'alternatives');
-        const coins = all.filter((h) => h.family === 'spend_coin').map((h) => h.a), pairs = all.filter((h) => h.family === 'spend_pair').map((h) => ({ coin: h.a, network: h.b! }));
-        const compares = compareBases(coins, pairs).slice(0, 120);
-        return page(path, 'Coins and networks for the card', [HOME, ['Coins and networks']], [...head('Coins and networks', 'Coins and networks'),
-          ...(list.length ? [...texts(['Each page below covers one coin or one exact coin and network route, with the numbers that apply to it.'], true), chips(list.map((h) => ({ label: h.label, path: h.path })))] : [{ t: 'heading', level: 2, text: 'Being confirmed' } as Block, ...texts(['We list a coin or network here only once the card issuer has confirmed it. Until then, ask in the bot which coins the card takes today.'])]),
-          ...texts([`Read ${link('how the card works', '/how-it-works')} or the ${link('fees and limits', '/fees')}.`]),
-          ...(compares.length ? [{ t: 'heading', level: 2, text: 'Compare' } as Block, chips(compares.map((p) => { const [, , k, x, y] = p.split('/'); return { label: k === 'coins' ? x!.replace('-vs-', ' or ').toUpperCase() : `${x!.toUpperCase()}: ${y!.replace('-vs-', ' or ').toUpperCase()}`, path: p }; }))] : []), tg]);
+        const [x, hub] = await Promise.all([siteData(), seoHub()]), list = hub.filter((h) => h.family === 'spend_coin' || h.family === 'spend_pair'), assets = x?.assets ?? [];
+        return page(path, 'Coins and networks for the card', [HOME, ['Coins and networks']], [...head('', 'What tops up the card', assets.length ? `${new Set(assets.map((q) => q.symbol)).size} coins. The fee is ${pct(x!.fee_bps)} on every one. Match the coin and the network in your wallet before you send.` : 'The bot shows the coins and networks that are open today.'),
+          ...(assets.length ? [{ t: 'facts', rows: assets.map((q) => ({ label: `${q.symbol} on ${q.label}`, value: q.eta, note: `From ${q.min} ${q.symbol}` })) } as Block] : []),
+          h2('Hold something else?'), ...texts([`Swap it into one of these in your wallet or exchange first. ${link('Find your coin', '/crypto')} to see how.`]),
+          ...(list.length ? [h2('More about each route'), chips(list.map((h) => ({ label: h.label, path: h.path })))] : []), go('Compare two networks or two coins', '/compare'), tg], !assets.length);
       }
       if (!c) return seoPage('spend_coin', b);
       const coinPage = ['at', 'for', 'in'].includes(c);
@@ -313,10 +342,10 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
     case 'top-up': return segs.length === 5 && d === 'from' && b && c ? seoPage('topup', b, c, rest[0]) : NOT_FOUND(path);
     case 'compare': {
       if (!b) {
-        const list = (await seoHub()).filter((h) => h.family === 'compare' || h.family === 'alternatives');
-        return page(path, 'Compare the PiggyBank card', [HOME, ['Compare cards']], [...head('Compare cards', 'Compare cards'),
-          ...(list.length ? [...texts(["Each page gives the PiggyBank side of the comparison: our own numbers, with sources. We make no claims about other cards."], true), chips(list.map((h) => ({ label: h.label, path: h.path })))] : [{ t: 'heading', level: 2, text: 'Being confirmed' } as Block, ...texts(['Comparison pages are published once our own fee schedule is confirmed. Until then, see how the card works or ask in the bot.'])]),
-          ...texts([`Read ${link('how the card works', '/how-it-works')} or the ${link('fees and limits', '/fees')}.`]), tg]);
+        const [x, g] = await Promise.all([siteData(), compareGroups()]), list = (title: string, items: Array<{ path: string; label: string }>): Block[] => (items.length ? [h2(title), chips(items)] : []);
+        return page(path, TITLES['/compare'].title, [HOME, ['Compare']], [...head('', 'Nine questions for any crypto card', 'Put them to every card you look at, ours included.'),
+          ...(x ? [{ t: 'cards', items: askAnyCard(x).map((q, i) => ({ n: i + 1, title: q.ask, body: q.ours, path: q.href })) } as Block] : []),
+          ...list('PiggyBank beside other cards', g.cards), ...list('Which network for the same coin?', g.networks), ...list('Which coin to top up with?', g.coins), tg], !x);
       }
       if (b === 'coins' || b === 'networks') return compareCoins(segs.slice(1));
       const card = /^(.+)-vs-piggybank$/i.exec(b)?.[1]; if (!card) return NOT_FOUND(path);
@@ -328,21 +357,20 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
     }
     case 'in': {
       if (!b) {
-        const cs = countries();
-        return page(path, 'The card by country', [HOME, ['Countries']], [...head('Countries', 'The card by country', 'PiggyBank is offered worldwide. Pick a country to see the coins and networks you can spend by card. Ask in the Telegram bot for anything that depends on your situation; a person answers there.'),
+        const cut = await restrictedPlaces(), cs = countries(cut);
+        return page(path, 'The card by country', [HOME, ['Countries']], [...head('', 'The card by country', `PiggyBank is offered worldwide${cut.size ? `, except in ${placeNames([...cut])}` : ''}. Rules on crypto and cards differ, so check the ones where you live.`),
           { t: 'board', sections: [{ id: 'countries', heading: 'Countries', icon: 'globe', paras: [], stats: [{ value: String(cs.length), label: 'Countries with a page', key: true }], links: cs.map((x) => ({ href: `/in/${x.slug}`, label: x.name })) }] },
           { t: 'text', muted: true, text: `Place data: ${link('GeoNames', 'https://www.geonames.org')} (CC BY 4.0).` }]);
       }
       const row = placeBySlug(b); if (!row) return NOT_FOUND(path);
-      const p = placeCtx(row), kids = childrenOf(row, 30), near = nearby(row, 8);
+      const cut = await restrictedPlaces(), p = placeCtx(row, cut), kids = childrenOf(row, 30).filter((q) => !isRestricted(q, cut)), near = near6(row, cut, 8);
       const bases = (await seoHub().catch(() => [])).filter((h) => h.family === 'spend_coin' || h.family === 'spend_pair');
       const sections: BoardSection[] = [
-        { id: 'glance', heading: `${p.name} in numbers`, icon: 'pin', paras: [], stats: [...(bases.length ? [{ value: String(bases.length), label: 'Coin and network pages here' }] : []), ...(kids.length ? [{ value: String(kids.length), label: `Places in ${p.name} listed` }] : []), ...(near.length ? [{ value: String(near.length), label: 'Places nearby listed' }] : [])] },
         ...(bases.length ? [{ id: 'coins', heading: 'Coins and networks', icon: 'coin', paras: [], links: bases.slice(0, 60).map((h) => ({ href: `${h.path}/in/${row.slug}`, label: `${h.label} in ${p.name}` })) }] : []),
         ...(kids.length ? [{ id: 'inside', heading: `Places in ${p.name}`, icon: 'pin', paras: [], links: kids.map((q) => ({ href: `/in/${q.slug}`, label: q.name })) }] : []),
         ...(near.length ? [{ id: 'near', heading: `Near ${p.name}`, icon: 'route', paras: [], links: near.map((q) => ({ href: `/in/${q.slug}`, label: q.name })) }] : [])];
       return page(path, `The PiggyBank card in ${p.label}`, [HOME, ['Countries', '/in'], [p.name]], [
-        ...head('Countries', `The PiggyBank card in ${p.label}`, `PiggyBank is offered worldwide${p.kind === 'country' ? `, and that includes ${p.label}` : `. This page has no facts that are specific to ${p.label}`}. Nothing here is a statement about the rules, taxes or reporting duties where you live.`), tg,
+        ...head('', `The PiggyBank card in ${p.label}`, `PiggyBank is offered worldwide${p.kind === 'country' ? `, and that includes ${p.label}${p.except ? `, except ${p.except}` : ''}` : `. This page has no facts that are specific to ${p.label}`}. Nothing here is a statement about the rules, taxes or reporting duties where you live.`), tg,
         { t: 'board', sections }, ...(p.parent ? [{ t: 'text', muted: true, text: `Part of ${link(p.parent.name, `/in/${p.parent.slug}`)}.` } as Block] : []), geonames(row.feature)]);
     }
     default: {
@@ -361,8 +389,8 @@ export async function publicShell() {
   return {
     menu: MENU, pages: pages.map((p) => ({ path: p.path, name: p.name, note: p.note })),
     footer: [
-      { title: 'PiggyBank', links: ['/how-it-works', '/fees', '/spend', '/compare', '/in', '/faq', '/guide', '/about', '/reviews', '/search'].map((p) => ({ path: p, label: FIXED_PAGES.find((f) => f.path === p)?.name ?? p })) },
-      { title: 'More', links: [{ path: '/contact', label: 'Contact' }, { path: '/careers', label: 'Careers' }, ...(s.games_on ? [{ path: '/play', label: 'Prize game' }] : []), { path: '/legal/privacy', label: 'Privacy' }, { path: '/legal/terms', label: 'Terms' }, { path: '/legal/cancellation', label: 'Cancellation' }, { path: '/legal/cookies', label: 'Cookies' }] }
+      { title: 'PiggyBank', links: ['/how-it-works', '/tiers', '/vault', '/concierge', '/refer', '/fees', '/spend', '/crypto', '/in', '/compare', '/faq', '/guides', '/guide'].map((p) => ({ path: p, label: FIXED_PAGES.find((f) => f.path === p)?.name ?? p })) },
+      { title: 'More', links: [{ path: '/about', label: 'About' }, { path: '/transparency', label: 'Transparency' }, { path: '/status', label: 'Service status' }, { path: '/reviews', label: 'Reviews' }, { path: '/search', label: 'Search' }, { path: '/contact', label: 'Contact' }, { path: '/careers', label: 'Careers' }, ...(s.games_on ? [{ path: '/play', label: 'Prize game' }] : []), { path: '/legal/privacy', label: 'Privacy' }, { path: '/legal/terms', label: 'Terms' }, { path: '/legal/cancellation', label: 'Cancellation' }, { path: '/legal/cookies', label: 'Cookies' }] }
     ],
     games_on: !!s.games_on, game_title: s.game_title ?? '', chat_on: !!s.chat_on, chat_greeting: s.chat_greeting || 'Hi. Ask us anything about the card.',
     support_email: s.support_email ?? '', legal_line: `${s.legal_entity || 'PiggyBank'}${s.postal_address ? `, ${s.postal_address}` : ''}.`, disclaimer: 'Crypto prices move. Nothing on this site is investment advice.'

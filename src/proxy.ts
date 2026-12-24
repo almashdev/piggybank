@@ -64,9 +64,9 @@ export function proxy(req: NextRequest) {
   const next = req.nextUrl.pathname === '/account/sign-in' ? accountPath(req.nextUrl.searchParams.get('next')) : '/account';
   if (next !== '/account') res.cookies.set('pb_next', next, { httpOnly: true, sameSite: 'lax', secure: req.nextUrl.protocol === 'https:', path: '/account', maxAge: 1800 });
   const seg = req.nextUrl.pathname.split('/')[1] ?? '';
-  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'sign', 'r', 'search', 'fake-issuer', 'tg'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); res.headers.set('cache-control', 'no-store'); }
+  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'sign', 'r', 'search', 'fake-issuer', 'tg'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); if (!req.nextUrl.pathname.startsWith('/api/search/')) res.headers.set('cache-control', 'no-store'); }
   if (STAGING) res.headers.set('x-robots-tag', 'noindex, nofollow');
   return res;
 }
 
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg).*)'] };
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|icon-|apple-touch-icon.png).*)'] };

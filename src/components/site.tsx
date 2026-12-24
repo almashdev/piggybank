@@ -1,13 +1,17 @@
+import '@/styles/public.css';
 import { SiteMenu } from '@almash/kit/site-menu';
-import { MENU } from './menu';
+import { COMPANY, LEGAL_LINKS, MENU } from './menu';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { graph, jsonLdScript, organization, website, breadcrumbs, faq as faqLd, type Node, type Trail } from '@almash/kit/src/seo/jsonld.ts';
-import { SiteSearch } from '@almash/kit/src/search/SiteSearch.tsx';
 import { SITE } from '@/lib/site';
+import { GROUPS } from '@/features/search/dialog-items';
+import { pct } from '@/features/site/figures';
 import { publicSettings } from '@/server/public';
-import { Beacon, CookieNotice, Reveal } from './client';
-import { ChatWidget } from './chat';
+import { siteData } from '@/server/site-data';
+import { ChatDock, CookieChoices, SearchButton, SiteScripts } from './site-client';
+import { PigMark } from './pig';
+import { display } from './site-font';
 
 /** Organization and WebSite on every page, plus the page's own nodes, in one script with the response's nonce. */
 export async function JsonLd({ nodes = [] }: { nodes?: Array<Node | null> }) {
@@ -34,32 +38,42 @@ export function Faq({ items }: { items: ReadonlyArray<{ question: string; answer
   return <div className="faq">{items.map((q) => <details key={q.question} data-track="faq_open"><summary>{q.question}</summary><p>{q.answer}</p></details>)}</div>;
 }
 
-export async function Shell({ children, path, trail, ld = [], faq }: { children: React.ReactNode; path: string; trail?: Trail; ld?: Array<Node | null>; faq?: ReadonlyArray<{ question: string; answer: string }> }) {
-  const s = await publicSettings();
+const Logo = () => <Link className="logo" href="/" aria-label="PiggyBank home"><PigMark size={30} /><span><b>Piggy</b>Bank</span></Link>;
+
+export async function Shell({ children, path, trail, ld = [], faq, wide }: { children: React.ReactNode; path: string; trail?: Trail; ld?: Array<Node | null>; faq?: ReadonlyArray<{ question: string; answer: string }>; /** the page draws its own full-width sections */ wide?: boolean }) {
+  const [s, d] = await Promise.all([publicSettings(), siteData()]);
   const nodes = [...ld, trail ? breadcrumbs(SITE, trail, path) : null, faq?.length ? faqLd(faq) : null];
+  const groups = MENU.filter((m) => m.children), single = MENU.filter((m) => !m.children);
   return (
-    <>
+    <div className={`site ${display.variable}${wide ? ' site--wide' : ''}`}>
       <a className="skip" href="#main">Skip to the content</a>
       <header className="site-head"><div className="wrap">
-        <Link className="logo" href="/" aria-label="PiggyBank home"><b>Piggy</b>Bank<i /></Link>
+        <Logo />
         <div className="nav"><SiteMenu items={MENU} /></div>
-        <SiteSearch brand="PiggyBank" groups={{ pages: 'Pages', questions: 'Questions', guides: 'Coins and comparisons', roles: 'Open roles' }} placeholder="Fees, a coin, how to top up" />
-        <span className="head-cta"><TelegramButton from={path} label="Open the bot" small /></span>
-        <details className="nav-phone"><summary aria-label="Menu">Menu</summary><div className="nav-phone__panel"><SiteMenu items={MENU} variant="stack" label="Menu" /><div className="nav-phone__cta"><TelegramButton from={path} label="Open the bot" /></div></div></details>
+        <div className="head-end">
+          <SearchButton groups={GROUPS} />
+          <Link className="head-in" href="/account/sign-in" prefetch={false}>Sign in</Link>
+          <span className="head-cta"><TelegramButton from={path} label="Get the card" /></span>
+          <details className="nav-phone"><summary aria-label="Menu"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path className="nav-open" d="M4 8h16M4 16h16" /><path className="nav-shut" d="M6 6l12 12M18 6 6 18" /></svg></summary>
+            <div className="nav-phone__panel"><SiteMenu items={MENU} variant="stack" label="Menu" /><div className="nav-phone__cta"><TelegramButton from={path} label="Get the card" /><Link className="btn" href="/account/sign-in" prefetch={false}>Sign in</Link></div></div></details>
+        </div>
       </div></header>
       {trail && <Crumbs trail={trail} />}
       <main id="main">{children}</main>
-      <footer className="site-foot"><div className="wrap grid">
-        <div><p className="logo"><b>Piggy</b>Bank<i /></p><p>A crypto card you get and manage in Telegram.</p><TelegramButton from={path} small /></div>
-        <ul><li><Link href="/how-it-works">How it works</Link></li><li><Link href="/fees">Fees and limits</Link></li><li><Link href="/spend">Coins and networks</Link></li><li><Link href="/compare">Compare cards</Link></li><li><Link href="/in">Countries</Link></li><li><Link href="/faq">Questions</Link></li><li><Link href="/guide">Cardholder guide</Link></li><li><Link href="/about">About</Link></li><li><Link href="/reviews">Reviews</Link></li><li><Link href="/search">Search</Link></li></ul>
-        <ul><li><Link href="/contact">Contact</Link></li><li><Link href="/careers">Careers</Link></li>{s.games_on && <li><Link href="/play">Prize game</Link></li>}<li><Link href="/legal/privacy">Privacy</Link></li><li><Link href="/legal/terms">Terms</Link></li><li><Link href="/legal/cancellation">Cancellation</Link></li><li><Link href="/legal/cookies">Cookies</Link></li></ul>
-        <p>{s.legal_entity || 'PiggyBank'}{s.postal_address ? `, ${s.postal_address}` : ''}.{s.support_email ? <> Email <a href={`mailto:${s.support_email}`}>{s.support_email}</a>.</> : null} Crypto prices move. Nothing on this site is investment advice.</p>
+      <footer className="site-foot"><div className="wrap">
+        <div className="foot-top">
+          <div className="foot-brand"><Logo /><p>A crypto card you get and manage in Telegram.</p><TelegramButton from={path} label="Open the bot" /></div>
+          {groups.map((g) => <nav key={g.label} aria-label={g.label}><h2>{g.label}</h2><ul>{g.children!.map((c) => <li key={c.href}><Link href={c.href}>{c.label}</Link></li>)}{single.filter((c) => c.href === (g.label === 'Card' ? '/fees' : g.label === 'Coins' ? '/compare' : '')).map((c) => <li key={c.href}><Link href={c.href}>{c.label === 'Compare' ? 'Compare cards' : c.label}</Link></li>)}</ul></nav>)}
+          <nav aria-label="Company"><h2>Company</h2><ul>{COMPANY.map((c) => <li key={c.href}><Link href={c.href}>{c.label}</Link></li>)}<li><Link href="/play">Games</Link></li></ul></nav>
+        </div>
+        <div className="foot-legal">
+          <ul>{LEGAL_LINKS.map((c) => <li key={c.href}><Link href={c.href}>{c.label}</Link></li>)}<li><CookieChoices /></li></ul>
+          <p>{s.legal_entity || 'PiggyBank'}{s.postal_address ? `, ${s.postal_address}` : ''}.{s.support_email ? <> Email <a href={`mailto:${s.support_email}`}>{s.support_email}</a>.</> : null} Crypto prices move. Nothing on this site is investment advice.</p>
+        </div>
       </div></footer>
       <JsonLd nodes={nodes} />
-      {s.chat_on && <ChatWidget greeting={s.chat_greeting || 'Hi. Ask us anything about the card.'} path={path} />}
-      <CookieNotice />
-      <Beacon path={path} />
-      <Reveal />
-    </>
+      <ChatDock greeting={s.chat_greeting || 'Hi. Ask us anything about the card.'} path={path} chat={!!s.chat_on} />
+      <SiteScripts path={path} bot={!!s.telegram_bot} fee={d ? pct(d.fee_bps) : null} />
+    </div>
   );
 }

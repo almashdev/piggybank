@@ -10,9 +10,13 @@ import { linkSection, textSection } from './viz';
 import { meta } from '@/features/site/content';
 import { USES, usageBySlug } from '@/lib/seo-grid/dims';
 import { modPath, parseCompare, parseMods } from '@/lib/seo-grid/grid';
-import { isReviewed, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
+import { inGrid, isRestricted, isReviewed, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
 import { compareText, unsafe } from '@/lib/seo-grid/text';
 import type { SeoRow } from './page';
+import { restrictedPlaces } from '@/server/site-data';
+import { NotOffered, notOfferedMeta, restrictedRow } from './NotOffered';
+
+const placeOf = (segs: string[]): string | null => { const c = parseCompare(segs); return (c && parseMods(c.rest, { cats: false })?.place) ?? null; };
 
 // Comparisons of two coins and of two networks (REQ-071): every figure is a sourced fact of the base pages being compared; the page is indexable only when both pass the gate.
 const SLUG = /^[a-z0-9-]{2,40}$/;
@@ -25,7 +29,7 @@ async function build(segs: string[]) {
   const c = parseCompare(segs); if (!c) return null;
   const m = parseMods(c.rest, { cats: false }); if (!m) return null;
   const row = m.place ? placeBySlug(m.place) : null; if (m.place && !row) return null;
-  const place = row ? placeCtx(row) : null, use = usageBySlug(m.use);
+  const place = row ? placeCtx(row, await restrictedPlaces()) : null, use = usageBySlug(m.use);
   const [x, y] = c.kind === 'coins' ? [await read('spend_coin', c.a), await read('spend_coin', c.b)] : [await read('spend_pair', c.coin!, c.a), await read('spend_pair', c.coin!, c.b)];
   if (!x || !y) return null;
   const side = (r: SeoRow, name: string) => ({ name, facts: r.facts, extra: c.kind === 'coins' ? (r.networks ?? []).map((n) => n.name) : [r.coin!.symbol] });
@@ -35,24 +39,26 @@ async function build(segs: string[]) {
   return { c, m, x, y, text, place, use, path, indexable: x.indexable && y.indexable && (!place || isReviewed(place.slug)), bad: unsafe(text.blocks, text.faq) };
 }
 export async function compareMetadata(segs: string[]): Promise<Metadata> {
+  const cut = await restrictedRow(placeOf(segs)); if (cut) return notOfferedMeta(cut, `/in/${placeOf(segs)}`);
   const b = await build(segs);
   if (!b) return { title: 'Page not found', robots: { index: false, follow: false } };
   return meta({ title: b.text.title, description: b.text.description, path: b.path, noindex: !b.indexable || b.bad });
 }
 export async function CompareCoins({ segs }: { segs: string[] }) {
+  const cut = await restrictedRow(placeOf(segs)); if (cut) return <NotOffered row={cut} path={`/in/${placeOf(segs)}`} />;
   const b = await build(segs); if (!b || b.bad) { redirectIfRetired(`/compare/${segs.join('/')}`, retiredSlug); notFound(); }
-  const { text, place, use } = b; const near = place ? nearby(placeBySlug(place.slug)!, 6) : [];
+  const { text, place, use } = b; const set = await restrictedPlaces(), near = place ? nearby(placeBySlug(place.slug)!, 24).filter((q) => inGrid(q) && !isRestricted(q, set)).slice(0, 6) : [];
   return (
-    <Shell path={b.path} trail={[['Home', '/'], ['Compare cards', '/compare'], [text.h1]] as never}>
+    <Shell path={b.path} trail={[['Home', '/'], ['Compare', '/compare'], [text.h1]] as never}>
       <article className="wrap narrow page">
-        <p className="kicker">Compare</p><h1>{text.h1}</h1>
+        <h1>{text.h1}</h1>
         {text.blocks.filter((x) => !x.heading).map((x) => x.paragraphs.map((t) => <p className="lead" key={t}>{t}</p>))}
-        <TelegramButton from={b.path} />
+        <TelegramButton from={b.path} label="Get the card" />
         <VizBoard sections={[
           ...[0, 1].map((n) => ({ id: `side-${n}`, heading: text.head[n]!, icon: 'coin', paras: [] as string[], table: { head: ['Item', text.head[n]!], rows: text.rows.map((r) => [r[0]!, r[n + 1]!]) } })),
           ...text.blocks.filter((x) => x.heading).map((x, i) => textSection(`b${i}`, x.heading!, x.paragraphs, 'gauge')),
           ...(use ? [textSection('use', use.name, [use.plan.join(' ')], 'users')] : []),
-          ...(place ? [textSection('place', `In ${place.name}`, [`PiggyBank is offered worldwide${place.kind === 'country' ? `, ${place.label} included` : ''}. Ask in the Telegram bot, where a person answers, about anything that depends on your situation.`], 'globe')] : [])
+          ...(place ? [textSection('place', `In ${place.name}`, [`PiggyBank is offered worldwide${place.kind === 'country' ? `, ${place.label} included${place.except ? ` except ${place.except}` : ''}` : ''}. Ask in the Telegram bot, where a person answers, about anything that depends on your situation.`], 'globe')] : [])
         ]} />
         <VizFaq items={text.faq.map((q) => ({ question: q.question, answer: q.answer }))} />
         <VizBoard idPrefix="vz-links" sections={[linkSection('related', 'Related', [

@@ -12,7 +12,9 @@ import { meta } from '@/features/site/content';
 import { buildPage, linkLabel, type Family, type SeoRow } from './page';
 import { CATEGORIES, USES, catBySlug, usageBySlug } from '@/lib/seo-grid/dims';
 import { modPath, NO_MODS, type Mods } from '@/lib/seo-grid/grid';
-import { isReviewed, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
+import { inGrid, isRestricted, isReviewed, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
+import { restrictedPlaces } from '@/server/site-data';
+import { NotOffered, notOfferedMeta, restrictedRow } from './NotOffered';
 import { gridBlocks, gridFaq, variantH1, variantTitle, type Ctx, type Subject } from '@/lib/seo-grid/text';
 
 const SLUG = /^[A-Za-z0-9-]{2,40}$/;
@@ -25,10 +27,10 @@ async function load(family: Family, a: string, b?: string, c?: string, m: Mods =
 }
 
 /** The grid context of a variant. Null when the place does not exist (a 404). */
-export function gridCtx(m: Mods): Ctx | null {
+export function gridCtx(m: Mods, cut: ReadonlySet<string>): Ctx | null {
   const row = m.place ? placeBySlug(m.place) : null;
   if (m.place && !row) return null;
-  return { cat: catBySlug(m.cat), use: usageBySlug(m.use), place: row ? placeCtx(row) : null };
+  return { cat: catBySlug(m.cat), use: usageBySlug(m.use), place: row ? placeCtx(row, cut) : null };
 }
 const subjectOf = (family: Family, r: SeoRow): Subject & { title: string } => {
   const sym = r.coin?.symbol ?? '', net = r.network?.name ?? '';
@@ -47,7 +49,8 @@ function gridPage(family: Family, r: SeoRow, m: Mods, c: Ctx, evidenced: Readonl
 }
 
 export async function seoMetadata(family: Family, a: string, b?: string, c?: string, m: Mods = NO_MODS): Promise<Metadata> {
-  const r = await load(family, a, b, c, m), ctx = gridCtx(m);
+  const cut = await restrictedRow(m.place); if (cut) return notOfferedMeta(cut, `/in/${m.place}`);
+  const r = await load(family, a, b, c, m), ctx = gridCtx(m, await restrictedPlaces());
   if (!r || !ctx) return { title: 'Page not found', robots: { index: false, follow: false } };
   const g = gridPage(family, r, m, ctx, new Set(await evidencedCategories()));
   // below the quality gate: people can read it, search engines are told not to index it, and it has no canonical
@@ -55,15 +58,16 @@ export async function seoMetadata(family: Family, a: string, b?: string, c?: str
 }
 
 export async function SeoPage({ family, a, b, c, mods = NO_MODS }: { family: Family; a: string; b?: string; c?: string; mods?: Mods }) {
-  const r = await load(family, a, b, c, mods);
-  const ctx = gridCtx(mods);
+  const cut = await restrictedRow(mods.place); if (cut) return <NotOffered row={cut} path={`/in/${mods.place}`} />;
+  const set = await restrictedPlaces(), r = await load(family, a, b, c, mods);
+  const ctx = gridCtx(mods, set);
   if (r && !ctx && mods.place) { const to = retiredSlug(mods.place); if (to) permanentRedirect(`${r.path}${modPath({ ...mods, place: to })}`); }
   if (!r || !ctx) notFound();
   const g = gridPage(family, r, mods, ctx, new Set(await evidencedCategories())), p = g.p;
   const extra = g.grid ? gridBlocks(g.sub, r.path, ctx) : [], extraFaq = g.grid ? gridFaq(g.sub, ctx) : [];
   const faq = [...extraFaq, ...p.faq];
   const trail = g.grid ? [...p.trail.slice(0, -1), [p.trail[p.trail.length - 1]![0], r.path] as const, ...[ctx.cat?.name, ctx.use?.name, ctx.place?.name].filter((x): x is string => !!x).map((x) => [x] as const)] : p.trail;
-  const near = ctx.place ? nearby(placeBySlug(ctx.place.slug)!, 6) : [];
+  const near = ctx.place ? nearby(placeBySlug(ctx.place.slug)!, 24).filter((q) => inGrid(q) && !isRestricted(q, set)).slice(0, 6) : [];
   // Variants are linked from their base page only (one click deeper), and place variants from their neighbours: a crawler never walks category x use x place chains.
   const base = !(ctx.cat || ctx.use || ctx.place);
   const links: Array<{ title: string; items: Array<{ href: string; label: string }> }> = family === 'topup' ? [] : [
@@ -74,9 +78,9 @@ export async function SeoPage({ family, a, b, c, mods = NO_MODS }: { family: Fam
   return (
     <Shell path={g.path} trail={trail as never} faq={p.faqHasData ? faq : undefined}>
       <article className="wrap narrow page">
-        <p className="kicker">{p.kicker}</p><h1>{g.h1}</h1>
+        <h1>{g.h1}</h1>
         {p.paragraphs.slice(0, 1).map((x) => <p className="lead" key={x}>{x}</p>)}
-        <TelegramButton from={g.path} />
+        <TelegramButton from={g.path} label="Get the card" />
         <VizBoard sections={[
           ...extra.map((x, i) => textSection(`g${i}`, x.heading, x.paragraphs, 'sparkle')),
           ...(p.facts.length > 0 ? [factsSection('The numbers', p.facts)] : []),

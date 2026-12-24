@@ -1,14 +1,23 @@
-// REQ-083: the public menu, built by the kit's SiteMenu.
+// REQ-083: the public menu, built by the kit's SiteMenu. The footer lists the same pages in the same groups, plus the legal ones.
 import type { MenuItem } from '@almash/kit/site-menu';
 
 export const MENU: MenuItem[] = [
-  { label: 'How it works', href: '/how-it-works' },
-  { label: 'Fees', href: '/fees', hint: 'Fees and limits' },
-  { label: 'Coins', href: '/spend', hint: 'Coins and networks you can spend' },
-  { label: 'Compare', href: '/compare', hint: 'PiggyBank against other crypto cards' },
-  { label: 'Learn', href: '/guide', allLabel: 'Cardholder guide', children: [
-    { label: 'Cardholder guide', href: '/guide' }, { label: 'Countries', href: '/in' }, { label: 'Questions', href: '/faq' },
-    { label: 'Reviews', href: '/reviews' }, { label: 'Transparency', href: '/transparency' }, { label: 'About', href: '/about' },
+  { label: 'Card', href: '/how-it-works', allLabel: 'How it works', children: [
+    { label: 'How it works', href: '/how-it-works' }, { label: 'Tiers and rewards', href: '/tiers' }, { label: 'The Vault card', href: '/vault' }, { label: 'Concierge', href: '/concierge' }, { label: 'Refer a friend', href: '/refer' }
   ] },
-  { label: 'Contact', href: '/contact' },
+  { label: 'Fees', href: '/fees', hint: 'One fee, and what costs nothing' },
+  { label: 'Coins', href: '/spend', allLabel: 'Coins and networks', children: [
+    { label: 'Coins and networks', href: '/spend' }, { label: 'Find your coin', href: '/crypto' }, { label: 'Countries', href: '/in' }
+  ] },
+  { label: 'Compare', href: '/compare', hint: 'What to ask any crypto card' },
+  { label: 'Help', href: '/faq', allLabel: 'Questions', children: [
+    { label: 'Questions', href: '/faq' }, { label: 'Guides', href: '/guides' }, { label: 'Cardholder guide', href: '/guide' }, { label: 'Service status', href: '/status' }, { label: 'Contact', href: '/contact' }
+  ] }
+];
+/** The last footer column: the company and its rules. */
+export const COMPANY: ReadonlyArray<{ label: string; href: string }> = [
+  { label: 'About', href: '/about' }, { label: 'Transparency', href: '/transparency' }, { label: 'Reviews', href: '/reviews' }, { label: 'Careers', href: '/careers' }, { label: 'Search', href: '/search' }
+];
+export const LEGAL_LINKS: ReadonlyArray<{ label: string; href: string }> = [
+  { label: 'Privacy', href: '/legal/privacy' }, { label: 'Terms', href: '/legal/terms' }, { label: 'Cancellation', href: '/legal/cancellation' }, { label: 'Cookies', href: '/legal/cookies' }
 ];

@@ -6,7 +6,8 @@ import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import { fakeLlm } from '@/integrations/llm';
-import { FAQ } from '@/features/site/content';
+import { faqAll } from '@/features/site/faq';
+import { siteData } from './site-data';
 import { planReply, safeReply, SYSTEM } from '@/features/chat/guardrails';
 import { ownFacts, visitorId } from './public';
 
@@ -45,7 +46,7 @@ export async function chatSendWith(key: string, vid: string | null, body: string
   const plan = await planReply(body, async () => {
     try {
       const facts = await ownFacts();
-      const reply = await fakeLlm.reply({ system: SYSTEM, knowledge: [...FAQ.map((f) => ({ q: f.question, a: f.answer })), ...facts.map((f) => ({ q: f.label, a: `${f.label}: ${f.value}` }))],
+      const reply = await fakeLlm.reply({ system: SYSTEM, knowledge: [...faqAll(await siteData()).map((f) => ({ q: f.question, a: f.answer })), ...facts.map((f) => ({ q: f.label, a: `${f.label}: ${f.value}` }))],
         turns: r.history.map((m) => ({ role: m.sender === 'visitor' ? 'user' as const : 'assistant' as const, content: m.body })) });
       return safeReply(reply.text);
     } catch { return null; }   // nothing in the FAQ matches: a person answers (REQ-086, no model)

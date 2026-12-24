@@ -2,7 +2,7 @@
 import { pageField } from '@almash/kit/track';
 import { headers } from 'next/headers';
 import { call, dbMessage } from '@/lib/db/repo';
-import { formGuard as guard } from '../form-guard';
+import { CHECK_FAILED, formGuard as guard } from '../form-guard';
 import { ipHash } from '@/lib/server/session';
 import { dailyKey, visitorId } from '../public';
 import { queueEmail } from '../mail';
@@ -15,7 +15,7 @@ const ctx = async (fd: FormData) => ({ vid: (await visitorId()) ?? (await dailyK
 
 export async function leadAction(_: FormState, fd: FormData): Promise<FormState> {
   const bad = await guard(fd);
-  if (bad) return { error: bad };
+  if (bad) return { error: bad, bot: bad === CHECK_FAILED };
   try {
     const r = await call<{ lead_id: string; created: boolean; email: string }>('lead_capture', { p: {
       ...(await ctx(fd)), email: String(fd.get('email') ?? ''), name: String(fd.get('name') ?? ''), message: String(fd.get('message') ?? ''),
@@ -28,7 +28,7 @@ export async function leadAction(_: FormState, fd: FormData): Promise<FormState>
 
 export async function applyAction(_: FormState, fd: FormData): Promise<FormState> {
   const bad = await guard(fd);
-  if (bad) return { error: bad };
+  if (bad) return { error: bad, bot: bad === CHECK_FAILED };
   try {
     const r = await call<{ created: boolean; title: string; email: string; name?: string }>('job_apply', { p: {
       ip_key: await ipHash(), slug: String(fd.get('slug') ?? ''), name: String(fd.get('name') ?? ''), email: String(fd.get('email') ?? ''),
@@ -40,7 +40,7 @@ export async function applyAction(_: FormState, fd: FormData): Promise<FormState
 
 export async function playAction(_: FormState, fd: FormData): Promise<FormState> {
   const bad = await guard(fd);
-  if (bad) return { error: bad };
+  if (bad) return { error: bad, bot: bad === CHECK_FAILED };
   try {
     const r = await call<{ again: boolean; prize: string; detail: string | null; code: string; email: string }>('game_play', { p: {
       ...(await ctx(fd)), email: String(fd.get('email') ?? ''), consent_marketing: fd.get('consent_marketing') === 'on' } });

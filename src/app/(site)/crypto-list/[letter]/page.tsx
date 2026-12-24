@@ -18,7 +18,7 @@ export default async function Page({ params }: Props) {
   return (
     <Shell path={`/crypto-list/${l}`} trail={[['Home', '/'], ['Crypto', '/crypto'], [label(l)]]}>
       <div className="wrap narrow page">
-        <p className="kicker">Crypto</p><h1>Coins starting with {label(l)}</h1>
+        <h1>Coins starting with {label(l)}</h1>
         <ul className="chips">{coinsByLetter(l).map((c) => <li key={c.slug}><Link href={`/crypto/${c.slug}`}>{c.name}</Link></li>)}</ul>
       </div>
     </Shell>

@@ -10,7 +10,7 @@ self.addEventListener('push', (e) => e.waitUntil((async () => {
     if (r.ok) items = (await r.json()).notices || [];
   } catch (err) { items = []; }
   if (!items.length) items = [{ title: 'PiggyBank', body: 'You have a new notice.', url: '/account' }];
-  for (const n of items) await self.registration.showNotification(n.title, { body: n.body || '', icon: '/icon.svg', data: { url: n.url } });
+  for (const n of items) await self.registration.showNotification(n.title, { body: n.body || '', icon: '/icon-192.png', data: { url: n.url } });
 })()));
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

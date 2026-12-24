@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
+import { rankItems } from '@almash/kit/src/search/rank.ts';
 import { codeAt } from '@almash/kit/src/auth/totp.ts';
 import { hashPassword } from '../../src/lib/auth/password.ts';
 import { accountFlows, accountLayout } from './account-smoke.mjs';
@@ -166,6 +167,80 @@ try {
     { const nb = await get('/in/canada-alberta-acadia'), pm = await get('/sitemaps/places.xml'), cut = await get('/in/canada-alberta-alberta-park-industrial'); ok('a Canadian neighbourhood with a census population is indexable and listed, one outside the grid is redirected to its province and not listed', nb.status === 200 && !/noindex/.test(nb.body) && pm.body.includes('/in/canada-alberta-acadia</loc>') && cut.status === 308 && new URL(cut.headers.get('location') ?? '', BASE).pathname === '/in/canada-alberta' && !pm.body.includes('/in/canada-alberta-alberta-park-industrial</loc>')); }
     ok('a country hub answers and is indexable, a city hub is not', (await get('/in/canada')).status === 200 && !/noindex/.test((await get('/in/canada')).body) && /noindex/.test((await get('/in/canada-ontario-toronto')).body)); }
   ok('programmatic pages are cacheable at the edge', (gated.headers.get('cache-control') ?? '').includes('s-maxage=86400'));
+
+  // ---------------------------------------------------------------- 4. the public site (REQ-073, REQ-082)
+  { const text = async (p) => (await get(p)).body, list = map.match(/<loc>[^<]+/g).map((l) => l.slice(5 + BASE.length) || '/');
+    // every page of the sitemap is three clicks from the home page at most (one page of each big family is opened, not all of them)
+    { const depth = new Map([['/', 0]]), opened = new Set(); let now = ['/'];
+      for (let n = 0; n < 3; n++) { const next = [];
+        for (const p of now) { const fam = /^\/(in|crypto|spend|guides|compare\/networks|crypto-list)\/./.exec(p)?.[1]; if (fam && fam !== 'crypto-list') { if (opened.has(fam)) continue; opened.add(fam); }
+          for (const m of (await text(p)).matchAll(/<a\b[^>]*href="(\/[^"#?]*)/g)) { const h = m[1].replace(/\/$/, '') || '/'; if (!depth.has(h) && !/^\/(go|api|account)\//.test(h)) { depth.set(h, n + 1); next.push(h); } } }
+        now = next; }
+      const lost = list.filter((p) => !depth.has(p)); ok('every page of the sitemap is within three clicks of the home page', list.length > 40 && lost.length === 0, `${list.length} pages, not reached: ${lost.slice(0, 8).join(' ')}`); }
+    const home = await text('/'), fees = await text('/fees');
+    ok('the live fee, the tiers, a sign-in link and the status page are on the home page', home.includes('4%') && ['Piglet', 'Truffle', 'Vault'].every((t) => home.includes(t)) && home.includes('href="/account/sign-in"') && home.includes('href="/status"'));
+    ok('the fees page shows the fee, a worked sum and the tier prices from the database', ['4%', '$1,041.67', '$99 a year', '$799 once', 'No FX fees'].every((t) => fees.includes(t)) && !fees.includes('being confirmed'));
+    for (const p of ['/tiers', '/vault', '/concierge', '/refer', '/guides', '/crypto', '/in', '/crypto/bitcoin', '/crypto/shiba-inu']) { const r = await get(p); ok(`${p} answers 200, one h1, indexable`, r.status === 200 && (r.body.match(/<h1[\s>]/g) ?? []).length === 1 && !/content="noindex/.test(r.body) && list.concat(['/crypto/bitcoin', '/crypto/shiba-inu']).includes(p)); }
+    // places without the card: no promise, no index, no list, whatever the shape of the address
+    const places = (await get('/sitemaps/places.xml')).body, countriesPage = await text('/in');
+    for (const p of ['/in/cuba', '/in/iran', '/in/north-korea', '/in/syria', '/in/ukraine-crimea', '/in/ukraine-donetsk', '/in/ukraine-luhansk', '/crypto/bitcoin/in/iran', '/spend/usdt/trc20/in/cuba', '/compare/networks/usdt/erc20-vs-trc20/in/syria']) { const r = await get(p), s = p.split('/').pop();
+      ok(`${p} says the card is not offered there and stays out of search`, r.status === 200 && r.body.includes('data-testid="not-offered"') && /content="noindex/.test(r.body) && !r.body.includes('rel="canonical"') && !/offered worldwide, and that includes/.test(r.body) && !places.includes(`/in/${s}</loc>`) && !countriesPage.includes(`href="/in/${s}"`), `${r.status}`); }
+    ok('no grid sitemap lists a place without the card, and Ukraine names its exceptions', !/\/in\/(cuba|iran|north-korea|syria)</.test((await get('/sitemaps/spend-1.xml')).body) && /except Crimea/.test(await text('/in/ukraine')));
+    ok('uninhabited places have no page in the lists', !places.includes('/in/antarctica<') && !countriesPage.includes('href="/in/antarctica"'));
+    // guides
+    const guides = [...(await text('/guides')).matchAll(/href="(\/guides\/[a-z0-9-]+)"/g)].map((m) => m[1]).filter((v, i, a) => a.indexOf(v) === i); ok('eight guides are listed', guides.length === 8, guides.join(' '));
+    for (const g of guides) { const b = await text(g), main = b.slice(b.indexOf('<main'), b.indexOf('</main>')).replace(/<script[\s\S]*?<\/script>/g, ''); ok(`${g} has its figures filled, article data and an honest date`, !/\{[a-z_0-9]+\}/.test(main) && b.includes('"@type":"Article"') && b.includes('"dateModified"') && map.includes(`${BASE}${g}</loc><lastmod>`), /\{[a-z_0-9]+\}/.exec(main)?.[0]); }
+    ok('no sitemap date is the time of the request', (await new Promise((r) => { setTimeout(r, 1200); }), await get(`/sitemaps/pages.xml?again=1`)).body === map);
+    ok('a coin page says yes or what to swap into', (await text('/crypto/bitcoin')).includes('Yes, Bitcoin tops up the card') && (await text('/crypto/shiba-inu')).includes('Swap Shiba Inu first'));
+    ok('ATM keeps its capitals in a heading', (await text('/spend/usdt/trc20/for/atm')).includes('ATM') && !(await text('/spend/usdt/trc20/for/atm')).includes('aTM'));
+    // icons, manifest, security contact, share images
+    for (const [p, type] of [['/favicon.ico', /icon/], ['/apple-touch-icon.png', /png/], ['/icon-192.png', /png/], ['/icon-512.png', /png/], ['/icon-maskable-512.png', /png/], ['/icon.svg', /svg/], ['/og?v=fees', /image\/png/], ['/og?v=vault', /image\/png/]]) { const r = await fetch(BASE + p); ok(`${p} is served`, r.status === 200 && type.test(r.headers.get('content-type') ?? ''), `${r.status} ${r.headers.get('content-type')}`); }
+    const man = JSON.parse(await text('/manifest.webmanifest')); ok('the manifest names the app and its icons', man.icons.length === 4 && man.start_url === '/app' && home.includes('rel="manifest"') && home.includes('rel="apple-touch-icon"'));
+    const sec = await get('/.well-known/security.txt'); ok('security.txt has a contact and an end date within a year', sec.status === 200 && /^Contact: \S+/m.test(sec.body) && Date.parse(/Expires: (\S+)/.exec(sec.body)?.[1] ?? '') > Date.now() + 300 * 86_400_000);
+    // the words people type
+    const idx = JSON.parse(await text('/api/search/index')).items; for (const q of ['bitcoin', 'tiers', 'vault', 'greece', 'referral', 'sign in', 'apple pay', 'usdt fees']) ok(`the site search knows "${q}"`, rankItems(idx, q).length > 0);
+    ok('the coin finder answers by symbol', JSON.parse(await text('/api/search/coins?q=sol')).items[0]?.path === '/crypto/solana');
+    // the phone app gets the same pages
+    const app = async (p) => (await get(`/api/m/v1/page/${p}`, { headers: { 'x-pb-build': '9999' } })).body;
+    for (const p of ['tiers', 'vault', 'concierge', 'refer', 'guides', 'guides/card-tiers-explained', 'fees', 'faq', 'compare']) { const b = JSON.parse(await app(p)); ok(`the app gets /${p}`, (b.data ?? b).status === 'ok' && !/\{[a-z_0-9]+\}/.test(JSON.stringify((b.data ?? b).blocks.map((y) => y.text ?? ''))), JSON.stringify(b).slice(0, 160)); }
+    ok('the app says so too where the card is not offered', /not offered in Cuba/.test(await app('in/cuba')) && /not offered in Iran/.test(await app('crypto/bitcoin/in/iran'))); }
+  { // the same site in a browser: things a request cannot see
+    const { chromium } = createRequire(import.meta.url)('playwright');
+    const browser = await chromium.launch(process.env.PB_CHROMIUM ? { executablePath: process.env.PB_CHROMIUM } : {});
+    const open = async (w, h, path, o = {}) => { const c = await browser.newContext({ viewport: { width: w, height: h }, userAgent: UA, hasTouch: w < 900, isMobile: w < 900, ...o }); if (o.cookies !== false) await c.addCookies([{ name: 'pb_c', value: '1', url: BASE }]); const p = await c.newPage(); await p.goto(BASE + path, { waitUntil: 'load' }); if (o.javaScriptEnabled !== false) await p.waitForTimeout(900); return p; };
+    const box = (p, s) => p.locator(s).first().boundingBox();
+    let p = await open(1440, 900, '/fees'), b = await box(p, '.chat-open');
+    ok('on a computer the chat button is fixed at the bottom right', !!b && b.x > 1100 && b.y > 780 && b.y + b.height <= 900, JSON.stringify(b));
+    ok('the header of a computer has the menu and sign-in, on one line', await p.locator('.head-in').isVisible() && (await box(p, '.site-head')).height < 90);
+    await p.locator('.chat-open').click(); await p.locator('.chat textarea').waitFor();
+    ok('the chat takes the focus, and Escape closes it and gives the focus back', await p.evaluate(() => document.activeElement?.tagName === 'TEXTAREA') && (await p.keyboard.press('Escape'), await p.waitForTimeout(200), await p.evaluate(() => !document.querySelector('.chat') && document.activeElement?.classList.contains('chat-open'))));
+    await p.locator('.head-cta a').click(); ok('on a computer the bot button opens a panel with a code to scan', await p.locator('.botp img').waitFor({ timeout: 5000 }).then(() => true, () => false)); await p.context().close();
+    for (const w of [320, 375, 768]) for (const path of ['/fees', '/contact', '/faq', '/crypto/bitcoin']) { p = await open(w, 800, path); const m = await p.evaluate(() => { const h = document.querySelector('main h1').getBoundingClientRect(); return { left: h.left, over: document.documentElement.scrollWidth - innerWidth }; }); ok(`${path} at ${w}px keeps a side margin and does not scroll sideways`, m.left >= 14 && m.over <= 0, JSON.stringify(m)); await p.context().close(); }
+    p = await open(375, 800, '/faq');
+    await p.locator('.nav-phone > summary').click(); const was = await p.locator('.nav-phone[open]').count(); await p.keyboard.press('Escape'); const esc = await p.locator('.nav-phone[open]').count();
+    await p.locator('.nav-phone > summary').click(); await p.waitForTimeout(400); await p.mouse.click(4, 790); await p.waitForTimeout(100); const away = await p.locator('.nav-phone[open]').count();
+    await p.locator('.nav-phone > summary').click(); await p.waitForTimeout(200);
+    ok('each group of the phone menu is one full row, and the menu is as wide as the screen', await p.evaluate(() => { const w = document.querySelector('.nav-phone__panel').getBoundingClientRect().width, g = [...document.querySelectorAll('.nav-phone__panel summary')].map((e) => e.getBoundingClientRect()); return w === innerWidth && g.length === 3 && g.every((r) => r.width > 200 && r.height >= 40); })); await p.keyboard.press('Escape');
+    ok('the phone menu opens, and closes on Escape and on a tap outside', was === 1 && esc === 0 && away === 0, `${was} ${esc} ${away}`);
+    const small = await p.evaluate(() => [...document.querySelectorAll('.site-foot a, .site-foot button, .crumbs a, .faq summary, .dock a, .dock button, .nav-phone summary, .site-head button')].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.height < 43.5 && !e.closest('p'); }).map((e) => `${e.textContent.trim().slice(0, 20)} ${e.getBoundingClientRect().height}`));
+    ok('links and buttons a finger uses are 44 pixels high', small.length === 0, small.slice(0, 5).join('; ')); 
+    await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(400);
+    ok('the bar at the foot of a phone never covers the end of the page', await p.evaluate(() => document.querySelector('.foot-legal').getBoundingClientRect().bottom <= document.querySelector('.dock').getBoundingClientRect().top)); await p.context().close();
+    p = await open(320, 760, '/fees'); await p.locator('.head-search button').click(); await p.locator('.aksr__input').fill('bitcoin');
+    ok('at 320px the search dialog fits the screen and finds a coin at once', await p.locator('.aksr__opt').first().waitFor({ timeout: 5000 }).then(() => true, () => false) && await p.evaluate(() => [...document.querySelectorAll('.aksr__close, .aksr__foot, .aksr__opt')].every((e) => e.getBoundingClientRect().right <= innerWidth))); await p.locator('.aksr__close').click();
+    await p.locator('.chat-open').click(); await p.locator('.chat textarea').waitFor(); ok('on a phone the chat is as wide as the screen', (await box(p, '.chat')).width === 320); await p.context().close();
+    p = await open(1440, 900, '/', { javaScriptEnabled: false }); ok('with scripts off the home page shows its card, chat and sections', await p.evaluate(() => [...document.querySelectorAll('.hs-card, .hc-quote, .band h2, .tier3-c')].length > 10 && [...document.querySelectorAll('.hs-card, .hc-quote, .band h2, .tier3-c')].every((e) => getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().height > 10))); await p.context().close();
+    p = await open(1440, 900, '/', { reducedMotion: 'reduce' }); ok('with reduced motion the whole chat is there at once', await p.evaluate(() => [...document.querySelectorAll('.hc-msg')].length === 4 && [...document.querySelectorAll('.hc-msg')].every((e) => getComputedStyle(e).opacity === '1')));
+    await p.locator('.hs-tier').nth(2).click(); ok('the tier switch changes the card, and Enter turns it over', await p.locator('.hs-card .pc-front.pc--vault').count() === 1 && (await p.locator('.hs-card .pc').focus(), await p.keyboard.press('Enter'), await p.locator('.hs-card .pc.is-back').count() === 1));
+    await p.locator('.calc input[inputmode="decimal"]').first().fill('250'); ok('the calculator works out a new amount', (await p.locator('.calc-big b').first().textContent()) === '$260.42'); await p.context().close();
+    p = await open(375, 800, '/contact'); await p.locator('main form button[type="submit"], main form button:not([type="button"])').first().click(); await p.waitForTimeout(300);
+    ok('a form that cannot send says why for each field and marks it', await p.evaluate(() => /Email: \w+/.test(document.querySelector('main form [role="alert"]')?.textContent ?? '') && document.querySelector('main form [aria-invalid="true"]') !== null), await p.locator('main form [role="alert"]').textContent().catch(() => 'none')); await p.context().close();
+    p = await open(375, 800, '/no-such-page'); ok('a missing page has the header, the footer and a search box', await p.evaluate(() => ['[data-testid="site-404"]', '.site-head', '.site-foot', '.nf form[action="/search"] input'].every((q) => document.querySelector(q)?.getBoundingClientRect().height > 10))); await p.context().close();
+    p = await open(1440, 900, '/in'); await p.locator('.fbox input').fill('greec'); ok('the country box narrows the list', await p.locator('#countries li:visible').count() === 1);
+    await p.goto(`${BASE}/crypto`); await p.waitForTimeout(700); await p.locator('.fbox input').fill('shiba'); ok('the coin box finds a coin', await p.locator('.cfind a').first().waitFor({ timeout: 4000 }).then(() => true, () => false)); await p.context().close();
+    p = await open(375, 800, '/play', { reducedMotion: 'reduce' }); await p.getByTestId('rn-start').click(); for (let i = 0; i < 12 && await p.locator('.rn-coin').count(); i++) { const net = await p.locator('.rn-coin > span:last-child').evaluate((e) => e.textContent.split(' on ')[1]); await p.locator('.rn-lane', { hasText: net }).first().click(); }
+    ok('the free game can be played without motion, and right lanes score', Number(await p.locator('.rn-bar b').first().textContent()) >= 12, await p.locator('.rn-bar').textContent()); await p.context().close();
+    await browser.close(); }
 
   // no SEO text runs off the side of the screen (kit seo-overflow, owner Dec 6): the sitemap pages at 375 and 1440, kit board included
   // (async: the server's output pipe must keep draining while the check runs, or the server blocks on a full pipe)
