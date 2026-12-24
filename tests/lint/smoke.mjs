@@ -8,7 +8,9 @@
 //      every portal page renders for the role, and a suspended person is out on the next request
 // Needs: `next build` done, PB_PGURL (a superuser URL on a Postgres you run), PORT (default 3109).
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
@@ -16,6 +18,7 @@ import { codeAt } from '@almash/kit/src/auth/totp.ts';
 import { hashPassword } from '../../src/lib/auth/password.ts';
 import { accountFlows, accountLayout } from './account-smoke.mjs';
 import { signSid } from '../../src/lib/auth/cookie.ts';
+import { botLife } from './bot-life.mjs';
 import { signMediaToken } from '../../src/integrations/social/media.ts';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
@@ -29,6 +32,7 @@ const DB_APP = `postgresql://pb_server@${u.host}/${DB}`;
 const WEBHOOK_SECRET = randomBytes(24).toString('hex'), TICK_SECRET = randomBytes(24).toString('hex');
 const PASSWORD = `smoke-${randomBytes(9).toString('hex')}`;
 const PARTNER_KEY = `partner-${randomBytes(12).toString('hex')}`;
+const TG_LOG = join(tmpdir(), `pb-smoke-telegram-${process.pid}.jsonl`);   // what the fake Telegram was asked to do
 const ISSUER_SECRET = randomBytes(32).toString('hex');
 const COOKIE_SECRET = randomBytes(32).toString('base64');
 
@@ -66,7 +70,7 @@ const OFFLINE = process.env.PB_OFFLINE_TURNSTILE === '1' ? ['--import', `${ROOT}
 const server = spawn('node', [...OFFLINE, 'server.js'], { cwd: `${ROOT}.next/standalone`, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_ENV: 'production', PORT, HOSTNAME: '127.0.0.1',
   APP_URL: BASE, DATABASE_URL: DB_APP, DATA_BACKEND: 'postgres', PB_FAKE_INTEGRATIONS: '1', PB_DEV_INSECURE_COOKIE: '1', SEARCH_SCOPE: 'full',
   PB_COOKIE_SECRET: COOKIE_SECRET, PB_IP_SALT: randomBytes(32).toString('base64'), PB_KEY_ENC: randomBytes(32).toString('base64'),
-  TELEGRAM_WEBHOOK_SECRET: WEBHOOK_SECRET, TICK_SECRET, ISSUER_WEBHOOK_SECRET: ISSUER_SECRET,
+  TELEGRAM_WEBHOOK_SECRET: WEBHOOK_SECRET, PB_FAKE_TELEGRAM_LOG: TG_LOG, TICK_SECRET, ISSUER_WEBHOOK_SECRET: ISSUER_SECRET,
   // Cloudflare's published Turnstile test keys: they pass only the dummy token below, so the forms run with the bot check on, as in production
   TURNSTILE_SITE_KEY: '1x00000000000000000000AA', TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' } });
 let log = '';
@@ -554,7 +558,7 @@ try {
   page = await get('/staff/agreement');
   ok('the agreement page shows the clauses', page.status === 200 && page.body.includes('Keep PiggyBank information private') && page.body.includes('No competing work'), String(page.status));
   sql(`insert into pb.staff_agreement (staff_id, version, engagement, typed_name) select id, app._setting_text('staff_agreement_version'), engagement, name from pb.staff on conflict do nothing`);
-  const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=plan', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/social?view=plan', '/staff/shipments', '/admin/status', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity',
+  const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=plan', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/social?view=plan', '/staff/shipments', '/admin/status', '/admin/telegram', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity',
     '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/staff/passkeys'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
   { const w = await widgetsFit(); ok("What's new and Report a bug fit a 360 px phone for the super admin (kit portal-widgets-width)", w.code === 0, w.o.slice(0, 2500)); }
@@ -775,9 +779,20 @@ try {
     }
     await browser.close();
   }
+  // REQ-079: one person's whole life with the bot, through the webhook
+  const life = await botLife({ BASE, get, submit, jar, sql, ok, hook: (b) => hook(b, WEBHOOK_SECRET), signed, secret: WEBHOOK_SECRET, logFile: TG_LOG, tick: () => get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } }) });
+  page = await get('/admin/telegram');
+  ok('the Admin page of the bot shows its groups', page.status === 200 && page.body.includes('Test group'), String(page.status));
+  r = await submit('/admin/telegram', page.body, (f) => f.includes('Set it now'), {});
+  ok('one button writes the bot profile to Telegram', r.body.includes('are set') && readFileSync(TG_LOG, 'utf8').includes('"kind":"profile"'), r.body.replace(/<[^>]+>/g, ' ').slice(0, 200));
+  page = await get('/staff/inbox/555010200');
+  const photoAt = /\/staff\/inbox\/file\/[0-9a-f-]{36}/.exec(page.body)?.[0];
+  r = await get(photoAt ?? '/staff/inbox/file/none');
+  ok('the team opens a photo sent to the bot', r.status === 200 && r.headers.get('content-type') === 'image/png', String(r.status));
+
   // PB_SMOKE_HOLD=<file>: write the signed-in sessions there and keep the seeded server up for a person or a browser, until the file is removed
   if (process.env.PB_SMOKE_HOLD) {
-    writeFileSync(process.env.PB_SMOKE_HOLD, JSON.stringify({ base: BASE, db: DB_ADMIN, tickSecret: TICK_SECRET, cardholder: amyNow, cardholderWithMoney: rich.jar, rich, business: bizJar, staff: Object.fromEntries([...jar].filter(([k]) => k !== 'pb_acct_dev')) }, null, 1));
+    writeFileSync(process.env.PB_SMOKE_HOLD, JSON.stringify({ base: BASE, db: DB_ADMIN, tickSecret: TICK_SECRET, cardholder: amyNow, botLife: life, telegramSecret: WEBHOOK_SECRET, telegramLog: TG_LOG, cardholderWithMoney: rich.jar, rich, business: bizJar, staff: Object.fromEntries([...jar].filter(([k]) => k !== 'pb_acct_dev')) }, null, 1));
     console.log(`holding on ${BASE}; remove ${process.env.PB_SMOKE_HOLD} to go on (${passed} passed, ${failed} failed so far)`);
     while (existsSync(process.env.PB_SMOKE_HOLD)) await new Promise((r) => setTimeout(r, 1000));
   }
@@ -817,5 +832,6 @@ try {
 // Recorded, never gated: Lighthouse mobile scores against this same server (LIGHTHOUSE=1, tools in LH_DIR).
 if (process.env.LIGHTHOUSE === '1') spawnSync('node', ['tests/lint/lighthouse.mjs'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, BASE_URL: BASE } });
 stop();
+rmSync(TG_LOG, { force: true });
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -1,0 +1,16 @@
+/* The account inside Telegram: the opening page, and Telegram's colours on the account pages. */
+.tg-open { max-width: 28rem; margin: 0 auto; padding: 18vh var(--gutter) var(--s-8); text-align: center; }
+.tg-open .logo { justify-content: center; margin-bottom: var(--s-6); }
+.tg-open h1 { font-size: var(--fs-d2); }
+/* a light Telegram theme: the lines, hover surfaces and state colours that are made for a dark page */
+.tg-app--light { --ink-3: #e9e8ef; --line: #dcdae4; --line-strong: #8b8798; --text-2: #55525f; --accent-text: #b0125f; --coin: #8a5a00; --focus: #8a5a00; --ok: #11703a; --warn: #8a5a00; --bad: #b3202c; color-scheme: light; }
+.tg-app .site-head { background: var(--bg); } .tg-app .site-head .btn { display: none; }
+.tg-app--light a:hover { color: #7d0d44; } .tg-app--light .btn--primary, .tg-app--light .btn--primary:hover { color: #14060d; } .tg-app--light .btn:not(.btn--primary):hover { color: var(--text); }
+.tg-app--light :is(.alert, .tx__row .is-bad, .count--over, .badge--hot, .badge--urgent, .badge--failed, .badge--declined) { color: #8c1420; }
+.tg-app--light :is(.ok-note, .badge--ok, .badge--sent, .badge--won, .badge--active, .badge--settled, .badge--credited) { color: #0d5a2e; }
+
+/* Admin: the bot's groups, and files in a chat */
+.tg-group { overflow-wrap: anywhere; } .tg-groups h3 { font-size: 1.125rem; margin: var(--s-6) 0 var(--s-2); }
+.tg-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--s-3) var(--s-4); align-items: end; margin-bottom: var(--s-4); }
+.bubble-files { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+.bubble-files a { overflow-wrap: anywhere; }

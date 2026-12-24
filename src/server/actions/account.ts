@@ -8,7 +8,7 @@ import { burnPasswordCheck, verifyPassword } from '@/lib/auth/password';
 import { botLink } from '@/integrations/telegram';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
-import { accountOptions, clearHolderCookie, clientSeen, getHolder, knownDevice, LINK_COOKIE, setHolderCookie, tgCode, TG_BROWSER, TG_TOKEN } from '../account';
+import { accountOptions, afterSignIn, clearHolderCookie, clientSeen, getHolder, knownDevice, LINK_COOKIE, setHolderCookie, tgCode, TG_BROWSER, TG_TOKEN } from '../account';
 import { finishPinReset, prove, removePassword, setPassword, startEmailChange, startPinReset, words, type Proof } from '../account-security';
 import { formGuard } from '../form-guard';
 import { queueEmail } from '../mail';
@@ -56,7 +56,7 @@ export async function passwordSignInAction(_: FormState, fd: FormData): Promise<
   } catch (e) { return { error: dbMessage(e) }; }
   if (!sid) return { error: NO_MATCH };
   await setHolderCookie(sid);
-  redirect('/account');
+  redirect(await afterSignIn());
 }
 const S = '/account/settings';
 const doneAt = (path: string, ok: string): FormState => { revalidatePath(path); return { ok }; };
@@ -114,7 +114,7 @@ export async function tgLoginFinishAction(): Promise<FormState> {
   await setHolderCookie(sid);
   jar.set(TG_BROWSER, '', { ...tgCookie(), maxAge: 0 });
   jar.set(TG_TOKEN, '', { ...tgCookie(), maxAge: 0 });
-  redirect('/account');
+  redirect(await afterSignIn());
 }
 
 const TOPICS = ['card', 'concierge', 'support', 'account', 'transactions', 'funding', 'rewards', 'cases', 'news'] as const;

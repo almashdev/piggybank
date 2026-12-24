@@ -16,6 +16,8 @@ import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest
 import { maskPersonal } from '@almash/kit/src/db/friendly.ts';
 import { liveRate, processIssuerEvents, reconcile, runIssuerCommands, sendCardMail, statusProbe } from './card';
 import { fundWaiting } from './deposits';
+import { appLink, isAccountLink } from '@/features/card/links';
+import { purgeBotFiles, syncBotProfile } from './bot';
 import { channelHealth, publishDue, pullInbox, pullMetrics, socialTick } from './social';
 
 // The minute tick: the Node server runs it from its own timer (src/instrumentation.ts); /api/tick runs it on demand. Each
@@ -24,12 +26,14 @@ interface Job { name: string; every: number; run: () => Promise<unknown> }
 
 /** Bot messages waiting to go out (staff replies, the welcome, auto replies). */
 export async function sendTelegramQueue(limit = 20): Promise<number> {
-  const due = await call<Array<{ id: number; chat_id: number; body: string; buttons: Array<Array<{ text: string; data?: string; url?: string }>> | null; edit: number | null }>>('tg_outbox_due', { p_limit: limit });
+  const due = await call<Array<{ id: number; chat_id: number; body: string; buttons: Array<Array<{ text: string; data?: string; url?: string }>> | null; edit: number | null; reply_to: number | null }>>('tg_outbox_due', { p_limit: limit });
   const tg = telegram(), origin = env.origin();
+  // a page of the account opens inside Telegram, signed in; that needs https and a private chat
+  const link = (text: string, path: string, chat: number) => (isAccountLink(path) && chat > 0 && origin.startsWith('https://') ? { text, app: appLink(origin, path) } : { text, url: `${origin}${path}` });
   for (const m of due) {
     // link buttons carry a path on this site; callback buttons carry a single-use nonce made by the database
-    const buttons = m.buttons?.map((row) => row.map((b) => (b.url ? { text: b.text, url: `${origin}${b.url}` } : { text: b.text, data: b.data ?? '' })));
-    const r = await tg.sendMessage(m.chat_id, m.body, { ...(buttons?.length ? { buttons } : {}), ...(m.edit ? { editMessageId: m.edit } : {}) });
+    const buttons = m.buttons?.map((row) => row.map((b) => (b.url ? link(b.text, b.url, m.chat_id) : { text: b.text, data: b.data ?? '' })));
+    const r = await tg.sendMessage(m.chat_id, m.body, { ...(buttons?.length ? { buttons } : {}), ...(m.edit ? { editMessageId: m.edit } : {}), ...(m.reply_to ? { replyTo: m.reply_to } : {}) });
     await call('tg_outbox_done', { p_id: m.id, p_ok: r.ok, p_tg_message_id: r.messageId ?? null, p_error: r.error ?? null });
   }
   return due.length;
@@ -180,6 +184,9 @@ const JOBS: Job[] = [
   { name: 'social_inbox', every: 5, run: pullInbox },
   { name: 'reconcile', every: 1440, run: reconcile },
   { name: 'telegram', every: 1, run: () => sendTelegramQueue() },
+  { name: 'bot_digest', every: 15, run: () => call('job_bot_digest') },
+  { name: 'bot_profile', every: 15, run: syncBotProfile },
+  { name: 'bot_files', every: 1440, run: purgeBotFiles },
   { name: 'email', every: 1, run: sendEmailQueue },
   { name: 'payments', every: 1, run: watchPayments },
   { name: 'leads_unassigned', every: 1, run: () => call('job_leads_unassigned') },

@@ -6,6 +6,7 @@ import { readSid, signSid } from '@/lib/auth/cookie';
 import { hmacHex, randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { deviceName, placeName } from '@/lib/device';
+import { accountPath } from '@/features/card/links';
 
 export const ACCT_COOKIE = () => (env.secureCookie() ? '__Host-pb_acct' : 'pb_acct_dev');
 export interface Holder { sid: string; id: string; email: string | null; telegram_username?: string | null; tier?: string; pin_set?: boolean; issuer_ref: string | null; terms_ok: boolean; deletion_requested: boolean; has_password: boolean; telegram: boolean; view_as: boolean }
@@ -61,6 +62,13 @@ export async function hDo<T>(h: Holder, op: string, p: Record<string, unknown> =
 export const TG_BROWSER = 'pb_tgl', TG_TOKEN = 'pb_tgt';
 /** The 6-digit code the sign-in page shows: derived from the browser's secret, so only that browser can show it. */
 export const tgCode = (browserSecret: string) => (parseInt(hmacHex(env.cookieSecret(), `tgcode:${browserSecret}`).slice(0, 8), 16) % 1_000_000).toString().padStart(6, '0');
+
+/** Where a sign-in ends: the account page the person asked for first (proxy.ts keeps it), or the account. */
+export async function afterSignIn(): Promise<string> {
+  const jar = await cookies(), to = accountPath(jar.get('pb_next')?.value);
+  if (jar.has('pb_next')) jar.set('pb_next', '', { path: '/account', maxAge: 0 });
+  return to;
+}
 
 /** Set in the browser that asks for a sign-in link: the hash of the link's token, so the page behind the link knows its own. */
 export const LINK_COOKIE = 'pb_lnk';

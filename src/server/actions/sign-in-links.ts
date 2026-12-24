@@ -3,8 +3,9 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { call } from '@/lib/db/repo';
 import { sha256hex } from '@/lib/crypto/enc';
-import { getHolder, LINK_COOKIE, setHolderCookie } from '../account';
+import { afterSignIn, getHolder, LINK_COOKIE, setHolderCookie } from '../account';
 import { finishEmailChange } from '../account-security';
+import { accountPath } from '@/features/card/links';
 import { refAttach } from '../referral';
 import type { FormState } from '@/components/client';
 
@@ -24,14 +25,15 @@ export async function signInLinkAction(_: FormState, fd: FormData): Promise<Form
   // the request for a link, which anyone can make for any address)
   const h = await call<{ email?: string } | null>('ch_session', { p_sid: sid }).catch(() => null);
   if (h?.email) await refAttach('account', h.email);
-  redirect('/account');
+  redirect(await afterSignIn());
 }
 export async function botLinkAction(_: FormState, fd: FormData): Promise<FormState> {
   const t = tokenOf(fd);
   const r = t ? await call<{ sid: string; next: string } | null>('ch_tg_web_login', { p_token_hash: sha256hex(t) }).catch(() => null) : null;
-  if (!r) redirect('/account/sign-in?link=bad');
+  const page = accountPath(fd.get('to'));
+  if (!r) redirect(`/account/sign-in?link=bad${page === '/account' ? '' : `&next=${encodeURIComponent(page)}`}`);
   await setHolderCookie(r.sid);
-  redirect(/^\/account[a-z0-9/_?=&-]*$/.test(r.next) ? r.next : '/account');
+  redirect(page === '/account' ? accountPath(r.next) : page);
 }
 export async function emailConfirmAction(_: FormState, fd: FormData): Promise<FormState> {
   const t = tokenOf(fd), r = t ? await finishEmailChange(t).catch(() => ({ ok: false, waiting: false })) : { ok: false, waiting: false };
