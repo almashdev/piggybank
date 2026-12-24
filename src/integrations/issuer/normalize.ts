@@ -36,6 +36,8 @@ export function containsPan(text: string): boolean {
 const str = (v: unknown, max: number): string | undefined => (typeof v === 'string' && v.length > 0 ? v.slice(0, max) : undefined);
 const id = (v: unknown): string => { const s = str(v, 80); if (!s || !/^[A-Za-z0-9_.:-]{3,80}$/.test(s)) throw new Error('bad id'); return s; };
 const cents = (v: unknown): number => { if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > 1e12) throw new Error('bad amount'); return v; };
+// only a balance correction may go down
+const signedCents = (v: unknown): number => { if (typeof v !== 'number' || !Number.isInteger(v) || Math.abs(v) > 1e12) throw new Error('bad amount'); return v; };
 const mcc = (v: unknown): number => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 9999 ? v : 0);
 const merchant = (v: unknown): Merchant => {
   const m = (v ?? {}) as Record<string, unknown>;
@@ -58,7 +60,7 @@ export function normalizeEvent(raw: unknown): IssuerEvent {
       return { ...base, type, authId: id(r.authId), cardId: id(r.cardId), amount: cents(r.amount), merchant: merchant(r.merchant), mcc: mcc(r.mcc), issuerCode: str(r.issuerCode, 20) ?? '', declineCode: dc };
     }
     case 'authorization.reversed': return { ...base, type, authId: id(r.authId), amount: cents(r.amount) };
-    case 'transaction.cleared': return { ...base, type, txId: id(r.txId), ...(r.authId ? { authId: id(r.authId) } : {}), cardId: id(r.cardId), amount: cents(r.amount), ...(r.merchant ? { merchant: merchant(r.merchant) } : {}), ...(r.mcc !== undefined ? { mcc: mcc(r.mcc) } : {}) };
+    case 'transaction.cleared': return { ...base, type, txId: id(r.txId), ...(r.authId ? { authId: id(r.authId) } : {}), cardId: id(r.cardId), amount: cents(r.amount), ...(r.merchant ? { merchant: merchant(r.merchant) } : {}), ...(r.mcc !== undefined ? { mcc: mcc(r.mcc) } : {}), ...(typeof r.final === 'boolean' ? { final: r.final } : {}) };
     case 'transaction.refund': return { ...base, type, txId: id(r.txId), ...(r.originalTxId ? { originalTxId: id(r.originalTxId) } : {}), cardId: id(r.cardId), amount: cents(r.amount), ...(r.merchant ? { merchant: merchant(r.merchant) } : {}) };
     case 'chargeback.opened': case 'chargeback.won': case 'chargeback.lost': case 'chargeback.representment':
       return { ...base, type, disputeId: id(r.disputeId), txId: id(r.txId), amount: cents(r.amount) };
@@ -68,12 +70,12 @@ export function normalizeEvent(raw: unknown): IssuerEvent {
     }
     case 'card.shipped': case 'card.delivered': case 'card.activated': return { ...base, type, cardId: id(r.cardId), ...(str(r.tracking, 60) ? { tracking: str(r.tracking, 60) } : {}) };
     case '3ds.challenge': return { ...base, type, challengeId: id(r.challengeId), cardId: id(r.cardId), amount: cents(r.amount), merchant: merchant(r.merchant), expiresAt: iso(r.expiresAt) };
-    case 'balance.adjusted': return { ...base, type, cardholderId: id(r.cardholderId), amount: cents(r.amount), reason: str(r.reason, 120) ?? '' };
+    case 'balance.adjusted': return { ...base, type, cardholderId: id(r.cardholderId), amount: signedCents(r.amount), reason: str(r.reason, 120) ?? '' };
     case 'deposit.seen': {
       const asset = str(r.asset, 30) ?? '', amount = typeof r.amount === 'string' || typeof r.amount === 'number' ? String(r.amount) : '';
       if (!/^[a-z0-9]{2,10}-[a-z0-9]{2,12}$/.test(asset) || !/^\d{1,20}(\.\d{1,18})?$/.test(amount) || Number(amount) <= 0) throw new Error('bad deposit');
       const sc = ['clear', 'review', 'blocked'].includes(r.screening as string) ? (r.screening as 'clear') : undefined;
-      return { ...base, type, depositId: id(r.depositId), cardholderId: id(r.cardholderId), asset, address: str(r.address, 140) ?? '', txHash: str(r.txHash, 140) ?? '', amount,
+      return { ...base, type, depositId: id(r.depositId), cardholderId: id(r.cardholderId), asset, address: str(r.address, 140) ?? '', txHash: str(r.txHash, 140) ?? '', ...(typeof r.outputIndex === 'number' && Number.isInteger(r.outputIndex) && r.outputIndex >= 0 && r.outputIndex < 1e6 ? { outputIndex: r.outputIndex } : {}), amount,
         confirmations: typeof r.confirmations === 'number' && Number.isInteger(r.confirmations) && r.confirmations >= 0 ? r.confirmations : 0,
         ...(str(r.from, 140) ? { from: str(r.from, 140) } : {}), ...(sc ? { screening: sc } : {}) };
     }

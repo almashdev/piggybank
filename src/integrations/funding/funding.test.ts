@@ -35,14 +35,21 @@ test('fallback webhooks verify their own signatures and fail closed', () => {
   const env = { FUNDING_FALLBACKS: 'btcpay,nowpayments,oxapay', BTCPAY_URL: 'https://pay.example.test', BTCPAY_API_KEY: 'k', BTCPAY_STORE_ID: 's', BTCPAY_WEBHOOK_SECRET: 'btcpay-secret',
     NOWPAYMENTS_API_KEY: 'k', NOWPAYMENTS_IPN_SECRET: 'ipn-secret', OXAPAY_MERCHANT_KEY: 'oxa-key' };
   const np = webhookProvider('nowpayments', env)!;
-  const body = { payment_status: 'finished', pay_address: 'TADDRESS00000000000000000000000001', pay_currency: 'usdttrc20', actually_paid: 104.17, payin_hash: 'hash0001', payment_id: 5 };
+  const body = { payment_status: 'finished', pay_address: 'TADDRESS00000000000000000000000001', pay_currency: 'usdttrc20', actually_paid: 104.17, payin_hash: 'hash0001', payment_id: 5001 };
   const raw = Buffer.from(JSON.stringify(body));
   assert.equal(np.verifyWebhook!({ 'x-nowpayments-sig': createHmac('sha512', 'ipn-secret').update(sortedJson(body)).digest('hex') }, raw), true);
   assert.equal(np.verifyWebhook!({ 'x-nowpayments-sig': '00' }, raw), false);
-  assert.deepEqual(np.parseWebhook!(raw), { asset: 'usdt-trc20', address: body.pay_address, tx_hash: 'hash0001', amount: '104.17', confirmations: 99, ref: '5' });
+  assert.deepEqual(np.parseWebhook!(raw), { asset: 'usdt-trc20', address: body.pay_address, tx_hash: 'nowpay5001', provider_id: '5001', amount: '104.17', confirmations: 99, chain_hash: 'hash0001' });
+  const npAt = (o: Record<string, unknown>) => np.parseWebhook!(Buffer.from(JSON.stringify({ ...body, ...o })))!;
+  assert.equal(npAt({ payment_status: 'confirming', payin_hash: undefined }).tx_hash, 'nowpay5001', 'the notice without a chain hash names the same deposit');
+  for (const s of ['confirming', 'confirmed', 'sending', 'partially_paid', 'expired']) assert.equal(npAt({ payment_status: s }).confirmations, 0, `${s} is not paid out yet`);
+  assert.match(npAt({ payment_status: 'partially_paid' }).attention!, /5001 is partially paid with 104\.17/);
+  assert.equal(npAt({ payment_status: 'confirmed' }).attention, undefined);
   const bp = webhookProvider('btcpay', env)!, braw = Buffer.from(JSON.stringify({ type: 'InvoicePaymentSettled', payment: { destination: 'bc1qexampleexampleexampleexample0', id: 'abcd-0', value: '0.001', status: 'Settled' } }));
   assert.equal(bp.verifyWebhook!({ 'btcpay-sig': `sha256=${createHmac('sha256', 'btcpay-secret').update(braw).digest('hex')}` }, braw), true);
   assert.equal(bp.verifyWebhook!({}, braw), false);
+  const out = (id: string) => { const n = bp.parseWebhook!(Buffer.from(JSON.stringify({ payment: { destination: 'bc1qexampleexampleexampleexample0', id, value: '0.001', status: 'Settled' } })))!; return [n.tx_hash, n.output_index]; };
+  assert.deepEqual([out('abcd-0'), out('abcd-1'), out('abcd')], [['abcd', 0], ['abcd', 1], ['abcd', undefined]], 'two outputs of one transaction are two deposits');
   const ox = webhookProvider('oxapay', env)!, oraw = Buffer.from(JSON.stringify({ address: 'TADDRESS00000000000000000000000002', currency: 'USDT', network: 'TRC20', amount: '50', txID: 'tx0002', status: 'Paid', senderAddress: 'TSENDER' }));
   assert.equal(ox.verifyWebhook!({ hmac: createHmac('sha512', 'oxa-key').update(oraw).digest('hex') }, oraw), true);
   assert.equal(ox.parseWebhook!(oraw)!.from, 'TSENDER');

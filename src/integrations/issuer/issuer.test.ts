@@ -31,6 +31,19 @@ test('the event reader keeps only known fields and hides a number in a merchant 
   assert.throws(() => normalizeEvent({ eventId: 'evt_2', type: 'authorization.approved', authId: 'a', cardId: 'card_1', amount: -1 }));
   assert.throws(() => normalizeEvent({ eventId: 'evt_3', type: 'transaction.cleared', txId: 'tx_1', cardId: 'card_1', amount: 1.5 }));
 });
+test('a balance correction may go down; a payment, a refund and a fee may not', () => {
+  assert.equal((normalizeEvent({ eventId: 'evt_4', type: 'balance.adjusted', cardholderId: 'ch_1', amount: -250, reason: 'x' }) as { amount: number }).amount, -250);
+  assert.throws(() => normalizeEvent({ eventId: 'evt_5', type: 'balance.adjusted', cardholderId: 'ch_1', amount: -0.5 }));
+  for (const type of ['fee.charged', 'transaction.refund', 'transaction.cleared']) assert.throws(() => normalizeEvent({ eventId: 'evt_6', type, txId: 'tx_1', cardId: 'card_1', cardholderId: 'ch_1', amount: -250 }), type);
+});
+test('the reader passes on the output of a deposit and the last-settlement flag', () => {
+  const d = { eventId: 'evt_7', type: 'deposit.seen', depositId: 'dep_1', cardholderId: 'ch_1', asset: 'btc-bitcoin', address: 'a', txHash: 'h', amount: '1' };
+  assert.equal((normalizeEvent({ ...d, outputIndex: 2 }) as { outputIndex?: number }).outputIndex, 2);
+  assert.equal('outputIndex' in normalizeEvent({ ...d, outputIndex: '2' }), false);
+  const c = { eventId: 'evt_8', type: 'transaction.cleared', txId: 'tx_1', cardId: 'card_1', amount: 5 };
+  assert.equal((normalizeEvent({ ...c, final: false }) as { final?: boolean }).final, false);
+  assert.equal('final' in normalizeEvent({ ...c, final: 'no' }), false);
+});
 test('signatures: fail closed without a secret, refuse a short one', () => {
   assert.equal(verify(undefined, sign('x'.repeat(32), '{}'), '{}'), false);
   assert.equal(verify('short', sign('short', '{}'), '{}'), false);

@@ -284,6 +284,21 @@ try {
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   ok('the issuer got the physical card with the opened address (the card is issued)', sql(`select count(*) from pb.card where cardholder_id = '${benId}' and kind = 'physical' and issuer_card_id is not null`) === '1');
   ok('the order email and the team alert are queued', sql(`select count(*) from pb.card_mail where code = 'physical_order'`) === '1' && sql(`select count(*) from pb.todo where title like 'Physical card to send%'`) === '1');
+  // REQ-075 money safety, over the wire: outputs of one transfer, a payment settled in parts, a correction downwards, a body cap
+  const benBal = () => Number(sql(`select app._bal('${benId}')`)) + Number(sql(`select app._held('${benId}')`));
+  const wire = (p) => signed('/api/webhooks/issuer', { at: new Date().toISOString(), ...p });
+  let b0 = benBal();
+  for (const outputIndex of [0, 1, 1]) await wire({ eventId: `evt_out_${outputIndex}`, type: 'deposit.seen', depositId: `dep_out_${outputIndex}`, cardholderId: benRef, asset: 'usdt-trc20', address: depAddr, txHash: 'smokebatchhash01', outputIndex, amount: '50', confirmations: 30, screening: 'clear' });
+  ok('two outputs of one transfer are two top-ups, a repeat is none', benBal() - b0 === 9600, String(benBal() - b0));
+  b0 = benBal();
+  await signed('/api/issuer/authorize', { authId: 'auth_smoke_parts', cardId: benCard, amount: 3000, currency: 'USD', merchant: { name: 'SPLIT SHOP', id: 'm_split' }, mcc: 5411, channel: 'online', country: 'US' });
+  for (const [i, amount] of [1000, 1500, 700].entries()) await wire({ eventId: `evt_part_${i}`, type: 'transaction.cleared', txId: `tx_part_${i}`, authId: 'auth_smoke_parts', cardId: benCard, amount });
+  ok('a payment settled in three parts is charged in full', b0 - benBal() === 3200 && sql(`select app._held('${benId}')`) === '0', String(b0 - benBal()));
+  await wire({ eventId: 'evt_adj_1', type: 'balance.adjusted', cardholderId: benRef, amount: -25, reason: 'smoke' });
+  ok('a correction downwards is stored and applied', sql(`select processed_at is not null and error is null from pb.issuer_event where event_id = 'evt_adj_1'`) === 't');
+  w = await signed('/api/issuer/authorize', { authId: 'auth_smoke_kwd', cardId: benCard, amount: 900, currency: 'KWD', merchant: { name: 'ABROAD' }, mcc: 5411, channel: 'pos', country: 'KW' });
+  ok('a payment in another currency with no dollar amount is declined', JSON.parse(w.body).declineCode === 'currency_unsupported', w.body.slice(0, 120));
+  ok('a very large body is refused before its signature is read', (await get('/api/issuer/authorize', { method: 'POST', body: 'x'.repeat(70_000) })).status === 413 && (await get('/api/webhooks/funding/btcpay', { method: 'POST', body: 'x'.repeat(70_000) })).status === 413);
   ok('the ledger balances', sql(`select coalesce(sum(cents), 0) from pb.money_entry`) === '0');
   for (const pth of ['/account/cards', '/account/cards/physical', '/account/transactions', '/account/rewards', '/account/tier', '/account/referral', '/account/cases', '/account/security']) {
     const x = await get(pth); ok(`${pth} renders for the cardholder`, x.status === 200 && (x.body.match(/<h1[\s>]/g) ?? []).length === 1, String(x.status));

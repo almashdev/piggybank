@@ -39,6 +39,7 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `fund_detected` | cardholder | transactional | A top-up is seen on chain | yes |
 | `fund_credited` | cardholder | transactional | A top-up is credited | yes |
 | `fund_held` | cardholder | transactional | A top-up is held for a check | yes |
+| `fund_tier_missed` | cardholder | transactional | A top-up made for a tier arrived but the tier was not bought | yes |
 | `fund_rate_moved` | cardholder | transactional | A late top-up needs the cardholder to choose | yes |
 | `card_status` | cardholder | transactional | A card is frozen, unfrozen or ended | yes |
 | `card_issued` | cardholder | transactional | A new card is ready | yes |

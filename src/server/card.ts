@@ -15,7 +15,8 @@ import { simulatorAllowed, stageOf } from '@/lib/stage';
 const decide: AuthDecisionHandler = {
   async decide(r: AuthRequest) {
     const d = await call<{ approve: boolean; decline_code?: string; hold_id?: string }>('card_auth_decide', { p: { auth_id: r.authId, card_ref: r.cardId, amount: r.amount, currency: r.currency,
-      merchant_name: r.merchant.name, merchant_id: r.merchant.id ?? null, mcc: r.mcc, channel: r.channel, country: r.country } });
+      merchant_name: r.merchant.name, merchant_id: r.merchant.id ?? null, mcc: r.mcc, channel: r.channel, country: r.country,
+      billing_amount: r.billingAmount ?? null, billing_currency: r.billingCurrency ?? null } });
     return { approve: d.approve, ...(d.decline_code ? { declineCode: d.decline_code as never } : {}), ...(d.hold_id ? { holdId: d.hold_id } : {}) };
   }
 };
@@ -72,7 +73,12 @@ export async function runIssuerCommands(limit = 20): Promise<number> {
         case 'freeze': if (c.card_ref) await a.freezeCard(c.card_ref, c.args.reason === 'admin' ? 'admin' : 'user'); break;
         case 'unfreeze': if (c.card_ref) await a.unfreezeCard(c.card_ref); break;
         case 'terminate': if (c.card_ref) await a.terminateCard(c.card_ref, (c.args.reason as 'closed') ?? 'closed'); break;
-        case 'limits': if (c.card_ref) await a.setLimits(c.card_ref, { perTx: n('tx'), daily: n('day'), monthly: n('month') }); break;
+        case 'limits':
+          // a card still being made: tried again, so a tier change just after a new card is not lost
+          if (!c.card_ref) throw new IssuerDown('waiting for the card at the issuer');
+          await a.setLimits(c.card_ref, { perTx: n('tx'), daily: n('day'), monthly: n('month') });
+          if (typeof c.args.design === 'string' && a.setDesign) await a.setDesign(c.card_ref, c.args.design);
+          break;
         case 'controls': if (c.card_ref && caps.channelControls) await a.setControls(c.card_ref, { online: !!c.args.online, inStore: !!c.args.in_store, contactless: !!c.args.contactless, atm: !!c.args.atm,
           foreign: !!c.args.foreign, blockedMccs: (c.args.blocked_mccs as number[]) ?? [], blockedMerchantIds: (c.args.blocked_merchants as string[]) ?? [] }); break;
         // JIT: the balance lives here and the issuer asks before each payment, so there is nothing to move at the issuer
@@ -106,7 +112,7 @@ export async function handleIssuerWebhook(headers: Record<string, string>, raw: 
   // a crypto deposit at the issuer's address: screened and credited through the funding path, not the card event queue
   if (event.type === 'deposit.seen') {
     const { depositSeen } = await import('./deposits');
-    const r = await depositSeen({ asset: event.asset, address: event.address, tx_hash: event.txHash, amount: event.amount, confirmations: event.confirmations, from: event.from, issuerScreening: event.screening }, a.name, liveRate);
+    const r = await depositSeen({ asset: event.asset, address: event.address, tx_hash: event.txHash, output_index: event.outputIndex, provider_id: event.depositId, amount: event.amount, confirmations: event.confirmations, from: event.from, issuerScreening: event.screening }, a.name, liveRate);
     const { sendTelegramQueue } = await import('./jobs');
     await sendTelegramQueue(10).catch(() => 0);
     return { status: 200, stored: !!r.status };

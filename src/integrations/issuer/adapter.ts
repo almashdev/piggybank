@@ -8,9 +8,9 @@ export type Cents = number; // integer USD cents
 export type FundingModel = 'prefunded' | 'jit'; // prefunded: the balance lives at the issuer; jit: the issuer asks us before each payment
 export type CardKind = 'virtual' | 'physical' | 'disposable';
 export type DeclineCode = 'insufficient_funds' | 'card_frozen' | 'limit_exceeded' | 'mcc_blocked_user' | 'mcc_blocked_program' | 'merchant_blocked' | 'channel_disabled'
-  | 'wrong_cvv' | 'wrong_expiry' | 'wrong_pin' | '3ds_failed' | 'avs_mismatch' | 'preauth_hold' | 'fraud_suspected' | 'issuer_unavailable' | 'other';
+  | 'wrong_cvv' | 'wrong_expiry' | 'wrong_pin' | '3ds_failed' | 'avs_mismatch' | 'preauth_hold' | 'fraud_suspected' | 'issuer_unavailable' | 'card_used' | 'currency_unsupported' | 'other';
 export const DECLINE_CODES: readonly DeclineCode[] = ['insufficient_funds', 'card_frozen', 'limit_exceeded', 'mcc_blocked_user', 'mcc_blocked_program', 'merchant_blocked', 'channel_disabled',
-  'wrong_cvv', 'wrong_expiry', 'wrong_pin', '3ds_failed', 'avs_mismatch', 'preauth_hold', 'fraud_suspected', 'issuer_unavailable', 'other'];
+  'wrong_cvv', 'wrong_expiry', 'wrong_pin', '3ds_failed', 'avs_mismatch', 'preauth_hold', 'fraud_suspected', 'issuer_unavailable', 'card_used', 'currency_unsupported', 'other'];
 export type DisputeReason = 'not_me' | 'not_received' | 'not_as_described' | 'double_charge' | 'wrong_amount' | 'cancelled_subscription';
 export type Channel = 'online' | 'pos' | 'contactless' | 'atm';
 
@@ -40,22 +40,22 @@ export type IssuerEvent = Base & (
   | { type: 'authorization.approved'; authId: string; cardId: string; amount: Cents; merchant: Merchant; mcc: number; channel?: Channel }
   | { type: 'authorization.declined'; authId: string; cardId: string; amount: Cents; merchant: Merchant; mcc: number; issuerCode: string; declineCode: DeclineCode; channel?: Channel }
   | { type: 'authorization.reversed'; authId: string; amount: Cents }
-  | { type: 'transaction.cleared'; txId: string; authId?: string; cardId: string; amount: Cents; merchant?: Merchant; mcc?: number }
+  | { type: 'transaction.cleared'; txId: string; authId?: string; cardId: string; amount: Cents; merchant?: Merchant; mcc?: number; /** the last settlement of this payment: true releases what is left of the hold, false keeps it */ final?: boolean }
   | { type: 'transaction.refund'; txId: string; originalTxId?: string; cardId: string; amount: Cents; merchant?: Merchant }
   | { type: 'chargeback.opened' | 'chargeback.won' | 'chargeback.lost' | 'chargeback.representment'; disputeId: string; txId: string; amount: Cents }
   | { type: 'card.status_changed'; cardId: string; status: 'active' | 'frozen' | 'terminated'; by: 'issuer' | 'program'; reason?: string }
   | { type: 'card.shipped' | 'card.delivered' | 'card.activated'; cardId: string; tracking?: string }
   | { type: '3ds.challenge'; challengeId: string; cardId: string; amount: Cents; merchant: Merchant; expiresAt: string }
-  | { type: 'balance.adjusted'; cardholderId: string; amount: Cents; reason: string }
+  | { type: 'balance.adjusted'; /** below zero takes money off */ cardholderId: string; amount: Cents; reason: string }
   | { type: 'fee.charged'; cardholderId: string; amount: Cents; kind: string }
-  | { type: 'deposit.seen'; depositId: string; cardholderId: string; asset: string; address: string; txHash: string; amount: string; confirmations: number; from?: string; screening?: 'clear' | 'review' | 'blocked' }
+  | { type: 'deposit.seen'; depositId: string; cardholderId: string; asset: string; address: string; txHash: string; /** which output of the transfer, when it has several */ outputIndex?: number; amount: string; confirmations: number; from?: string; screening?: 'clear' | 'review' | 'blocked' }
 );
 export type IssuerEventType = IssuerEvent['type'];
 export const EVENT_TYPES: readonly IssuerEventType[] = ['authorization.approved', 'authorization.declined', 'authorization.reversed', 'transaction.cleared', 'transaction.refund',
   'chargeback.opened', 'chargeback.won', 'chargeback.lost', 'chargeback.representment', 'card.status_changed', 'card.shipped', 'card.delivered', 'card.activated', '3ds.challenge',
   'balance.adjusted', 'fee.charged', 'deposit.seen'];
 
-export interface AuthRequest { authId: string; cardId: string; amount: Cents; currency: string; merchant: Merchant; mcc: number; channel: Channel; country: string }
+export interface AuthRequest { authId: string; cardId: string; amount: Cents; currency: string; merchant: Merchant; mcc: number; channel: Channel; country: string; /** what the cardholder is billed, when currency is not USD */ billingAmount?: Cents; billingCurrency?: string }
 export interface AuthDecision { approve: boolean; declineCode?: DeclineCode; holdId?: string }
 /** JIT: the issuer calls us before each payment and needs an answer inside its budget (target p99 under 300 ms). */
 export interface AuthDecisionHandler { decide(req: AuthRequest): Promise<AuthDecision> }
@@ -71,6 +71,8 @@ export interface IssuerAdapter {
   terminateCard(cardId: string, reason: 'lost' | 'stolen' | 'closed' | 'disposable_used'): Promise<void>;
   replaceCard(cardId: string, reason: 'lost' | 'stolen' | 'damaged'): Promise<IssuedCard>;
   setLimits(cardId: string, limits: Limits): Promise<void>;
+  /** the picture in the wallet, when the issuer keeps one (a tier change) */
+  setDesign?(cardId: string, design: string): Promise<void>;
   setControls(cardId: string, controls: Controls): Promise<void>;
   /** The issuer-hosted view of the card details, valid for ttlSeconds. The number never comes back here. */
   createSecureDisplaySession(cardId: string, viewer: { userId: string; ttlSeconds: number }): Promise<{ url?: string; token?: string; expiresAt: string }>;

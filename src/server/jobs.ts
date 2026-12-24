@@ -14,7 +14,8 @@ import { unsubUrl } from './public';
 import { unsubscribeHeaders } from '@almash/kit/src/email/outbox.ts';
 import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest.ts';
 import { maskPersonal } from '@almash/kit/src/db/friendly.ts';
-import { processIssuerEvents, reconcile, runIssuerCommands, sendCardMail, statusProbe } from './card';
+import { liveRate, processIssuerEvents, reconcile, runIssuerCommands, sendCardMail, statusProbe } from './card';
+import { fundWaiting } from './deposits';
 import { channelHealth, publishDue, pullInbox, pullMetrics, socialTick } from './social';
 
 // The minute tick: the Node server runs it from its own timer (src/instrumentation.ts); /api/tick runs it on demand. Each
@@ -73,7 +74,7 @@ async function sendIndexNow(): Promise<number> {
 }
 
 /** Crypto payments: look once at each receiving address that has an open quote or licence invoice (test chain in fake
- *  mode) and let the database match every transfer by route and exact amount (`pay_match`). The addresses are shared
+ *  mode) and let the database match every transfer by route, exact amount and time (`pay_match`). The addresses are shared
  *  between quotes, so a transfer is never offered to a quote it was not sent for. */
 async function watchPayments(): Promise<number> {
   const routes = await call<Array<{ address: string; token: string; network: string }>>('pay_routes');
@@ -81,7 +82,7 @@ async function watchPayments(): Promise<number> {
   const explorer = explorerFor((await call<{ mode: string }>('concierge_state')).mode);
   for (const q of routes) {
     for (const t of await explorer.transfers(q.address, q.token, q.network)) {
-      const r = await call<{ kind?: string; request_id?: string; paid_now?: boolean; email?: string; offer?: string }>('pay_match', { p_token: q.token, p_network: q.network, p_txid: t.txid, p_amount: Number(t.amount), p_confirmations: t.confirmations });
+      const r = await call<{ kind?: string; request_id?: string; paid_now?: boolean; email?: string; offer?: string }>('pay_match', { p_token: q.token, p_network: q.network, p_txid: t.txid, p_amount: Number(t.amount), p_confirmations: t.confirmations, p_at: t.at ?? null });
       if (r.kind === 'request' && r.paid_now && r.email) await queueEmail('concierge_paid', r.email, { offer: r.offer }, `paid:${r.request_id}`);
     }
   }
@@ -161,6 +162,7 @@ const JOBS: Job[] = [
   { name: 'issuer_events', every: 1, run: () => processIssuerEvents() },
   { name: 'issuer_commands', every: 1, run: () => runIssuerCommands() },
   { name: 'card', every: 1, run: () => call('card_tick') },
+  { name: 'topups_waiting', every: 1, run: () => fundWaiting(liveRate) },
   { name: 'card_mail', every: 1, run: sendCardMail },
   { name: 'status_probe', every: 1, run: statusProbe },
   { name: 'staff_mail', every: 1, run: sendStaffMail },

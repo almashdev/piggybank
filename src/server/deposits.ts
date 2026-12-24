@@ -1,6 +1,6 @@
 import 'server-only';
 import { call } from '@/lib/db/repo';
-import { symbolOf } from '@/integrations/funding';
+import { symbolOf, type DepositNotice } from '@/integrations/funding';
 import { screenerFor, type Verdict } from '@/integrations/screening';
 import { issuerState } from './account';
 
@@ -10,7 +10,7 @@ import { issuerState } from './account';
 // The worse verdict wins; a check that fails leaves the deposit pending, never credited.
 const RANK: Record<string, number> = { clear: 0, pending: 1, review: 2, blocked: 3 };
 export const worse = (a: string, b: string) => (RANK[b]! > RANK[a]! ? b : a);
-export interface Seen { asset: string; address: string; tx_hash: string; amount: string; confirmations: number; from?: string; issuerScreening?: Verdict }
+export interface Seen extends Omit<DepositNotice, 'ref'> { issuerScreening?: Verdict }
 export async function depositSeen(n: Seen, provider: string, rate: (symbol: string) => Promise<{ usd: number } | null>): Promise<{ status?: string }> {
   const mode = (await issuerState()).mode;
   const second = await call<{ card_screening_second_layer?: boolean }>('public_settings').then((s) => s.card_screening_second_layer !== false).catch(() => true);
@@ -22,5 +22,16 @@ export async function depositSeen(n: Seen, provider: string, rate: (symbol: stri
   }
   const live = await rate(symbolOf(n.asset)).catch(() => null);
   return call<{ status?: string }>('fund_deposit_seen', { p: { asset: n.asset, address: n.address, tx_hash: n.tx_hash, amount: n.amount, confirmations: n.confirmations, screening: verdict,
-    from: n.from ?? null, live_rate: live ? String(live.usd) : null, provider: mode === 'fake' ? 'fake' : provider } });
+    from: n.from ?? null, output_index: n.output_index ?? null, chain_hash: n.chain_hash ?? null, provider_id: n.provider_id ?? null, attention: n.attention ?? null, live_rate: live ? String(live.usd) : null, provider: mode === 'fake' ? 'fake' : provider } });
+}
+
+/** Every minute: confirmed top-ups that still wait for a screening result or a rate are looked at again, and a person who
+ *  chooses between "credit it" and "send it back" sees today's rate (the database refuses a rate older than 5 minutes). */
+export async function fundWaiting(rate: (symbol: string) => Promise<{ usd: number } | null>): Promise<number> {
+  const w = await call<{ again: Array<Seen & { output_index: number | null }>; symbols: string[] }>('fund_waiting');
+  for (const s of w.symbols) { const r = await rate(s).catch(() => null); if (r) await call('fund_rate_put', { p_symbol: s, p_rate: r.usd }); }
+  let failed: unknown;
+  for (const d of w.again) { try { await depositSeen({ ...d, output_index: d.output_index ?? undefined }, 'again', rate); } catch (e) { failed = e; } }
+  if (failed) throw failed;
+  return w.again.length + w.symbols.length;
 }

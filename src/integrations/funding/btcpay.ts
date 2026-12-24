@@ -34,7 +34,8 @@ export function btcpay(env: Env, f: Fetch): FundingProvider | null {
     parseWebhook(raw): DepositNotice | null {
       const e = JSON.parse(raw.toString('utf8')) as { type?: string; payment?: { destination?: string; id?: string; value?: string; status?: string }; confirmations?: number };
       if (!e.payment?.destination || !e.payment.id || !e.payment.value) return null;
-      return { asset: 'btc-bitcoin', address: e.payment.destination, tx_hash: e.payment.id.split('-')[0] ?? e.payment.id, amount: e.payment.value,
+      const [hash, out] = e.payment.id.split('-');   // the transaction and the output that paid us
+      return { asset: 'btc-bitcoin', address: e.payment.destination, tx_hash: hash!, ...(/^\d{1,6}$/.test(out ?? '') ? { output_index: Number(out) } : {}), amount: e.payment.value,
         confirmations: e.payment.status === 'Settled' ? 99 : Number(e.confirmations ?? 0) };
     }
   };

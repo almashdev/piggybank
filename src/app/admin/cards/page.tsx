@@ -55,7 +55,7 @@ async function Overview({ q }: { q: string }) {
 }
 async function Approvals({ path }: { path: string }) {
   const rows = await read<Appr[]>('admin', 'card_approvals');
-  return (<section className="panel"><h2>Waiting for a second Admin</h2><p className="hint">Balance corrections above the threshold, releasing a held deposit, and tier rule changes. The Admin who asked cannot approve.</p>
+  return (<section className="panel"><h2>Waiting for a second Admin</h2><p className="hint">Balance corrections and returns above the threshold, releasing a held deposit, and tier rule changes. The Admin who asked cannot approve.</p>
     <Table rows={rows} rowKey={(a) => a.id} empty="Nothing is waiting." cols={[{ label: 'What', cell: (a) => a.summary }, { label: 'Asked', cell: (a) => `${a.by}, ${when(a.at)}` },
       { label: 'Decision', cell: (a) => (a.decided_at ? `${a.approved ? 'Approved' : 'Refused'} by ${a.decider}` : a.mine ? 'Another Admin decides' : <span className="row">
         <Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: true }} submit="Approve" done="Approved and applied." /><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: false }} submit="Refuse" done="Refused." /></span>) }]} /></section>);
