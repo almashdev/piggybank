@@ -1,11 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formValues, label, leadName, left, stars, usd, wait, when } from './staff.ts';
+import { agentState, formValues, label, leadName, left, stars, usd, wait, when } from './staff.ts';
 import { decode, htmlBlocks } from './html.ts';
 
 test('wait and left read like the site', () => {
   assert.equal(wait(5), '5 min'); assert.equal(wait(125), '2 h 5 min');
   assert.equal(left(-90), 'overdue by 1 h 30 min'); assert.equal(left(45), '45 min left');
+});
+test('an agent says what is missing first', () => {
+  const a = { enabled: false, has_key: true, academy: { sections: 4, passed: 1, trained: false } };
+  assert.match(agentState({ ...a, has_key: false }), /key/); assert.match(agentState(a), /1 of 4/); assert.match(agentState({ ...a, enabled: true }), /^Paused/);
+  assert.equal(agentState({ enabled: true, has_key: true, academy: { sections: 4, passed: 4, trained: true } }), 'On');
 });
 test('words and money', () => {
   assert.equal(label('unusual_activity'), 'Unusual activity'); assert.equal(usd(-12345), '-$123.45'); assert.equal(stars(4), '★★★★☆');

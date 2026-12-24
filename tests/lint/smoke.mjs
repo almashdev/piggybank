@@ -490,10 +490,45 @@ try {
   page = await get('/staff/agreement');
   ok('the agreement page shows the clauses', page.status === 200 && page.body.includes('Keep PiggyBank information private') && page.body.includes('No competing work'), String(page.status));
   sql(`insert into pb.staff_agreement (staff_id, version, engagement, typed_name) select id, app._setting_text('staff_agreement_version'), engagement, name from pb.staff on conflict do nothing`);
-  const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=plan', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/social?view=plan', '/staff/shipments', '/admin/status', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity',
+  const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=plan', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/social?view=plan', '/staff/shipments', '/admin/status', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/agents', '/admin/agents', '/staff/alerts', '/staff/activity',
     '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
   { const w = await widgetsFit(); ok("What's new and Report a bug fit a 360 px phone for the super admin (kit portal-widgets-width)", w.code === 0, w.o.slice(0, 2500)); }
+  // the role agents (migration 0065): the runner's address, the Admin's switch and the refusal in words
+  {
+    const agent = (key, body) => get('/api/agent', { method: 'POST', headers: { cookie: '', 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) }, body: JSON.stringify(body) });
+    const key = `agk_${randomBytes(32).toString('hex')}`;
+    ok('the agents address refuses a call without a key and one with a key nobody made', (await agent(null, { op: 'alive' })).status === 401 && (await agent(key, { op: 'alive' })).status === 401);
+    sql(`select app._agent_setup_make(jsonb_build_object('support', encode(public.digest('${key}', 'sha256'), 'hex')))`);
+    const alive = JSON.parse((await agent(key, { op: 'alive' })).body);
+    ok('an agent with its key is known, and off', alive.ok === true && alive.role === 'support' && alive.enabled === false && alive.tools >= 10, JSON.stringify(alive));
+    ok('an agent that is off gets no work', (await agent(key, { op: 'next' })).status === 403);
+    let ag = await get('/admin/agents');
+    ok('the Admin sees every agent and a switch', ['support', 'admin', 'super_admin'].every((r) => ag.body.includes(`data-testid="agent-${r}"`)) && ag.body.includes('value="switch"'));
+    let sw = await submit('/admin/agents', ag.body, (f) => f.includes('value="switch"') && f.includes('value="support"'), {});
+    ag = await get(sw.headers.get('location') ?? '/admin/agents');
+    ok('an agent that has not passed its academy cannot be switched on, and the page says why', ag.body.includes('has not passed its academy') && sql(`select enabled from app.agent_role where role = 'support'`) === 'f', ag.body.slice(0, 200));
+    sql(`insert into app.academy_attempt (staff_id, section_id, correct, total, score_bps, passed) select distinct r.staff_id, ps.section_id, 5, 5, 10000, true from app.agent_role r join app.academy_path p on r.role = any (p.roles) join app.academy_path_section ps on ps.path_code = p.code where r.role = 'support'`);
+    await submit('/admin/agents', ag.body, (f) => f.includes('value="switch"') && f.includes('value="support"'), {});
+    ok('after its academy the switch works', sql(`select enabled from app.agent_role where role = 'support'`) === 't');
+    // a cardholder's question answered by the agent: the site emails it, as after a person's reply
+    sql(`insert into pb.cardholder (id, email) values ('65000000-0000-4000-8000-000000000001', 'agent-holder@example.test'); insert into pb.support_message (cardholder_id, direction, body, at) values ('65000000-0000-4000-8000-000000000001', 'in', 'How do I order a physical card?', now() - interval '20 minutes')`);
+    ok('a wait of a test address is found by its list', sql(`select count(*) from app._agent_work('support') where ref like 'support:65000000%'`) === '1');
+    await agent(key, { op: 'sweep' });
+    sql(`update app.agent_item set priority = 1 where source_ref like 'support:65000000%'; update app.agent_item set priority = 5 where source_ref not like 'support:65000000%'`);
+    const item = JSON.parse((await agent(key, { op: 'next' })).body).item;
+    const tool = async (name, args, confirm) => JSON.parse((await agent(key, { op: 'call', args: { id: item?.id, tool: name, args, ...(confirm ? { confirm: true } : {}) } })).body);
+    const holder = { id: '65000000-0000-4000-8000-000000000001' }, say = { ...holder, body: 'Open Cards and press Order a physical card.' };
+    await tool('cardholder_messages', holder);
+    ok('a preview sends no email', (await tool('reply_cardholder', say)).preview === true && sql(`select count(*) from pb.notification_outbox where to_address = 'agent-holder@example.test'`) === '0');
+    const sent = await tool('reply_cardholder', say, true);
+    ok('the confirmed answer is saved and emailed once', !!sent.result && sql(`select count(*) from pb.support_message where cardholder_id = '${holder.id}' and direction = 'out'`) === '1' && sql(`select count(*) from pb.notification_outbox where to_address = 'agent-holder@example.test' and code = 'cardholder_support_reply'`) === '1', JSON.stringify(sent));
+    ok('and the agent is finished with it', (await agent(key, { op: 'finish', args: { id: item?.id, result: 'done', summary: 'Answered.' } })).status === 200 && sql(`select status from app.agent_item where id = '${item?.id}'`) === 'done');
+    ag = await get('/staff/agents');
+    const ask = await submit('/staff/agents', ag.body, (f) => f.includes('value="ask"'), { role: 'support', title: 'Look at the oldest lead' });
+    ok('a person asks the agent from the staff portal', (ask.headers.get('location') ?? '').includes('ok=1') && sql(`select count(*) from app.agent_item where source = 'staff' and title = 'Look at the oldest lead'`) === '1', String(ask.headers.get('location')));
+    sql(`update app.agent_role set enabled = false; delete from pb.support_message where cardholder_id = '${holder.id}'; delete from pb.notification_outbox where to_address = 'agent-holder@example.test'`);
+  }
   // site errors (migration 0042): a crash beacon is kept with no address or number in it, a path that is not a site path is dropped
   const beacon = (b) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': UA }, body: JSON.stringify(b) });
   await beacon({ kind: 'client_error', path: '/fees', message: 'TypeError: x is undefined for kim@example.test +1 555 0100 12', filename: `${BASE}/_next/static/a.js` });
@@ -652,7 +687,7 @@ try {
       ['social-queue', '/admin/social?view=queue', 'staff'], ['social-new', '/admin/social?view=new', 'staff'], ['social-channels', '/admin/social?view=channels', 'staff'], ['social-inbox', '/admin/social?view=inbox', 'staff'],
       ['social-results', '/admin/social?view=report', 'staff'], ['social-staff-portal', '/staff/social?view=queue', 'staff'],
       ['public-home', '/', 'public'], ['public-fees', '/fees', 'public'], ['public-how', '/how-it-works', 'public'], ['public-faq', '/faq', 'public'], ['public-contact', '/contact', 'public'], ['public-sign-in', '/account/sign-in', 'public'],
-      ['staff-unanswered', '/staff/unanswered', 'staff'], ['staff-live-now', '/staff/live-now', 'staff'], ['staff-bug-reports', '/staff/bug-reports', 'staff'], ['admin-kpis', '/admin/kpis', 'staff'], ['admin-reports', '/admin/reports', 'staff']];
+      ['staff-unanswered', '/staff/unanswered', 'staff'], ['staff-live-now', '/staff/live-now', 'staff'], ['staff-bug-reports', '/staff/bug-reports', 'staff'], ['staff-agents', '/staff/agents', 'staff'], ['admin-agents', '/admin/agents', 'staff'], ['admin-kpis', '/admin/kpis', 'staff'], ['admin-reports', '/admin/reports', 'staff']];
     for (const [w, h] of [[375, 812], [1440, 900]]) {
       for (const who of ['acct', 'staff', 'public']) {
         const ctx = await browser.newContext({ viewport: { width: w, height: h }, userAgent: UA, bypassCSP: true });
@@ -720,6 +755,8 @@ try {
   sql(`update pb.staff set role = 'support' where email = 'owner@example.test'`);
   ok('a support role is kept out of Admin', (await get('/admin/settings')).status === 307);
   ok('a support role still has the staff portal', (await get('/staff/leads')).status === 200);
+  { const a = await get('/staff/agents'); ok('a support role opens Agents and sees only its own agent, without a switch', a.status === 200 && a.body.includes('data-testid="agent-support"') && !a.body.includes('data-testid="agent-admin"') && !a.body.includes('value="switch"')); }
+  ok('and is kept out of the Admin one', (await get('/admin/agents')).status === 307);
   { const w = await widgetsFit(); ok("What's new and Report a bug fit a 360 px phone for a support role (kit portal-widgets-width)", w.code === 0, w.o.slice(0, 2500)); }
   sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
   sql(`update pb.staff set status = 'suspended' where email = 'owner@example.test'`);
