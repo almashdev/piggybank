@@ -2,6 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as LocalAuthentication from 'expo-local-authentication';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import * as Application from 'expo-application';
 import { createClient } from '@almash/kit/native-app/api-core';
 import { createApi } from './api';
 import { timed } from './net';
@@ -12,7 +13,8 @@ const opts: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.W
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
 export const apiBase = extra.apiBase ?? 'https://piggybank.cards/api/m/v1';
 export const siteBase = apiBase.replace(/\/api\/m\/v1$/, '');
-export const build = extra.build ?? 1;
+/** The number the store gave this build (the build service counts it up). The server compares it with its oldest allowed build. */
+export const build = Number(Application.nativeBuildVersion) || extra.build || 1;
 export const platform: 'ios' | 'android' = Platform.OS === 'android' ? 'android' : 'ios';
 
 function keep(name: string) {

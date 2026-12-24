@@ -4,28 +4,44 @@
       1320,
       2868
     ],
+    "ipad-13": [
+      2064,
+      2752
+    ],
     "android-phone": [
       1080,
       1920
+    ],
+    "android-tablet-7": [
+      1200,
+      1920
+    ],
+    "android-tablet-10": [
+      1600,
+      2560
     ]
   },
-  "how": "Install the TestFlight or internal-test build, open each screen as the demo account and capture it on the device. Name files 01.png, 02.png and so on in store/screenshots/<device>/.",
+  "how": "Made from the real screens with the demo account: node scripts/render/run.mjs shots (scripts/render/README.md). Take them again from a signed build before the store review if a screen has changed.",
   "shots": [
     {
       "screen": "Card",
-      "caption": "Your card status and balance."
+      "caption": "Your card and balance in one place"
+    },
+    {
+      "screen": "AccountTopup",
+      "caption": "Top up with crypto in three steps"
+    },
+    {
+      "screen": "AccountTransactions",
+      "caption": "See every payment as it happens"
+    },
+    {
+      "screen": "AccountCards",
+      "caption": "Freeze a card, set your own limits"
     },
     {
       "screen": "Updates",
-      "caption": "Alerts when a top-up arrives."
-    },
-    {
-      "screen": "Support",
-      "caption": "Write to support, get a person."
-    },
-    {
-      "screen": "Settings",
-      "caption": "Face unlock and phone alerts."
+      "caption": "Know what happened, when it happened"
     }
   ]
 }

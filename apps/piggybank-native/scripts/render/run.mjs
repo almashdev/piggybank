@@ -1,5 +1,5 @@
 // Opens every screen of the app in a browser and looks for what a person would call broken. See README.md.
-//   node run.mjs look|tap|crash|links [--size=phone,se] [--only=Name] [--out=folder]
+//   node run.mjs look|tap|crash|shots [--size=phone,se] [--only=Name] [--out=folder]
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module';
 import { fixtures } from './fixtures.mjs';
 const { chromium } = createRequire(path.join(import.meta.dirname, '../../../../'))('playwright');
@@ -152,12 +152,44 @@ if (mode === 'crash') {
   }
 }
 
+if (mode === 'shots') {
+  // The store pictures: the real screens as the demo account (scripts/demo-account.mjs), under the captions of store/screenshots.json.
+  const { randomBytes } = await import('node:crypto'), { execFileSync } = await import('node:child_process'), STORE = path.join(import.meta.dirname, '../../store'), list = JSON.parse(fs.readFileSync(path.join(STORE, 'screenshots.json')));
+  const pw = randomBytes(12).toString('hex'), email = 'demo@example.test', who = `(select id from pb.cardholder where email = '${email}')`;
+  execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', path.join(import.meta.dirname, '../demo-account.mjs')], { env: { ...process.env, PB_STAGE: 'dev', DATABASE_URL: S.db, DEMO_EMAIL: email, DEMO_PASSWORD: pw } });
+  F.sql(`update pb.cardholder set pin_hash = crypt('${randomBytes(6).toString('hex')}', gen_salt('bf')), pin_set_at = now() where email = '${email}'`);
+  [['card_auth_ok', 'Payment at Corner Grocer', '$36.45 at Corner Grocer. You earned 36 points.', 1], ['fund_credited', 'Your top-up is on your card', 'It took 2 minutes and one fee. Your balance is ready to spend.', 2], ['card_auth_ok', 'Payment at Harbour Pharmacy', '$14.80 at Harbour Pharmacy. You earned 14 points.', 28]].forEach(([c, t, x, h], i) =>
+    F.sql(`insert into pb.holder_notice (cardholder_id, code, title, body, link, dedupe, created_at) values (${who}, '${c}', '${t}', '${x}', '/account', 'demo_${i}_${pw}', now() - interval '${h} hours')`));
+  const a = await (await fetch(`${S.base}/api/m/v1/auth/password`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-pb-build': '1', 'cf-connecting-ip': '192.0.2.99' }, body: JSON.stringify({ email, password: pw }) })).json();
+  if (!a.ok) throw new Error(a.error);
+  const RATIO = { 'iphone-6.9': 3, 'ipad-13': 2, 'android-phone': 3, 'android-tablet-7': 2, 'android-tablet-10': 2 };
+  const only3 = only ? only.split(',') : Object.keys(list.devices);
+  for (const dev of only3) {
+    const [W, H] = list.devices[dev], k = RATIO[dev], w = W / k, h = H / k, band = Math.round(h * 0.17), side = Math.round(w * 0.06), iw = w - side * 2, wide = w >= 700;
+    const vw = Math.round(iw * (wide ? 1 : 1.12)), scale = iw / vw, vh = Math.round((h - band) / scale);
+    fs.rmSync(path.join(STORE, 'screenshots', dev), { recursive: true, force: true }); fs.mkdirSync(path.join(STORE, 'screenshots', dev), { recursive: true });
+    for (const [i, shot] of list.shots.entries()) {
+      const cx = await b.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: k * scale, hasTouch: true, reducedMotion: 'reduce', colorScheme: 'dark' });
+      await cx.addInitScript((t) => { localStorage.setItem('ss.piggybank.consent', 'no'); localStorage.setItem('ss.piggybank.token', t); }, a.data.token);
+      const g = await cx.newPage(); await g.route('**/api/m/v1/meta', async (r) => { const x = await r.fetch(), j = await x.json(); await r.fulfill({ json: { ...j, data: { ...j.data, test: false } } }); });
+      await g.goto(BASE); await g.waitForFunction(() => globalThis.__app?.nav.isReady()); await g.waitForTimeout(400);
+      const t = { Card: 'card', AccountTransactions: 'activity', Updates: 'updates' }[shot.screen];
+      if (t) await tab(g, t); else await page(g, 'card', shot.screen, {});
+      const pic = (await g.screenshot({ type: 'png' })).toString('base64'); await cx.close();
+      const fx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: k }), p = await fx.newPage();
+      await p.setContent(`<body style="margin:0;background:linear-gradient(160deg,#F85AB0,#AD36A7 45%,#111116 85%);height:${h}px;overflow:hidden;font-family:Inter,'Helvetica Neue',Arial,sans-serif"><div style="height:${band}px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:800;font-size:${Math.round(Math.min(w * 0.072, 46))}px;line-height:1.15;padding:0 ${side}px;text-wrap:balance">${shot.caption}</div><img src="data:image/png;base64,${pic}" style="display:block;margin:0 ${side}px;width:${iw}px;border-radius:${wide ? 22 : 28}px 28px 0 0;box-shadow:0 0 0 5px #000,0 0 0 6px #5b5b66"></body>`);
+      await p.waitForTimeout(150); await p.screenshot({ path: path.join(STORE, 'screenshots', dev, `0${i + 1}.png`), omitBackground: false }); await fx.close();
+    }
+    console.log(dev);
+  }
+}
+
 if (mode === 'tap') {
   // Every control once. A write is answered with a plain refusal here, so a tap changes nothing and still has to say something.
   const READ = /\/(staff\/read|account\/(home|cards|spend|txs|tx|funding|rewards|tier|refer|board|security|cases|physical|concierge|business|invoice|settings|supportlog|checks|confirm|evidence|disputes)|admin\/[a-z-]+|investor\/(home|updates)|partner[a-z/]*|public\/(shell|search|track|key))$/;
   const route = async (r) => { const q = r.request(), u = new URL(q.url()).pathname; if (q.method() === 'GET' || READ.test(u)) return r.continue(); return r.fulfill({ status: 200, json: { ok: false, code: 'refused', error: 'Refused by the test.' } }); };
   let taps = 0; const dead = [];
-  const controls = (g) => g.evaluate(() => { const vis = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('[aria-hidden=true]')) return false; return true; }; let i = 0; return [...document.querySelectorAll('button,[role=button],[role=link],[role=radio],[role=checkbox],[role=switch],input[type=checkbox]')].filter((e) => vis(e) && !e.closest('[role=tablist]')).map((e) => { e.setAttribute('data-tap', String(i)); return { i: i++, label: (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 60), off: e.getAttribute('aria-disabled') === 'true' || e.disabled, chosen: e.getAttribute('aria-checked') === 'true' || e.getAttribute('aria-selected') === 'true' }; }); });
+  const controls = (g) => g.evaluate(() => { for (const e of document.querySelectorAll('[data-tap]')) e.removeAttribute('data-tap'); const vis = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('[aria-hidden=true]')) return false; return true; }; let i = 0; return [...document.querySelectorAll('button,[role=button],[role=link],[role=radio],[role=checkbox],[role=switch],input[type=checkbox]')].filter((e) => vis(e) && !e.closest('[role=tablist]')).map((e) => { e.setAttribute('data-tap', String(i)); return { i: i++, label: (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 60), off: e.getAttribute('aria-disabled') === 'true' || e.disabled, chosen: e.getAttribute('aria-checked') === 'true' || e.getAttribute('aria-selected') === 'true' }; }); });
   const state = (g) => g.evaluate(() => { const n = globalThis.__app.nav; return JSON.stringify(n.getRootState(), (k, v) => (k === 'key' ? undefined : v)).length + '|' + document.getElementById('root').parentElement.innerText + '|' + document.querySelectorAll('[aria-checked=true],[aria-selected=true],[aria-expanded=true],input:checked').length + '|' + (globalThis.__alerts?.length ?? 0) + '|' + (globalThis.__shared?.length ?? 0) + '|' + (globalThis.__opened?.length ?? 0) + '|' + scrollY; });
   await Promise.all(Object.keys(HOME).map(async (portal) => {
     const fresh = async (who) => { const g = await open('phone', portal, { route, who }); await g.evaluate(() => { globalThis.__opened = []; globalThis.open = (u) => { globalThis.__opened.push(u); return null; }; globalThis.__answer = 'cancel'; }); g.calls = 0; g.on('request', () => { g.calls++; }); g.on('popup', (p) => p.close()); return g; };

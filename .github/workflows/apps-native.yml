@@ -1,6 +1,6 @@
 name: apps-native
 # Manual store build of the native app (apps/piggybank-native) with EAS. Needs the GitHub secrets EXPO_TOKEN,
-# GOOGLE_SERVICES_JSON and GOOGLE_SERVICE_INFO_PLIST (and, to submit, APP_STORE_CONNECT_API_KEY, ASC_KEY_ID, ASC_ISSUER_ID and PLAY_SERVICE_ACCOUNT_JSON) (docs/apps/native-publish.md). It never runs on a push, so it costs no minutes by itself.
+# GOOGLE_SERVICES_JSON and GOOGLE_SERVICE_INFO_PLIST, and the repository variables EAS_PROJECT_ID and EXPO_OWNER (and, to submit, APP_STORE_CONNECT_API_KEY, ASC_KEY_ID, ASC_ISSUER_ID, PLAY_SERVICE_ACCOUNT_JSON and the variable ASC_APP_ID) (docs/apps/native-publish.md). It never runs on a push, so it costs no minutes by itself.
 on:
   workflow_dispatch:
     inputs:
@@ -22,19 +22,26 @@ jobs:
           test -n "$GJ" && test -n "$GP" || { echo "Set GOOGLE_SERVICES_JSON and GOOGLE_SERVICE_INFO_PLIST first (docs/apps/native-publish.md)"; exit 1; }
           echo "$GJ" | base64 -d > google-services.json
           echo "$GP" | base64 -d > GoogleService-Info.plist
+      - name: Whose Expo project and store record this is
+        env: { PROJECT: '${{ vars.EAS_PROJECT_ID }}', OWNER: '${{ vars.EXPO_OWNER }}', ASC_APP: '${{ vars.ASC_APP_ID }}' }
+        run: |
+          test -n "$PROJECT" && test -n "$OWNER" || { echo "Set the repository variables EAS_PROJECT_ID and EXPO_OWNER first (docs/apps/native-publish.md)"; exit 1; }
+          node -e "const fs=require('fs'),a=JSON.parse(fs.readFileSync('app.json')),e=JSON.parse(fs.readFileSync('eas.json')),v=process.env;a.expo.owner=v.OWNER;a.expo.extra.eas={projectId:v.PROJECT};if(v.ASC_APP)e.submit.production.ios.ascAppId=v.ASC_APP;fs.writeFileSync('app.json',JSON.stringify(a,null,2));fs.writeFileSync('eas.json',JSON.stringify(e,null,2))"
       - name: Build
-        env: { EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}' }
+        # EAS_NO_VCS: the build gets this folder as it is here, so the Firebase files written above go with it (.easignore)
+        env: { EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}', EAS_NO_VCS: '1' }
         run: npx eas-cli build --profile production --platform ${{ inputs.platform }} --non-interactive
       - name: Submit to the stores
         if: ${{ inputs.submit }}
         env:
           EXPO_TOKEN: '${{ secrets.EXPO_TOKEN }}'
+          EAS_NO_VCS: '1'
           ASC: '${{ secrets.APP_STORE_CONNECT_API_KEY }}'
           PLAY: '${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}'
           EXPO_ASC_KEY_ID: '${{ secrets.ASC_KEY_ID }}'
           EXPO_ASC_ISSUER_ID: '${{ secrets.ASC_ISSUER_ID }}'
         run: |
           # Keys come from secrets and are written only on the runner (they are in .gitignore).
-          if [ "${{ inputs.platform }}" != "android" ]; then test -n "$ASC" && echo "$ASC" | base64 -d > asc-api-key.p8 || { echo "Set APP_STORE_CONNECT_API_KEY, ASC_KEY_ID and ASC_ISSUER_ID first (docs/apps/native-publish.md)"; exit 1; }; fi
+          if [ "${{ inputs.platform }}" != "android" ]; then grep -q SET_BY_THE_WORKFLOW eas.json && { echo "Set the repository variable ASC_APP_ID first (docs/apps/native-publish.md)"; exit 1; }; test -n "$ASC" && echo "$ASC" | base64 -d > asc-api-key.p8 || { echo "Set APP_STORE_CONNECT_API_KEY, ASC_KEY_ID and ASC_ISSUER_ID first (docs/apps/native-publish.md)"; exit 1; }; fi
           if [ "${{ inputs.platform }}" != "ios" ]; then test -n "$PLAY" && echo "$PLAY" | base64 -d > play-service-account.json || { echo "Set PLAY_SERVICE_ACCOUNT_JSON first (docs/apps/native-publish.md)"; exit 1; }; fi
           npx eas-cli submit --profile production --platform ${{ inputs.platform }} --latest --non-interactive

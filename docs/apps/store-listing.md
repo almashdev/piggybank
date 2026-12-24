@@ -1,27 +1,18 @@
-# PiggyBank app: store listing words
+# PiggyBank app: store listing
 
-Written in PiggyBank's voice. No other brand's name appears. Apple guideline 4.3: the app has real native screens (card, updates, support, phone alerts, biometric unlock), not a web wrapper.
+The listing lives in `apps/piggybank-native/store`, one text file per field, in English (`en-US`) and French (`fr-CA`). Change
+the words there and nowhere else. `node node_modules/@almash/kit/bin/native-store-check.mjs` checks the length of each field,
+the icons, the pictures and the review notes.
 
-DRAFT: every claim must be checked against the card issuer agreement and Apple guidelines 3.1.5 (cryptocurrency) and 5.1 before it is submitted. The owner or a lawyer signs off first; Claude does not submit this app until that is done.
+| What | File |
+|---|---|
+| App Store words | `store/ios/<language>/*.txt` |
+| Google Play words | `store/android/<language>/*.txt` |
+| Icons and the Play banner | `store/ios/app-icon-1024.png`, `store/android/play-icon-512.png`, `store/android/feature-graphic.png` |
+| Pictures: iPhone 6.9 inch, iPad 13 inch, Android phone, 7 and 10 inch tablets | `store/screenshots/<device>/` (list and captions in `store/screenshots.json`) |
+| Notes for the store reviewer | `store/review_notes.txt` |
+| Privacy answers | `store/privacy-labels.md` (Apple), `store/data-safety.md` (Google) |
+| The prize game | `store/prize-game.md` |
 
-- **Name:** PiggyBank
-- **Subtitle (30):** Your crypto card account
-- **Short description, Google Play (80):** Your PiggyBank card: balance, payments, freeze, top-up and support.
-- **Keywords, Apple (100):** crypto card,card balance,top up,usdt,card freeze,telegram
-- **Full description:**
-  PiggyBank is the account app for PiggyBank cardholders.
-
-  - See your card status and balance.
-  - See your recent card payments.
-  - Freeze your card in one tap, and unfreeze it when you are ready.
-  - See where to send a top-up, per coin and network.
-  - Get an alert when a top-up arrives or a payment is made.
-  - Unlock with Face ID or your fingerprint.
-  - Write to support and get an answer from a person.
-
-  Your full card number, security code and PIN are never shown or stored in the app. PiggyBank does not offer trading, exchange or investment services in this app, and nothing in it is investment advice.
-- **Support URL:** https://piggybank.cards/contact
-- **Marketing URL:** https://piggybank.cards
-- **Privacy policy URL:** https://piggybank.cards/legal/privacy
-- **Category:** Finance. **Age rating:** 17+ (financial services).
-- **Release notes, version 1:** First release. Your card, your updates and phone alerts.
+The pictures are the app's real screens, drawn by the render tool with the demo account: `apps/piggybank-native/scripts/render/README.md`.
+The words are a draft until the owner and a lawyer have checked them against the issuer agreement. Category: Finance.

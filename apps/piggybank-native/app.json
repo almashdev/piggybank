@@ -169,6 +169,7 @@
     "android": {
       "package": "cards.piggybank.app",
       "versionCode": 1,
+      "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-foreground.png",
         "backgroundImage": "./assets/icon-background.png"

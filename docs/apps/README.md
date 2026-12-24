@@ -1,36 +1,37 @@
-# The PiggyBank apps (R2A): what is prepared, what is left
+# The PiggyBank app
 
-One app for iPhone and Android, a Capacitor shell that opens `piggybank.cards/app`. Bundle and package id
-`cards.piggybank.app`. Published only from PiggyBank's own Apple and Google developer accounts.
-
-## Prepared in this repository
+One app for iPhone, iPad and Android: `apps/piggybank-native` (Expo, React Native). Bundle and package id
+`cards.piggybank.app`. It is published only from PiggyBank's own Apple and Google developer accounts.
 
 | Piece | Where |
 |---|---|
-| App config (id, name, dark colours, status bar, splash, push presentation, allowed navigation) | `apps/piggybank/capacitor.config.ts` |
-| Plugins list (push, biometric unlock, app links, share, haptics, network, preferences, splash, status bar) | `apps/piggybank/package.json` |
-| The bundled fallback and offline screens | `apps/piggybank/www/` |
-| Store listing drafts for both stores, written for PiggyBank | `apps/piggybank/store/` |
-| `/app`: sends a signed-in cardholder to the account, a team member to the portal, others to the home page | `src/app/app/route.ts` |
-| Universal links and app links files, served once the ids exist | `src/app/.well-known/*`, `src/lib/native/shell.ts` |
-| The site recognises the app by its user agent token | `src/lib/native/shell.ts` (unit tested against the app config) |
+| The app, its screens and its tests | `apps/piggybank-native` (README there) |
+| The server side the app talks to (`/api/m/v1`) | `src/server/mobile*.ts`, `src/app/api/m` |
+| Every site page and its app screen | `apps/piggybank-native/parity.json`, checked in CI |
+| Link files for the two stores | `src/app/.well-known/*`, `src/lib/native/shell.ts` |
+| Pictures of every screen, the tap test and the crash test | `apps/piggybank-native/scripts/render` (README there) |
+| The store pack: words in English and French, icons, pictures, review notes, privacy answers | `apps/piggybank-native/store` |
+| The demo account for the store review | `apps/piggybank-native/scripts/demo-account.mjs` |
+| How to build and send it, and what the owner does first | `docs/apps/native-publish.md` |
+| Retired first shell | `apps/piggybank` (README there) |
 
-Decision: no camera and no location permission. This brand never asks for a document or a photo, and a permission
-the app does not use is a common reason for a store rejection.
+## Switches
 
-## Left to do (needs accounts, a Mac runner or devices)
+`extra.flags` in `apps/piggybank-native/app.json`:
 
-1. Icons, splash and store graphics from the brand mark (the final logo is not in this repository yet).
-2. `npm install` in `apps/piggybank`, `npx cap add ios`, `npx cap add android`, then the native setup script (entitlements for push and universal links, Android manifest app links, the alert icon and channel). The platform's script was not copied yet: its permission texts are written for another business and must be rewritten, not renamed.
-3. Push: a Firebase project in a PiggyBank Google account, the APNs key, a `push_token` table and the five topics (card status, transaction, top-up received, concierge order, support reply), and the senders in the tick.
-4. Biometric unlock in the account pages (the plugin is listed; the gate in the site is not written).
-5. The `apps.yml` workflow: signed builds to TestFlight and the Play internal track (needs the signing keys as GitHub secrets).
-6. Set `APPLE_TEAM_ID` and `ANDROID_CERT_SHA256` on the server so the two link files are served.
-7. Review of the listing against the issuer agreement and Apple guidelines 3.1.5 and 5.1, then submit.
+| Flag | Now | What it does |
+|---|---|---|
+| `tier_buy_ios` | off | Buying a tier on iPhone and iPad. Apple may ask for its own payment system for this, so people buy it on the website or in the bot. |
+| `game_ios` | off | The prize game on iPhone and iPad. It needs official rules first (`store/prize-game.md`). |
+| `telegram_sign_in_ios` | on | Sign in with Telegram on iPhone and iPad, beside email. |
+| `widget` | off | The home screen widget. It is added only by a build with `PB_WIDGET=1`. |
 
-## Owner steps
+The widget stays out of store builds until a signed build on a real phone has shown it with data, signed out, and with the
+balance hidden. It is written so that every state has words: it never shows an empty box, and it never says "sign in" to a
+person who is signed in. The server setting `APP_ANDROID_ALERT_BUTTONS=1` adds buttons to Android alerts; leave it off until
+a signed Android build has shown them.
 
-D-U-N-S number for the PiggyBank company; Apple Developer Program (organisation) and Google Play Console
-(organisation) in PiggyBank's own name; an App Store Connect API key and a Play service account; a PiggyBank Google
-account for Firebase. If a store refuses a card app without identity checks, Android ships as a direct download from
-the site and iPhone stays the installable web app (OPEN_QUESTIONS 6).
+## If a store says no
+
+If a store refuses a card app without identity checks, Android ships as a direct download from the site and iPhone keeps the
+website on the home screen (OPEN_QUESTIONS 6).

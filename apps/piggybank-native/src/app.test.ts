@@ -173,3 +173,12 @@ test('plain words: one point, one line about the PIN, and an empty answer never 
   assert.deepEqual(checkLines(checks, false).map((l) => l.key), ['me:email']); assert.equal(checkLines(checks).length, 2);
   assert.match(read('src/screens/account/parts.tsx'), /none \?\? <Empty/);
 });
+
+test('a store build carries no widget unless asked, keeps no phone backup of the account, and sends the Firebase files', () => {
+  const app = JSON.parse(read('app.json')).expo, require = createRequire(import.meta.url), make = require('../app.config.js') as (a: { config: object }) => { plugins: unknown[]; extra: { flags: { widget: boolean } } };
+  delete process.env.PB_WIDGET;
+  assert.equal(make({ config: app }).extra.flags.widget, false); assert.ok(!JSON.stringify(make({ config: app }).plugins).includes('Widget'));
+  assert.equal(app.android.allowBackup, false);
+  assert.equal(JSON.parse(read('eas.json')).cli.appVersionSource, 'remote');
+  assert.ok(!/google-services|GoogleService/.test(read('.easignore')), 'the build server needs these two files');
+});

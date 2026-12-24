@@ -1,7 +1,7 @@
 {
   "cli": {
     "version": ">= 16.0.0",
-    "appVersionSource": "local"
+    "appVersionSource": "remote"
   },
   "build": {
     "preview": {
@@ -14,7 +14,7 @@
   "submit": {
     "production": {
       "ios": {
-        "ascAppId": "SET_AFTER_APP_STORE_CONNECT_RECORD",
+        "ascAppId": "SET_BY_THE_WORKFLOW",
         "ascApiKeyPath": "./asc-api-key.p8"
       },
       "android": {

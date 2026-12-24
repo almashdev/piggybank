@@ -1,5 +1,21 @@
-PiggyBank is the account app for PiggyBank cardholders. It shows card status and balance, recent payments, a freeze switch, where to send a top-up, and support. Card numbers, security codes and PINs are never shown or stored in the app. The app offers no trading, exchange or investment service. It is a companion to a card issued by the card issuer under its agreement with PiggyBank.
+PiggyBank is the account app for people who have a PiggyBank card. The card is issued by our card issuer under its agreement with PiggyBank. The app shows the balance, cards and payments, sets limits, freezes a card, shows where to send a top-up, and reaches support.
 
-Native features to try: Card, Updates, Support, phone alerts (Settings, Turn alerts on, Send a test alert), face or fingerprint unlock and account deletion (Settings).
+How to sign in: on the first screen press Sign in, then "Sign in with a password". The email and password are in the sign-in fields of this submission. No code and no Telegram account is needed.
 
-A demo account for the review goes in the stores' sign-in fields at submission. Export compliance: the app uses only standard HTTPS (the build sets ITSAppUsesNonExemptEncryption to false).
+What to try:
+1. Card: the balance, the card and recent payments. Freeze and Limits are under the card.
+2. Security (More, Security): set a 6-digit PIN. The PIN is needed to unfreeze a card and to see card details.
+3. Top up: pick a coin and network, choose the amount, see the fee and the address. Nothing has to be sent.
+4. Activity: search, filter, open a payment, share a monthly statement.
+5. Settings: turn alerts on (a first alert arrives at once), turn on Face ID or fingerprint unlock.
+6. Delete the account: More, Settings, Request deletion. A person confirms once the cards are closed and any balance is sent back.
+
+Card details: the full number, expiry and security code open only after the PIN, for 60 seconds, inside the card issuer's own secure page. They never reach our servers, the app does not store them, and the screen blocks screenshots.
+
+Crypto (guideline 3.1.5): the app does not hold a wallet, trade, exchange, mine or offer an investment. A top-up is a transfer the person makes from their own wallet, credited to the card balance in dollars.
+
+Payments (guideline 3.1.1): the app sells no digital content. On iPhone and iPad the paid tier and the prize game are not shown.
+
+Privacy: no tracking and no ad networks. The privacy page lists what we keep and for how long. The app never asks for identity documents.
+
+Export compliance: the app uses standard HTTPS and the phone's own encryption for a copy of your data kept on the phone (ITSAppUsesNonExemptEncryption is false).
