@@ -99,11 +99,26 @@ const KEYS = (x: TgButton) => ('url' in x ? { url: x.url } : 'copy' in x ? { cop
 const keyboard = (b?: TgButton[][]) => (b?.length ? { inline_keyboard: b.map((row) => row.slice(0, 3).map((x) => ({ text: x.text, ...KEYS(x) }))) } : undefined);
 /** The code style for parts of a text: offsets in UTF-16 units, as Telegram counts and JavaScript does. */
 export const codeEntities = (text: string, parts: string[] = []) => parts.flatMap((p) => { const at = p ? text.indexOf(p) : -1; return at < 0 ? [] : [{ type: 'code', offset: at, length: p.length }]; });
+/** The card numbers in a text: 13 to 19 digits that pass the Luhn check, alone or in groups split by one space or dash. The
+ *  groups are tried together and apart, so a number with its CVV typed right after it is found too. */
+export function cardNumbers(text: string): string[] {
+  const out: string[] = [];
+  for (const run of text.matchAll(/(?<![0-9A-Za-z.])\d(?:[ -]?\d){12,}(?![0-9A-Za-z])/g)) {
+    const g = [...run[0].matchAll(/\d+/g)];
+    for (let i = 0; i < g.length; i++) for (let j = i, len = 0; j < g.length; j++) {
+      len += g[j]![0].length;
+      if (len > 19 || (j > i && Math.max(g[i]![0].length, g[j]![0].length) >= 13)) break;
+      const part = run[0].slice(g[i]!.index, g[j]!.index + g[j]![0].length);
+      if (len >= 13 && containsPan(part)) { out.push(part); i = j; break; }
+    }
+  }
+  return out;
+}
 /** A coin amount with many decimals and a wallet address are long numbers too, and are not card numbers: they are left out of the check. */
-export const hasCardNumber = (text: string): boolean => containsPan(text.replace(/(?<![\d -])\d{1,9}\.\d+/g, ' x ').replace(/(?<![A-Za-z0-9])(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{26,}(?![A-Za-z0-9])/g, ' x '));
+export const hasCardNumber = (text: string): boolean => cardNumbers(text.replace(/(?<![\d -])\d{1,9}\.\d+/g, ' x ').replace(/(?<![A-Za-z0-9])(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{26,}(?![A-Za-z0-9])/g, ' x ')).length > 0;
 /** Card numbers, and a CVV or PIN named as one, taken out of what a person wrote. Returns the text itself when there were none. */
 export function maskCards(text: string): string {
-  return text.replace(/(?<![0-9A-Za-z.])\d(?:[ -]?\d){12,18}(?![0-9A-Za-z])/g, (m) => (containsPan(m) ? '[card number hidden]' : m))
+  return cardNumbers(text).reduce((s, n) => s.replaceAll(n, '[card number hidden]'), text)
     .replace(/\b(cvv2?|cvc2?|pin|security code)(\W{0,3}(?:is|code|number)?\W{0,3})\d{3,6}\b/gi, '$1$2[hidden]');
 }
 const guard = (text: string): TgSendResult | null => (hasCardNumber(text) ? { ok: false, error: 'refused: the message carried a card number' } : null);

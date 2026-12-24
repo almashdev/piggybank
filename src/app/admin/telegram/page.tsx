@@ -30,6 +30,6 @@ export default async function Page() {
         </div>
         <label className="label" htmlFor={`t-${g.chat_id}`}>Welcome for new members</label><textarea className="input" id={`t-${g.chat_id}`} name="welcome" maxLength={1000} defaultValue={g.welcome} /><p className="hint">{'{name}'} becomes the person&apos;s first name. Empty: no welcome.</p>
       </Do>)}
-      <h3>In the group</h3><p>Group admins can also type: /guard on, /guard off, /welcome and the text, /links new, /links block, /links allow, /flood 6. As a reply to a message: /warn, /mute 60, /unmute, /ban.</p></section>
+      <h3>In the group</h3><p>Group admins can also type: /guard on, /guard off, /welcome and the text, /links on, /links new, /links off, /flood 6. As a reply to a message: /warn, /mute 60, /unmute, /ban.</p></section>
   </>);
 }

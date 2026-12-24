@@ -38,6 +38,14 @@ do $$ begin
   end if;
 end $$;
 
+-- B1: a support case could not be opened (the tier row was read into one field), so asking about a payment failed in the bot too.
+do $$ begin
+  if position('select app._tier(tier) into v_tier' in pg_get_functiondef('app._case_open(uuid,text,text,text,text,uuid,boolean,text)'::regprocedure)) > 0 then
+    perform pg_temp.patch_fn('app._case_open(uuid,text,text,text,text,uuid,boolean,text)'::regprocedure, 'select app._tier(tier) into v_tier from pb.cardholder where id = p_holder;',
+      'select t.* into v_tier from pb.cardholder h cross join lateral app._tier(h.tier) t where h.id = p_holder;');
+  end if;
+end $$;
+
 -- ---------------------------------------------------------------- B13, B17: buttons
 -- Buttons made in one call belong together: a press on one ends the others. Cancel can carry the action that undoes the offer.
 alter table pb.bot_nonce add column grp text;
@@ -104,16 +112,29 @@ $$;
 
 -- ---------------------------------------------------------------- B19: card numbers, CVV and PINs people send are never kept
 create function app._mask_cards(p_text text) returns text language plpgsql immutable set search_path = pg_catalog, public, pg_temp as $$
-declare v text := p_text; m text; d text; s int; n int; i int;
+declare v text := p_text; m text; g text[]; a int; b int; d text; s int; n int; i int;
 begin
-  for m in select distinct x[1] from regexp_matches(p_text, '(?<![0-9A-Za-z.])([0-9](?:[ -]?[0-9]){12,18})(?![0-9A-Za-z])', 'g') x loop
-    d := regexp_replace(m, '[^0-9]', '', 'g'); s := 0;
-    for i in 0 .. length(d) - 1 loop
-      n := substr(d, length(d) - i, 1)::int;
-      if i % 2 = 1 then n := n * 2; if n > 9 then n := n - 9; end if; end if;
-      s := s + n;
+  -- a run of digits in groups split by one space or dash; the groups are tried together and apart (a CVV may follow the number)
+  for m in select distinct x[1] from regexp_matches(p_text, '(?<![0-9A-Za-z.])([0-9](?:[ -]?[0-9]){12,})(?![0-9A-Za-z])', 'g') x loop
+    g := regexp_split_to_array(m, '[ -]'); a := 1;
+    while a <= cardinality(g) loop
+      d := ''; b := a;
+      while b <= cardinality(g) loop
+        d := d || g[b];
+        exit when length(d) > 19 or (b > a and greatest(length(g[a]), length(g[b])) >= 13);
+        if length(d) >= 13 then
+          s := 0;
+          for i in 0 .. length(d) - 1 loop
+            n := substr(d, length(d) - i, 1)::int;
+            if i % 2 = 1 then n := n * 2; if n > 9 then n := n - 9; end if; end if;
+            s := s + n;
+          end loop;
+          if s % 10 = 0 then v := regexp_replace(v, array_to_string(g[a:b], '[ -]'), '[card number hidden]', 'g'); a := b; exit; end if;
+        end if;
+        b := b + 1;
+      end loop;
+      a := a + 1;
     end loop;
-    if s % 10 = 0 then v := replace(v, m, '[card number hidden]'); end if;
   end loop;
   return regexp_replace(v, '\m(cvv2?|cvc2?|pin|security code)(\W{0,3}(?:is|code|number)?\W{0,3})[0-9]{3,6}\M', '\1\2[hidden]', 'gi');
 end $$;

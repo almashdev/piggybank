@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { botLink, FakeTelegram, groupChat, parseCallback, parseUpdate, realTelegram } from './index.ts';
+import { botLink, FakeTelegram, groupChat, hasCardNumber, maskCards, parseCallback, parseGroup, parseUpdate, realTelegram } from './index.ts';
 
 const upd = (over: Record<string, unknown> = {}) => ({ update_id: 7, message: { message_id: 3, text: '/start tok_abcdefgh12345678', chat: { id: 555010001, type: 'private' }, from: { id: 555010001, username: 'pat_test', first_name: 'Pat' }, ...over } });
 
@@ -53,4 +53,58 @@ test('button presses and group chats are read', () => {
   assert.equal(parseCallback({ ...cb, callback_query: { ...cb.callback_query, message: { message_id: 4, chat: { id: -1, type: 'group' } } } }), null);
   assert.equal(groupChat({ message: { chat: { id: -100, type: 'supergroup' } } }), -100);
   assert.equal(groupChat(upd()), null);
+});
+test('500 coin amounts and addresses pass the card number check; a real card number in the same words does not', () => {
+  for (let i = 0; i < 500; i++) {
+    const amount = `${Math.floor(Math.random() * 30)}.${String(Math.floor(Math.random() * 1e18)).padStart(18, '0')}`, hex = Array.from({ length: 40 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+    const t = `You send ${amount} BNB on BNB Smart Chain\nto\n0x${hex}`;
+    assert.equal(hasCardNumber(t), false, t);
+    assert.equal(maskCards(t), t);
+  }
+  assert.ok(hasCardNumber('You send 0.5 BNB, card 4000 0000 0000 0002'));
+});
+test('card numbers, CVV and PIN people write are taken out; other numbers stay', () => {
+  assert.equal(maskCards('card 4000-0000-0000-0002 exp 12/30'), 'card [card number hidden] exp 12/30');
+  assert.equal(maskCards('4000000000000002 123'), '[card number hidden] 123');
+  assert.equal(maskCards('4000 0000 0000 0002 123 and 5555555555554444'), '[card number hidden] 123 and [card number hidden]');
+  assert.equal(maskCards('my pin is 4821, CVV:123'), 'my pin is [hidden], CVV:[hidden]');
+  for (const t of ['order 4000000000000003', 'call +1 555 0100 today', 'PB-123456', 'tx 0x4000000000000002ab4000000000000002ab']) assert.equal(maskCards(t), t);
+});
+test('photos, files and what the bot cannot read', () => {
+  const m = (o: Record<string, unknown>) => parseUpdate({ update_id: 7, message: { message_id: 3, chat: { id: 1, type: 'private' }, from: { id: 1 }, ...o } });
+  assert.deepEqual(m({ photo: [{ file_id: 'small', file_size: 1 }, { file_id: 'big', file_size: 9 }], caption: 'look' })!.media, { file_id: 'big', name: 'photo', size: 9 });
+  assert.equal(m({ photo: [{ file_id: 'big' }], caption: 'look' })!.text, 'look');
+  assert.deepEqual(m({ document: { file_id: 'f', file_name: 'receipt.pdf', file_size: 5 } })!.media, { file_id: 'f', name: 'receipt.pdf', size: 5 });
+  assert.equal(m({ voice: { file_id: 'v' } })!.media, 'other');
+  assert.equal(m({ text: 'more', reply_to_message: { text: 'Case PB-000123' } })!.reply_text, 'Case PB-000123');
+});
+test('groups: who joined, links, an answered person, an admin writing as the group, the bot coming and going', () => {
+  const g = (o: Record<string, unknown>, k = 'message') => parseGroup({ update_id: 1, [k]: { message_id: 5, chat: { id: -100, type: 'supergroup', title: 'G' }, from: { id: 9, first_name: 'Kim' }, ...o } });
+  assert.equal(g({ new_chat_members: [{ id: 11, first_name: 'New' }] })!.kind, 'join');
+  assert.equal(g({ text: 'see t.me/other' })!.links, true);
+  assert.equal(g({ text: 'https://x.example.test', entities: [{ type: 'url' }] })!.links, true);
+  assert.equal(g({ text: 'hello' })!.links, false);
+  assert.deepEqual(g({ text: '/ban', reply_to_message: { from: { id: 12, first_name: 'Bad' } } })!.target, { id: 12, name: 'Bad' });
+  assert.equal(g({ text: 'x', sender_chat: { id: -100 } })!.as_group, true);
+  assert.equal(g({ new_chat_member: { status: 'left' } }, 'my_chat_member')!.kind, 'removed');
+  assert.equal(g({ old_chat_member: { status: 'left' }, new_chat_member: { status: 'member' } }, 'my_chat_member')!.first, true);
+  assert.equal(g({ old_chat_member: { status: 'member' }, new_chat_member: { status: 'administrator' } }, 'my_chat_member')!.first, undefined);
+  assert.equal(g({ migrate_to_chat_id: -200 })!.to, -200);
+});
+test('the real client: code style, copy and in-app buttons, a photo, the profile, and an edit with the same words', async () => {
+  const calls: Array<{ m: string; b: Record<string, unknown> | FormData }> = [];
+  let answer: Record<string, unknown> = { ok: true, result: { message_id: 9, status: 'administrator' } };
+  const tg = realTelegram('x', (async (u: string, init: RequestInit) => { calls.push({ m: u.split('/').at(-1)!, b: init.body instanceof FormData ? init.body : JSON.parse(String(init.body)) as Record<string, unknown> }); return new Response(JSON.stringify(answer)); }) as typeof fetch);
+  await tg.sendMessage(1, '🐷 send to TADDR', { code: ['TADDR'], replyTo: 4, buttons: [[{ text: 'Copy', copy: 'TADDR' }, { text: 'Open', app: 'https://x.test/tg' }]] });
+  const b = calls[0]!.b as Record<string, unknown>;
+  assert.deepEqual(b.entities, [{ type: 'code', offset: 11, length: 5 }]);
+  assert.deepEqual(b.reply_markup, { inline_keyboard: [[{ text: 'Copy', copy_text: { text: 'TADDR' } }, { text: 'Open', web_app: { url: 'https://x.test/tg' } }]] });
+  assert.deepEqual(b.reply_parameters, { message_id: 4, allow_sending_without_reply: true });
+  await tg.sendPhoto(1, new Uint8Array([1]), 'Scan');
+  assert.equal((calls[1]!.b as FormData).get('caption'), 'Scan');
+  assert.equal(await tg.setProfile({ commands: [{ command: 'home', description: 'Menu' }], description: 'D', short: 'S', menu: { text: 'My account', url: 'https://x.test/tg' } }), true);
+  assert.deepEqual(calls.slice(2).map((c) => c.m), ['setMyCommands', 'setMyDescription', 'setMyShortDescription', 'setChatMenuButton']);
+  assert.equal(await tg.member(-1, 2), 'admin');
+  answer = { ok: false, description: 'Bad Request: message is not modified' };
+  assert.deepEqual(await tg.sendMessage(1, 'same', { editMessageId: 9 }), { ok: true, messageId: 9 });
 });
