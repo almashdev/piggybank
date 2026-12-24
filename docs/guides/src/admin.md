@@ -19,6 +19,13 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 | **Concierge** | Businesses, widget origins, receiving addresses, requests |
 | **Tax, codes and invoices** | Tax rules, promo codes and invoices |
 | **Accounting** | The books: trial balance, profit and loss, GST/HST return, what partners are owed |
+| **Bills and rates** | Supplier bills, daily exchange rates, comparing with statements |
+| **Profit** | What each cardholder and each sign-up month earns |
+| **Licensing** | Each licensee: plan, keys, invoices and domain |
+| **Transparency** | The monthly balance statement and changes of terms ahead |
+| **Staff alerts** | Which role hears about what, and quiet hours |
+| **Telegram bot** | The bot's profile and the groups it looks after |
+| **Growth desk** | Jobs of the week, links, community posts and channels |
 | **Staff agreements** | Who has signed the staff agreement |
 | **Referral partners** | Partners, their rates and payouts |
 | **Campaigns** | Marketing emails |
@@ -38,6 +45,27 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 3. Under **Manual entries**, write an entry for what the site does not post (a bank fee, GST/HST paid on a bill, a remittance). Debits must equal credits. An entry is never changed: use **Reverse it** with its number.
 4. When a month has ended and matches your records, close it under **Close a month**. On the 1st you get an email titled Books for the month.
 
+## Bills and rates {#books}
+1. Open **Bills and rates**. Add a bill or a receipt with its file, amount and tax. Another Admin presses **Approve**, then you press **Mark as paid**.
+2. The books are kept in one currency. Add the rate of a day and press **Save the rate**, or choose the Bank of Canada as the source. A to-do says which day is missing; entries wait until it is there.
+3. To check an account, type the balance on its statement and press **Compare**.
+4. The card business is posted once a day, after the day is over.
+
+## Profit and licensing {#profit}
+1. Open **Profit** to see income, costs and margin per cardholder and per sign-up month.
+2. Open **Licensing** to set a licensee's brand, monthly fee and email domain, and to press **Make a key** or **Switch off** a key. Its invoice is made every month and reminders go out by themselves.
+
+## Transparency and terms {#transparency}
+1. Open **Transparency**. Publish the month: balances, points, what is held, who checked it and the document.
+2. A setting or tier change that is worse for cardholders is announced and starts 60 days later by itself. It is listed there; **Cancel the change** stops it.
+
+## Staff alerts {#staff-alerts}
+1. Open **Staff alerts**. For each kind of event choose which role hears by email, push or Telegram, and the quiet hours. Press **Save**.
+
+## The Telegram bot and groups {#telegram}
+1. Open **Telegram bot**. **Set it now** writes the commands and the profile to Telegram; it also happens by itself after an update.
+2. To add a group: connect your own Telegram account, add the bot to the group yourself and make it a group admin. Welcome text and limits are set per group.
+
 ## Staff agreements {#agreements}
 1. Open **Staff agreements** to see who has signed the current version. The academy stays closed to a team member until they sign.
 2. To ask everyone to sign again after changing the wording, change the staff agreement version in **Settings**.
@@ -45,7 +73,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 ## Settings {#settings}
 1. Open **Settings**. Pick a group, or type a word under Search settings, for example fee.
 2. Change what you need. Each changed field is marked. Limits stand under the field.
-3. Press **Save all** once. **Undo** puts the fields back. A change that needs a second Admin waits for them and says so.
+3. Press **Save all** once. **Undo** puts the fields back. A setting about money waits for a second Admin, who sees the old and the new value under **Approvals**.
 4. Under **Lead interest points**, set how much each action on the site counts toward a lead, and press **Save**.
 
 ## Read the health lights {#lights}
@@ -61,7 +89,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 
 ## The concierge {#concierge}
 1. Open **Concierge**. Add a business and press **Add**, then **Add admin** for its admin's email.
-2. Set the sites that may embed the widget and press **Save origins**. **Remove** takes an admin off a business. **Suspend this business** hides its widget and offers at once; **Open it again** brings them back.
+2. Set the sites that may embed the widget and press **Save origins**. **Remove** takes an admin off a business. **Pause this business** hides its widget and offers at once; **Open it again** brings them back.
 3. Set a receiving address for each token and network and press **Save address**.
 
 ## Money {#money}
@@ -69,12 +97,12 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 2. Add a promo code with its percent off, uses and last day, and press **Add code**.
 
 ## Campaigns and partners {#campaigns}
-1. Open **Campaigns**. Write the email, choose who gets it and press **Save draft**. **Stop sending** stops a campaign that is going out; **Discard** drops a draft.
+1. Open **Campaigns**. Write the email, choose who gets it and a send date, and press **Save draft**. **Send a test to me** shows it in your own inbox. After **Approve for its send date** it goes out at 10:00 Toronto time on that day. **Stop sending** stops a campaign that is going out; **Discard** drops a draft.
 2. Open **Referral partners**. Press **Add partner** with a name, link code and rate. Send a commission first, then press **Mark paid** and enter the reference of the transfer. The partner sees it on their page.
 
 ## The team {#team}
 For a super admin: open **Team**.
-1. Fill Invite and press **Invite**.
+1. Fill Invite and press **Invite**. The role growth sees the growth desk, social and visitors, and nothing about cardholders.
 2. **Suspend** ends a person's access at once; **Reactivate** gives it back.
 3. A person who lost their second sign-in step: press **Reset second step**.
 
@@ -93,6 +121,10 @@ For a super admin: open **Team**.
 
 Staff emails to an Admin come in one daily email at 07:00, except the kinds you set to come at once (at most 3 an hour). Set each kind under **Settings**, **Emails to you**: at once, daily email or off. Security codes, legal notices, pay and receipts always come at once.
 
+## Close or open an account {#close}
+1. Open the cardholder, then **Actions**. **Close this account** says what is still open, such as a balance or a dispute. It is refused until that is settled.
+2. A closed account is erased 30 days later. Until then you can stop it with **Open this account again**.
+
 ## If something goes wrong {#problems}
 > kind: reference
 
@@ -108,7 +140,7 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 > blurb: The card program at a glance, and the rules that need two Admins.
 
 1. Open **Cards**. The overview shows balances, holds, top-ups, spend, the approval rate, declines by reason and by kind of shop, late cases, referral payouts due and anything stuck with the issuer.
-2. A balance correction above $250, releasing a held deposit and any tier rule change wait under Approvals for another Admin. The Admin who asked cannot approve.
+2. A balance correction, a refund or a returned balance above $250, releasing a held deposit and any tier rule change wait under **Approvals** for another Admin. Corrections and refunds of one day are added up. The Admin who asked cannot approve.
 3. Referral payouts go into referrers' card balances by themselves after the refund window, always within 14 days. Finance gets a to-do 2 days before any unpaid one is due.
 4. Under Tiers and rules propose tier changes (a new version from a date, listed on the transparency page), choose which kinds of shop earn no points, and edit the decline messages.
 
@@ -116,7 +148,7 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 > blurb: Held referrals, the leaderboard, team broadcasts and physical card orders.
 
 1. A referral earning between two people who share a device, a funding wallet or a payout card is held, never paid by itself. You get a to-do, a push, a bot message and an email. Under Referral payouts press **Release** to pay it after review, or void it.
-2. Leaderboard lists only the cardholders who opted in, under the names they chose, with earnings as a range.
+2. Leaderboard lists only the cardholders who opted in, under the names they chose, with earnings as a range. Once a month you get a to-do to approve the prizes; a prize shows a warning when friends share a device or a card with the winner.
 3. Broadcasts: pick the audience, write the message, preview the exact text and the number of people, then press **Ask a second Admin to approve**. Another Admin approves it under Approvals; it goes out slowly to people who switched news on. Three a day at most. In the bot, /a_broadcast does the same.
 4. Physical cards: each order moves ordered, engraving (Vault only), shipped with its tracking number, delivered. Press **Open the address** to see where to send it; every opening is in the audit log, and the address is deleted 90 days after delivery.
 

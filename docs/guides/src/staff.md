@@ -45,7 +45,8 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 3. Pick from **Saved replies** or write your own. Read it before you send. What you type is kept on this device until you send it.
 4. Press the send button, or **Send and next** to open the next person who waits.
 5. When a chat is answered, press **Close chat**. A new message opens it again, or press **Reopen**.
-6. Spam or abuse in Telegram: press **Block this chat**.
+6. Photos and PDF files people send are in the conversation: open them there. Card numbers people type are hidden before you see the chat.
+7. Spam or abuse in Telegram: press **Block this chat**.
 
 > Good to know: while you talk with someone, the automatic answers wait, so the person hears from you only.
 
@@ -80,6 +81,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 3. **Notes** is for the team only. The person never sees them.
 4. Answer the messages in the **Inbox**.
 5. An Admin finds the account actions under **Actions**. Each one says what will happen before it asks you to confirm.
+6. A person who deletes the account does it alone: the account closes after 30 days and everything personal is erased. You get a to-do only when money or an open case is in the way.
 
 ## See the account as the person sees it {#account-view}
 1. An Admin opens the account, then **Actions**, and presses **View account (read only)**.
@@ -100,6 +102,10 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 1. Open **Academy**. If you have not signed the current staff agreement, the **Staff agreement** page opens first.
 2. Read each clause, type your full name exactly as it is on your account, draw your signature in the box, tick the box and press **Sign the agreement**. The academy opens once you have signed.
 3. When a new version comes out and you signed an earlier one, the **Staff agreement** page opens at your next sign-in. Read what is new, then press **Accept new terms**. Nothing else is asked.
+
+## My passkeys {#passkeys}
+1. Open **My passkeys** and add a passkey. At your next sign-in use your finger, face or device PIN in place of the authenticator code.
+2. Lost the device? Remove its passkey there. Ten wrong codes in 15 minutes lock the second step for 15 minutes.
 
 ## Your own alerts {#notifications}
 1. Open **My notifications**. Turn **Push alerts** and the **Daily summary email** on or off, and pick **Quiet from** and **Quiet until** so push stays silent overnight. Press **Save**.
@@ -141,6 +147,17 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 2. If you are a social approver, press **Approve this text** or **Ask for changes**. To approve several, tick them in the calendar and use the bar that appears. A post that needs a fix or a file cannot be ticked.
 3. Image and video posts need their file first: use **Add the file** on the post.
 4. Comments and direct messages that need a person are in the **Inbox**. Never promise a refund or discuss a balance in public: ask the person to write to the bot.
+
+## The growth desk {#growth}
+> blurb: For the growth role and Admins.
+
+1. Open **Growth desk**. The jobs of the week are made each Monday. Mark each one when it is done.
+2. Keep the links and listings up to date: the site looks at each live page every 7 days and says when our link is gone.
+3. Write a community post and press **Save and send for approval**. An Admin approves it, then you post it by hand and press **Mark as posted**.
+4. Give each place its own link under Channels, so you see how many people came and signed up from it.
+5. Plan a campaign with a day, press **Send a test to me** and read it. An Admin approves it.
+
+> Good to know: the growth role never sees a cardholder's messages, cards or money.
 
 ## Live now {#live-now}
 1. Open **Live now** to see who is on the site this minute, the page they are on and where they came from.

@@ -11,7 +11,7 @@ sort: 12
 1. Open the PiggyBank Telegram bot and tap /start. Your account is made for your Telegram account; no password.
 2. The bot gives you a one-time link to the website. There, read the cardholder terms and press **I accept the terms**. Your first virtual card is made at once.
 3. Set your 6-digit spending PIN under Security and make your recovery codes.
-4. Later you can also press **Sign in with Telegram** on the sign-in page and approve the sign-in in the bot, or press **Email me a link** if you added an email.
+4. Later you can also press **Sign in with Telegram** on the sign-in page: the bot shows three numbers, tap the one on the page. Or press **Email me a link** if you added an email.
 
 > Tip: An Apple Hide My Email address may not get our messages. Use your real email address when you add one.
 
@@ -21,7 +21,7 @@ sort: 12
 1. The first page shows what is available, what is pending (held for a payment that has not settled) and your points.
 2. Press **Top up**, pick a coin and network and how much should land on your card, and press **Show my quote**. You see what you send, the 4% funding fee on its own line and what arrives on your card. The rate is locked for 15 minutes.
 3. Press the confirm button to see your deposit address and QR code. Send only that coin on that network. We message you when it is seen and when it lands.
-4. A deposit that arrives after the lock ran out is credited at the rate of that moment; if the rate moved against you by more than 2%, we ask you first: credit it or send it back.
+4. A deposit that arrives after the lock ran out is credited at the rate of that moment, and so is anything more than 1% above your quote; if the rate moved against you by more than 2%, we ask you first: credit it or send it back.
 
 ## Card controls {#controls}
 1. Open **Cards**. Press **Freeze** on a card to stop payments at once; no PIN is needed. Unfreezing asks for your PIN.
@@ -68,11 +68,16 @@ sort: 12
 
 ## Security {#security}
 1. Under **Security** set or change your PIN, make recovery codes, set the low balance alert and sign out other sessions.
-2. Lost your Telegram account? Sign in with a recovery code; money actions then wait 48 hours while you connect a new Telegram account.
+2. Lost your Telegram account? Sign in with your account name and a recovery code; money actions then wait 48 hours while you connect a new Telegram account.
+3. Press **Add a passkey for this device** to sign in with your finger, face or device PIN.
+4. Forgot your PIN? Reset it with a link by email or a recovery code. Money actions then wait 24 hours.
+5. A sign-in on a new device sends you an alert. **Where you are signed in** lists every device; sign out any of them.
+6. A change of email waits 24 hours. The old address gets a link that stops it.
 
 ## Get help {#support}
 1. Open **Help**, write your message and press **Send to support**. A person from our team answers in the same thread, and you see by when.
-2. To show us something, open **Send a photo**. Leave out card numbers, codes and PINs.
+2. To show us something, open **Send a photo**. Leave out card numbers, codes and PINs. In the bot you can send a photo or a PDF too.
+3. On the status page, press **Send me updates** to hear by email when something is wrong and when it is fixed.
 
 ## Your updates {#updates}
 1. Every email we send you about your card, the concierge or support is also saved in your account. Press **Updates** on the first page to read them, newest first.
@@ -82,6 +87,9 @@ sort: 12
 ## Settings {#settings}
 1. Open the settings page. Connect your Telegram with **Connect Telegram**, or **Disconnect Telegram**.
 2. Change your email address with **Send the confirmation link**.
+
+## Changes of terms {#terms}
+1. A change of points, fees or tiers that is worse for you is announced 60 days ahead, by notice and on the transparency page, and starts on its day.
 
 ## Choose how we reach you {#notifications}
 1. Open the settings page and find **Notifications**. For each kind of update (your card, concierge orders, support replies, your account) tick email, push or Telegram.
@@ -95,7 +103,9 @@ sort: 12
 2. The **Card**, **Updates**, **Support** and **Settings** tabs match the website. Turn on Face ID or fingerprint unlock in **Settings**.
 
 ## Delete your account {#delete}
-1. In **Settings**, press **Delete my account**, type delete and press **Ask for deletion**. A person confirms by email once the card is closed. Changed your mind? Press **Keep my account**.
+1. In **Settings**, open the page to delete your account. It says what is erased, what stays and what is in the way, such as a balance.
+2. Type DELETE and press **Delete my account**. Your account keeps working for 30 days, then it closes and everything personal is erased.
+3. Changed your mind? Press **Stop the deletion** before that day.
 
 ## The concierge {#concierge}
 1. Open the concierge page to see offers for cardholders.
@@ -105,8 +115,9 @@ sort: 12
 ## Add evidence to a dispute {#evidence}
 1. Open **Help**, find the dispute, open **Add evidence**, choose a JPEG, PNG or PDF and press **Add the file**. Up to 5 files of 10 MB each.
 
-## News in the bot {#news}
-1. News from PiggyBank comes only if you switch it on in Settings, under how we reach you. Switch it off any time with /alerts.
+## The bot {#news}
+1. In the bot you can see your balance, top up, freeze a card, ask the concierge and write to support. Open the account button to see your account inside Telegram.
+2. News from PiggyBank comes only if you switch it on in Settings, under how we reach you. Switch it off any time with /alerts.
 
 ## If something goes wrong {#problems}
 > kind: reference

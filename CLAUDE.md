@@ -1,4 +1,4 @@
-> **Claude Code project: start by reading docs/handoff/START_HERE.md and do everything in it. The owner may say only "go".**
+> **Claude Code project: start with docs/handoff/START_HERE.md: it names what exists, what is next and how it goes live.**
 
 # PiggyBank (piggybank.cards)
 
@@ -22,9 +22,9 @@ This file is read at the start of every Claude Code session in this repo. Follow
 
 ## Apps (owner rule)
 
-Owner decision 2026-11-13: every business ships real iOS and Android apps. PiggyBank's apps are built by copying the CarmaCars store app (Capacitor shell, inventory row "Store app (Capacitor)": `apps/carmacars/`, `wf/apps.yml`, `docs/apps/`, `web/src/lib/native/`, mig `0390`), never written from scratch.
+Owner decision 2026-11-13: every business ships real iOS and Android apps. PiggyBank's app is a real native app (Expo, React Native) in `apps/piggybank-native`, on the kit's native parts. `apps/piggybank` is the earlier web shell and is not what ships.
 
-- One app for every role, the shell opening the site's `/app` so every web release reaches the app with no store update.
+- One app for every role. It reads the same data as the site through `/api/m/v1`; `apps/piggybank-native/parity.json` lists every page of the site and its native screen, and `node node_modules/@almash/kit/bin/native-parity-check.mjs piggybank` fails when a page is missing. A page with no native screen says why there.
 - PiggyBank branding throughout (name, icon, splash, colours), bundle and package id `cards.piggybank.app`, universal links and app links for `piggybank.cards`, push notifications for every time-sensitive customer notice, native camera bridge, biometric unlock, share sheet. Push topics: card status, transaction, top-up received, concierge order updates, support replies. Telegram stays the main call to action inside the app. Ships in release R2A, right after R2 gives cardholders accounts. App review risk: Apple and Google review crypto and card apps closely (financial services must be offered by the entity that holds the licence or partnership; crypto features must follow guideline 3.1.5); the listing and in-app copy describe only what the issuer agreement allows.
 - Store listing copy, keywords and screenshots written for PiggyBank, never copied from another brand. Apple guideline 4.3: the app must carry real native value, not just wrap the site.
 - Developer accounts: PiggyBank's own Apple Developer Program and Google Play Console accounts, separate from Almash's, because PiggyBank is a standalone build (OPEN_QUESTIONS 6). Never publish PiggyBank from an Almash account and never put an Almash brand in its listing. Keys and signing files go to GitHub secrets, never the repo. Owner steps are in SETUP.md.
@@ -32,9 +32,9 @@ Owner decision 2026-11-13: every business ships real iOS and Android apps. Piggy
 ## Stack
 
 - Next.js (App Router, TypeScript, `output: 'standalone'`) in one Docker container on its own server, behind Caddy, with Cloudflare's free proxy in front.
-- Postgres with a slim Supabase set: auth, rest, storage on its OWN server. No Kong, no Studio, no Edge Functions runtime: anything CarmaCars runs as an Edge Function runs here in the minute tick (`/api/tick`).
+- Postgres on its OWN server, no Supabase services. Background work runs in the minute tick inside the Node process (`TICK=on`).
 - Email: Amazon SES only. Messages: Telegram. Payments: crypto payment flow (no card processor by default).
-- Files: Supabase Storage on disk, served through the app after a permission check.
+- Files: on the server's disk (`fileStore()`), served through the app after a permission check.
 - Node 22. No package without a size check. Heavy libraries by dynamic `import()`.
 
 ## Repo layout
@@ -47,12 +47,12 @@ src/features/<area>/   UI + logic per area      src/server/             server-o
 src/integrations/<x>/  adapter, real, fake      src/lib/                db/repo.ts (only driver import), schema-marker.ts, site-seo.ts
 db/migrations/NNNN_lower_snake.sql              db/tests/*.sql
 emails/                catalogue.json, src/, build.mjs, check.mjs
-tests/e2e/, tests/lint/                         infra/site.caddy, infra/compose.yml, infra/ (own server, copied)
+tests/e2e/, tests/lint/                         infra/ (own server), apps/piggybank-native/ (iOS and Android)
 docs/KNOWLEDGE_BASE.md, docs/changes/, docs/releases/, docs/handoff/ (BUILD_PLAN, SETUP, OPEN_QUESTIONS)
 .github/workflows/ci.yml                        from the kit's src/ci/ci.yml
 ```
 
-CarmaCars to here: `web/src/app` to `src/app`, `web/src/features` to `src/features`, `web/src/server` to `src/server`, `web/src/integrations` to `src/integrations`, `web/src/lib` to `src/lib` (or the kit), `supabase/migrations` to `db/migrations` (renumbered), `supabase/tests` to `db/tests`, `supabase/functions/*` to tick jobs in `src/server/jobs/`, `web/tests` to `tests`, `emails` to `emails`.
+CarmaCars to here: `web/src/app` to `src/app`, `web/src/features` to `src/features`, `web/src/server` to `src/server`, `web/src/integrations` to `src/integrations`, `web/src/lib` to `src/lib` (or the kit), `supabase/migrations` to `db/migrations` (renumbered), `supabase/tests` to `db/tests`, `supabase/functions/*` to jobs of the minute tick (`src/server/jobs.ts`), `web/tests` to `tests`, `emails` to `emails`.
 
 ## Copy from CarmaCars first
 
@@ -84,7 +84,7 @@ Only write new code when no row covers the feature, and say so in the change rec
 - Every `SECURITY DEFINER` function sets `search_path`; execute is revoked from `public, anon, authenticated` and granted to `service_role` only, unless it is a deliberate visitor function (then it calls the rate check). The callable list is pinned by `db/tests/02_security.sql`, so adding one is a visible decision.
 - Staff reads and writes from the server go through `app.door(p_staff, p_aal, p_call, p_name, p)` with an asserted allow-list.
 - Business rules and role checks live in the database; the UI only mirrors them. Every rule has a DB test.
-- Roles: super_admin, admin, support (staff, own sign-in); business_admin (concierge licensee); cardholder. Browser roles never delete; the server validates and writes. Suspending a person ends access at once.
+- Roles: super_admin, admin, support, growth (staff, own sign-in; growth sees no cardholder); business_admin (concierge licensee); cardholder. Browser roles never delete; the server validates and writes. Suspending a person ends access at once.
 - Staff sign in through this app's own sign-in with TOTP; customers (cardholders, business admins) sign in with their own accounts.
 - Audit log for every sensitive change, with a per-person activity view.
 - Rate limits on every visitor-callable write (`app.rate_check`). Turnstile on public forms. Bot shield and crawl scope in `middleware.ts`.
@@ -145,10 +145,10 @@ Installed, not copied (almash REQ-078): package.json pins `"@almash/kit": "git+h
 
 ## Standalone (no Almash hub)
 
-PiggyBank shares nothing at runtime with the Almash businesses: its own server, database, backups, CI, staff sign-in, email account and secrets. It is not on the hub, not on SSO and not on the shared phone line. Code may be COPIED from the CarmaCars repo and from `@almash/kit` source (vendor the kit files into `src/kit/` with a header naming the kit version they came from); nothing is imported from the Almash repo at build time.
+PiggyBank shares nothing at runtime with the Almash businesses: its own server, database, backups, CI, staff sign-in, email account and secrets. It is not on the hub, not on SSO and not on the shared phone line. The one thing shared is the code package `@almash/kit`, installed from its tag; kit files are never copied into this repo. Code may be copied from the CarmaCars repo, then adapted.
 
-- Staff sign in here: email, password and TOTP (copy `hub/src/app/sign-in`, `hub/src/lib/auth`, `kit/auth/totp.ts`). Two-step sign-in is mandatory for staff.
-- Infra: copy `infra/` from the Almash repo into this repo's `infra/` and cut it down to one app (`bootstrap.sh`, `compose/{pg,biz,edge}`, `caddy/`, `systemd/` backup, WAL, files backup and health timers, `bin/almash` renamed `bin/pb`).
+- Staff sign in here: email, password, then a code or a passkey. Two-step sign-in is mandatory for staff.
+- Infra is in `infra/` (one app, `bin/pb`); docs/runbooks/ says how to set up, restore and repair the server.
 - The internal API contract (`/internal/v1`) is not built.
 
 ## Other businesses

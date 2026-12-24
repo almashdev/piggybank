@@ -561,11 +561,11 @@ try {
   sql(`update pb.cardholder_email_change set apply_at = now() - interval '1 minute'`);
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   ok('when the wait is over the address changes and every session ends', sql(`select count(*) from pb.cardholder where email = 'ben2@example.test'`) === '1' && sql(`select count(*) from pb.cardholder where email = 'ben@example.test'`) === '0' && ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in'));
-  sql(`update pb.cardholder set money_out_hold_until = null where email = 'ben2@example.test'`); // the day's wait is tested in db/tests/66
+  sql(`update pb.cardholder set money_out_hold_until = null where email = 'ben2@example.test'`); // the day's wait is tested in db/tests/67
   await signInAs('ben2@example.test');
   ok('after the change the same card is on the account', !!ben4 && (await get('/account')).body.includes(`•••• ${ben4}`));
 
-  // the app: a bot check before a sign-in link (docs/changes/0066), used once
+  // the app: a bot check before a sign-in link (docs/changes/0067), used once
   { sql(`delete from app.rate_limit_hits where key like 'chlogin-ip:%'`); // the run asked for its five links of this hour already
     const api = (path, body) => get(`/api/m/v1/${path}`, { ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}), headers: { 'content-type': 'application/json', 'x-pb-build': '99' } });
     const ch = JSON.parse((await api('auth/challenge')).body).data; let n = 0;

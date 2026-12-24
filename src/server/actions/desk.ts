@@ -40,8 +40,8 @@ export async function saveSettings(_: ActState, fd: FormData): Promise<ActState>
   const n = Object.keys(changes).length;
   if (!n) return { error: 'Nothing was changed yet.' };
   try {
-    const r = await write<{ saved: number; held: number }>('admin', 'settings_save', { changes });
+    const r = await write<{ saved: number; held: number; later: string | null }>('admin', 'settings_save', { changes });
     revalidatePath('/admin/settings');
-    return { ok: [r.saved ? `${r.saved} ${r.saved === 1 ? 'setting' : 'settings'} saved.` : '', r.held ? `${r.held} ${r.held === 1 ? 'waits' : 'wait'} for a second Admin.` : ''].filter(Boolean).join(' ') };
+    return { ok: [r.saved ? `${r.saved} ${r.saved === 1 ? 'setting' : 'settings'} saved.` : '', r.held ? `${r.held} ${r.held === 1 ? 'waits' : 'wait'} for a second Admin.` : '', r.later ?? ''].filter(Boolean).join(' ') };
   } catch (e) { rethrow(e); return { error: dbMessage(e) }; }
 }

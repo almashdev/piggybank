@@ -2,6 +2,16 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-24', date: '2026-12-24', summary: 'One list of work, one inbox, and clear approvals.',
+    items: [
+      'Today is one list of everything that waits, late work first. Inbox holds Telegram, website chat, support, cases and social.',
+      'Open a cardholder to find six tabs and notes only the team sees. Press / to search a person, a case, a transaction or the last four digits of a card.',
+      'My passkeys: sign in with your finger, face or device PIN in place of the code.',
+      'Photos and PDF files people send are in the conversation, and card numbers they type are hidden.',
+      'Admins: money settings, larger refunds and larger returned balances wait for a second Admin, with old and new side by side.',
+      'Admins: new pages for Bills and rates, Profit, Licensing, Transparency, Staff alerts, Telegram bot, Documents to sign and the Growth desk.',
+      'An account a person deletes closes and is erased by itself after 30 days. You get a to-do only when money or a case is in the way.'
+    ] },
   { release: 'p2026-12-19-ports', date: '2026-12-19', summary: 'The chat answers a lost card or refund question at once.',
     items: [
       'A chat question about a lost, stolen or fraud card, or a refund, gets a fixed answer at once, and a person still replies.',

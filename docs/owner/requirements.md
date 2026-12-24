@@ -319,7 +319,7 @@ How to use this file:
 
 ### REQ-075 Money in and card settlement: no payment is lost, doubled or priced wrong
 - Status: in progress
-- Proof: db/migrations/0065 and db/tests/65
+- Proof: db/migrations/0066 and db/tests/66
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
@@ -328,7 +328,7 @@ How to use this file:
 
 ### REQ-076 Approvals, account access and concierge money
 - Status: in progress
-- Proof: db/migrations/0066 and db/tests/66
+- Proof: db/migrations/0067 and db/tests/67
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
@@ -346,7 +346,7 @@ How to use this file:
 
 ### REQ-078 Cardholder web account: no overlapping text, every button answers
 - Status: in progress
-- Proof: src/app/account, db/migrations/0067, 0068
+- Proof: src/app/account, db/migrations/0068, 0069
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."
@@ -355,7 +355,7 @@ How to use this file:
 
 ### REQ-079 Telegram bot and Mini App
 - Status: in progress
-- Proof: src/features/card/bot.ts, db/migrations/0069, 0070
+- Proof: src/features/card/bot.ts, db/migrations/0070, 0071
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
@@ -364,7 +364,7 @@ How to use this file:
 
 ### REQ-080 Team portals: one work list, one inbox, no broken pages
 - Status: in progress
-- Proof: src/app/staff, src/app/admin, db/migrations/0071, 0072
+- Proof: src/app/staff, src/app/admin, db/migrations/0072, 0073
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."
@@ -373,7 +373,7 @@ How to use this file:
 
 ### REQ-081 Growth desk, books and profit
 - Status: in progress
-- Proof: src/app/staff/growth, db/migrations/0073, 0074
+- Proof: src/app/staff/growth, db/migrations/0074, 0075
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
@@ -382,7 +382,7 @@ How to use this file:
 
 ### REQ-082 Public website: better hero, real fees, tiers and calculators
 - Status: in progress
-- Proof: src/app/(site), db/migrations/0075
+- Proof: src/app/(site), db/migrations/0076
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
@@ -391,7 +391,7 @@ How to use this file:
 
 ### REQ-083 Emails, status, terms and transparency
 - Status: in progress
-- Proof: emails/, src/app/(site)/status, db/migrations/0076, 0077
+- Proof: emails/, src/app/(site)/status, db/migrations/0077, 0078
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
@@ -400,7 +400,7 @@ How to use this file:
 
 ### REQ-084 Phone app: fixed, native and ready for the stores
 - Status: in progress
-- Proof: apps/piggybank-native, src/server/mobile*.ts, db/migrations/0078
+- Proof: apps/piggybank-native, src/server/mobile*.ts, db/migrations/0079
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."

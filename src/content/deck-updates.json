@@ -123,5 +123,19 @@
       "The lead-capture prize game is built (off until prizes exist).",
       "Public site: Home, how it works, fees, questions, contact, careers, prize game, privacy, terms, cookies. Dark look with pink and coin yellow, scroll reveal, the Telegram button on every page, an..."
     ]
+  },
+  {
+    "id": "2026-12-24",
+    "title": "December 24 update",
+    "date": "2026-12-24",
+    "summary": "the account, the bot, the phone app, the public site and the team portal were rebuilt around safety, clear money and fast answers.",
+    "points": [
+      "Every top-up is credited or looked at by a person, and a locked rate covers what you were quoted.",
+      "Sign in with a passkey, reset a forgotten PIN yourself, see where you are signed in and get an alert for a new device.",
+      "Check whether a price will work, allow one declined payment, lock a card to one shop and block kinds of shop.",
+      "Your account opens inside Telegram, and the bot takes photos, files and concierge requests.",
+      "Delete your account yourself: it closes after 30 days, everything personal is erased, and you can stop it until then.",
+      "A change of points, fees or tiers that is worse for you is announced 60 days ahead."
+    ]
   }
 ]

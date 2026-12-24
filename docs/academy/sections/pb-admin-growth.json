@@ -20,6 +20,22 @@
       ]
     },
     {
+      "title": "Bills, rates and profit",
+      "scenes": [
+        {
+          "caption": "Add a bill with its file; another Admin approves it. A to-do says when a daily exchange rate is missing. Profit shows what each cardholder and sign-up month earns."
+        }
+      ]
+    },
+    {
+      "title": "Planned campaigns",
+      "scenes": [
+        {
+          "caption": "Give a campaign a day, send a test to yourself and approve it. It goes out at 10:00 Toronto time on that day."
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {

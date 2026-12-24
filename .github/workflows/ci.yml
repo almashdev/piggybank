@@ -112,8 +112,8 @@ jobs:
         working-directory: apps/piggybank-native
       - name: Install the shared kit (the contract check lives in it)
         run: npm ci --no-audit --no-fund
-      - name: Words outside a Text close the app on a phone (almash REQ-112)
-        run: npx almash-native-words piggybank
+      - name: Words outside a Text close the app on a phone (kit REQ-112)
+        run: node node_modules/@almash/kit/bin/native-words-check.mjs piggybank
       - name: Phone app contract (docs/apps/native-publish.md)
         run: node node_modules/@almash/kit/bin/native-app-check.mjs
   # AI review and fix of every pull request (.github/workflows/ai-review.yml). Skips without the

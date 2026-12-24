@@ -12,10 +12,10 @@
       ]
     },
     {
-      "title": "Deleting",
+      "title": "When a person deletes the account",
       "scenes": [
         {
-          "caption": "A deletion request is confirmed by email once the card is closed; then press Close this account."
+          "caption": "The account closes after 30 days and everything personal is erased, by itself. The person can stop it until then. You get a to-do only when money or an open case is in the way."
         }
       ]
     },
@@ -99,14 +99,14 @@
       "explain": "The answer shows in their portal."
     },
     {
-      "prompt": "When do you press Close this account?",
+      "prompt": "A person asks to delete the account and the balance is zero. What happens?",
       "options": [
-        "When they are rude",
-        "After the card is closed, for a deletion request",
-        "When they have no balance"
+        "You close it by hand the same day",
+        "It closes by itself after 30 days, and the person can stop it until then",
+        "You ask for an ID first"
       ],
       "answer": 1,
-      "explain": "Deletion follows the card closing."
+      "explain": "You get a to-do only when money or an open case is in the way."
     },
     {
       "prompt": "A cardholder cannot see their payments. A likely reason?",

@@ -4,7 +4,7 @@ Seed for each new session. Update at the end of every release.
 
 ## State (December 24, 2026)
 
-Everything planned (R1 to R6, the phone app, investor portal, self-healing, lead dashboard) is built; migrations up to 0064, more on the way under REQ-075 to REQ-084. Nothing is live: the server, the domain access and the email account are owner steps (docs/handoff/GO_LIVE.md). The issuer's live API is the one outside answer the card waits for.
+Everything planned (R1 to R6, the phone app, investor portal, self-healing, lead dashboard) is built, with the December work of REQ-075 to REQ-084 on top; migrations up to 0081. Nothing is live: the server, the domain access and the email account are owner steps (docs/handoff/GO_LIVE.md). The issuer's live API is the one outside answer the card waits for.
 
 The earlier marketing site lives in another repository that was never shared, so its copy, look and addresses are not carried over yet (docs/handoff/old-features.md). Add old addresses in Admin, SEO and facts, Redirects.
 
@@ -25,7 +25,9 @@ The earlier marketing site lives in another repository that was never shared, so
 Cardholder: `/account` (card, support, data), `/account/sign-in` (email link, password, Telegram), `/account/sign-in/telegram`, `/account/settings` (email, password, Telegram), `/account/email` (confirm a new address), `/account/verify`, `/account/concierge`, `/account/business`.
 Public (R3): `/reviews`, `/search`, `/r/<code>` (partner link), `/partners/<code>/<key>` (partner's private page), `/sw.js`; account: `/account/invoices/<id>`.
 Public: `/`, `/how-it-works`, `/fees`, `/faq`, `/contact`, `/play`, `/careers`, `/careers/[slug]`, `/legal/{privacy,terms,cookies}`, `/spend`, `/spend/[coin]`, `/spend/[coin]/[network]`, `/top-up/[coin]/[network]/from/[wallet]`, `/compare`, `/compare/[card]-vs-piggybank`, `/alternatives/[card]`, `/unsubscribe`, `/go/telegram`, `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/llms-full.txt`, `/og`, `/indexnow.txt`, `/careers/feed.json`.
-Team (R3): `/staff/chat`, `/staff/reviews`, `/staff/search`, `/admin/money`, `/admin/referrals`, `/admin/campaigns`, `/admin/usage`.
+Public (December 2026): `/tiers`, `/vault`, `/concierge`, `/refer`, `/guides`, `/guides/<slug>`, `/support`, `/status`, `/transparency`, `/cardholder-terms`, `/rewards-terms`, `/freeze-policy`, `/delete-account`; account: `/account/delete`, `/account/security`, `/tg` (the account inside Telegram).
+Team (December 2026): one inbox at `/staff/inbox` (Telegram, website chat, support, cases, social; the older addresses redirect), `/staff/growth`, `/staff/passkeys`, `/staff/townhall`, `/admin/books`, `/admin/profit`, `/admin/licensing`, `/admin/transparency`, `/admin/alerts`, `/admin/telegram`, `/admin/documents`, `/admin/replies`.
+Team (R3): `/staff/reviews`, `/staff/search`, `/admin/money`, `/admin/referrals`, `/admin/campaigns`, `/admin/usage`.
 Team: `/sign-in`, `/sign-in/second-factor`, `/staff` (today, leads, inbox, visitors, todos, alerts, activity, bug), `/admin` (overview, settings, seo, emails, careers, games, health, audit, staff).
 API: `/api/chat`, `/api/push/subscribe`, `/api/push/pull`, `/api/track`, `/api/consent`, `/api/health`, `/healthz`, `/api/tick`, `/api/live`, `/api/unsubscribe`, `/api/webhooks/telegram`, `/api/webhooks/ses`.
 
@@ -72,6 +74,8 @@ R5 card platform (migrations 0026 to 0031): money ledger in USD cents (`pb.money
 R6 (migrations 0032 to 0034): self-referral holds by device, wallet and payout card (`pb.holder_signal`), dispute evidence in the private file store (`src/server/files.ts`, `/account/evidence`), the opt-in leaderboard, team broadcasts with a second Admin (`pb.broadcast`, `/a_broadcast`), physical card orders with a sealed address (`src/features/card/address.ts`), one staff alert (`app._staff_alert`), the Social module (`pb.social_*`, `src/integrations/social`, `src/server/social.ts`, `/admin/social`, `/staff/social`), Blowfish funding as the default (`depositAddress`, `depositRate`, `deposit.seen` in the issuer adapter; fallbacks off; AMLBot screening as a second layer, `src/server/deposits.ts`), the simulator never in production (`src/lib/stage.ts`, `PB_STAGE`), and separation from shared infrastructure. See docs/releases/r6.md.
 
 After R6 (migrations 0037 to 0064), one change record each in docs/changes/: investor portal (0038), Guide me (0039), self-healing (0042), one-tap staff terms (0043), desks and reports (0045), What's new (0047), Search Console sync (0048), phone alerts (0050, 0053), crawler watch (0052), bug reports with pictures (0054), data checks (0056, 0057), social calendar (0059), content freshness (0061), cookie jar game (0062), lead dashboard (0063).
+
+December 2026 (migrations 0066 to 0081): money safety (0066), access and approvals (0067), the cardholder account (0068, 0069), the bot, the account inside Telegram and groups (0070, 0071), the team's desk (0072), the growth role and desk (0074), books at daily rates, bills, profit and licensing (0075), the public site's figures (0076), status, transparency, terms and staff alerts (0077), deleting an account (0078), one brand (0080), guides (0073, 0081). A new table about a cardholder must be sorted in `app.deletion_erase` (db/tests/78). A function a later migration replaces must keep what earlier ones patched into it.
 
 ## Open
 

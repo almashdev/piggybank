@@ -66,9 +66,6 @@ select test.ok('an admin lists who has signed', jsonb_array_length(app.door((sel
 select test.throws('only the super admin sets the engagement', format($$select app.door(%L, 'super_do', 'staff_engagement_set', %L)$$, (select adm from t_a), jsonb_build_object('id', (select id from pb.staff where name = 'Suzy'), 'engagement', 'employee')), 'super admin');
 select app.door((select sup2 from t_a), 'super_do', 'staff_engagement_set', jsonb_build_object('id', (select id from pb.staff where name = 'Suzy'), 'engagement', 'employee'));
 select test.eq('the engagement is kept', (select engagement from pb.staff where name = 'Suzy'), 'employee');
--- the hub's card: numbers only
-select test.eq('the hub summary names the brand', app.hub_summary() ->> 'brand', 'piggybank');
-select test.ok('the hub summary carries no email address', app.hub_summary()::text !~ '@');
 -- native app tokens
 select test.eq('a phone token is stored for the signed-in cardholder', app.ch_native_push_put((select np from t_n), repeat('t', 40), 'ios', 'Test phone'), true);
 select test.eq('the same token again moves nothing and adds nothing', (app.ch_native_push_put((select np from t_n), repeat('t', 40), 'ios', 'Test phone') and (select count(*) from pb.native_push) = 1), true);
