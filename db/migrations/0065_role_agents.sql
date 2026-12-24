@@ -1,4 +1,4 @@
--- 0065 REQ-050: one agent for every staff role (support, admin, super_admin), with the limits in the database. Kit 0.50.0 sql/role-agents.sql.tmpl,
+-- 0065 REQ-050: one agent for every staff role (support, admin, super_admin), with the limits in the database. The kit's sql/role-agents.sql.tmpl,
 -- filled for this business: its tables live in pb, its door is opened by a staff session, and its internals stay closed to the server role.
 --   app.agent_role     one row per staff role: its brief, its account, its key (hash only), on or off. Every role starts OFF.
 --   app.agent_tool     the allow-list: a tool is one door call, or one of our own reads ('own_read')
