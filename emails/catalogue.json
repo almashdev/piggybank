@@ -30,6 +30,7 @@
   {"code": "fund_detected", "to": "cardholder", "category": "transactional", "when": "A top-up is seen on chain", "vars": ["sent", "confirmations", "needed", "eta"]},
   {"code": "fund_credited", "to": "cardholder", "category": "transactional", "when": "A top-up is credited", "vars": ["net", "sent", "fee", "balance"]},
   {"code": "fund_held", "to": "cardholder", "category": "transactional", "when": "A top-up is held for a check", "vars": ["sent", "case"]},
+  {"code": "fund_tier_missed", "to": "cardholder", "category": "transactional", "when": "A top-up made for a tier arrived but the tier was not bought", "vars": ["net", "tier", "why"]},
   {"code": "fund_rate_moved", "to": "cardholder", "category": "transactional", "when": "A late top-up needs the cardholder to choose", "vars": ["moved", "net"]},
   {"code": "card_status", "to": "cardholder", "category": "transactional", "when": "A card is frozen, unfrozen or ended", "vars": ["card", "status", "who"]},
   {"code": "card_issued", "to": "cardholder", "category": "transactional", "when": "A new card is ready", "vars": ["card", "kind"]},

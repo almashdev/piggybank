@@ -41,8 +41,13 @@ export function nowpayments(env: Env, f: Fetch): FundingProvider | null {
       const e = JSON.parse(raw.toString('utf8')) as { pay_address?: string; pay_currency?: string; actually_paid?: number | string; payment_status?: string; payin_hash?: string; payment_id?: number | string };
       const asset = ASSET[String(e.pay_currency ?? '').toLowerCase()];
       if (!asset || !e.pay_address || !e.actually_paid || Number(e.actually_paid) <= 0) return null;
-      return { asset, address: e.pay_address, tx_hash: String(e.payin_hash || `np${e.payment_id}`), amount: String(e.actually_paid),
-        confirmations: ['finished', 'confirmed', 'sending', 'partially_paid'].includes(String(e.payment_status)) ? 99 : 0, ref: String(e.payment_id ?? '') };
+      const id = String(e.payment_id ?? ''), st = String(e.payment_status);
+      if (!/^\d{4,20}$/.test(id)) return null;
+      // the payment id names the deposit in every notice: the chain hash is missing in the first ones. Only "finished" is
+      // paid out to us; anything else with money in it that has stopped is for a person.
+      return { asset, address: e.pay_address, tx_hash: `nowpay${id}`, provider_id: id, amount: String(e.actually_paid), confirmations: st === 'finished' ? 99 : 0,
+        ...(e.payin_hash && e.payin_hash.length >= 8 ? { chain_hash: String(e.payin_hash).slice(0, 140) } : {}),
+        ...(['partially_paid', 'failed', 'expired', 'refunded'].includes(st) ? { attention: `NOWPayments payment ${id} is ${st.replace('_', ' ')} with ${e.actually_paid} received` } : {}) };
     }
   };
 }

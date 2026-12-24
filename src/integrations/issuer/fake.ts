@@ -8,7 +8,7 @@ import { DECLINE_CODES, IssuerDown, IssuerRefused, type AuthDecisionHandler, typ
 import { normalizeEvent, sign, SIG_HEADER, verify } from './normalize.ts';
 
 type Deliver = (headers: Record<string, string>, body: string) => Promise<void>;
-interface FCard { id: string; holder: string; kind: CardKind; status: IssuedCard['status']; last4: string; expMonth: number; expYear: number; limits?: Limits; controls?: Controls }
+interface FCard { design?: string; id: string; holder: string; kind: CardKind; status: IssuedCard['status']; last4: string; expMonth: number; expYear: number; limits?: Limits; controls?: Controls }
 interface FHolder { id: string; external: string; available: number; pending: number }
 interface FTx { txId?: string; authId: string; cardId: string; amount: number; merchant: Merchant; mcc: number; status: IssuerTransaction['status']; at: string }
 interface State { holders: Map<string, FHolder>; cards: Map<string, FCard>; txs: Map<string, FTx>; transfers: Map<string, number>; displays: Map<string, { cardId: string; exp: number }>; sent: Map<string, string>; down: boolean; seq: number }
@@ -65,6 +65,7 @@ export class FakeBlowfish implements IssuerAdapter {
     return this.issueCard({ cardholderId: old.holder, type: old.kind === 'physical' ? 'physical' : 'virtual', design: 'replacement', limits: old.limits ?? { perTx: 1, daily: 1, monthly: 1 }, idempotencyKey: `replace:${id}` });
   }
   async setLimits(id: string, l: Limits) { this.ok(); this.card(id).limits = l; }
+  async setDesign(id: string, design: string) { this.ok(); this.card(id).design = design; }
   async setControls(id: string, c: Controls) { this.ok(); this.card(id).controls = c; }
   async createSecureDisplaySession(id: string, v: { userId: string; ttlSeconds: number }) {
     this.ok();
@@ -161,12 +162,12 @@ export class FakeBlowfish implements IssuerAdapter {
     for (const code of codes) out.push(await this.emit({ type: 'authorization.declined', authId: this.nid('auth'), cardId, amount: 1234, merchant: { name: `DECLINE ${code}`, id: `m_${code}` }, mcc: 5411, issuerCode: '05', declineCode: code }));
     return out;
   }
-  async clear(authId: string, amount?: number): Promise<string> {
+  async clear(authId: string, amount?: number, final?: boolean): Promise<string> {
     const t = this.s.txs.get(authId);
     if (!t) throw new Error('unknown authorization');
     t.status = 'settled'; t.txId = this.nid('tx');
     if ((this.o.model ?? 'jit') === 'prefunded') { const ho = this.holder(this.card(t.cardId).holder); ho.pending -= t.amount; ho.available += t.amount - (amount ?? t.amount); }
-    await this.emit({ type: 'transaction.cleared', txId: t.txId, authId, cardId: t.cardId, amount: amount ?? t.amount, merchant: t.merchant, mcc: t.mcc });
+    await this.emit({ type: 'transaction.cleared', txId: t.txId, authId, cardId: t.cardId, amount: amount ?? t.amount, merchant: t.merchant, mcc: t.mcc, ...(final === undefined ? {} : { final }) });
     return t.txId;
   }
   async reverse(authId: string, amount?: number): Promise<void> {
@@ -200,11 +201,12 @@ export class FakeBlowfish implements IssuerAdapter {
     this.card(cardId).status = frozen ? 'frozen' : 'active';
     return this.emit({ type: 'card.status_changed', cardId, status: frozen ? 'frozen' : 'active', by: 'issuer', reason: 'risk review' });
   }
+  async adjust(cardholderId: string, amount: number, reason = 'correction'): Promise<string> { return this.emit({ type: 'balance.adjusted', cardholderId, amount, reason }); }
   async feeCharged(cardholderId: string, amount: number, kind = 'atm'): Promise<string> { return this.emit({ type: 'fee.charged', cardholderId, amount, kind }); }
   /** A crypto deposit arriving at the issuer's address for a person (screening is the issuer's own verdict). */
-  async deposit(i: { cardholderId: string; asset: string; amount: string; confirmations?: number; from?: string; screening?: 'clear' | 'review' | 'blocked' }): Promise<string> {
+  async deposit(i: { cardholderId: string; asset: string; amount: string; txHash?: string; outputIndex?: number; confirmations?: number; from?: string; screening?: 'clear' | 'review' | 'blocked' }): Promise<string> {
     const { address } = await this.depositAddress({ cardholderId: i.cardholderId, asset: i.asset });
-    return this.emit({ type: 'deposit.seen', depositId: this.nid('dep'), cardholderId: i.cardholderId, asset: i.asset, address, txHash: `testhash${randomBytes(8).toString('hex')}`, amount: i.amount,
+    return this.emit({ type: 'deposit.seen', depositId: this.nid('dep'), cardholderId: i.cardholderId, asset: i.asset, address, txHash: i.txHash ?? `testhash${randomBytes(8).toString('hex')}`, ...(i.outputIndex === undefined ? {} : { outputIndex: i.outputIndex }), amount: i.amount,
       confirmations: i.confirmations ?? 99, ...(i.from ? { from: i.from } : {}), screening: i.screening ?? 'clear' });
   }
   /** Out of order: the clearing is delivered first, then the authorization it belongs to. */

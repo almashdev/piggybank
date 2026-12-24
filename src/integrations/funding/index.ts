@@ -8,7 +8,9 @@ import { btcpay } from './btcpay.ts';
 import { nowpayments } from './nowpayments.ts';
 import { oxapay } from './oxapay.ts';
 
-export interface DepositNotice { asset: string; address: string; tx_hash: string; amount: string; confirmations: number; from?: string; ref?: string }
+/** tx_hash names the transfer and never changes between notices; chain_hash is the transaction on chain when tx_hash is the
+ *  processor's own id; output_index tells two outputs of one transaction apart; attention: a person has to look at it. */
+export interface DepositNotice { asset: string; address: string; tx_hash: string; amount: string; confirmations: number; from?: string; output_index?: number; chain_hash?: string; provider_id?: string; attention?: string }
 export interface FundingProvider {
   readonly name: string;
   /** which assets this processor takes, e.g. btc-bitcoin, usdt-trc20 */

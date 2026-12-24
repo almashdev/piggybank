@@ -3,7 +3,7 @@
 // closed, so in live mode no order is ever marked paid by guesswork.
 import { call } from '@/lib/db/repo';
 
-export interface Transfer { txid: string; amount: string; confirmations: number }
+export interface Transfer { txid: string; amount: string; confirmations: number; /** when the transfer was made (ISO); without it a person matches the payment */ at?: string }
 export interface Explorer { transfers(address: string, token: string, network: string): Promise<Transfer[]> }
 
 export const fakeExplorer: Explorer = {
