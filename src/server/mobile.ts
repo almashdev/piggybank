@@ -1,31 +1,36 @@
 import 'server-only';
 export { ApiRefusal, API_VERSION, MIN_BUILD } from './mobile-core';
 import { call, dbMessage } from '@/lib/db/repo';
-import { signSid } from '@/lib/auth/cookie';
+import { readSid, signSid } from '@/lib/auth/cookie';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
-import { deviceHash, hGet } from './account';
+import { deviceHash, hGet, issuerState } from './account';
 import { powChallenge, powOk } from '@/lib/auth/pow';
 import { ApiRefusal, API_VERSION, MIN_BUILD, appSeen, bad, holder, obj, str } from './mobile-core';
 import { extensions } from './mobile-ext';
+import { rateKey, STORE_LINKS } from './mobile-limits';
 import { queueEmail } from './mail';
 
 // The mobile API for the PiggyBank app (apps/piggybank-native). One catch-all route. The bearer token is the same signed
 // session id the browser cookie holds (HMAC, no JWT, so there is no algorithm to confuse), valid 30 days, revoked on
-// sign-out. Every call is rate limited per caller. Answers are { ok: true, data } or { ok: false, code, error }.
+// sign-out. Every call is rate limited: per signed-in session, else per address (mobile-limits.ts). Answers are { ok: true, data } or { ok: false, code, error }.
+const bearerSid = (req: Request): string | null => { const m = /^Bearer ([\x21-\x7e]{36,200})$/.exec(req.headers.get('authorization') ?? ''); return m ? readSid(env.cookieSecret(), m[1]) : null; };
 export async function handle(req: Request, path: string[]): Promise<{ status: number; body: unknown }> {
   try {
     const build = Number(req.headers.get('x-pb-build') ?? '0');
     if (build < MIN_BUILD) throw new ApiRefusal('update_app', 'Please update the PiggyBank app.', 426);
     const route = `${req.method} /${path.join('/')}`;
-    const okRate = await call<boolean>('rate_check', { p_key: `m:${await ipHash()}`, p_limit: route.includes('/auth/') ? 20 : 240, p_window: '1 minute' }).catch(() => false);
+    // a phone with a token we signed has its own allowance: many phones share one address behind a mobile carrier or an office
+    const limit = rateKey(route, bearerSid(req), await ipHash());
+    const okRate = await call<boolean>('rate_check', { p_key: limit.key, p_limit: limit.max, p_window: '1 minute' }).catch(() => false);
     if (!okRate) throw new ApiRefusal('rate', 'Too many tries. Wait a minute.', 429);
     const body = req.method === 'POST' ? obj(await req.json().catch(() => null)) : {};
     const url = new URL(req.url);
     let data: unknown;
     switch (route) {
-      case 'GET /meta': data = { version: API_VERSION, min_build: MIN_BUILD, site: env.origin(), help: `${env.origin()}/contact`, privacy: `${env.origin()}/legal/privacy`, terms: `${env.origin()}/legal/terms`, delete_account: `${env.origin()}/account/settings` }; break;
+      case 'GET /meta': data = { version: API_VERSION, min_build: MIN_BUILD, site: env.origin(), help: `${env.origin()}/contact`, privacy: `${env.origin()}/legal/privacy`, terms: `${env.origin()}/legal/terms`, delete_account: `${env.origin()}/account/settings`,
+        store: STORE_LINKS(process.env.IOS_APP_STORE_ID), test: await issuerState().then((s) => s.mode === 'fake').catch(() => false) }; break;
       case 'GET /auth/challenge': data = powChallenge(env.cookieSecret()); break;
       case 'POST /auth/link': {
         // same answer for every address, so nobody learns who has an account
@@ -49,7 +54,10 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
         await appSeen(req, sid);
         data = { token: signSid(env.cookieSecret(), sid), expires_in_days: 30 }; break;
       }
-      case 'POST /auth/sign-out': { const h = await holder(req); await call('ch_sign_out', { p_sid: h.sid }); data = {}; break; }
+      case 'POST /auth/sign-out': { const h = await holder(req); const phone = str(body.push_token, 400);
+        // the phone that signs out stops getting this person's alerts, before the session ends
+        if (phone) await call('ch_native_push_remove', { p_sid: h.sid, p_token: phone }).catch(() => undefined);
+        await call('ch_sign_out', { p_sid: h.sid }); data = {}; break; }
       case 'GET /me': { const h = await holder(req); data = { id: h.id, email: h.email, terms_ok: h.terms_ok, has_telegram: h.telegram, read_only: h.view_as, deletion_requested: h.deletion_requested }; break; }
       case 'GET /card': {
         // the app's card screen (shape kept for builds in the stores); the full view is GET /home

@@ -1,0 +1,17 @@
+// The name in the bar at the top of every screen (pure; a test checks that every registered screen has one). Public pages set their own from the page itself.
+export const TITLES: Record<string, string> = {
+  Card: 'My card', AccountBusiness: 'Business', AccountCards: 'Cards', AccountCardsItemReveal: 'Card details', AccountCardsPhysical: 'Physical card', AccountCases: 'Help and cases', AccountConcierge: 'Concierge', AccountConfirm: 'Confirm with your PIN',
+  AccountInvoicesItem: 'Invoice', AccountReferral: 'Refer a friend', AccountRewards: 'Rewards', AccountSecurity: 'Security', AccountTier: 'Your tier', AccountTopup: 'Top up', AccountTransactions: 'Activity', AccountTransactionsItem: 'Payment', Settings: 'Settings',
+  Support: 'Support', Updates: 'Updates', UpdatesItem: 'Update', Doors: 'Partner and team', PartnerDoor: 'Partner page',
+  Admin: 'Admin', AdminAcademy: 'Academy setup', AdminAccounting: 'Accounting', AdminAgreements: 'Staff agreements', AdminAlerts: 'Staff alerts', AdminAudit: 'Audit log', AdminCampaigns: 'Campaigns', AdminCards: 'Cards', AdminCardsSimulator: 'Issuer simulator', AdminCareers: 'Careers',
+  AdminConcierge: 'Concierge', AdminDeck: 'Investor deck', AdminEmails: 'Emails', AdminGames: 'Prize game', AdminHealth: 'Health and owner steps', AdminInvestors: 'Investors', AdminKpis: 'KPIs, last 30 days', AdminMoney: 'Tax, codes and invoices',
+  AdminReferrals: 'Referral partners', AdminReports: 'Daily report', AdminSelfHealing: 'Self-healing', AdminSeo: 'SEO and facts', AdminSettings: 'Settings', AdminSocial: 'Social', AdminStaff: 'Team', AdminStatus: 'Status page', AdminTransparency: 'Transparency', AdminUsage: 'Usage',
+  Staff: 'Today', StaffAcademy: 'Academy', StaffAcademyItem: 'Lesson', StaffActivity: 'Activity', StaffAgreement: 'Staff agreement', StaffAlerts: 'Alerts', StaffBug: 'Report a bug', StaffBugReports: 'My bug reports', StaffCardholders: 'Cardholders',
+  StaffCardholdersItem: 'Cardholder', StaffDataChecks: 'Data checks', StaffCases: 'Cases', StaffChat: 'Website chat', StaffChatItem: 'Chat', StaffDisputes: 'Disputes', StaffGuide: 'Guide', StaffInbox: 'Telegram inbox', StaffInboxItem: 'Telegram chat',
+  StaffLeads: 'Leads', StaffLeadsItem: 'Lead', StaffLiveNow: 'Live now', StaffNotifications: 'My notifications', StaffReviews: 'Reviews', StaffSearch: 'Search', StaffShipments: 'Physical cards', StaffSocial: 'Social', StaffTodos: 'To do',
+  StaffUnanswered: 'Unanswered', StaffVisitors: 'Visitors', Investor: 'Investor portal', InvestorDocuments: 'Documents', InvestorSignIn: 'Investor sign-in', InvestorUpdates: 'Updates', PartnersItemItem: 'Partner page',
+  About: 'About', AlternativesItem: 'Alternatives', AlternativesItemRest: 'Alternatives', Careers: 'Careers', CareersItem: 'Role', Compare: 'Compare', CompareItem: 'Compare', CompareItemRest: 'Compare', Contact: 'Contact', Crypto: 'Crypto', CryptoItemRest: 'Coin',
+  CryptoListItem: 'Coins', Faq: 'Questions', Fees: 'Fees and limits', Guide: 'Guide', Home: 'PiggyBank', HowItWorks: 'How it works', In: 'Countries', InItem: 'Country', LegalItem: 'Legal', NotFound: 'Page not found', Play: 'Prize game', Reviews: 'Reviews',
+  Search: 'Search', SitePage: 'PiggyBank', Spend: 'Coins and networks', SpendItem: 'Coin', SpendItemItem: 'Coin and network', SpendItemItemRest: 'Coin and network', Status: 'Service status', TopUpItemItemFromItem: 'Top up from a wallet', Transparency: 'Transparency', Unsubscribe: 'Unsubscribe'
+};
+export const titleOf = (name: string | undefined): string => (name ? TITLES[name] ?? '' : '');

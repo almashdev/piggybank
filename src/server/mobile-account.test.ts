@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ACT_OPS, MONTH, prims, statementName } from './mobile-account-lib.ts';
+import { ACT_OPS, MONTH, prims, referralStart, statementName } from './mobile-account-lib.ts';
 
 test('the app may run exactly the card actions the site form allows', () => {
   const src = readFileSync(new URL('./actions/card.ts', import.meta.url), 'utf8');
@@ -19,4 +19,12 @@ test('a statement month is YYYY-MM and names its file', () => {
   assert.ok(!MONTH.test('2026-13'));
   assert.ok(!MONTH.test('2026-1'));
   assert.equal(statementName('2026-12', 'pdf'), 'piggybank-2026-12.pdf');
+});
+test('an account without a referral code gets no link, never one that says null', () => {
+  assert.equal(referralStart(null), null);
+  assert.equal(referralStart(''), null);
+  assert.equal(referralStart('AB12CD'), 'ref_AB12CD');
+  const src = readFileSync(new URL('./mobile-account.ts', import.meta.url), 'utf8');
+  assert.match(src, /referralStart\(d\.code\)/);
+  assert.doesNotMatch(src, /`ref_\$\{/);
 });

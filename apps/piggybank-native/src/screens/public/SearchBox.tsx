@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Card, Field, Note, P, Row } from '@almash/kit/native-app/ui';
-import { space } from '@almash/kit/native-app/theme';
+import { Button, Card, Field, Note, P, Row } from '../../ui/ui';
+import { space } from '../../ui/theme';
 import { pub, useOpen } from './store';
 import type { SearchHit } from '../../publicApi';
 

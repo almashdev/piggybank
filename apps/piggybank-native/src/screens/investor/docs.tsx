@@ -1,5 +1,5 @@
 import { Linking } from 'react-native';
-import { Row } from '@almash/kit/native-app/ui';
+import { P, Row } from '../../ui/ui';
 import { Act, Section } from '../admin/kit';
 import { inv } from './state';
 
@@ -15,5 +15,5 @@ export function OpenDoc({ item }: { item: { id: string; title: string; version: 
   return <Act title={`Open ${item.title}, version ${item.version}, updated ${longDate(item.updated_on)}`} kind="quiet" call={() => inv<{ url: string }>('/investor/document', { item: item.id })} done="Opened." onDone={(r) => { Linking.openURL((r as { url: string }).url); }} />;
 }
 export const FeedRows = ({ feed }: { feed: Feed[] }) => (
-  <>{feed.length === 0 ? <Row title="No updates yet." /> : feed.map((u) => <Section key={u.id} title={u.title} hint={u.date ? longDate(u.date) : undefined}>{u.points.map((p, i) => <Row key={i} title={p} />)}</Section>)}</>
+  <>{feed.length === 0 ? <Row title="No updates yet." /> : feed.map((u) => <Section key={u.id} title={u.title} hint={u.date ? longDate(u.date) : undefined}>{u.points.map((p, i) => <P key={i}>{p}</P>)}</Section>)}</>
 );

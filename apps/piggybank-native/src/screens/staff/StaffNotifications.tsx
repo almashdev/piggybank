@@ -1,4 +1,4 @@
-import { H1, P } from '@almash/kit/native-app/ui';
+import { H1, P } from '../../ui/ui';
 import { door } from '../../session';
 import { hour } from '../../staff';
 import { DoForm, Page } from './kit';

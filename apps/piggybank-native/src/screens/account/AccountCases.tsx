@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
-import { Button, Card, Empty, Field, H2, P } from '@almash/kit/native-app/ui';
+import { Button, Card, Empty, Field, H2, P } from '../../ui/ui';
 import { acct } from '../../account-api';
 import { shareFile } from '../../share';
 import { at, day, evidenceCheck, label, usd, type Case, type Disp, type Ev } from '../../account';
@@ -57,8 +57,8 @@ function DisputeCard({ x, reload }: { x: Disp; reload: () => Promise<void> }) {
   const canAdd = ['submitted', 'sent', 'merchant_response'].includes(x.status);
   // JPEG from the camera or the library; the server reads the type from the bytes
   const add = async (camera: boolean) => {
-    const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) { up.setMsg({ kind: 'bad', text: camera ? 'Allow the camera in your phone settings to take a photo.' : 'Allow photos in your phone settings to choose one.' }); return; }
+    // the phone's own photo picker gives only the picture that is chosen, so it needs no permission; the camera does
+    if (camera && !(await ImagePicker.requestCameraPermissionsAsync()).granted) { up.setMsg({ kind: 'bad', text: 'Allow the camera in your phone settings to take a photo.' }); return; }
     const r = await (camera ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync)({ mediaTypes: ['images'], base64: true, quality: 0.7 });
     const a = r.canceled ? null : r.assets[0];
     if (!a?.base64) return;
@@ -82,15 +82,16 @@ function DisputeCard({ x, reload }: { x: Disp; reload: () => Promise<void> }) {
       <H2>{`${usd(x.amount_cents)} at ${x.merchant} · ${label(x.status)}`}</H2>
       <Hint>{`${label(x.reason)} · opened ${day(x.created_at)}`}</Hint>
       {x.events.map((e, i) => <P key={i}>{`${at(e.at)}: ${e.note}`}</P>)}
-      {files.map((f) => <Button key={f.id} kind="quiet" title={`${f.label} · ${Math.max(1, Math.round(f.bytes / 1024))} KB · ${day(f.at)}`} onPress={async () => { const r = await acct.evidenceFile(f.id); if (r.ok) await shareFile(r.data); }} />)}
+      {files.map((f) => <Button key={f.id} kind="quiet" title={`${f.label} · ${Math.max(1, Math.round(f.bytes / 1024))} KB · ${day(f.at)}`} onPress={async () => { const r = await acct.evidenceFile(f.id); const bad = r.ok ? await shareFile(r.data) : r.error; if (bad) up.setMsg({ kind: 'bad', text: bad }); }} />)}
       {canAdd ? <>
         <Field label="What is it? (optional)" value={label_} onChangeText={setLabel} maxLength={80} placeholder="Receipt, chat with the shop, tracking page" />
         <Button title="Take a photo" kind="quiet" busy={up.busy} onPress={() => add(true)} />
         <Button title="Choose a photo" kind="quiet" busy={up.busy} onPress={() => add(false)} />
         <Button title="Choose a PDF" kind="quiet" busy={up.busy} onPress={addFile} />
         <Hint>JPEG, PNG or PDF, up to 10 MB.</Hint>
-        {up.note}</> : null}
-      {x.status === 'submitted' ? <><Button title="Withdraw the dispute" kind="quiet" busy={wd.busy} onPress={() => wd.run(() => acct.act('dispute_withdraw', { id: x.id }))} />{wd.note}</> : null}
+        </> : null}
+      {up.note}
+      {x.status === 'submitted' ? <><Button title="Withdraw the dispute" kind="quiet" busy={wd.busy} confirm={{ title: 'Withdraw the dispute?', body: 'The payment then stands.', yes: 'Withdraw' }} onPress={() => wd.run(() => acct.act('dispute_withdraw', { id: x.id }))} />{wd.note}</> : null}
     </Card>
   );
 }

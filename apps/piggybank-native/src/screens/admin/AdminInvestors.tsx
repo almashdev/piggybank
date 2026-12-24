@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Note } from '@almash/kit/native-app/ui';
+import { Button, Note } from '../../ui/ui';
 import { Linking } from 'react-native';
 import { adminApi } from '../../admin-api';
 import type { FieldDef } from '../../admin-form';

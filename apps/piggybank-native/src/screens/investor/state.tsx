@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Answer } from '@almash/kit/native-app/api-core';
-import { Skeleton, Screen } from '@almash/kit/native-app/ui';
+import { Skeleton, Screen } from '../../ui/ui';
 import { getInvestorToken, investorApi, setInvestorToken } from '../../admin-api';
 import { InvestorSignIn } from './InvestorSignIn';
 

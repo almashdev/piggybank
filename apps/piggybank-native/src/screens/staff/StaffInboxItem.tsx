@@ -1,4 +1,4 @@
-import { Button, H1, Note, P } from '@almash/kit/native-app/ui';
+import { Button, H1, Note, P } from '../../ui/ui';
 import { door } from '../../session';
 import { when } from '../../staff';
 import { Bubble, DoForm, Page, Section, Tap, useGo } from './kit';

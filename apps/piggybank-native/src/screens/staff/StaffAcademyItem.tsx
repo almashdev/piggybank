@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Card, H1, H2, Note, P, success } from '@almash/kit/native-app/ui';
-import { space } from '@almash/kit/native-app/theme';
+import { Button, Card, H1, H2, Note, P, success } from '../../ui/ui';
+import { space } from '../../ui/theme';
 import { staffApi, type Study } from './api';
 import { Choice, Page } from './kit';
 import { SceneView } from './learn';

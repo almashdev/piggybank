@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Button, Card, Field, Note } from '@almash/kit/native-app/ui';
-import { space, type, useTheme } from '@almash/kit/native-app/theme';
+import { Button, Card, Field, Note } from '../../ui/ui';
+import { space, type, useTheme } from '../../ui/theme';
+import { Icon } from '../../icons';
 import { pub, visitorId } from './store';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
@@ -11,7 +12,7 @@ export function Check({ on, set, label }: { on: boolean; set: (v: boolean) => vo
   const { c } = useTheme();
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => set(!on)} style={{ flexDirection: 'row', gap: space.m, alignItems: 'center', minHeight: 44 }}>
-      <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: c.ink, backgroundColor: on ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Text style={{ color: c.onInk, fontWeight: '800' }}>v</Text> : null}</View>
+      <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: c.ink, backgroundColor: on ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon name="check" size={16} color={c.onInk} /> : null}</View>
       <Text style={{ flex: 1, color: c.text, fontSize: type.body }}>{label}</Text>
     </Pressable>
   );

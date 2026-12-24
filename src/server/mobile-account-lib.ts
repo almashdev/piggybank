@@ -24,6 +24,8 @@ export function prims(v: unknown): Record<string, Prim> {
   return out;
 }
 export const YEAR = /^20\d{2}$/;
+/** The bot's start word for a referral, or null while an account has no code yet (never "ref_null", which pays nobody). */
+export const referralStart = (code: string | null | undefined): string | null => (code ? `ref_${code}` : null);
 export const MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
 export const UUID = /^[0-9a-f-]{36}$/;
 /** The file name of a statement. */

@@ -13,8 +13,7 @@ async function b64(uri: string): Promise<string> {
 }
 /** A photo or video from the library, or the camera. */
 export async function pickMedia(source: 'library' | 'camera', kinds: Array<'images' | 'videos'>): Promise<string | null> {
-  const perm = source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!perm.granted) throw new Error(source === 'camera' ? 'Allow the camera in Settings to take a picture.' : 'Allow photos in Settings to choose a file.');
+  if (source === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) throw new Error('Allow the camera in Settings to take a picture.');
   const o = { mediaTypes: kinds, quality: 0.9 } as const;
   const r = source === 'camera' ? await ImagePicker.launchCameraAsync(o) : await ImagePicker.launchImageLibraryAsync(o);
   const a = r.canceled ? null : r.assets[0];

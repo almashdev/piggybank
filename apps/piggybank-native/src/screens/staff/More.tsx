@@ -1,5 +1,6 @@
-import { Alert } from 'react-native';
-import { H1, Row, Screen, H2 } from '@almash/kit/native-app/ui';
+import { View } from 'react-native';
+import { Button, H1, Row, Screen, H2 } from '../../ui/ui';
+import { space } from '../../ui/theme';
 import { useAuth } from '../../auth';
 import { useNav } from '../../nav';
 
@@ -21,7 +22,7 @@ export function More() {
       <H1>More</H1>
       {staff ? <H2>{`${staff.name} · ${staff.role.replace('_', ' ')}`}</H2> : null}
       {MENU.map(([name, title, detail]) => <Row key={name} title={title} detail={detail} onPress={() => push(name)} />)}
-      <Row title="Sign out" detail="End your team session on this phone" onPress={() => Alert.alert('Sign out', 'End your team session on this phone?', [{ text: 'Cancel', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: () => { void signOutStaff(); } }])} />
+      <View style={{ paddingTop: space.l }}><Button title="Sign out" kind="quiet" confirm={{ title: 'Sign out?', body: 'This ends your team session on this phone.', yes: 'Sign out' }} onPress={signOutStaff} /></View>
     </Screen>
   );
 }

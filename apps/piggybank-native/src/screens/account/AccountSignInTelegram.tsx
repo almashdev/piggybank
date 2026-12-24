@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Linking } from 'react-native';
-import { Button, Card, H1, Note, P, Screen, Skeleton, success } from '@almash/kit/native-app/ui';
+import { Linking, Text } from 'react-native';
+import { Button, Card, H1, Note, P, Screen, Skeleton, success } from '../../ui/ui';
 import { acct } from '../../account-api';
-import { setToken } from '../../session';
+import { useAuth } from '../../auth';
 import { Hint } from './parts';
-import { useTheme } from '@almash/kit/native-app/theme';
-import { Text } from 'react-native';
+import { useTheme } from '../../ui/theme';
 
 // Sign in through the bot: open the bot, press Start, send it the code shown here, then continue. The code is tied to this
 // phone (the secret never leaves the app), so a link somebody else sent you cannot sign them in to your account.
-export function AccountSignInTelegram({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
+export function AccountSignInTelegram({ onBack }: { onBack: () => void }) {
+  const { signedIn } = useAuth();
   const { c } = useTheme();
   const [st, setSt] = useState<{ url: string; code: string; secret: string } | null>(null);
   const [err, setErr] = useState('');
@@ -20,7 +20,7 @@ export function AccountSignInTelegram({ onDone, onBack }: { onDone: () => void; 
     setBusy(true); setErr('');
     const r = await acct.tgFinish(st.secret);
     setBusy(false);
-    if (r.ok) { await setToken(r.data.token); success(); onDone(); } else setErr(r.error);
+    if (r.ok) { success(); await signedIn(r.data.token); } else setErr(r.error);
   };
   return (
     <Screen>
@@ -28,7 +28,7 @@ export function AccountSignInTelegram({ onDone, onBack }: { onDone: () => void; 
       {!st && !err ? <Skeleton lines={3} /> : null}
       {st ? <Card>
         <P>1. Open the bot and press Start.</P>
-        <Button title="Open the bot" onPress={() => Linking.openURL(st.url)} />
+        <Button title="Open the bot" onPress={() => { Linking.openURL(st.url).catch(() => setErr('Telegram did not open. Open the bot there and send it the code.')); }} />
         <P>2. Send the bot this code:</P>
         <Text selectable style={{ color: c.text, fontSize: 28, letterSpacing: 4, fontWeight: '700' }}>{st.code}</Text>
         <P>3. Come back here and continue.</P>

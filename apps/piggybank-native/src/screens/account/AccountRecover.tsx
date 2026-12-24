@@ -1,18 +1,20 @@
 import { useState } from 'react';
-import { Button, Field, H1, Note, P, Screen, success } from '@almash/kit/native-app/ui';
+import { Button, Field, H1, Note, P, Screen, success } from '../../ui/ui';
 import { acct } from '../../account-api';
-import { setToken } from '../../session';
+import { useAuth } from '../../auth';
 
 // Lost your Telegram account? One of the 10 recovery codes signs you in. Money actions then wait 48 hours.
-export function AccountRecover({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
+export function AccountRecover({ onBack }: { onBack: () => void }) {
+  const { signedIn } = useAuth();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const go = async () => {
+    if (!code.trim()) return setErr('Enter one of your recovery codes.');
     setBusy(true); setErr('');
     const r = await acct.recover(code);
     setBusy(false);
-    if (r.ok) { await setToken(r.data.token); success(); onDone(); } else setErr(r.error);
+    if (r.ok) { setCode(''); success(); await signedIn(r.data.token); } else setErr(r.error);
   };
   return (
     <Screen>

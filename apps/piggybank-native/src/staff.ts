@@ -55,6 +55,10 @@ export function routeFor(url: string | null | undefined): { name: string; params
     academy: 'StaffAcademy', guide: 'StaffGuide', agreement: 'StaffAgreement', activity: 'StaffActivity', search: 'StaffSearch', social: 'StaffSocial' };
   const name = pages[seg[1]!];
   if (!name) return null;
+  // the one inbox of the site names the open conversation in the address: telegram:<chat>, chat:<id> or support:<cardholder>
+  const open = seg[1] === 'inbox' && !seg[2] ? /^(telegram|chat|support):([0-9a-f-]{1,40})$/.exec(q.open ?? '') : null;
+  if (open) return open[1] === 'telegram' ? { name: 'StaffInboxItem', params: { chat: open[2]! } } : { name: open[1] === 'chat' ? 'StaffChatItem' : 'StaffCardholdersItem', params: { id: open[2]! } };
+  if (seg[1] === 'inbox' && q.channel === 'chat') return { name: 'StaffChat', params: {} };
   const id = seg[2];
   if (id) {
     if (seg[1] === 'leads') return { name: 'StaffLeadsItem', params: { id } };

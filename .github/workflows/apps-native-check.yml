@@ -3,6 +3,10 @@ name: apps-native-check
 # Firebase files and no signing. Manual only, no secrets, no store upload.
 on:
   workflow_dispatch:
+    inputs:
+      widget: { description: 'Build with the home screen widget too (not in store builds yet)', required: false, default: false, type: boolean }
+env:
+  PB_WIDGET: ${{ inputs.widget && '1' || '' }}
 jobs:
   android:
     runs-on: ubuntu-24.04

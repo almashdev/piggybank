@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Alert, AppState, Text, View } from 'react-native';
+import { AppState, Text, View } from 'react-native';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
-import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Pressy, Screen, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
-import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
+import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Pressy, Screen, Sheet, Skeleton, success } from '../../ui/ui';
+import { radius, space, type, useTheme } from '../../ui/theme';
 import { door, type Tier } from '../../session';
-import { ListScreen, useLoad, type ListRow } from '../../load';
+import { ListScreen, Saved, useFocused, useLoad, type ListRow } from '../../load';
+import { Chip } from '../../ui/PullActions';
+import { DateField, PickField } from '../../ui/pickers';
 import { formValues, routeFor, type Fld } from '../../staff';
 import { useNav } from '../../nav';
+import { useAuth } from '../../auth';
+import { placeOf } from '../../links';
 import { staffApi } from './api';
 
 // The pieces every team screen is made of, so each screen file stays a short description of its page: the same reads and
@@ -16,21 +20,24 @@ import { staffApi } from './api';
 /** The site's Live component: ask the database for the topics' version every 10 seconds while the app is open and reload when it moves. */
 export function useLive(topics: string[], reload: () => unknown) {
   const last = useRef<number | null>(null);
+  const on = useFocused();
   const key = topics.join(',');
+  const again = useRef(reload);
+  useEffect(() => { again.current = reload; });
   useEffect(() => {
-    if (!key) return;
-    let on = true;
+    if (!key || !on) return;   // a page behind another one asks for nothing
+    let live = true;
     const check = async () => {
       if (AppState.currentState !== 'active') return;
       const r = await door.read<{ v: number }>('staff', 'live', { topics: key.split(',') });
-      if (!on || !r.ok) return;
-      if (last.current !== null && r.data.v !== last.current) void reload();
-      last.current = r.data.v;
+      if (!live || !r.ok) return;
+      if (last.current !== null && r.data?.v !== last.current) void again.current();
+      last.current = r.data?.v ?? null;
     };
     void check();
     const t = setInterval(check, 10_000);
-    return () => { on = false; clearInterval(t); };
-  }, [key, reload]);
+    return () => { live = false; clearInterval(t); };
+  }, [key, on]);
 }
 
 /** A page's title and purpose line, the site's Head. */
@@ -39,17 +46,10 @@ export function Head({ title, purpose }: { title: string; purpose?: string }) {
 }
 
 /** The site's Tabs: a row of filter choices. */
-export function Tabs({ value, options, onChange }: { value: string; options: Array<[string, string]>; onChange: (v: string) => void }) {
-  const { c } = useTheme();
+export function Tabs({ value, options, onChange, name }: { value: string; options: Array<[string, string]>; onChange: (v: string) => void; name?: string }) {
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-      {options.map(([v, l]) => (
-        <Pressy key={v || 'all'} role="tab" label={l} onPress={() => onChange(v)}>
-          <View style={{ minHeight: 36, maxWidth: '100%', paddingHorizontal: space.m, justifyContent: 'center', borderRadius: 999, backgroundColor: v === value ? c.ink : c.surface }}>
-            <Text style={{ color: v === value ? c.onInk : c.text, fontSize: type.small, fontWeight: '600' }}>{l}</Text>
-          </View>
-        </Pressy>
-      ))}
+    <View accessibilityRole="radiogroup" accessibilityLabel={name} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+      {options.map(([v, l]) => <Chip key={v || 'all'} role="radio" label={l} selected={v === value} onPress={() => onChange(v)} />)}
     </View>
   );
 }
@@ -78,7 +78,7 @@ export function Bubble({ out, body, meta }: { out?: boolean; body: string; meta:
   return (
     <View style={{ alignSelf: out ? 'flex-end' : 'flex-start', maxWidth: '88%', padding: space.m, gap: 2, borderRadius: radius.outer, backgroundColor: out ? c.ink : c.surface }}>
       <Text selectable style={{ color: out ? c.onInk : c.text, fontSize: type.body }}>{body}</Text>
-      <Text style={{ color: out ? c.onInk : c.text2, fontSize: 12, opacity: 0.85 }}>{meta}</Text>
+      <Text style={{ color: out ? c.onInk : c.text2, fontSize: type.small }}>{meta}</Text>
     </View>
   );
 }
@@ -96,13 +96,14 @@ export function Status({ s }: { s: string | null | undefined }) {
 
 export type FormField = Fld & { label: string; options?: Array<[string, string]>; initial?: string; placeholder?: string; hint?: string };
 
-/** A choice among a few options (the site's select), shown as chips. */
+/** A choice (the site's select): a few options as chips, a longer list as a picker. */
 export function Choice({ label, value, options, onChange }: { label: string; value: string; options: Array<[string, string]>; onChange: (v: string) => void }) {
   const { c } = useTheme();
+  if (options.length > 5) return <PickField label={label} value={value} options={options} onChange={onChange} />;
   return (
     <View style={{ gap: space.xs }}>
       <Text style={{ color: c.text2, fontSize: type.small, fontWeight: '600' }}>{label}</Text>
-      <Tabs value={value} options={options} onChange={onChange} />
+      <Tabs name={label} value={value} options={options} onChange={onChange} />
     </View>
   );
 }
@@ -119,6 +120,8 @@ export function DoForm({ tier = 'staff', name, via, set = {}, fields = [], submi
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
   const run = async () => {
+    const gone = fields.filter((x) => x.required && x.kind !== 'bool' && !(v[x.name] ?? '').trim()).map((x) => x.label);
+    if (gone.length) return setMsg({ kind: 'bad', text: `Fill in: ${gone.join(', ')}.` });
     const f = formValues(fields, v);
     if (!f.ok) return setMsg({ kind: 'bad', text: f.error });
     setBusy(true); setMsg(null);
@@ -127,21 +130,22 @@ export function DoForm({ tier = 'staff', name, via, set = {}, fields = [], submi
     setBusy(false);
     if (r.ok) { success(); setMsg({ kind: 'ok', text: done }); if (reset) setV(init()); onDone?.(); } else setMsg({ kind: 'bad', text: r.error });
   };
-  const go = () => (confirm ? Alert.alert(submit, confirm, [{ text: 'Cancel', style: 'cancel' }, { text: submit, style: kind === 'quiet' ? 'destructive' : 'default', onPress: () => { void run(); } }]) : run());
+  const ask = confirm ? { title: submit, body: confirm, yes: submit } : undefined;
   return (
     <View style={{ gap: space.m }}>
       {fields.map((f) => {
         const set1 = (x: string) => setV((o) => ({ ...o, [f.name]: x }));
         if (f.kind === 'select') return <Choice key={f.name} label={f.label} value={v[f.name] ?? ''} options={f.options ?? []} onChange={set1} />;
         if (f.kind === 'bool') return <Choice key={f.name} label={f.label} value={v[f.name] ?? 'false'} options={[['true', 'Yes'], ['false', 'No']]} onChange={set1} />;
+        if (f.kind === 'date' || f.kind === 'datetime') return <DateField key={f.name} label={f.label} value={v[f.name] ?? ''} onChange={set1} time={f.kind === 'datetime'} />;
         const long = f.kind === 'long';
         return (
-          <Field key={f.name} label={f.label} value={v[f.name] ?? ''} onChangeText={set1} placeholder={f.placeholder ?? (f.kind === 'date' ? 'YYYY-MM-DD' : f.kind === 'datetime' ? 'YYYY-MM-DDTHH:MM' : undefined)} maxLength={f.max}
+          <Field key={f.name} label={f.label} value={v[f.name] ?? ''} onChangeText={set1} placeholder={f.placeholder} maxLength={f.max}
             multiline={long} numberOfLines={long ? 4 : 1} style={long ? { minHeight: 110, textAlignVertical: 'top' } : undefined}
-            keyboardType={f.kind === 'number' ? 'numeric' : f.kind === 'decimal' ? 'decimal-pad' : f.kind === 'url' ? 'url' : 'default'} autoCapitalize={f.kind === 'url' || f.kind === 'date' ? 'none' : 'sentences'} />
+            keyboardType={f.kind === 'number' ? 'numeric' : f.kind === 'decimal' ? 'decimal-pad' : f.kind === 'url' ? 'url' : 'default'} autoCapitalize={f.kind === 'url' ? 'none' : 'sentences'} />
         );
       })}
-      <Button title={submit} kind={kind} busy={busy} onPress={go} />
+      <Button title={submit} kind={kind} busy={busy} confirm={ask} onPress={run} />
       {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
     </View>
   );
@@ -153,11 +157,11 @@ export const Tap = ({ title, name, set, tier, done, confirm, kind = 'quiet', onD
 
 /** One screen from one read: skeleton, error with a retry, then the page. Refreshes by itself when the topics move. */
 export function Page<T>({ load, topics, deps, children, empty }: { load: () => Promise<Answer<T>>; topics?: string[]; deps?: unknown[]; children: (d: T, reload: () => void) => ReactNode; empty?: { title: string; body?: string } }) {
-  const { data, error, busy, reload } = useLoad(load, deps);
+  const { data, error, busy, reload, at } = useLoad(load, deps);
   useLive(topics ?? [], useCallback(() => { if (topics?.length) void reload(); }, [reload, topics]));
   if (data === null && busy) return <Screen><Skeleton lines={6} /></Screen>;
   if (data === null) return <Screen>{error ? <Note kind="bad">{error}</Note> : empty ? <Empty title={empty.title} body={empty.body} /> : null}<Button title="Try again" kind="quiet" onPress={reload} /></Screen>;
-  return <Screen>{error ? <Note kind="bad">{error}</Note> : null}{children(data, reload)}</Screen>;
+  return <Screen><Saved at={at} error={error} reload={reload} />{children(data, reload)}</Screen>;
 }
 
 type FilterSpec = { value: string; options: Array<[string, string]>; onChange: (v: string) => void };
@@ -171,16 +175,15 @@ export function StaffList<T>({ title, purpose, load, rows, empty, topics, filter
   extra?: ReactNode; deps?: unknown[]; actions?: PullAction[]; onAction?: (id: string) => void;
 }) {
   const [tick, setTick] = useState(0);
-  const [sheet, setSheet] = useState<null | 'filter' | 'new'>(null);
+  const [sheet, setSheet] = useState<null | 'new'>(null);
   const bump = useCallback(() => setTick((n) => n + 1), []);
   useLive(topics ?? [], useCallback(() => { if (topics?.length) bump(); }, [topics, bump]));
-  const tray: PullAction[] = [...(filter ? [{ id: 'filter', label: 'Filter' }] : []), ...(add ? [{ id: 'new', label: 'New' }] : []), ...actions];
+  const tray: PullAction[] = [...(add ? [{ id: 'new', label: 'New' }] : []), ...actions];
   return (
     <>
       <ListScreen load={load} rows={rows} empty={{ title: empty }} deps={[...deps, tick]} actions={tray}
-        onAction={(id) => { if (id === 'filter') setSheet('filter'); else if (id === 'new') setSheet('new'); else onAction?.(id); }}
-        header={<View style={{ padding: space.l, gap: space.m }}><Head title={title} purpose={purpose} />{filter ? <Tabs value={filter.value} options={filter.options} onChange={filter.onChange} /> : null}{extra}</View>} />
-      {filter ? <Sheet open={sheet === 'filter'} onClose={() => setSheet(null)} title="Filter"><Tabs value={filter.value} options={filter.options} onChange={(v) => { filter.onChange(v); setSheet(null); }} /></Sheet> : null}
+        onAction={(id) => { if (id === 'new') setSheet('new'); else onAction?.(id); }}
+        header={<View style={{ gap: space.m }}><Head title={title} purpose={purpose} />{filter ? <Tabs value={filter.value} options={filter.options} onChange={filter.onChange} /> : null}{extra}</View>} />
       {add ? <Sheet open={sheet === 'new'} onClose={() => setSheet(null)} title={add.title}><DoForm name={add.name} set={add.set} fields={add.fields} submit={add.submit} done={add.done} onDone={() => { bump(); setSheet(null); }} /></Sheet> : null}
     </>
   );
@@ -190,5 +193,7 @@ export function StaffList<T>({ title, purpose, load, rows, empty, topics, filter
 /** Open the screen a site address points to (a to-do's link, an alert, a search hit). Nothing happens when the app has no such screen. */
 export function useGo(): (url: string | null | undefined) => void {
   const { push } = useNav();
-  return useCallback((url) => { const r = routeFor(url); if (r) push(r.name, r.params); }, [push]);
+  const { go } = useAuth();
+  // a team page opens on top; any other address (an Admin page) opens in its own portal
+  return useCallback((url) => { const r = routeFor(url); if (r) return push(r.name, r.params); const p = placeOf(url); if (p) go(p); }, [push, go]);
 }

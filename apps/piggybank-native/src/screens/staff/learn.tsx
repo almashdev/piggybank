@@ -1,6 +1,6 @@
 import { Image, Text, View } from 'react-native';
-import { P } from '@almash/kit/native-app/ui';
-import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
+import { P } from '../../ui/ui';
+import { radius, space, type, useTheme } from '../../ui/theme';
 import { htmlBlocks, type Span } from '../../html';
 import { siteBase, type Scene, type Visual } from './api';
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
@@ -17,5 +18,5 @@ export async function alertCue(title: string): Promise<void> {
   if (!(await soundOn())) return;
   await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
   const p = await Notifications.getPermissionsAsync().catch(() => null);
-  if (p?.granted) await Notifications.scheduleNotificationAsync({ content: { title: 'PiggyBank team', body: title }, trigger: null }).catch(() => {});
+  if (p?.granted) await Notifications.scheduleNotificationAsync({ content: { title: 'PiggyBank team', body: title }, trigger: Platform.OS === 'android' ? { channelId: 'alerts' } : null }).catch(() => {});
 }

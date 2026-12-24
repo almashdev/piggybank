@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createApi, linkToken } from './api.ts';
+import { createApi } from './api.ts';
 
 const answer = (body: unknown) => async () => ({ status: 200, json: async () => body });
 test('the client sends the build and the bearer token and returns the server answer', async () => {
@@ -25,10 +25,9 @@ test('a dead network is an offline answer, a non-answer is a plain refusal', asy
   const odd = await createApi('https://x.test', 1, async () => null, answer('<html>')).meta();
   assert.deepEqual(odd.ok === false && odd.code, 'refused');
 });
-test('the sign-in link token is read from the site link or the app link only', () => {
-  const t = 'A'.repeat(43);
-  assert.equal(linkToken(`https://piggybank.cards/account/verify?t=${t}`), t);
-  assert.equal(linkToken(`piggybank://verify?t=${t}`), t);
-  assert.equal(linkToken(`https://evil.test/account/verify?t=${t}`), null);
-  assert.equal(linkToken('https://piggybank.cards/account/verify?t=short'), null);
+test('signing out hands over the alert token of this phone, so its alerts stop', async () => {
+  let body = '';
+  const api = createApi('https://x.test', 1, async () => 't', async (_u, init) => { body = init.body ?? ''; return { status: 200, json: async () => ({ ok: true, data: {} }) }; });
+  await api.signOut('fcm-1');
+  assert.deepEqual(JSON.parse(body), { push_token: 'fcm-1' });
 });

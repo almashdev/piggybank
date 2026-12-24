@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Linking } from 'react-native';
 import { Image } from 'react-native';
-import { Button, Note, P, Row } from '@almash/kit/native-app/ui';
+import { Button, Note, P, Row } from '../../ui/ui';
 import { adminApi } from '../../admin-api';
 import { label, usd, when, type FieldDef } from '../../admin-form';
 import { Act, Form, Page, Section, Status, Tiles, rd, type Block } from './kit';
@@ -94,7 +94,7 @@ function Queue({ filter, views, status }: { filter: Fl; views: Fl; status: strin
   const newPost: FieldDef[] = [{ key: 'pillar', label: 'Pillar', kind: 'select', options: PILLARS, init: 'product' }, { key: 'kind', label: 'Organic or paid', kind: 'select', options: [['organic', 'Organic'], ['paid', 'Paid (a boost or ad request follows)']], init: 'organic' },
     { key: 'format', label: 'Format', kind: 'select', options: [['text', 'Text'], ['image', 'Image or carousel'], ['video', 'Short video'], ['telegram', 'Telegram post or poll']], init: 'text' }, { key: 'title', label: 'Title (for the team)' },
     { key: 'caption', label: 'Caption', kind: 'long', required: true }, { key: 'link', label: 'Link (piggybank.cards only, optional)', kind: 'url' }, { key: 'media_brief', label: 'Media brief (optional)' },
-    { key: 'at', label: 'When (audience time zone, Toronto by default), YYYY-MM-DDTHH:MM', kind: 'datetime', required: true },
+    { key: 'at', label: 'When (audience time zone, Toronto by default)', kind: 'datetime', required: true },
     ...CHANNELS.map(([k, l]): FieldDef => ({ key: `ch_${k}`, label: l, kind: 'check', as: 'b', init: 'false' }))];
   return <Page filter={views} deps={[status]} load={async () => { const [q, r] = await Promise.all([rd<V[]>('social_queue', { status }, 'staff'), rd<Rules>('social_media_rules', {}, 'staff')]); if (!q.ok) return q; if (!r.ok) return r; return { ok: true as const, data: { q: q.data, r: r.data } }; }}
     empty={{ title: status === 'open' ? 'No posts waiting for approval.' : 'Nothing here.' }}
