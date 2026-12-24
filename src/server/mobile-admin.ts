@@ -25,6 +25,7 @@ import { runSimulation } from './card-sim';
 import { ApiRefusal, bad, str } from './mobile-core';
 import { isInvestorToken, linkTokenOf } from './investor-link';
 import type { Ext } from './mobile-ext';
+import { clearSharedReads } from '@almash/kit/src/db/index.ts';
 
 // The Admin portal and the investor portal in the app (apps/piggybank-native, slice admin). Admin screens use the
 // staff bearer token (the same signed staff session id the browser cookie holds) and call the same named door reads and
@@ -44,7 +45,7 @@ async function staff(req: Request, admin = true): Promise<Session> {
   return s;
 }
 type Tier = 'staff' | 'admin' | 'super';
-const door = <T>(s: Session, kind: 'read' | 'do', tier: Tier, name: string, p: Record<string, unknown> = {}) => call<T>('door', { p_sid: s.sid, p_call: `${tier}_${kind}`, p_name: name, p });
+const door = <T>(s: Session, kind: 'read' | 'do', tier: Tier, name: string, p: Record<string, unknown> = {}) => call<T>('door', { p_sid: s.sid, p_call: `${tier}_${kind}`, p_name: name, p }).then((r) => { if (kind === 'do') clearSharedReads(); return r; });
 const refuse = (e: unknown) => new ApiRefusal('refused', dbMessage(e), 400);
 
 /** The form the kit's investor and academy helpers read, rebuilt from the app's JSON body. */

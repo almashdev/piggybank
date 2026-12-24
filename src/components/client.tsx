@@ -1,5 +1,6 @@
 'use client';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useLayoutEffect, useState } from 'react';
+import { KeepForm, forgetKept } from '@almash/kit/forms/keep';
 import { usePathname, useRouter } from 'next/navigation';
 import '@almash/kit/ui/cookie-bar.css';
 import { CookieBar } from '@almash/kit/ui/cookie-bar';
@@ -52,8 +53,9 @@ export type FormState = { ok?: string; error?: string; detail?: string; code?: s
 type Action = (s: FormState, fd: FormData) => Promise<FormState>;
 
 /** A form that keeps what was typed, says what is missing beside the button, and shows the server's answer in plain words. */
-export function ActionForm({ action, children, submit, className = 'stack', small, guide, reveal }: { action: Action; children: React.ReactNode; submit: string; className?: string; small?: boolean; guide?: string; /** the answer's prize shows in the cookie jar first (the welcome prize game) */ reveal?: boolean }) {
+export function ActionForm({ action, children, submit, className = 'stack', small, guide, reveal, keep }: { /** a public form's name: what was typed stays in the visitor's browser for a day */ keep?: string; action: Action; children: React.ReactNode; submit: string; className?: string; small?: boolean; guide?: string; /** the answer's prize shows in the cookie jar first (the welcome prize game) */ reveal?: boolean }) {
   const [st, run, pending] = useActionState<FormState, FormData>(action, null);
+  useLayoutEffect(() => { if (keep && st?.ok) forgetKept(keep); }, [keep, st]);
   const [missing, setMissing] = useState<string[]>([]);
   const portal = /^\/(staff|admin|account|business)(\/|$)/.test(usePathname() ?? ''); // a public form keeps its answer on the page
   return (
@@ -61,6 +63,7 @@ export function ActionForm({ action, children, submit, className = 'stack', smal
       const bad = [...e.currentTarget.querySelectorAll<HTMLInputElement>('input,textarea,select')].filter((i) => !i.checkValidity());
       if (bad.length) { e.preventDefault(); setMissing(bad.map((i) => i.labels?.[0]?.textContent?.trim() || i.getAttribute('aria-label') || i.name)); bad[0]!.focus(); } else setMissing([]);
     }}>
+      {keep && <KeepForm name={keep} />}
       {children}
       {missing.length > 0 && <p className="alert" role="alert">Check: {missing.join(', ')}.</p>}
       {st?.error && <p className="alert" role="alert">{st.error}</p>}

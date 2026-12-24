@@ -20,7 +20,7 @@ const Consent = () => <label className="row"><input type="checkbox" name="consen
 
 export function LeadForm({ form, path, withMessage }: { form: string; path: string; withMessage?: boolean }) {
   return (
-    <ActionForm action={leadAction} submit="Send">
+    <ActionForm action={leadAction} submit="Send" keep={`lead-${form}`}>
       <input type="hidden" name="form" value={form} /><input type="hidden" name="path" value={path} />
       <div className="field"><label className="label" htmlFor={`${form}-email`}>Email</label><input className="input" id={`${form}-email`} name="email" type="email" autoComplete="email" required maxLength={254} data-track="form_started" /><AppleRelayNote inputId={`${form}-email`} className="hint" /></div>
       {withMessage && <>
@@ -33,7 +33,7 @@ export function LeadForm({ form, path, withMessage }: { form: string; path: stri
 }
 export function ApplyForm({ slug }: { slug: string }) {
   return (
-    <ActionForm action={applyAction} submit="Send my application">
+    <ActionForm action={applyAction} submit="Send my application" keep={`apply-${slug}`}>
       <input type="hidden" name="slug" value={slug} />
       <div className="field"><label className="label" htmlFor="a-name">Name</label><input className="input" id="a-name" name="name" autoComplete="name" required maxLength={120} /></div>
       <div className="field"><label className="label" htmlFor="a-email">Email</label><input className="input" id="a-email" name="email" type="email" autoComplete="email" required maxLength={254} /><AppleRelayNote inputId="a-email" className="hint" /></div>
@@ -46,7 +46,7 @@ export function ApplyForm({ slug }: { slug: string }) {
 }
 export function PlayForm() {
   return (
-    <ActionForm action={playAction} submit="Play" reveal>
+    <ActionForm action={playAction} submit="Play" reveal keep="play">
       <input type="hidden" name="path" value="/play" />
       <div className="field"><label className="label" htmlFor="g-email">Email (we send your prize code here)</label><input className="input" id="g-email" name="email" type="email" autoComplete="email" required maxLength={254} /><AppleRelayNote inputId="g-email" className="hint" /></div>
       <Consent /><Guard />
