@@ -80,7 +80,7 @@ const S: Record<string, Spec> = {
   rewards_terms_change: { subject: (x) => `Terms change on ${v(x, 'date')}`, pre: (x) => v(x, 'what'), h: (x) => `What changes on ${v(x, 'date')}`, p: (x) => [v(x, 'what')],
     rows: (x) => [['Now', v(x, 'old')], [`From ${v(x, 'date')}`, v(x, 'new')]], after: () => ['Points you already have stay yours. You can use them before or after that date.'], button: ['Read the points terms', '/rewards-terms'] },
   monthly_statement: { subject: (x) => `Your ${v(x, 'month')} statement`, pre: (x) => `Closing balance ${v(x, 'closing')}.`, h: (x) => `Your ${v(x, 'month')} statement`,
-    rows: (x) => [['Opening balance', v(x, 'opening')], ['Added to your card', v(x, 'topups')], ['Funding fees', v(x, 'fees')], ['Spent', v(x, 'spent')], ['Refunds', v(x, 'refunds')], ['Points earned', v(x, 'points')], ['Closing balance', v(x, 'closing')]],
+    rows: (x) => [['Opening balance', v(x, 'opening')], ['Money in', v(x, 'money_in')], ['Money out', v(x, 'money_out')], ['Closing balance', v(x, 'closing')], ['Points earned', v(x, 'points')]],
     after: () => ['The full statement, as PDF and CSV, is under Payments.'], button: ['Open the statement', '/account/transactions'] }
 };
 const cut = (s: string, n: number): string => { const t = s.replace(/\s+/g, ' ').trim(); return t.length <= n ? t : `${t.slice(0, n - 3).replace(/\s+\S*$/, '')}...`; };

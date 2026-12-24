@@ -24,8 +24,10 @@ export async function act(_: ActState, fd: FormData): Promise<ActState> {
     else if (k.startsWith('j:')) { try { p[k.slice(2)] = JSON.parse(raw); } catch { return { error: 'That value is not in the allowed form.' }; } }
     else p[k] = raw;
   }
+  let notice: string | undefined;
   try {
-    const out = await write<{ email?: string; body?: string } | null>(tier as 'staff', name, p);
+    const out = await write<{ email?: string; body?: string; notice?: string } | null>(tier as 'staff', name, p);
+    notice = out?.notice;   // what happened, when it is not simply saved (a change of terms that starts later)
     if (name === 'inbox_reply') await sendTelegramQueue(5).catch(() => 0);
     if (name === 'cardholder_reply' && out?.email) await queueEmail('cardholder_support_reply', out.email, { body: out.body });
   } catch (e) {
@@ -33,7 +35,7 @@ export async function act(_: ActState, fd: FormData): Promise<ActState> {
     return { error: dbMessage(e) };
   }
   if (path.startsWith('/')) revalidatePath(path);
-  return { ok: String(fd.get('_done') ?? 'Saved.') };
+  return { ok: notice ?? String(fd.get('_done') ?? 'Saved.') };
 }
 
 /** Invite a team member: the first password is made here, shown once to the inviter, and never emailed. */

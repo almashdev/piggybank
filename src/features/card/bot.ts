@@ -157,7 +157,7 @@ export function makeBot(d: BotDeps) {
       case '/support': return void say(chat, '🛟 Write your question here in one message and a person replies in this chat. Support never messages you first and never asks for your PIN or card details.', [[cb('Freeze my cards', '/freeze'), url('My cases', '/account/cases')]], edit);
       case '/status': {
         const s = await d.db<{ overall: number; components: Array<{ name: string; status: string }> }>('status_public', {});
-        const down = s.components.filter((c) => c.status !== 'operational');
+        const down = s.components.filter((c) => !['operational', 'unknown'].includes(c.status));
         return void say(chat, down.length ? `⏳ ${down.map((c) => `${c.name}: ${c.status.replace(/_/g, ' ')}`).join('\n')}` : '✅ Everything is working.', [[url('Status page', '/status')]], edit);
       }
       case '/verify': {

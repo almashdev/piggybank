@@ -15,6 +15,10 @@ export interface Telegram {
   leaveChat(chatId: string | number): Promise<boolean>;
   setWebhook(url: string, secret: string): Promise<boolean>;
   setCommands(commands: Array<{ command: string; description: string }>): Promise<boolean>;
+  /** Is the bot answering: Telegram knows it, and Telegram's own messages to our webhook get through. */
+  health(): Promise<{ ok: boolean; error?: string }>;
+  /** A public channel the bot can see, by "@name" or id; null when it cannot. */
+  channel(ref: string): Promise<{ id: number; handle: string | null } | null>;
 }
 export interface TgInbound { update_id: number; chat_id: number; user_id: number; username?: string; first_name?: string; text: string; message_id?: number }
 export interface TgCallback { update_id: number; callback_id: string; user_id: number; chat_id: number; message_id: number; data: string; username?: string }
@@ -42,8 +46,11 @@ export function parseCallback(raw: unknown): TgCallback | null {
 }
 /** A message in a group or channel: the bot works only in private chats, so it says so and leaves. */
 export function groupChat(raw: unknown): number | null {
-  const u = raw as { message?: { chat?: { id?: unknown; type?: unknown } }; my_chat_member?: { chat?: { id?: unknown; type?: unknown } } };
+  const u = raw as { message?: { chat?: { id?: unknown; type?: unknown; username?: unknown } }; my_chat_member?: { chat?: { id?: unknown; type?: unknown; username?: unknown } } };
   const c = u?.message?.chat ?? u?.my_chat_member?.chat;
+  // our own public channel is where updates are posted: the bot stays in it
+  const own = (process.env.TELEGRAM_CHANNEL_ID ?? '').trim().replace(/^@/, '').toLowerCase();
+  if (c?.type === 'channel' && own && (String(c.id) === own || (typeof c.username === 'string' && c.username.toLowerCase() === own))) return null;
   return c && typeof c.id === 'number' && (c.type === 'group' || c.type === 'supergroup' || c.type === 'channel') ? c.id : null;
 }
 
@@ -83,7 +90,23 @@ export function realTelegram(token: string, fetcher: typeof fetch = fetch): Tele
       const { json } = await api('setWebhook', { url, secret_token: secret, allowed_updates: ['message', 'callback_query', 'my_chat_member'], drop_pending_updates: true });
       return json.ok === true;
     },
-    async setCommands(commands) { return (await api('setMyCommands', { commands })).json.ok === true; }
+    async setCommands(commands) { return (await api('setMyCommands', { commands })).json.ok === true; },
+    async health() {
+      try {
+        const me = await api('getMe', {});
+        if (me.json.ok !== true) return { ok: false, error: me.json.description ?? `telegram answered ${me.status}` };
+        const w = (await api('getWebhookInfo', {})).json.result as { url?: string; last_error_date?: number; pending_update_count?: number } | undefined;
+        if (!w?.url) return { ok: false, error: 'the webhook is not set' };
+        // an old error with nothing waiting is over
+        if ((w.pending_update_count ?? 0) > 0 && w.last_error_date && Date.now() / 1000 - w.last_error_date < 300) return { ok: false, error: 'messages to the bot are not arriving' };
+        return { ok: true };
+      } catch (e) { return { ok: false, error: (e as Error).message }; }
+    },
+    async channel(ref) {
+      const { json } = await api('getChat', { chat_id: /^-?\d+$/.test(ref) ? Number(ref) : `@${ref.replace(/^@/, '')}` });
+      const c = json.result as { id?: number; type?: string; username?: string } | undefined;
+      return json.ok && c?.type === 'channel' && typeof c.id === 'number' ? { id: c.id, handle: c.username ?? null } : null;
+    }
   };
 }
 
@@ -110,6 +133,8 @@ export class FakeTelegram implements Telegram {
   async leaveChat(chatId: string | number) { this.left.push(chatId); return true; }
   async setWebhook() { return true; }
   async setCommands(c: Array<{ command: string; description: string }>) { this.commands = c; return true; }
+  async health() { return this.failWith ? { ok: false, error: this.failWith } : { ok: true }; }
+  async channel(ref: string) { return this.failWith ? null : { id: -1009000000001, handle: /^-?\d+$/.test(ref) ? null : ref.replace(/^@/, '') }; }
 }
 
 const g = globalThis as { __pbFakeTg?: FakeTelegram };

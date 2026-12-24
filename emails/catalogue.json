@@ -61,7 +61,7 @@
   {"code": "account_deletion_done", "to": "cardholder (deleted)", "category": "transactional", "when": "The personal data is erased after the holding period; the last email, then the address is removed", "vars": []},
   {"code": "tier_receipt", "to": "cardholder", "category": "transactional", "when": "A tier is bought from the balance", "vars": ["tier", "amount", "date", "until", "balance"]},
   {"code": "tier_renewal", "to": "cardholder", "category": "transactional", "when": "A bought tier ends in 30 days, and again in 7 days", "vars": ["tier", "days", "date", "price", "needed"]},
-  {"code": "monthly_statement", "to": "cardholder", "category": "transactional", "when": "On the 1st, for the month that ended, when the account had activity", "vars": ["month", "opening", "topups", "fees", "spent", "refunds", "points", "closing"]},
+  {"code": "monthly_statement", "to": "cardholder", "category": "transactional", "when": "On the 1st, for the month that ended, when the account had activity", "vars": ["month", "opening", "money_in", "money_out", "points", "closing"]},
   {"code": "sign_in_alert", "to": "cardholder", "category": "transactional", "when": "A sign-in from a device or country not seen before", "vars": ["device", "country", "time", "link"]},
   {"code": "referral_paid", "to": "cardholder", "category": "transactional", "when": "Referral earnings were paid: one notice a day with the sum", "vars": ["amount", "count", "balance"]},
   {"code": "friend_joined", "to": "cardholder", "category": "transactional", "when": "A friend opens an account with the link (never who)", "vars": ["friends", "share", "active"]},

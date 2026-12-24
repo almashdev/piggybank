@@ -54,3 +54,19 @@ test('button presses and group chats are read', () => {
   assert.equal(groupChat({ message: { chat: { id: -100, type: 'supergroup' } } }), -100);
   assert.equal(groupChat(upd()), null);
 });
+
+test('the bot leaves groups, but stays in our own status channel', () => {
+  const was = process.env.TELEGRAM_CHANNEL_ID;
+  process.env.TELEGRAM_CHANNEL_ID = '@ExampleStatus';
+  try {
+    assert.equal(groupChat({ my_chat_member: { chat: { id: -1001, type: 'channel', username: 'examplestatus' } } }), null);
+    assert.equal(groupChat({ my_chat_member: { chat: { id: -1002, type: 'channel', username: 'other' } } }), -1002);
+  } finally { if (was === undefined) delete process.env.TELEGRAM_CHANNEL_ID; else process.env.TELEGRAM_CHANNEL_ID = was; }
+});
+test('health: no webhook, or messages that do not arrive, is not healthy', async () => {
+  const run = async (w: object) => (await realTelegram('t', (async (u: string) => Response.json(String(u).endsWith('getMe') ? { ok: true, result: {} } : { ok: true, result: w })) as unknown as typeof fetch).health()).ok;
+  assert.equal(await run({ url: '' }), false);
+  assert.equal(await run({ url: 'https://example.test/x', pending_update_count: 5, last_error_date: Math.floor(Date.now() / 1000) }), false);
+  assert.equal(await run({ url: 'https://example.test/x', pending_update_count: 0, last_error_date: Math.floor(Date.now() / 1000) }), true);
+  assert.equal((await realTelegram('t', (async () => Response.json({ ok: false, description: 'Unauthorized' }, { status: 401 })) as unknown as typeof fetch).health()).ok, false);
+});

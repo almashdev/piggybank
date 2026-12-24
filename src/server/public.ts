@@ -50,3 +50,7 @@ export async function dailyKey(): Promise<string> {
 export const unsubToken = (email: string) => hmacHex(env.cookieSecret(), `unsub:${email.toLowerCase()}`).slice(0, 32);
 export const unsubOk = (email: string, token: string) => safeEqual(unsubToken(email), token);
 export const unsubUrl = (email: string) => `${env.origin()}/unsubscribe?e=${encodeURIComponent(email)}&t=${unsubToken(email)}`;
+/** Status updates by email: the confirm and the stop link, each with its own HMAC over the address. */
+export const statusSubOk = (email: string, what: 'confirm' | 'stop', token: string) => safeEqual(statusSubToken(email, what), token);
+const statusSubToken = (email: string, what: 'confirm' | 'stop') => hmacHex(env.cookieSecret(), `status:${what}:${email.toLowerCase()}`).slice(0, 32);
+export const statusSubUrl = (email: string, what: 'confirm' | 'stop') => `${env.origin()}/status/updates?do=${what}&e=${encodeURIComponent(email)}&t=${statusSubToken(email, what)}`;
