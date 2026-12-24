@@ -13,10 +13,10 @@ export async function Guard() {
   const nonce = nonce0;
   return (<>
     <div className="sr" aria-hidden="true"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
-    {key && <><div className="cf-turnstile" data-sitekey={key} data-theme="dark" /><Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="lazyOnload" nonce={nonce} /></>}
+    {key && <><div className="cf-turnstile" data-sitekey={key} data-theme="dark" data-size="flexible" /><Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="lazyOnload" nonce={nonce} /></>}
   </>);
 }
-const Consent = () => <label className="row"><input type="checkbox" name="consent_marketing" /> <span>Also send me PiggyBank news by email. Optional.</span></label>;
+const Consent = () => <label className="tick"><input type="checkbox" name="consent_marketing" /><span>Also send me PiggyBank news by email. Optional.</span></label>;
 
 export function LeadForm({ form, path, withMessage }: { form: string; path: string; withMessage?: boolean }) {
   return (

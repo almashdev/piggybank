@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import { searchItems, snippet, tokens, type SearchItem } from './index-items.ts';
 
 const ITEMS: SearchItem[] = [
-  { path: '/fees', title: 'Fees and limits', text: 'The published fee schedule', kind: 'Page' },
+  { path: '/fees', title: 'Fees and limits', text: 'The published fee schedule', words: 'usdt cost', kind: 'Page' },
   { path: '/faq', title: 'What does it cost?', text: 'The Fees and limits page shows the schedule.', kind: 'Question' },
   { path: '/spend/usdt/trc20', title: 'USDT on TRON', text: 'Top up the card with USDT on TRON', kind: 'Guide' }
 ];
 test('every word must match, and a title match ranks first', () => {
   assert.deepEqual(searchItems(ITEMS, 'fees').map((h) => h.path), ['/fees', '/faq']);
   assert.deepEqual(searchItems(ITEMS, 'usdt tron').map((h) => h.path), ['/spend/usdt/trc20']);
-  assert.deepEqual(searchItems(ITEMS, 'usdt fees'), []);
+  assert.deepEqual(searchItems(ITEMS, 'usdt fees').map((h) => h.path), ['/fees']);   // by the page's own search words
+  assert.deepEqual(searchItems(ITEMS, 'usdt careers'), []);
   assert.deepEqual(searchItems(ITEMS, '  '), []);
   assert.deepEqual(searchItems(ITEMS, '<script>'), []);
 });

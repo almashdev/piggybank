@@ -1,7 +1,8 @@
 // Site search over what the site already publishes. ported in shape from carmacars f/search/index-items.ts: a small
-// list of items (fixed pages, questions, the gated coin and comparison pages, open roles) is built on the server and
-// matched in memory. Every word of the query must match; a word in the title counts three times a word in the text.
-export interface SearchItem { path: string; title: string; text: string; kind: 'Page' | 'Question' | 'Guide' | 'Role' }
+// list of items (server/search-list.ts) is built on the server and
+// matched in memory. Every word of the query must match; a word in the title counts
+// three times a word in the text or in the item's own search words.
+export interface SearchItem { path: string; title: string; text: string; /** more words it answers to, not shown */ words?: string; kind: 'Page' | 'Question' | 'Article' | 'Guide' | 'Place' | 'Role' }
 export interface SearchHit { path: string; title: string; snippet: string; kind: SearchItem['kind'] }
 
 export const tokens = (q: string): string[] => [...new Set((q.toLowerCase().match(/[a-z0-9]{2,}/g) ?? []))].slice(0, 8);
@@ -14,7 +15,7 @@ export function searchItems(items: readonly SearchItem[], q: string, limit = 20)
     const title = i.title.toLowerCase(), text = i.text.toLowerCase();
     let s = 0;
     for (const w of t) {
-      const inTitle = title.includes(w), inText = text.includes(w);
+      const inTitle = title.includes(w), inText = text.includes(w) || (i.words ?? '').includes(w);
       if (!inTitle && !inText) { s = 0; break; }
       s += (inTitle ? 3 : 0) + (inText ? 1 : 0);
     }
