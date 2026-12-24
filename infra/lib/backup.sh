@@ -267,7 +267,9 @@ walg() (
   local uid
   uid=$(docker exec "$PG_CONTAINER" id -u postgres)
   walg_export
-  docker run --rm -i --network "container:$PG_CONTAINER" --user "$uid" "${WALG_FLAGS[@]}" \
+  # wal-g looks up the name of the user it runs as; the plain image does not know the database's user
+  echo "postgres:x:$uid:$uid::/tmp:/bin/sh" > "$A/run/walg-passwd"; chmod 644 "$A/run/walg-passwd"
+  docker run --rm -i --network "container:$PG_CONTAINER" -v "$A/run/walg-passwd:/etc/passwd:ro" --user "$uid" "${WALG_FLAGS[@]}" \
     -e PGHOST=/var/run/postgresql -e PGUSER="$PG_SUPERUSER" -e PGDATABASE=postgres -e PGDATA=/var/lib/postgresql/data \
     -v "$A/data/pg:/var/lib/postgresql/data:ro" -v "$A/run/pg-socket:/var/run/postgresql" -v "$A/backup/wal-spool:/wal-spool" \
     -v "$A/bin/wal-g:/usr/local/bin/wal-g:ro" -v /etc/ssl/certs:/etc/ssl/certs:ro -v "$B/pitr:$B/pitr" \
@@ -280,7 +282,8 @@ backup_wal_push() {
   [ -s "$WALG_ENV" ] || return 0
   exec 9> "$STATE/wal-push.lock"; flock -n 9 || return 0
   while IFS= read -r f; do
-    if walg wal-push "/wal-spool/$f" > /dev/null 2> "$STATE/wal-push.err"; then rm -f "$B/wal-spool/$f"; n=$((n + 1))
+    # without its own stdin the container would read the rest of this list, and one file a minute would be sent
+    if walg wal-push "/wal-spool/$f" < /dev/null > /dev/null 2> "$STATE/wal-push.err"; then rm -f "$B/wal-spool/$f"; n=$((n + 1))
     else
       alert wal-push fault "WAL push failed: $(tail -n 2 "$STATE/wal-push.err" | tr '\n' ' ' | cut -c1-200)"
       return 1
@@ -319,8 +322,9 @@ backup_pitr_test() {
   pg_super postgres -Atc 'select pg_switch_wal()' > /dev/null; sleep 5; backup_wal_push
   walg backup-fetch "$w/data" LATEST
   touch "$w/data/recovery.signal"
+  # max_connections: Postgres refuses to replay with fewer than the source had
   local rc=(-c archive_mode=off -c "restore_command=/usr/local/bin/wal-g wal-fetch %f %p" -c recovery_target_action=promote
-    -c shared_buffers=512MB -c max_connections=30 -c "hba_file=/etc/pb/pg_hba.conf")
+    -c shared_buffers=256MB -c "max_connections=$(pg_super postgres -Atc 'show max_connections')" -c "hba_file=/etc/pb/pg_hba.conf")
   [ -n "$target" ] && rc+=(-c "recovery_target_time=$target")
   walg_export
   # it needs the network for wal-fetch (the bucket) but has no business network and no published port
@@ -328,6 +332,7 @@ backup_pitr_test() {
     -v "$A/data/pg-conf:/etc/pb:ro" -v "$A/bin/wal-g:/usr/local/bin/wal-g:ro" "$img" postgres "${rc[@]}" > /dev/null
   for i in $(seq 1 180); do
     docker exec -u postgres "$name" psql -XAtq -h /var/run/postgresql -U "$PG_SUPERUSER" -d postgres -c 'select not pg_is_in_recovery()' 2>/dev/null | grep -q t && break
+    [ "$(docker inspect -f '{{.State.Running}}' "$name")" = true ] || { docker logs --tail 30 "$name" >&2; die "the copy stopped before it had replayed the changes"; }
     sleep 5
     [ "$i" = 180 ] && { docker logs --tail 30 "$name" >&2; die "recovery did not finish in 15 minutes"; }
   done

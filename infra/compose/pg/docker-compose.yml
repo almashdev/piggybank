@@ -45,8 +45,8 @@ services:
       - ${PB_HOME:-/opt/pb}/backup/flag:/etc/pb-backup:ro
       - ./wal-archive.sh:/usr/local/bin/wal-archive:ro
     healthcheck:
-      # over TCP: the first start is a socket-only server that must not count as ready
-      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-U", "postgres"]
+      # the first start is a helper server that must not count as ready: the real one is process 1
+      test: ["CMD-SHELL", "pg_isready -q -h /var/run/postgresql -U postgres && [ \"$$(head -n 1 /var/lib/postgresql/data/postmaster.pid)\" = 1 ]"]
       interval: 5s
       timeout: 5s
       retries: 20
