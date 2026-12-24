@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform, View } from 'react-native';
-import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
 import * as QuickActions from 'expo-quick-actions';
-import * as ScreenOrientation from 'expo-screen-orientation';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { colors } from './src/theme';
-import { ThemeProvider, WIDE, space } from './src/ui/theme';
+import { ThemeProvider, space } from './src/ui/theme';
 import { Button, P, Pressy, Screen, Sheet, Skeleton } from './src/ui/ui';
 import { Cover, CoverCtx } from './src/ui/cover';
 import { Icon } from './src/icons';
@@ -24,7 +23,8 @@ import { covered, onAppState, type Away } from './src/lock';
 import { placeOf, type Place } from './src/links';
 import { endAlerts, prepareAlerts, refreshAlerts, registerStaffAlerts, removeStaffAlerts } from './src/push';
 import { Shell, type PortalDef, type Target } from './src/shell';
-import { Boundary, barLook, navRef } from './src/nav';
+import { setHere } from '@almash/kit/native-app/problem';
+import { Boundary, Over, barLook, navRef } from './src/nav';
 import { SHORTCUTS } from './src/shortcuts';
 import { clearWidget } from './src/widget';
 import { SignIn } from './src/screens/SignIn';
@@ -185,22 +185,23 @@ function Main() {
   const auth = useMemo<Auth>(() => ({ staff, customer, test: !!meta?.test, signOutCustomer: () => signedOut(true), signOutStaff: () => staffOut(true), askSignIn, signedIn, staffIn, go: (p) => { void go(p); } }), [staff, customer, meta, signedOut, staffOut, askSignIn, signedIn, staffIn, go]);
   const cover = useMemo(() => ({ on: !front && (customer || !!staff || !!investor), locked, unlock: () => { void doUnlock(); }, out: async () => { await setBiometric(false); await signedOut(true); if (now.current.staff) await staffOut(true); await investorSignedIn(null); setLocked(false); } }), [front, customer, staff, investor, locked, doUnlock, signedOut, staffOut]);
 
-  if (state === 'loading') return <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: 60 }}><Screen><Skeleton lines={5} /></Screen></View>;
+  if (state === 'loading') return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><Screen><Skeleton lines={5} /></Screen></SafeAreaView>;
   if (state === 'update') {
     const store = Platform.OS === 'ios' ? meta?.store?.ios ?? 'https://apps.apple.com/search?term=PiggyBank%20card' : 'https://play.google.com/store/apps/details?id=cards.piggybank.app';
-    return <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: 60 }}><Screen><P>There is a newer PiggyBank app. Update it to go on. Your card keeps working.</P><Button title="Open the store" onPress={() => { Linking.openURL(store).catch(() => Linking.openURL(siteBase)); }} /></Screen></View>;
+    return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><Screen><P>There is a newer PiggyBank app. Update it to go on. Your card keeps working.</P><Button title="Open the store" onPress={() => { Linking.openURL(store).catch(() => Linking.openURL(siteBase)); }} /></Screen></SafeAreaView>;
   }
   const Close = () => <Pressy label="Close" onPress={() => navRef.goBack()}><View style={{ width: 44, alignItems: 'center' }}><Icon name="close" size={22} color={colors.text} /></View></Pressy>;
-  const modal = { presentation: 'modal' as const, headerLeft: () => null, headerRight: Close };
+  // the whole window: a page sheet has its own size and edges on a folding phone, and a drag that closes it would lose what was typed
+  const modal = { presentation: 'fullScreenModal' as const, animation: 'slide_from_bottom' as const, headerLeft: () => null, headerRight: Close };
   return (
     <AuthCtx.Provider value={auth}>
       <CoverCtx.Provider value={cover}>
         <View style={{ flex: 1, backgroundColor: colors.bg }}>
-          <NavigationContainer ref={navRef} theme={navTheme} onReady={release}>
+          <NavigationContainer ref={navRef} theme={navTheme} onReady={release} onStateChange={() => { const r = navRef.getCurrentRoute(); setHere(`/${(r?.params as { name?: string } | undefined)?.name ?? r?.name ?? ''}`); }}>
             <Root.Navigator screenOptions={barLook}>
               <Root.Screen name="Main" options={{ headerShown: false }}>{() => <Boundary><Shell portals={portals} pid={pid} choose={setPid} target={target} /></Boundary>}</Root.Screen>
-              <Root.Screen name="SignIn" component={SignIn} options={{ ...modal, title: 'Sign in' }} listeners={{ beforeRemove: () => { if (!now.current.customer) after.current = null; } }} />
-              <Root.Screen name="StaffSignIn" component={StaffSignIn} options={{ ...modal, title: 'Team sign-in' }} />
+              <Root.Screen name="SignIn" options={{ ...modal, title: 'Sign in' }} listeners={{ beforeRemove: () => { if (!now.current.customer) after.current = null; } }}>{() => <Over><SignIn /></Over>}</Root.Screen>
+              <Root.Screen name="StaffSignIn" options={{ ...modal, title: 'Team sign-in' }}>{() => <Over><StaffSignIn /></Over>}</Root.Screen>
             </Root.Navigator>
           </NavigationContainer>
           <Sheet open={!!say} onClose={() => setSay(null)} title={say?.title ?? ''}><P>{say?.text ?? ''}</P><View style={{ paddingTop: space.s }}><Button title="OK" onPress={() => setSay(null)} /></View></Sheet>
@@ -212,7 +213,5 @@ function Main() {
 }
 
 export default function App() {
-  // a phone stays upright; a tablet or an unfolded phone turns freely (iPhone and iPad take this from app.json)
-  useEffect(() => { if (Platform.OS === 'android' && initialWindowMetrics && Math.min(initialWindowMetrics.frame.width, initialWindowMetrics.frame.height) < Math.min(WIDE, 600)) ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {}); }, []);
   return <SafeAreaProvider initialMetrics={initialWindowMetrics}><ThemeProvider><StatusBar style="light" /><Boundary><Main /></Boundary></ThemeProvider></SafeAreaProvider>;
 }

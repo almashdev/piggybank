@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { Button, Card as Box, Dot, Empty, Field, Note, P, Pressy, Reveal, Row, Screen } from '../../ui/ui';
 import { FIXED_TEXT, space, type, useLayout, useTheme } from '../../ui/theme';
@@ -59,13 +59,17 @@ function Pager({ cards, at, setAt }: { cards: CardJson[]; at: number; setAt: (i:
   const nav = useNav();
   const { c } = useTheme();
   const [w, setW] = useState(0);
-  const list = useRef<ScrollView>(null);
+  const list = useRef<ScrollViewInstance>(null);
   const face = Math.min(w, 380), gap = space.m;
   const step = face + gap;
+  // folded, opened or turned: the same card stays in front at its new size
+  const front = useRef(at), sized = useRef(0);
+  useEffect(() => { front.current = at; }, [at]);
+  useEffect(() => { if (sized.current && w) list.current?.scrollTo({ x: front.current * step, animated: false }); sized.current = w; }, [w, step]);
   return (
     <View style={{ gap: space.m }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
       {w ? <ScrollView ref={list} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" contentContainerStyle={{ gap, paddingHorizontal: (w - face) / 2 }} scrollEventThrottle={32}
-        onScroll={(e) => { const i = Math.max(0, Math.min(cards.length - 1, Math.round(e.nativeEvent.contentOffset.x / step))); if (i !== at) setAt(i); }}>
+        onScroll={(e) => { if (sized.current !== w || Math.abs(e.nativeEvent.layoutMeasurement.width - w) > 1) return; const i = Math.max(0, Math.min(cards.length - 1, Math.round(e.nativeEvent.contentOffset.x / step))); if (i !== at) setAt(i); }}>
         {cards.map((k) => <Pressable key={k.id} accessibilityRole="button" accessibilityLabel={`Open ${k.nickname}`} onPress={() => nav.push('AccountCards', { focus: k.id })} style={{ width: face }}><CardFace c={k} width={face} /></Pressable>)}
       </ScrollView> : <View style={{ height: 200 }} />}
       {cards.length > 1 ? <View accessibilityLabel={`Card ${at + 1} of ${cards.length}`} accessible style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>{cards.map((k, i) => <View key={k.id} style={{ width: i === at ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: i === at ? c.ink : c.surface }} />)}</View> : null}
@@ -76,14 +80,14 @@ function Pager({ cards, at, setAt }: { cards: CardJson[]; at: number; setAt: (i:
 function Body({ d, reload }: { d: Home; reload: () => Promise<void> }) {
   const nav = useNav();
   const { c } = useTheme();
-  const { two } = useLayout();
+  const { columns } = useLayout();
   const [at, setAt] = useState(0);
   const { busy, run, note } = useRun(reload);
   const toNext = d.next_tier_cents ? Math.max(d.next_tier_cents - d.spend_90d_cents, 0) : 0;
   const cards = d.cards ?? [], recent = d.recent ?? [];
   const k = cards[Math.min(at, cards.length - 1)];
   const left = (
-    <View style={{ gap: space.l, flex: two ? 1 : undefined }}>
+    <View style={{ gap: space.l, flex: columns ? 1 : undefined }}>
       {cards.length ? <Pager cards={cards} at={Math.min(at, cards.length - 1)} setAt={setAt} /> : <Box><Empty title="Your first card is being made" body="It shows up here in a few seconds." /></Box>}
       <View accessible accessibilityLabel={`Available ${usd(d.balance_cents)}, pending ${usd(d.pending_cents)}`} style={{ alignItems: 'center', gap: 2 }}>
         <Text style={{ color: c.text2, fontSize: type.small }}>Available</Text>
@@ -103,7 +107,7 @@ function Body({ d, reload }: { d: Home; reload: () => Promise<void> }) {
     </View>
   );
   const right = (
-    <View style={{ gap: space.m, flex: two ? 1 : undefined }}>
+    <View style={{ gap: space.m, flex: columns ? 1 : undefined }}>
       <Section title="Recent payments">
         {recent.length ? <><Payments rows={recent} /><Button title="All payments" kind="quiet" onPress={() => nav.push('AccountTransactions')} /></>
           : <Empty title="No payments yet" body="Top up, then your first payment shows up here in seconds." />}
@@ -113,7 +117,7 @@ function Body({ d, reload }: { d: Home; reload: () => Promise<void> }) {
   return (
     <View style={{ gap: space.l }}>
       <Banners d={d} />
-      {two ? <View style={{ flexDirection: 'row', gap: space.xl }}>{left}{right}</View> : <>{left}{right}</>}
+      <View style={{ flexDirection: columns ? 'row' : 'column', gap: columns ? space.xl : space.l }}>{left}{right}</View>
       <Help open={d.open_cases} />
       <Hint>{`The only fee is ${d.fee_bps / 100}% on each top-up, shown before you send. No PiggyBank fees on spending.`}</Hint>
       <Safety />

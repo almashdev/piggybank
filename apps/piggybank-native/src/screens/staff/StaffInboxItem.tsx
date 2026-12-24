@@ -9,7 +9,7 @@ interface Thread { chat: { chat_id: string; username: string | null; first_name:
 export function StaffInboxItem({ chat }: { chat: string }) {
   const go = useGo();
   return (
-    <Page<Thread | null> load={() => door.read<Thread | null>('staff', 'inbox_thread', { chat_id: chat })} topics={['inbox']} empty={{ title: 'That chat was not found.' }}>
+    <Page<Thread | null> talk load={() => door.read<Thread | null>('staff', 'inbox_thread', { chat_id: chat })} topics={['inbox']} empty={{ title: 'That chat was not found.' }}>
       {(t, reload) => !t ? <Note kind="bad">That chat was not found.</Note> : (<>
         <H1>{t.chat.username ? `@${t.chat.username}` : t.chat.first_name || 'Telegram user'}</H1>
         <P quiet>Your reply is sent by the bot into the same Telegram chat. Status {t.chat.status}.</P>

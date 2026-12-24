@@ -12,7 +12,7 @@ export async function shareFile(f: File64): Promise<string | null> {
     const d = dir(); d.create({ intermediates: true });
     const file = new File(d, f.name.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 80));
     file.create();
-    if (f.text !== undefined) file.write(f.text); else if (f.data) file.write(fromBase64(f.data)); else return 'That file is empty.';
+    if (f.text !== undefined) file.writeSync(f.text); else if (f.data) file.writeSync(fromBase64(f.data)); else return 'That file is empty.';
     if (!(await Sharing.isAvailableAsync())) return 'This phone cannot open the file.';
     await Sharing.shareAsync(file.uri, { mimeType: f.type, dialogTitle: f.name });
     return null;

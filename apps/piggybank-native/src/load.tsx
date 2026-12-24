@@ -76,7 +76,7 @@ export function ListScreen<T>({ load, rows, empty, actions, onAction, header, de
     <PullActionsList data={shown} keyExtractor={(r: ListRow) => String(r.id)} onRefresh={reload} actions={actions} onAction={onAction ?? (() => {})} hasSearch={search} onSearch={() => setFind(true)} bar={refresh}
       contentContainerStyle={{ padding: space.l }}
       header={<View style={{ gap: space.m }}>{header}{find ? <Field label="Search this list" value={q} onChangeText={setQ} autoFocus autoCapitalize="none" returnKeyType="search" /> : null}<Saved at={at} error={error} reload={reload} /></View>}
-      ListEmptyComponent={first ? <View style={{ paddingTop: space.l }}><Skeleton rows={6} height={52} /></View> : data === null ? null : q ? <Empty title="Nothing matches" body="Try another word, or clear the search." /> : <Empty title={empty.title} body={empty.body} />}
+      ListEmptyComponent={first ? <View style={{ paddingTop: space.l }}><Skeleton rows={6} height={52} /></View> : data === null ? undefined : q ? <Empty title="Nothing matches" body="Try another word, or clear the search." /> : <Empty title={empty.title} body={empty.body} />}
       renderItem={({ item, index }: { item: ListRow; index: number }) => <>
         {item.group && item.group !== shown[index - 1]?.group ? <Text accessibilityRole="header" style={{ color: c.text2, fontSize: type.small, fontWeight: '700', paddingTop: space.l }}>{item.group}</Text> : null}
         <Row title={item.title} detail={item.detail} trailing={item.trailing} state={item.state} tone={item.tone} lead={item.lead} onPress={item.onPress} /></>} />

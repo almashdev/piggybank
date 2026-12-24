@@ -10,7 +10,7 @@ const WHO = { visitor: 'Visitor', staff: 'Team', ai: 'Assistant (automatic)', sy
 export function StaffChatItem({ id }: { id: string }) {
   const go = useGo();
   return (
-    <Page<T | null> load={() => door.read<T | null>('staff', 'chat', { id })} topics={['chat']} empty={{ title: 'That chat was not found.' }}>
+    <Page<T | null> talk load={() => door.read<T | null>('staff', 'chat', { id })} topics={['chat']} empty={{ title: 'That chat was not found.' }}>
       {(t, reload) => !t ? <Note kind="bad">That chat was not found.</Note> : (<>
         <H1>Website chat</H1>
         <P quiet>{`Started ${when(t.chat.created_at)} on ${t.chat.path ?? 'the site'} · status ${t.chat.status}${t.chat.ai ? ' · the assistant is answering' : ''}. Your reply appears in the visitor's chat window. After your first reply the automatic assistant no longer answers in this chat.`}</P>

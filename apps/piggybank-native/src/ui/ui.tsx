@@ -1,11 +1,11 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { ActivityIndicator, Alert, Animated, Easing, Image, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Easing, Image, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type HostInstance, type LayoutChangeEvent, type ScrollViewInstance, type TextInputProps } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContext, useScrollToTop } from '@react-navigation/native';
 import { HIT, motion, radius, space, type, useLayout, useTheme } from './theme';
 import { Icon, type IconName } from '../icons';
 import { Cover } from './cover';
+import { usePullHold } from './hold';
 
 // The app's component set: every screen uses these and nothing else. It began as a copy of the kit's native-app/rn/ui.tsx and
 // fixes what the kit still has: safe areas, the keyboard, sheets that scroll, a spoken selected state, pill buttons as on the site.
@@ -13,14 +13,14 @@ const ease = Easing.bezier(0.4, 0, 0.2, 1);
 const tick = () => { Haptics.selectionAsync().catch(() => {}); };
 export const success = () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
 
-/** True inside a tab: the tab bar already keeps the content clear of the home indicator. */
+/** True inside a tab: a tab bar at the bottom already keeps the content clear of the home indicator. */
 export const InTabs = createContext(false);
 /** The title in the bar above this screen: a page title that says the same is not drawn twice. */
 export const HeaderTitle = createContext<string | null>(null);
-export function useBottomPad(): number { const i = useSafeAreaInsets(); return useContext(InTabs) ? 0 : i.bottom; }
+export function useBottomPad(): number { const { edges, tabs } = useLayout(); return useContext(InTabs) && tabs === 'bar' ? 0 : edges.bottom; }
 
 /** How much of this view the keyboard covers, in points. Works with Android edge to edge, where the window no longer shrinks. */
-export function useKeyboardPad(ref: RefObject<View | null>): number {
+export function useKeyboardPad(ref: RefObject<HostInstance | null>): number {
   const [pad, setPad] = useState(0);
   useEffect(() => {
     const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
@@ -98,14 +98,36 @@ export function Field(p: TextInputProps & { label: string; error?: string }) {
   );
 }
 
-export function Screen({ children, scroll = true, pad = true }: { children: ReactNode; scroll?: boolean; pad?: boolean }) {
+/**
+ * Keeps a conversation at its newest message: it opens there, and follows a new message only while the person is at the end.
+ * Someone reading older ones stays where they are.
+ */
+export function useNewest(list: RefObject<ScrollViewInstance | null>, on: boolean) {
+  const at = useRef({ end: true, y: 0, view: 0, all: 0 }).current;
+  const settle = () => { if (on && at.end) list.current?.scrollToEnd({ animated: false }); };
+  return on ? {
+    scrollEventThrottle: 32,
+    onScroll: (e: { nativeEvent: { contentOffset: { y: number }; contentSize: { height: number }; layoutMeasurement: { height: number } } }) => {
+      const { contentOffset: o, contentSize: z, layoutMeasurement: m } = e.nativeEvent;
+      // only a move of the finger changes the answer: a turned, folded or resized window keeps what it was
+      if (Math.abs(z.height - at.all) < 2 && Math.abs(m.height - at.view) < 2) at.end = o.y + m.height >= z.height - 60;
+      at.all = z.height; at.view = m.height;
+    },
+    onContentSizeChange: (_w: number, h: number) => { at.all = h; settle(); },
+    onLayout: (e: LayoutChangeEvent) => { at.view = e.nativeEvent.layout.height; settle(); }
+  } : {};
+}
+
+/** `talk`: a conversation, which opens at its newest message and never moves someone who reads older ones. */
+export function Screen({ children, scroll = true, pad = true, talk = false }: { children: ReactNode; scroll?: boolean; pad?: boolean; talk?: boolean }) {
   const { c } = useTheme();
-  const box = useRef<View>(null), list = useRef<ScrollView>(null);
+  const box = useRef<HostInstance>(null), list = useRef<ScrollViewInstance>(null);
   const kb = useKeyboardPad(box), bottom = useBottomPad();
+  const newest = useNewest(list, talk);
   const inner = { padding: pad ? space.l : 0, paddingBottom: (pad ? space.xl : 0) + bottom, gap: space.m, width: '100%' as const, maxWidth: 760, alignSelf: 'center' as const };
   return (
     <View ref={box} collapsable={false} style={{ flex: 1, backgroundColor: c.bg, paddingBottom: Platform.OS === 'android' ? kb : 0 }}>
-      {scroll ? <ScrollView ref={list} automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" style={{ flex: 1 }} contentContainerStyle={inner} keyboardShouldPersistTaps="handled">{children}</ScrollView> : <View style={[{ flex: 1 }, inner]}>{children}</View>}
+      {scroll ? <ScrollView ref={list} automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" style={{ flex: 1 }} contentContainerStyle={inner} keyboardShouldPersistTaps="handled" {...newest}>{children}</ScrollView> : <View style={[{ flex: 1 }, inner]}>{children}</View>}
       <ToTop target={list} />
     </View>
   );
@@ -190,29 +212,39 @@ export function Empty({ title, body }: { title: string; body?: string }) {
   return <View style={{ paddingVertical: space.xl, gap: space.s, alignItems: 'center' }}><Text style={{ color: c.text, fontSize: type.h3, fontWeight: '700', textAlign: 'center' }}>{title}</Text>{body ? <Text style={{ color: c.text2, fontSize: type.body, lineHeight: 22, textAlign: 'center' }}>{body}</Text> : null}</View>;
 }
 
-/** A bottom sheet for pickers, filters and confirmations; a centred panel on a wide screen. It scrolls and stays above the keyboard. */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+/**
+ * A bottom sheet for pickers, filters and confirmations. On a wide window it is a panel, in the right half where the middle may
+ * be a fold. It scrolls and stays above the keyboard; `foot` stays in view under what scrolls, `talk` is a conversation.
+ */
+export function Sheet({ open, onClose, title, children, foot, talk }: { open: boolean; onClose: () => void; title: string; children: ReactNode; foot?: ReactNode; talk?: boolean }) {
+  usePullHold(open);
   return (
-    <Modal visible={open} transparent statusBarTranslucent navigationBarTranslucent animationType="slide" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-      {open ? <SheetBody onClose={onClose} title={title}>{children}</SheetBody> : null}
+    <Modal visible={open} transparent statusBarTranslucent navigationBarTranslucent animationType="slide" onRequestClose={onClose} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']}>
+      {open ? <SheetBody onClose={onClose} title={title} foot={foot} talk={talk}>{children}</SheetBody> : null}
     </Modal>
   );
 }
-function SheetBody({ onClose, title, children }: { onClose: () => void; title: string; children: ReactNode }) {
+function SheetBody({ onClose, title, children, foot, talk = false }: { onClose: () => void; title: string; children: ReactNode; foot?: ReactNode; talk?: boolean }) {
   const { c } = useTheme();
-  const { wide, height } = useLayout();
-  const ins = useSafeAreaInsets();
-  const box = useRef<View>(null);
+  const { tabs, half, width, height, edges } = useLayout();
+  const box = useRef<HostInstance>(null), list = useRef<ScrollViewInstance>(null);
   const kb = useKeyboardPad(box);
+  const newest = useNewest(list, talk);
+  const panel = tabs !== 'bar', end = kb || panel ? 0 : edges.bottom;
+  const around = panel ? { paddingLeft: half ? width / 2 : edges.left + space.l, paddingRight: edges.right + (half ? 0 : space.l), paddingTop: edges.top, paddingBottom: kb || edges.bottom } : { paddingBottom: kb };
+  const side = panel ? null : { paddingLeft: edges.left, paddingRight: edges.right };   // the sheet reaches the sides, its words do not
   return (
-    <View ref={box} collapsable={false} accessibilityViewIsModal style={{ flex: 1, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center', paddingBottom: kb }}>
+    <View ref={box} collapsable={false} accessibilityViewIsModal style={[{ flex: 1, justifyContent: panel ? 'center' : 'flex-end', alignItems: 'center' }, around]}>
       <Pressable accessibilityLabel="Close" accessibilityRole="button" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)' }]} onPress={onClose} />
-      <View style={{ width: '100%', maxWidth: wide ? 560 : undefined, maxHeight: Math.max(220, (height - kb - ins.top) * 0.92), flexShrink: 1, backgroundColor: c.card, borderTopLeftRadius: radius.outer, borderTopRightRadius: radius.outer, borderBottomLeftRadius: wide ? radius.outer : 0, borderBottomRightRadius: wide ? radius.outer : 0, overflow: 'hidden' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingLeft: space.l, paddingRight: space.s, paddingTop: space.s, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.line, paddingBottom: space.s }}>
-          <Text accessibilityRole="header" style={{ flex: 1, fontSize: type.h2, fontWeight: '700', color: c.text }}>{title}</Text>
-          <Pressy label="Close" onPress={onClose}><View style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={22} color={c.text} /></View></Pressy>
+      <View style={{ width: '100%', maxWidth: panel ? 560 : undefined, maxHeight: Math.max(220, (height - kb - edges.top - (panel ? edges.bottom : 0)) * (panel ? 0.96 : 0.92)), flexShrink: 1, backgroundColor: c.card, borderTopLeftRadius: radius.outer, borderTopRightRadius: radius.outer, borderBottomLeftRadius: panel ? radius.outer : 0, borderBottomRightRadius: panel ? radius.outer : 0, overflow: 'hidden' }}>
+        <View style={[{ borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.line, paddingVertical: space.s }, side]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingLeft: space.l, paddingRight: space.s }}>
+            <Text accessibilityRole="header" style={{ flex: 1, fontSize: type.h2, fontWeight: '700', color: c.text }}>{title}</Text>
+            <Pressy label="Close" onPress={onClose}><View style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' }}><Icon name="close" size={22} color={c.text} /></View></Pressy>
+          </View>
         </View>
-        <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, paddingBottom: space.l + (kb ? 0 : ins.bottom), gap: space.m }}>{children}</ScrollView>
+        <ScrollView ref={list} style={[{ flexGrow: 0, flexShrink: 1 }, side]} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.l, paddingBottom: space.l + (foot ? 0 : end), gap: space.m }} {...newest}>{children}</ScrollView>
+        {foot ? <View style={[{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: c.line }, side]}><View style={{ padding: space.l, paddingTop: space.m, paddingBottom: space.l + end, gap: space.m }}>{foot}</View></View> : null}
       </View>
       <Cover />
     </View>

@@ -65,12 +65,13 @@ function Chat({ greeting, onClose }: { greeting: string; onClose: () => void }) 
     if (r?.ok) { setText(''); merge(r.data.messages); } else setErr(r?.error ?? 'Your message was not sent. Check your connection and try again.');
   };
   return (
-    <Sheet open onClose={onClose} title="Chat with us">
-      <Bubble who="PiggyBank" text={greeting} />
-      {msgs.map((m) => <Bubble key={m.id} mine={m.sender === 'visitor'} who={WHO[m.sender]} text={m.body} />)}
+    <Sheet open talk onClose={onClose} title="Chat with us" foot={<>
       {err ? <Note kind="bad">{err}</Note> : null}
       <Field label="Your message" value={text} onChangeText={setText} multiline maxLength={1000} placeholder="Type your question" />
       <Button title="Send" onPress={send} busy={busy} />
+    </>}>
+      <Bubble who="PiggyBank" text={greeting} />
+      {msgs.map((m) => <Bubble key={m.id} mine={m.sender === 'visitor'} who={WHO[m.sender]} text={m.body} />)}
     </Sheet>
   );
 }

@@ -5,7 +5,12 @@ import { fixtures } from './fixtures.mjs';
 const { chromium } = createRequire(path.join(import.meta.dirname, '../../../../'))('playwright');
 const [mode = 'look', ...rest] = process.argv.slice(2), arg = (n, d) => rest.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d;
 const WORK = process.env.RENDER_DIR, S = JSON.parse(fs.readFileSync(process.env.PB_SESSIONS)), OUT = arg('out', path.join(WORK, 'shots')), only = arg('only', '');
-const SIZES = { se: [375, 667, 1], phone: [393, 852, 1], ipad: [1024, 1366, 1], large: [393, 852, 1.5], land: [1366, 1024, 1] };
+// width, height, text size, and what the phone keeps for itself: top, right, bottom, left. duo: folded, open, open and turned,
+// beside another app.
+const SIZES = { se: [375, 667, 1, [20, 0, 0, 0]], phone: [393, 852, 1, [59, 0, 34, 0]], max: [440, 956, 1, [62, 0, 34, 0]], large: [393, 852, 1.5, [59, 0, 34, 0]], side: [852, 393, 1, [0, 59, 21, 59]], sidese: [667, 375, 1, [0, 0, 0, 0]],
+  duo: [466, 678, 1, [0, 84, 34, 0]], duoopen: [951, 669, 1, [0, 84, 34, 0]], duotall: [669, 951, 1, [82, 0, 34, 0]], duobeside: [469, 669, 1, [0, 0, 34, 0]], duolarge: [466, 678, 1.5, [0, 84, 34, 0]], duoopenlarge: [951, 669, 1.5, [0, 84, 34, 0]], duotalllarge: [669, 951, 1.5, [82, 0, 34, 0]],
+  ipad: [1024, 1366, 1, [24, 0, 20, 0]], land: [1366, 1024, 1, [24, 0, 20, 0]], split: [678, 1024, 1, [24, 0, 20, 0]], slide: [507, 1366, 1, [24, 0, 20, 0]], ipadlarge: [1024, 1366, 1.5, [24, 0, 20, 0]], fold: [673, 841, 1, [30, 0, 24, 0]] };
+const DUO = ['duo', 'duoopen', 'duotall', 'duobeside'];
 const F = await fixtures(S), id = F.id;
 
 // the app's own files, and /api passed on to the sample server (one test address, so the rate limit is its own)
@@ -39,24 +44,29 @@ const ROOTS = { card: ['card', 'activity', 'concierge', 'updates', 'more'], team
 const b = await chromium.launch({ args: ['--no-sandbox'] }).catch(() => chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] }));
 const problems = [];
 async function open(size, portal, extra = {}) {
-  const [w, h, scale] = SIZES[size];
+  const [w, h, scale, safe] = SIZES[size];
   const cx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: Number(arg('dpr', '1')), hasTouch: true, reducedMotion: 'reduce', colorScheme: 'dark' });
   await cx.addInitScript(({ st, scale }) => { globalThis.__scale = scale; for (const [k, v] of Object.entries(st)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, { scale, st: { 'ss.piggybank.consent': 'no', ...(portal === 'card' ? { 'ss.piggybank.token': tok[extra.who ?? 'card'] } : {}), ...(portal === 'team' || portal === 'admin' ? { 'ss.piggybank.staff': tok.team } : {}), ...(portal === 'investor' ? { 'ss.piggybank.investor': tok.investor } : {}), ...(extra.store ?? {}) } });
   const g = await cx.newPage(); g.errs = [];
   g.on('pageerror', (e) => g.errs.push(`page error: ${e.message.slice(0, 160)}`));
   g.on('console', (m) => { if (m.type() === 'error' && /Warning|Error:|Uncaught|unique "key"|Cannot/.test(m.text())) g.errs.push(`console: ${m.text().slice(0, 160)}`); });
+  await edges(g, safe);
   if (extra.route) await g.route('**/api/m/v1/**', extra.route);
   await g.goto(BASE); await g.waitForFunction(() => globalThis.__app?.nav.isReady(), null, { timeout: 20_000 }); await g.waitForTimeout(400);
   if (!extra.stay) await go(g, HOME[portal][0]);
   return g;
 }
+/** The parts of the window the phone keeps for itself, as the app reads them. */
+async function edges(g, [top, right, bottom, left]) { g.cdp ??= await g.context().newCDPSession(g); await g.cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, right, bottom, left, topMax: top, rightMax: right, bottomMax: bottom, leftMax: left } }); g.safe = { top, right, bottom, left }; }
+/** Folds, opens or turns the phone while the app runs. */
+async function fold(g, size) { const [w, h, , safe] = SIZES[size]; await edges(g, safe); await g.setViewportSize({ width: w, height: h }); await g.waitForTimeout(450); }
 const go = async (g, url) => { await g.evaluate((u) => globalThis.__tap(u), url); await g.waitForTimeout(500); };
 const quiet = async (g, most = 6000) => { await g.waitForTimeout(250); await g.waitForFunction(() => !document.querySelector('[aria-label="Loading"]:not([aria-hidden=true] *)') , null, { timeout: most }).catch(() => {}); await g.waitForTimeout(250); };
-const page = async (g, portal, name, p = params[name]) => { await g.evaluate(({ tab, name, p }) => { const n = globalThis.__app.nav; n.navigate('Main', { screen: tab, params: { screen: 'Page', params: { name, p }, initial: false } }); }, { tab: HOME[portal][1], name, p }); await quiet(g); };
+const page = async (g, portal, name, p = params[name]) => { await g.evaluate(({ tab, name, p, safe }) => { const a = globalThis.__app; a.open(tab, name, p ?? {}, a.frame(innerWidth, innerHeight, safe).two); }, { tab: HOME[portal][1], name, p, safe: g.safe }); await quiet(g); };
 const tab = async (g, t) => { await g.evaluate((t) => globalThis.__app.nav.navigate('Main', { screen: t }), t); await quiet(g); };
 
 // the layout check, run in the page: only what a person can see on the top screen counts
-const layout = (g, tall) => g.evaluate((tall) => {
+const layout = (g, tall) => g.evaluate(({ tall, safe }) => {
   const out = [], W = innerWidth, seen = (e) => { for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || Number(c.opacity) < 0.05 || x.getAttribute('aria-hidden') === 'true') return false; } return true; };
   const say = (k, e, more = '') => out.push(`${k}: "${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 50)}"${more}`);
   const text = [...document.querySelectorAll('div[dir],span,h1,h2,h3')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !e.closest('svg') && seen(e));
@@ -66,6 +76,7 @@ const layout = (g, tall) => g.evaluate((tall) => {
     const r = document.createRange(); r.selectNodeContents(e); const own = e.getBoundingClientRect(), clamped = Number(getComputedStyle(e).webkitLineClamp) > 0; const rects = [...r.getClientRects()].filter((x) => x.width > 1 && x.height > 1 && !(clamped && x.top > own.bottom - 4)); if (!rects.length) continue;
     const c = getComputedStyle(e), all = { l: Math.min(...rects.map((x) => x.left)), r: Math.max(...rects.map((x) => x.right)), t: Math.min(...rects.map((x) => x.top)), b: Math.max(...rects.map((x) => x.bottom)) };
     if ((all.r > W + 1 || all.l < -1) && !scrollsX(e) && c.overflow !== 'hidden') say('off the side', e, ` ${Math.round(all.l)}..${Math.round(all.r)} of ${W}`);
+    if (!scrollsX(e) && (all.r > W - safe.right + 1 || all.l < safe.left - 1) && all.r <= W + 1) say('under the edge the phone keeps', e, ` ${Math.round(all.l)}..${Math.round(all.r)} of ${safe.left}..${W - safe.right}`);
     if (e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && c.display !== 'inline' && !/ellipsis/.test(c.textOverflow) && c.overflowX !== 'visible') say('cut off', e);
     const opens = e.closest('[role=link],a');   // a shortened line is fine where a tap opens all of it
     if (!opens && /ellipsis/.test(c.textOverflow) && e.scrollWidth > e.clientWidth + 2) say('shortened', e);
@@ -84,7 +95,7 @@ const layout = (g, tall) => g.evaluate((tall) => {
   for (const e of document.querySelectorAll('button,[role=button],[role=link],[role=tab],[role=radio],[role=checkbox]')) { const r = e.getBoundingClientRect(); if (r.width && r.height && r.top >= 0 && r.bottom <= innerHeight && seen(e) && !/, back$/.test(e.getAttribute('aria-label') ?? '') && e.tagName !== 'SPAN' && getComputedStyle(e).display !== 'inline' && (r.height < 39 || r.width < 39)) say('small tap target', e, ` ${Math.round(r.width)}x${Math.round(r.height)}`); if (seen(e) && r.width && !(e.textContent.trim() || e.getAttribute('aria-label'))) say('button with no name', e, ` ${Math.round(r.left)},${Math.round(r.top)}`); }
   for (const e of document.querySelectorAll('div')) { const r = e.getBoundingClientRect(); if (r.width > W + 2 && seen(e) && !scrollsX(e) && getComputedStyle(e).position !== 'absolute') { out.push(`wider than the screen: ${Math.round(r.width)}`); break; } }
   return [...new Set(out)];
-}, tall);
+}, { tall, safe: g.safe });
 /** Makes the window as tall as the page, so one picture shows all of it. */
 async function tall(g, size) {
   const [w, h] = SIZES[size];
@@ -114,7 +125,7 @@ async function every(size, each, extra = {}) {
 }
 
 if (mode === 'look') {
-  for (const size of arg('size', 'se,phone,ipad,large').split(',')) {
+  for (const size of arg('size', ['se', 'phone', 'max', 'large', 'side', ...DUO, 'duolarge', 'duoopenlarge', 'ipad', 'land', 'split', 'slide'].join()).split(',')) {
     fs.mkdirSync(path.join(OUT, size), { recursive: true }); console.log(size);
     await every(size, async (g, portal, name) => {
       if (name === 'UpdatesItem') await g.waitForTimeout(300);

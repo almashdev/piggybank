@@ -29,7 +29,7 @@ export async function remember(name: string, data: unknown, from = era): Promise
     if (!k || from !== era) return;
     const d = dir(); if (!d.exists) d.create({ intermediates: true });
     const f = file(name); if (!f.exists) f.create();
-    f.write(seal(k, getRandomBytes(12), name, { at: new Date().toISOString(), data }));
+    f.writeSync(seal(k, getRandomBytes(12), name, { at: new Date().toISOString(), data }));
   } catch { /* no copy is kept: the app still works online */ }
 }
 export async function recall<T>(name: string): Promise<{ at: string; data: T } | null> {

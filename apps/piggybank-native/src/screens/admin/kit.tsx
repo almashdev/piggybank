@@ -35,7 +35,7 @@ export function Page<T>({ load, deps, blocks, empty, create, filter, intro }: { 
         contentContainerStyle={{ padding: space.l, gap: space.m }}
         header={<View style={{ gap: space.m }}>{intro}{filter ? <P quiet>{`${filter.title}: ${filter.options.find(([v]) => v === filter.value)?.[1] ?? filter.value}`}</P> : null}
           {find ? <Field label="Search" value={q} onChangeText={setQ} autoFocus returnKeyType="search" autoCapitalize="none" /> : null}<Saved at={at} error={error} reload={reload} /></View>}
-        ListEmptyComponent={data === null ? null : <Empty title={empty?.title ?? 'Nothing here yet'} body={empty?.body} />}
+        ListEmptyComponent={data === null ? undefined : <Empty title={empty?.title ?? 'Nothing here yet'} body={empty?.body} />}
         renderItem={({ item, index }: { item: Block; index: number }) => <Reveal i={index}>{item.node}</Reveal>} />
       {create ? <Sheet open={sheet === 'new'} onClose={() => setSheet(null)} title={create.title}>{create.render(() => { setSheet(null); reload(); })}</Sheet> : null}
       {filter ? <Sheet open={sheet === 'filter'} onClose={() => setSheet(null)} title={filter.title}>
