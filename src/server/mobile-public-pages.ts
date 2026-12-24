@@ -169,7 +169,7 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
         { t: 'cards', items: [
           { title: 'A person replies', body: 'Every message in the bot lands in our team inbox. You are not left with a form and a ticket number.' },
           { title: 'Fees with their sources', body: 'Each fee and limit we publish names where the number comes from and when it was last checked.', path: '/fees', meta: 'Fees and limits' },
-          { title: 'Little data on this site', body: 'This website keeps an email if you leave one and a first-party visit count. Card details stay with the card issuer.', path: '/legal/privacy', meta: 'Privacy notice' }] },
+          { title: 'Little data on this site', body: 'This website keeps an email if you leave one and a first-party visit count with a rough place. Card details stay with the card issuer.', path: '/legal/privacy', meta: 'Privacy notice' }] },
         ...(facts.length ? [{ t: 'heading', level: 2, text: 'The numbers, up front', kicker: 'Fees and limits' } as Block, { t: 'facts', rows: facts.slice(0, 6).map((f) => ({ label: f.label, value: f.value })) } as Block, { t: 'cta', kind: 'go', label: 'See the full schedule', path: '/fees' } as Block] : []),
         { t: 'heading', level: 2, text: 'Before you start', kicker: 'Questions' }, { t: 'faq', items: FAQ.slice(0, 5) }, { t: 'cta', kind: 'go', label: 'All questions', path: '/faq' },
         { t: 'heading', level: 2, text: 'Open the bot and say hello', kicker: 'Get started' },

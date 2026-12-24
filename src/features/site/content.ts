@@ -23,10 +23,10 @@ export const FAQ: ReadonlyArray<{ question: string; answer: string }> = [
 export const LEGAL: Record<string, { title: string; description: string; sections: Array<[string, string[]]> }> = {
   privacy: { title: 'Privacy notice', description: 'What the PiggyBank website collects, why, how long it is kept, and how to have it removed. Short, in plain words.',
     sections: [
-      ['What we collect', ['An email address and anything you type, when you send a form on this site.', 'Your Telegram user name, first name and messages, when you write to our bot.', 'A count of page visits tied to a first-party cookie if you accept it, or to a short-lived daily key if you decline. We do not store your IP address; we store a salted hash that cannot be turned back into it.']],
+      ['What we collect', ['An email address and anything you type, when you send a form on this site.', 'Your Telegram user name, first name and messages, when you write to our bot.', 'A count of page visits tied to a first-party cookie if you accept it, or to a short-lived daily key if you decline.', 'The rough place of a visit: country, region, city and a position rounded to about 10 km. We work it out from your internet address and never ask your device where it is. We do not store your IP address; we store a salted hash that cannot be turned back into it.']],
       ['What we do not collect', ['This website does not ask for or store identity documents.', 'Card numbers, security codes and PINs never reach this website. Card details stay with the card issuer.']],
       ['Why we use it', ['To answer you, to run the card service you asked about, to keep the site secure, and to see which pages help. We send marketing email only if you tick the box, and every such email has an unsubscribe link.']],
-      ['How long we keep it', ['Visit records: 180 days. Messages and leads: while your request is open and for as long as the law requires afterwards. Ask us to delete yours at any time.']],
+      ['How long we keep it', ['Visit records: 180 days. The rough place of a visit: 8 days. Messages and leads: while your request is open and for as long as the law requires afterwards. Ask us to delete yours at any time.']],
       ['Who sees it', ['Our own team, and the services that carry the messages: Telegram for the bot and our email provider for email. We do not sell data and we run no advertising trackers.']],
       ['Your choices', ['Write to us in the bot or by email to see, correct or delete what we hold about you, or to withdraw a consent you gave.']]
     ] },

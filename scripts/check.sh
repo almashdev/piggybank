@@ -17,6 +17,6 @@ step "types";                                      npx tsc --noEmit
 step "unit tests";                                 node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'scripts/*.test.mjs'
 step "kit unit tests";                             node --test --experimental-strip-types --no-warnings 'node_modules/@almash/kit/src/**/*.test.ts'
 step "database suite";                             bash scripts/test-db.sh
-step "build";                                      npx next build
+step "build";                                      npm run -s build
 step "smoke, SEO audit and end-to-end";            node --experimental-strip-types --no-warnings tests/lint/smoke.mjs
 echo; echo "ALL CHECKS PASSED"

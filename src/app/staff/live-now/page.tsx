@@ -6,7 +6,7 @@ interface L { visitors: Array<{ id: string; path: string | null; device: string 
 export default async function Page() {
   const l = await read<L>('staff', 'live_now');
   return (<>
-    <Head title="Live now" purpose="Who is on the site in the last 5 minutes and which chats are open. Visitors show a short code, never a name." topics={['alerts']} />
+    <Head title="Live now" purpose="Who is on the site right now and which chats are open. Visitors show a short code, never a name." topics={['alerts', 'visitors']} />
     <Tiles items={[{ k: 'On the site now', v: l.visitors.length }, { k: 'Open chats', v: l.chats.length }]} />
     <h2>Visitors</h2>
     <Table rows={l.visitors} rowKey={(v) => v.id} empty="Nobody is on the site right now." cols={[

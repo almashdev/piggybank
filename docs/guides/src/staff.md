@@ -25,7 +25,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 | **Disputes** | Card disputes and their timeline |
 | **Reviews** | Reviews waiting to be published |
 | **Search** | Find a person, a chat or a lead |
-| **Visitors** | Who is on the site |
+| **Visitors** | The live map: who is on the site now, today and in the last 7 days, with new leads, and each visit under it |
 | **Alerts** | What changed that you should know |
 | **Activity** | Recent events |
 | **Report a bug** | Tell the Admins something is broken |
@@ -51,6 +51,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 2. Press **Claim this lead**. If you cannot work it, press **Release**.
 3. Write what happened and press **Add note**. Set the status and press **Set status**.
 4. Admins: press **Dashboard** at the top of Leads to see where leads come from and what became of them: today, 7, 30 or 90 days, or all time.
+5. Open **Visitors** to see who is on the site now on the map. Tap a dot, or a line beside the map, to see the place, the page and where the person came from. A place is about 10 km exact and leaves the map after 8 days.
 
 ## Help a cardholder {#cardholders}
 1. Open **Cardholders** and open the account.

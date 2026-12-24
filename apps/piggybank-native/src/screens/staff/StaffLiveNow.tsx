@@ -9,9 +9,9 @@ interface L { visitors: Array<{ id: string; path: string | null; device: string 
 export function StaffLiveNow() {
   const { push } = useNav();
   return (
-    <Page<L> load={() => door.read<L>('staff', 'live_now')} topics={['alerts']}>
+    <Page<L> load={() => door.read<L>('staff', 'live_now')} topics={['alerts', 'visitors']}>
       {(l) => (<>
-        <Head title="Live now" purpose="Who is on the site in the last 5 minutes and which chats are open. Visitors show a short code, never a name." />
+        <Head title="Live now" purpose="Who is on the site right now and which chats are open. Visitors show a short code, never a name." />
         <Tiles items={[{ k: 'On the site now', v: l.visitors.length }, { k: 'Open chats', v: l.chats.length }]} />
         <H2>Visitors</H2>
         {l.visitors.length ? l.visitors.map((v) => <Row key={v.id} title={`${v.id.slice(0, 8)} on ${v.path ?? ''}`} detail={`${v.device ?? ''} · ${v.views} views`} trailing={when(v.last_seen_at)} />) : <P quiet>Nobody is on the site right now.</P>}

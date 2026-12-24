@@ -6,6 +6,7 @@ insert into pb.chat (key_hash, status, last_in_at, path) values (repeat('a', 64)
 insert into pb.chat (key_hash, status, last_in_at, last_out_at) values (repeat('b', 64), 'open', now() - interval '10 minutes', now());
 insert into pb.lead (email, source, status) values ('desk-lead@example.test', 'form', 'new');
 insert into pb.visitor (id, last_path, views) values ('deskvisitor1', '/desk-test', 2);
+insert into pb.visit_live (session, visitor, path) values ('deskvisitor1', 'deskvisitor1', '/desk-test');
 select test.eq('an unanswered chat and a new lead are listed, an answered chat is not',
   (select count(*) from jsonb_array_elements(app._d_unanswered('00000000-0000-4000-8000-0000000000b1', '{}')) e
     where e ->> 'ref' in (select id::text from pb.chat where key_hash in (repeat('a', 64), repeat('b', 64)) union select id::text from pb.lead where email = 'desk-lead@example.test')), 2::bigint);

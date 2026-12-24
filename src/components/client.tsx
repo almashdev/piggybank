@@ -1,5 +1,6 @@
 'use client';
 import { useActionState, useEffect, useLayoutEffect, useState } from 'react';
+import { BEAT_MS } from '@almash/kit/live-map';
 import { KeepForm, forgetKept } from '@almash/kit/forms/keep';
 import { usePathname, useRouter } from 'next/navigation';
 import '@almash/kit/ui/cookie-bar.css';
@@ -14,7 +15,8 @@ const send = (kind: string, path: string, detail?: Record<string, string>) => {
   } catch { /* the beacon never breaks the page */ }
 };
 
-/** First-party beacon: one page view, plus clicks on anything marked data-track. No third party, no fingerprint. */
+/** First-party beacon: one page view, clicks on anything marked data-track, and a sign of life every 45 seconds while the page is
+ *  on screen (the team's live map). No third party, no fingerprint. */
 export function Beacon({ path }: { path: string }) {
   useEffect(() => {
     send(path === '/fees' ? 'fees_view' : 'page_view', path);
@@ -24,8 +26,11 @@ export function Beacon({ path }: { path: string }) {
       if (el.tagName === 'DETAILS' && !(el as HTMLDetailsElement).open) send(el.dataset.track!, path);
       else if (el.tagName !== 'DETAILS') send(el.dataset.track!, path);
     };
-    document.addEventListener('click', on);
-    return () => document.removeEventListener('click', on);
+    const beat = () => { if (document.visibilityState === 'visible') send('beat', path); };
+    const back = (e: PageTransitionEvent) => { if (e.persisted) beat(); }, leave = () => send('end', path);
+    const beats = window.setInterval(beat, BEAT_MS);
+    document.addEventListener('click', on); document.addEventListener('visibilitychange', beat); window.addEventListener('pageshow', back); window.addEventListener('pagehide', leave);
+    return () => { window.clearInterval(beats); document.removeEventListener('click', on); document.removeEventListener('visibilitychange', beat); window.removeEventListener('pageshow', back); window.removeEventListener('pagehide', leave); };
   }, [path]);
   return null;
 }
