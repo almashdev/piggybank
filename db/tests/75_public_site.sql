@@ -32,3 +32,5 @@ update pb.gsc_link set status = 'connected', last_sync_day = null, last_attempt_
 create temp table t75 as select app.gsc_sync_begin('[{"path": "/guides/how-the-card-fee-works"}]') j;
 select test.eq('the sync gets the date of each published guide', (select count(*) from t75, jsonb_object_keys(j -> 'content_dates')), 7::bigint);
 select test.eq('as an ISO date', (select j -> 'content_dates' ->> '/guides/how-the-card-fee-works' from t75), '2026-01-01T00:00:00Z');
+-- every advice names something that exists
+select test.eq('no decline advice points to a list the fees page does not have', (select count(*) from pb.decline_reason where fix like '%fees page%'), 0::bigint);

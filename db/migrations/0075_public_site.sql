@@ -293,6 +293,8 @@ revoke all on function app.site_public() from public, anon, authenticated;
 select pg_temp.patch_fn('app.gsc_sync_begin(jsonb)'::regprocedure, $o$'rewrite_on', true,$o$,
   $n$'rewrite_on', true, 'content_dates', (select coalesce(jsonb_object_agg('/guides/' || g.slug, to_char(g.content_updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')), '{}') from pb.site_guide g where g.published),$n$);
 
+-- this advice named a list the fees page does not have
+update pb.decline_reason set fix = 'Pay there in another way, or ask in the bot which kinds of shop are supported.' where code = 'mcc_blocked_program';
 -- granted by name: app._grant_server() would hand back functions 0059 took away on purpose
 grant execute on function app.site_public(), app.site_guides() to service_role;
 select app._lock_tables();
