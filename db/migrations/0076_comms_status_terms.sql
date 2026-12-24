@@ -102,7 +102,7 @@ select pg_temp.patch_fn('app.notify_digest_due()'::regprocedure, $a$array_to_str
 -- ---------------------------------------------------------------- 2. the status page
 alter table pb.status_component add column checked_at timestamptz;
 insert into pb.status_component (key, name, sort)
-  select x.key, x.name, (select max(sort) from pb.status_component where key like 'topups%') from (values ('topups_bnb', 'BNB Smart Chain top-ups'), ('topups_litecoin', 'Litecoin top-ups'), ('topups_dogecoin', 'Dogecoin top-ups')) x(key, name)
+  select x.key, x.name, (select max(sort) from pb.status_component where key like 'topups%') from (values ('topups_bnb', 'Top-ups: BNB Smart Chain'), ('topups_litecoin', 'Top-ups: Litecoin'), ('topups_dogecoin', 'Top-ups: Dogecoin')) x(key, name)
 on conflict (key) do nothing;
 -- one row per part and day: the page reads this, the single checks are kept for a week
 create table pb.status_day (

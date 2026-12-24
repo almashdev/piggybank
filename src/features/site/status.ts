@@ -48,6 +48,6 @@ export const MONTH_HEAD = ['Month', 'Accounts restricted', 'First answer', 'Deci
 const hours = (n: number | null) => (n === null ? 'None' : `${n} h`);
 export const monthRow = (m: TransparencyData['months'][number]): string[] => [monthName(m.month), String(m.restricted), hours(m.reply_hours), hours(m.decision_hours), String(m.disputes)];
 export const slaText = (x: TransparencyData['sla'][number]) => `${x.tier}: first answer promised within ${x.target_hours} hours, ${x.on_time_pct === null ? 'no cases yet' : `kept in ${x.on_time_pct}% of cases`}`;
-const lasted = (m: number) => (m < 90 ? `${m} minutes` : `${Math.round(m / 6) / 10} hours`);
+const lasted = (m: number) => (m < 1 ? 'less than a minute' : m === 1 ? '1 minute' : m < 90 ? `${m} minutes` : `${Math.round(m / 6) / 10} hours`);
 export const incidentText = (i: TransparencyData['incidents'][number]) => `${day(i.started_at)}: ${i.title} (${i.component}). ${i.resolved_at === null || i.minutes === null ? 'Still open' : `Fixed after ${lasted(i.minutes)}`}.`;
-export const changeText = (c: { what: string; old: string | null; new: string | null; coming: boolean }) => `${c.what}${c.old && c.new ? `, from ${c.old} to ${c.new}` : ''}${c.coming ? ' (coming)' : ''}`;
+export const changeText = (c: { what: string; old: string | null; new: string | null; coming: boolean }) => `${c.what.replace(/\.$/, '')}${c.old && c.new ? `, from ${c.old} to ${c.new}` : ''}${c.coming ? ' (coming)' : ''}`;

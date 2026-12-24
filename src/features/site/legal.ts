@@ -1,4 +1,5 @@
 import type { TermsData } from '@/server/terms';
+import { changeText } from './status.ts';
 
 // The legal pages: the privacy notice and the site terms (fixed text), and the pages written from the live rules of the
 // card (points terms, cardholder terms, account actions, support, deletion). The site and the app draw the same text.
@@ -96,7 +97,7 @@ export const RULES: Record<string, { title: string; name: string; note: string; 
         { h: 'Referral earnings', p: [`Share your code and earn a share of what your friends spend, for as long as both accounts are open. Each earning is added to your card balance ${t.referral_pay_days} days after the purchase settles, and at the latest ${t.referral_due_days} days after it.`], rows: t.tiers.map((x) => ({ label: x.name, value: `${x.referral_bps / 100}% of their spending` })) },
         { h: 'Fair use', list: ['Points belong to your account. They cannot be sold or moved to another person.', `More than ${num(t.daily_review)} points in one day starts a check by a person. It does not stop your card.`, 'Buying and refunding again and again at one merchant, or referring yourself, puts those points or earnings on hold until a person has looked. You see the reason in your account.'] },
         { h: 'If these terms change', p: [`A change that is worse for you starts ${t.notice_days} days after we tell you, by email, in the bot and in your account. It applies to points you earn from that day. Points you already have keep their value.`, 'Every change, with the old and the new value, is listed here and on the [transparency page](/transparency).'],
-          list: t.changes.length ? t.changes.map((c) => `${day(c.at)}: ${c.what}${c.old && c.new ? `, from ${c.old} to ${c.new}` : ''}${c.coming ? ' (coming)' : ''}`) : ['No changes yet.'] },
+          list: t.changes.length ? t.changes.map((c) => `${day(c.at)}: ${changeText(c)}`) : ['No changes yet.'] },
         { h: 'What points are not', p: ['Points are a thank you for using the card. They are not money, not a deposit and not an investment, and they are never paid out as crypto or cash.'] }
       ], cta: { label: 'See your points', path: '/account/rewards' } }) },
   '/cardholder-terms': { title: 'PiggyBank cardholder terms', name: 'Cardholder terms', note: 'The terms you accept before you get a card',

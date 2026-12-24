@@ -18,7 +18,7 @@ export default async function Page() {
   const field = (id: string, label: string, name: string, value: string, hint?: string) => <div className="field"><label className="label" htmlFor={id}>{label}</label><input className="input" id={id} name={name} type="number" min={0} step="0.01" inputMode="decimal" defaultValue={value} required />{hint && <p className="hint">{hint}</p>}</div>;
   return (<>
     <Head title="Transparency" purpose="The monthly balance statement, the changes of terms still ahead, and who gets status updates."><p><Link href="/transparency">Open the public page</Link></p></Head>
-    <Tiles items={[{ k: 'Statements published', v: d.attestations.length }, { k: 'Changes of terms ahead', v: d.coming.length }, { k: 'People who get status emails', v: d.subscribers }, { k: 'Telegram status channel', v: d.channel ? `@${d.channel}` : 'Not set', warn: !d.channel }]} />
+    <Tiles items={[{ k: 'Published', v: d.attestations.length }, { k: 'Changes ahead', v: d.coming.length }, { k: 'Status emails', v: d.subscribers }, { k: 'Telegram status channel', v: d.channel ? `@${d.channel}` : 'Not set', warn: !d.channel }]} />
     {!d.channel && <p className="hint">To post incidents to a public channel, make the bot an admin of it and set TELEGRAM_CHANNEL_ID on the server. The public page names the channel only when that works.</p>}
     <section className="panel"><h2>Publish a month</h2>
       <p className="hint">The amounts and the document go on the public page at once. Saving the same month again replaces it.{d.issuer_mode !== 'live' ? ' The card service is not live, so the last count below is test data.' : ''}</p>

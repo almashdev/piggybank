@@ -1,5 +1,5 @@
 /* The status, transparency and legal pages, the delete page, and the two admin pages for alerts and transparency (REQ-083). */
-.doc { display: grid; gap: var(--s-6); }
+.doc { display: grid; gap: var(--s-6); margin-top: var(--s-6); }
 .doc > section > h2 { margin: 0 0 var(--s-3); }
 .doc > section > :is(p, ul, table) { margin-block: 0 var(--s-3); }
 .doc ul { padding-inline-start: 1.25rem; display: grid; gap: var(--s-2); }
@@ -14,6 +14,8 @@
 .log > li { border-inline-start: 2px solid var(--line); padding-inline-start: var(--s-4); }
 .log time { display: block; color: var(--text-2); font-size: 0.875rem; }
 .log p { margin: 0; }
+.hint + .log, .hint + form, .panel > .hint + .btn { margin-top: var(--s-4); }
+.panel > * + h3 { margin-top: var(--s-6); }
 .attest .facts th { width: 45%; }
 .attest code { overflow-wrap: anywhere; font-size: 0.8125rem; }
 .months td, .months th { white-space: nowrap; }

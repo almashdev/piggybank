@@ -26,7 +26,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <CardMirror id={id} admin={!!me && isAdmin(me)} path={path} />
     {me && isAdmin(me) && c.status === 'active' && <form action={viewAsStartAction} className="panel"><input type="hidden" name="id" value={id} /><h2>View their account</h2>
       <p className="hint">Opens this person&apos;s account pages as they see them, read only, for a short time. Card data stays hidden. Each use is in the audit log.</p><button className="btn btn--sm" type="submit">View account (read only)</button></form>}
-    {me && isAdmin(me) && c.status === 'active' && <Do tier="admin" name="cardholder_close" path={path} set={{ id }} submit="Close this account" done="Closed. It is erased after the holding period." />}
-    {me && isAdmin(me) && c.delete_due_at && !c.erased_at && <Do tier="admin" name="cardholder_keep" path={path} set={{ id }} submit="Stop the deletion and keep the account" done="Kept. The account is open." />}
+    {me && isAdmin(me) && c.delete_due_at && !c.erased_at && <div className="panel"><h2>Stop the deletion</h2><p className="hint">The account opens again and the person is told.</p>
+      <Do tier="admin" name="cardholder_keep" path={path} set={{ id }} submit="Stop the deletion" done="Kept. The account is open." /></div>}
+    {me && isAdmin(me) && c.status === 'active' && <div className="panel"><h2>Close this account</h2><p className="hint">The cards end now. Everything personal is erased after the holding period.</p>
+      <Do tier="admin" name="cardholder_close" path={path} set={{ id }} submit="Close this account" done="Closed. It is erased after the holding period." /></div>}
   </>);
 }

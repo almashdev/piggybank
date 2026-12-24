@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
       <Do tier="admin" name="staff_alert_set" path="/admin/alerts" set={{ event: r.event, role }} submit="Save" done={`Saved: ${r.label}.`} inline={false}>
         <div className="alert-rules__row">{CH.map(([c, n]) => <label key={c} className="row"><input type="hidden" name={`b:${c}`} value="false" /><input type="checkbox" role="switch" className="switch" name={`b:${c}`} value="true" defaultChecked={r[c]} /> <span>{n}</span></label>)}</div>
         <div className="alert-rules__row">{([['quiet_from', 'Quiet from', r.quiet_from], ['quiet_to', 'Quiet until', r.quiet_to]] as const).map(([k, l, v]) => <div key={k} className="field"><label className="label" htmlFor={`${r.event}-${k}`}>{l}</label>
-          <select className="input" id={`${r.event}-${k}`} name={k} defaultValue={v ?? ''}><option value="">No quiet hours</option>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{hour(h)}</option>)}</select></div>)}</div>
+          <select className="input" id={`${r.event}-${k}`} name={k} defaultValue={v ?? ''}><option value="">None</option>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{hour(h)}</option>)}</select></div>)}</div>
       </Do></section>)}</div>
     <p className="hint">Quiet hours are in Toronto time. Security codes and legal notices always go out at once.</p>
   </>);

@@ -102,7 +102,7 @@ try {
   // ---------------------------------------------------------------- 1. pages
   const health = JSON.parse((await get('/api/health')).body);
   ok('health is ok and the schema matches', health.ok === true && health.schema === health.db_schema, JSON.stringify(health));
-  const PUBLIC = ['/', '/how-it-works', '/fees', '/faq', '/about', '/guide', '/contact', '/play', '/careers', '/careers/support-agent', '/legal/privacy', '/legal/terms', '/legal/cancellation', '/legal/cookies', '/spend', '/spend/usdt', '/spend/usdt/trc20', '/compare', '/reviews', '/search', '/search?q=fees'];
+  const PUBLIC = ['/', '/how-it-works', '/fees', '/faq', '/about', '/guide', '/contact', '/play', '/careers', '/careers/support-agent', '/legal/privacy', '/legal/terms', '/legal/cancellation', '/legal/cookies', '/status', '/transparency', '/support', '/cardholder-terms', '/rewards-terms', '/freeze-policy', '/delete-account', '/spend', '/spend/usdt', '/spend/usdt/trc20', '/compare', '/reviews', '/search', '/search?q=fees'];
   for (const p of PUBLIC) {
     const r = await get(p);
     ok(`${p} answers 200`, r.status === 200, String(r.status));
@@ -192,6 +192,31 @@ try {
   ok('the account page sends a stranger to its sign-in', ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in'));
   for (const p of ['/account/cards', '/account/topup', '/account/rewards']) { const r = await get(p); ok(`${p} answers a real 307 to sign-in for a stranger`, r.status === 307 && (r.headers.get('location') ?? '').includes('/account/sign-in'), String(r.status)); }
   for (const p of ['/status', '/transparency']) { const r = await get(p); ok(`${p} is public and answers 200`, r.status === 200 && (r.body.match(/<h1[\s>]/g) ?? []).length === 1, String(r.status)); }
+  // REQ-083: the status page tells only what was checked, and people can ask for incident emails (a click on a button confirms, opening the link does not)
+  {
+    const sec = await get('/.well-known/security.txt');
+    ok('security.txt names a contact and a date ahead', sec.status === 200 && /^Contact: mailto:\S+@\S+$/m.test(sec.body) && new Date(/^Expires: (.+)$/m.exec(sec.body)?.[1] ?? 0) > new Date(Date.now() + 30 * 86400e3), sec.body);
+    await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+    const st = await get('/status');
+    ok('the status page lists every part with a checked state', (st.body.replace(/<script[\s\S]*?<\/script>/g, '').match(/status-dot status-dot--/g) ?? []).length === Number(sql(`select count(*) from pb.status_component`)) && Number(sql(`select count(*) from pb.status_component where checked_at is not null`)) >= 11, sql(`select string_agg(key || ':' || status || ':' || (checked_at is not null), ' ') from pb.status_component`));
+    ok('no Telegram channel is claimed while none is set', !/Telegram channel/.test(st.body));
+    await submit('/status', st.body, (x) => x.includes('id="status-email"'), { email: 'watch@example.test' });
+    const mailTo = (code, to) => sql(`select html from pb.notification_outbox where code = '${code}' and to_address = '${to}' order by created_at desc limit 1`).replace(/&amp;/g, '&');
+    const linkIn = (h) => (/href="[^"]*(\/status\/updates\?[^"]+)"/.exec(h)?.[1] ?? '/status/updates?do=missing');
+    const cl = linkIn(mailTo('status_confirm', 'watch@example.test')), cp = await get(cl);
+    ok('opening the link in the email confirms nothing yet', cp.body.includes('Yes, send me updates') && sql(`select count(*) from pb.status_sub where confirmed_at is not null`) === '0');
+    await submit(cl, cp.body, (x) => x.includes('name="do"'), {});
+    ok('the button on that page does', sql(`select count(*) from pb.status_sub where email = 'watch@example.test' and confirmed_at is not null`) === '1');
+    ok('a changed link is refused', (await get(cl.replace('watch', 'other'))).body.includes('This link is not valid'));
+    sql(`select app._incident('concierge', 'Concierge answers are late', 'minor', 'We are catching up.', null, false)`);
+    await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+    const im = mailTo('status_incident', 'watch@example.test'), sl = linkIn(im);
+    ok('an incident goes to the people who asked, with a stop link', im.includes('Concierge answers are late') && sl.includes('do=stop'), im.slice(0, 80));
+    await submit(sl, (await get(sl)).body, (x) => x.includes('name="do"'), {});
+    ok('the stop link takes the address off the list', sql(`select count(*) from pb.status_sub`) === '0');
+    ok('the incident is on the status and the transparency page', (await get('/status')).body.includes('Concierge answers are late') && (await get('/transparency')).body.includes('Concierge answers are late'));
+    sql(`select app._incident_update((select id from pb.incident where title = 'Concierge answers are late'), 'resolved', 'All answered.', null)`);
+  }
   ok('a missing card page answers a real 404', (await get('/spend/no-such-coin')).status === 404);
   const signInAs = async (email) => {
     for (const k of [...jar.keys()]) if (k.startsWith('pb_acct')) jar.delete(k);
@@ -225,6 +250,32 @@ try {
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   acct = await get('/account');
   ok('a second cardholder sees only their own data', !acct.body.includes('amy@example.test') && !acct.body.includes('Smoke: my top-up') && acct.body.includes('ben@example.test') && /•••• \d{4}/.test(acct.body));
+  // REQ-083: a person deletes their account: typed confirm, a day, a stop, then the job erases everything personal
+  {
+    const mine = jar.get('pb_acct_dev'), tick = () => get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+    await signInAs('gone@example.test');
+    await submit('/account', (await get('/account')).body, (x) => x.includes('I accept the terms'), {});
+    await tick();
+    const gone = sql(`select id from pb.cardholder where email = 'gone@example.test'`), due = () => sql(`select delete_due_at is not null from pb.cardholder where id = '${gone}'`);
+    let dp = await get('/account/delete');
+    await submit('/account/delete', dp.body, (x) => x.includes('id="del-confirm"'), { confirm: 'yes' });
+    ok('a deletion needs the typed word', due() === 'f');
+    await submit('/account/delete', dp.body, (x) => x.includes('id="del-confirm"'), { confirm: 'delete' });
+    dp = await get('/account/delete');
+    ok('asking shows the day and a way to stop', due() === 't' && dp.body.includes('Your account will be deleted on') && dp.body.includes('Stop the deletion'));
+    await submit('/account/delete', dp.body, (x) => x.includes('name="stop"'), {});
+    ok('stopping keeps the account', due() === 'f');
+    dp = await get('/account/delete');
+    await submit('/account/delete', dp.body, (x) => x.includes('id="del-confirm"'), { confirm: 'DELETE' });
+    sql(`update pb.cardholder set delete_due_at = now() - interval '1 minute' where id = '${gone}'`);
+    let mailed = false;
+    for (let i = 0; i < 6 && sql(`select erased_at is not null from pb.cardholder where id = '${gone}'`) !== 't'; i++) { await tick(); mailed ||= sql(`select count(*) from pb.notification_outbox where code = 'account_deletion_done' and to_address = 'gone@example.test'`) === '1'; }
+    ok('the job sends the last email, then erases the account', mailed && sql(`select status || ':' || (erased_at is not null) || ':' || (email is null) from pb.cardholder where id = '${gone}'`) === 'closed:true:true', `${mailed} ${sql(`select status from pb.cardholder where id = '${gone}'`)}`);
+    ok('the address is nowhere in the database', sql(`select count(*) from pb.notification_outbox where to_address = 'gone@example.test' or html like '%gone@example%'`) === '0' && sql(`select count(*) from pb.audit_log where detail::text like '%gone@example%'`) === '0');
+    ok('and the old sign-in is over', (await get('/account')).status === 307);
+    jar.set('pb_acct_dev', mine);
+    sql(`update app.rate_limit_hits set hits = hits - 1 where key like 'chlogin-ip:%'`);   // this person's sign-in does not use up the sign-ins of the steps below
+  }
   // a top-up through the real funding path (test provider): the 4% fee on its own line, the rest on the card
   const benId = sql(`select id from pb.cardholder where email = 'ben@example.test'`);
   sql(`select app.fund_address_put('${benId}', 'usdt-trc20', 'TESTSMOKEADDRESS000000000000000001', 'fake');
@@ -491,9 +542,24 @@ try {
   page = await get('/staff/agreement');
   ok('the agreement page shows the clauses', page.status === 200 && page.body.includes('Keep PiggyBank information private') && page.body.includes('No competing work'), String(page.status));
   sql(`insert into pb.staff_agreement (staff_id, version, engagement, typed_name) select id, app._setting_text('staff_agreement_version'), engagement, name from pb.staff on conflict do nothing`);
-  const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=plan', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/social?view=plan', '/staff/shipments', '/admin/status', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity',
+  const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=plan', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/social?view=plan', '/staff/shipments', '/admin/status', '/admin/alerts', '/admin/alerts?role=admin', '/admin/transparency', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity',
     '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
+  // REQ-083: a month of the balance statement with its document, and who hears about what
+  {
+    const pdf = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n'), month = sql(`select to_char(now() - interval '1 month', 'YYYY-MM')`);
+    const save = (bytes, over = {}) => { const fd = new FormData(); for (const [k, v] of Object.entries({ month, balances_usd: '1250.00', points_usd: '40.50', held_usd: '1300.00', attested_by: 'Smoke finance', note: '', ...over })) fd.set(k, v); if (bytes) fd.set('file', new Blob([bytes], { type: 'application/pdf' }), 'statement.pdf'); return get('/admin/transparency/save', { method: 'POST', body: fd, headers: { origin: BASE } }); };
+    ok('the transparency page says plainly that no statement exists', (await get('/transparency')).body.includes('None has been published yet'));
+    ok('a file that is not a PDF is refused', (await save(Buffer.from('hello'))).status === 400);
+    ok('a month that has not ended is refused', (await save(pdf, { month: sql(`select to_char(now(), 'YYYY-MM')`) })).status === 400);
+    const sv = await save(pdf); ok('a month is published with its document', sv.status === 200, sv.body);
+    const tp = await get('/transparency'), dl = await fetch(`${BASE}/transparency/statement/${month}`);
+    ok('the public page shows the amounts, the fingerprint and the document', tp.body.includes('$1,250.00') && tp.body.includes(sql(`select file_sha256 from pb.attestation`)) && dl.status === 200 && Buffer.from(await dl.arrayBuffer()).equals(pdf));
+    ok('a stranger cannot publish', (await fetch(`${BASE}/admin/transparency/save`, { method: 'POST', body: new FormData(), headers: { origin: BASE }, redirect: 'manual' })).status !== 200);
+    const al = await get('/admin/alerts?role=support');
+    await submit('/admin/alerts?role=support', al.body, (x) => x.includes('value="staff_alert_set"') && x.includes('value="cases"'), { 'b:email': 'true', quiet_from: '22', quiet_to: '7' });
+    ok('an alert rule of a role is saved with its quiet hours', sql(`select enabled || ':' || quiet_from || ':' || quiet_to from pb.staff_alert_rule where event = 'cases' and role = 'support' and channel = 'email'`) === 'true:22:7');
+  }
   { const w = await widgetsFit(); ok("What's new and Report a bug fit a 360 px phone for the super admin (kit portal-widgets-width)", w.code === 0, w.o.slice(0, 2500)); }
   // site errors (migration 0042): a crash beacon is kept with no address or number in it, a path that is not a site path is dropped
   const beacon = (b) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': UA }, body: JSON.stringify(b) });
