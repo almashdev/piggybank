@@ -16,7 +16,7 @@ export default async function Page() {
     <Shell path={path} trail={[['Home', '/'], ['Service status']]}>
       <div className="wrap narrow page">
         <p className="kicker">Service status</p><h1>Is PiggyBank working?</h1>
-        {!s ? <div className="card"><h2>Status is loading slowly</h2><p>We could not read the live status just now. If something is not working, message the bot and a person will tell you.</p></div> : <>
+        {!s ? <div className="card"><h2>Status is loading slowly</h2><p>We could not read the live status just now. If something is not working, message the bot and our team will tell you.</p></div> : <>
           <p className="lead">{s.overall === 0 ? 'Everything is working.' : s.overall === 1 ? 'Something is slower than normal. Details below.' : 'Something is down. Details and updates below.'}</p>
           <p className="hint">Checked every minute. Last check {t(s.at)} (Toronto time).</p>
           <div className="stack">{s.components.map((c) => <div key={c.key} className="panel">

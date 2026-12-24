@@ -10,7 +10,7 @@ export default function Page() {
       <div className="wrap narrow page">
         <p className="kicker">Questions</p><h1>Questions, with plain answers</h1>
         <Faq items={FAQ} />
-        <h2 style={{ marginTop: 32 }}>Something else?</h2><p>Ask in the bot. A person replies.</p>
+        <h2 style={{ marginTop: 32 }}>Something else?</h2><p>Ask in the bot. Our team replies, and you can ask for a person at any time.</p>
         <TelegramButton from={path} />
       </div>
     </Shell>

@@ -32,7 +32,7 @@ export async function acceptTermsAction(): Promise<void> { const h = await need(
 export async function supportAction(_: FormState, fd: FormData): Promise<FormState> {
   const h = await need();
   try { await call('ch_support_send', { p_sid: h.sid, p_body: String(fd.get('body') ?? '') }); } catch (e) { return { error: dbMessage(e) }; }
-  return done('Sent. A person will reply here and by email.');
+  return done('Sent. Our team will reply here and by email.');
 }
 export async function deleteRequestAction(): Promise<void> { const h = await need(); await call('ch_delete_request', { p_sid: h.sid }); revalidatePath('/account'); }
 export async function accountSignOutAction(): Promise<void> {

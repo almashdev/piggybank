@@ -44,10 +44,10 @@ export function gridBlocks(sub: Subject, path: string, c: Ctx): Block[] {
     `${list(c.use.plan.map((t) => t.replace(/\.$/, '')))}.`] });
   if (c.place) out.push({ heading: `In ${c.place.name}`, paragraphs: [
     pick(key, 'soon', c.place.kind === 'country'
-      ? [`PiggyBank is offered worldwide, and that includes ${c.place.label}. Ask in the Telegram bot, where a person answers, about anything that depends on your situation.`,
-        `The PiggyBank card is offered worldwide, ${c.place.label} included. For questions about your own case, ask in the Telegram bot, where a person answers.`]
-      : [`PiggyBank is offered worldwide. We hold no facts that are specific to ${c.place.label}, so this page covers the card in general. Ask in the Telegram bot, where a person answers.`,
-        `The card is offered worldwide, and this page has nothing specific to ${c.place.label} beyond what is below. Ask in the Telegram bot, where a person answers.`]),
+      ? [`PiggyBank is offered worldwide, and that includes ${c.place.label}. Ask in the Telegram bot, where our team answers, about anything that depends on your situation.`,
+        `The PiggyBank card is offered worldwide, ${c.place.label} included. For questions about your own case, ask in the Telegram bot, where our team answers.`]
+      : [`PiggyBank is offered worldwide. We hold no facts that are specific to ${c.place.label}, so this page covers the card in general. Ask in the Telegram bot, where our team answers.`,
+        `The card is offered worldwide, and this page has nothing specific to ${c.place.label} beyond what is below. Ask in the Telegram bot, where our team answers.`]),
     ...(c.place.population ? [pick(key, 'pop', [`${c.place.name} has a population of ${c.place.population.toLocaleString('en-CA')} (GeoNames).`, `GeoNames lists a population of ${c.place.population.toLocaleString('en-CA')} for ${c.place.name}.`])] : []),
     `This page makes no statement about the rules, taxes or reporting duties that apply to crypto or to cards where you live. Those depend on your situation, so ask a qualified adviser.`] });
   return out;

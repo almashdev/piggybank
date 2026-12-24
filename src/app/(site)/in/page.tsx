@@ -12,7 +12,7 @@ export default function Page() {
     <Shell path={path} trail={[['Home', '/'], ['Countries']]}>
       <div className="wrap narrow page">
         <p className="kicker">Countries</p><h1>The card by country</h1>
-        <p className="lead">PiggyBank is offered worldwide. Pick a country to see the coins and networks you can spend by card. Ask in the Telegram bot for anything that depends on your situation; a person answers there.</p>
+        <p className="lead">PiggyBank is offered worldwide. Pick a country to see the coins and networks you can spend by card. Ask in the Telegram bot for anything that depends on your situation; our team answers there.</p>
         <VizBoard sections={[{ id: 'countries', heading: 'Countries', icon: 'globe', paras: [], stats: [{ value: String(countries().length), label: 'Countries with a page', key: true }], links: countries().map((c) => ({ href: `/in/${c.slug}`, label: c.name })) }]} />
         <p className="muted">Place data: <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0).</p>
       </div>

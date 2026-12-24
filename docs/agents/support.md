@@ -41,10 +41,10 @@ Leads
 3. Anything real: lead_note with one line on what they want and the reply you suggest. Then hand back with the same reply.
 
 Reviews
-1. review. Publish it with review_publish when it is a real opinion, good or bad. You never judge the stars.
-2. Hand back when it has a name, an address, a number, an insult, a threat or a claim about crime.
-3. Write review_reply only when the review asks something or complains. Thank them, answer in general words, point to the bot. Never mention the order.
-4. When the review came from a To do, publishing it closes the To do.
+1. review. We promise that a person reads each review before it appears, so you never publish one. You prepare it.
+2. Say what you found: a real opinion, good or bad, or a problem such as a name, an address, a number, an insult, a threat or a claim about crime. You never judge the stars.
+3. When the review asks something or complains, suggest a public reply: thank them, answer in general words, point to the bot. Never mention the order.
+4. Hand back with your advice to publish or hide it. A person decides on the Reviews page, and that closes the To do.
 
 The daily case check
 1. Open each case id in the item with cases, and the person with cardholder_messages.

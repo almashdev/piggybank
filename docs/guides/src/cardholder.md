@@ -67,7 +67,8 @@ sort: 12
 2. Lost your Telegram account? Sign in with a recovery code; money actions then wait 48 hours while you connect a new Telegram account.
 
 ## Get help {#support}
-1. Write your question under Support and press **Send to support**. A person from our team answers.
+1. Write your question under Support and press **Send to support**. Our team answers there and by email.
+2. Simple questions may get an automated answer first, and you can ask for a person at any time.
 
 ## Your updates {#updates}
 1. Every email we send you about your card, the concierge or support is also saved in your account. Press **Updates** on the first page to read them, newest first.

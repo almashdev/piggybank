@@ -10,7 +10,9 @@
 - The Agents page is in both portals and in the app. `POST /api/agent` is the runner's address: a Bearer key, no cookie.
 - Backward compatible: new tables and functions, and nine functions that now leave agent accounts out. The previous image runs on this schema.
 - Test: db/tests/66_role_agents.sql, src/features/agents/after.test.ts, the agents block of the smoke test. Schema marker 0067 (`0067_learn_content.sql` carries the guides).
-- Before the support agent is switched on: the FAQ, the How it works steps, the bot welcome text and the cardholder guide say that a person answers. That wording must change first (owner's decision), because it would no longer be true.
+- What customers read is true with the agents on: the public pages, the bot welcome, the website chat, the /support answer and the cardholder guide say that our team answers, that simple questions may get an automated answer first, and that a person can be asked for at any time. The three setting texts change only where nobody edited them. Cases, leads by email, account deletion and reviews still promise a person, because only a person does them.
+- Reviews: the site promises that a person reads each one before it appears. The support agent reads and advises; a person publishes or hides.
+- Kit 0.53.0: a message goes only to somebody the item or a read of this run names, a read that finds nothing is no record, and a To do about money cannot be closed by an agent.
 
 ## For staff
 - **Agents** in the menu shows the agent of your role, what it gave back and what it suggests.

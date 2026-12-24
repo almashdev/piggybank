@@ -116,7 +116,9 @@ update app.agent_item set priority = 1 where source_ref like 'tg:555065001@%';
 select test.eq('support takes the question', pg_temp.run('support'), 'Telegram: @tia_t waits for an answer');
 select test.ok('no answer before the conversation is read', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065001","body":"Hello."}') ->> 'message' like 'Check our records first%');
 select pg_temp.tool('support', 'telegram_chat', '{"chat_id":"555065001"}');
-select test.eq('reading this one does not open another', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065002","body":"Hello."}') ->> 'message', 'Open this same conversation first, then answer it.');
+select test.eq('reading this one does not open another', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065002","body":"Hello."}') ->> 'message', 'You have not read "555065002" in this run. Open that conversation first.');
+select pg_temp.tool('support', 'telegram_person', '{"chat_id":"555065002"}');
+select test.eq('nor does a record that only names the person', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065002","body":"Hello."}') ->> 'message', 'Open this same conversation first, then answer it.');
 select test.ok('no fact before it is read', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065001","body":"USDT on TRON, from 10 USDT."}') ->> 'message' like '%site_facts%');
 select test.ok('the published facts name the coins', pg_temp.tool('support', 'site_facts', '{}') #> '{result,coins}' @> '[{"coin":"USDT"}]');
 select test.ok('it finds who a Telegram person is', pg_temp.tool('support', 'telegram_person', '{"chat_id":"555065001"}') #>> '{result,lead_id}' = test.id('ra:lt')::text);
@@ -186,10 +188,15 @@ select test.eq('support takes the review', pg_temp.run('support'), 'A new review
 select test.eq('it reads only that review', pg_temp.tool('support', 'review', jsonb_build_object('id', test.id('ra:rev'))) #>> '{result,rating}', '2');
 select pg_temp.tool('support', 'todos', '{}');
 select test.ok('a money To do cannot be ticked off', pg_temp.tool('support', 'todo_done', jsonb_build_object('id', test.id('ra:t2'))) ->> 'message' like '%a person must do it%');
-select pg_temp.tool('support', 'review_publish', jsonb_build_object('id', test.id('ra:rev')));
-select test.ok('it publishes a bad review as it is', pg_temp.tool('support', 'review_publish', jsonb_build_object('id', test.id('ra:rev')), true) ? 'result');
-select test.eq('the review is on the site and its To do is done', (select v.status || ':' || (t.done_at is not null) from pb.review v, pb.todo t where v.id = test.id('ra:rev') and t.id = test.id('ra:t1')), 'published:true');
-select pg_temp.done('support', 'done', 'Published.');
+select test.eq('it cannot publish one: the site promises that a person reads it first', pg_temp.tool('support', 'review_publish', jsonb_build_object('id', test.id('ra:rev'))) ->> 'message', 'That tool is not one of yours. Hand back if a person must do it.');
+select test.eq('nor any other way to touch one', (select count(*) from app.agent_tool where name = 'review_set'), 0::bigint);
+select test.eq('it hands the review back with its advice', pg_temp.done('support', 'hand_back', 'A real opinion. Publish it.'), 'handed_back');
+select app._review_set(test.id('staff:ra_sup'), jsonb_build_object('id', test.id('ra:rev'), 'status', 'published'));
+select test.eq('a person publishes it, and its To do is done', (select v.status || ':' || (t.done_at is not null) from pb.review v, pb.todo t where v.id = test.id('ra:rev') and t.id = test.id('ra:t1')), 'published:true');
+
+-- ---------------------------------------------------------------- what customers read about who answers
+select test.eq('the ' || k || ' text names the team, the automated answer and the person', (select value #>> '{}' ilike '%our team%' and value #>> '{}' ilike '%automated answer first, and you can ask for a person at any time.' from pb.setting where key = k), true) from unnest(array['bot_welcome', 'chat_greeting']) k;
+select test.eq('no setting or function still says that a person will answer in the bot or the chat', (select count(*) from pb.setting where value #>> '{}' ~* 'person (from our team )?(will )?(answer|repl)') + (select count(*) from pg_proc where pronamespace = 'app'::regnamespace and prosrc ~ '(need and a person will reply|here and a person replies|person from our team will answer)'), 0::bigint);
 
 -- ---------------------------------------------------------------- admin prepares a social answer; it cannot send it
 select test.eq('admin takes the social message', pg_temp.run('admin'), 'Instagram: a comment waits for an answer');
