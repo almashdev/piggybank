@@ -18,6 +18,7 @@ import type { Ext } from './mobile-ext';
 import { fileStore } from './files';
 import { sendTelegramQueue } from './jobs';
 import { queueEmail } from './mail';
+import { clearSharedReads } from '@almash/kit/src/db/index.ts';
 
 // Staff and Admin in the app. The bearer token is the same signed staff session id the browser cookie holds
 // (the database session decides expiry). Sign-in is the site's own two steps: password, then the authenticator
@@ -99,8 +100,10 @@ export const staffRoutes: Ext = async (req, path, body) => {
       const tier = str(body.tier, 8);
       if (tier !== 'staff' && tier !== 'admin' && tier !== 'super') throw bad('Unknown tier.');
       const name = str(body.name, 80);
-      if (!/^[a-z0-9_]+$/.test(name)) throw bad('Unknown name.');
-      return call('door', { p_sid: s.sid, p_call: `${tier}_${route === 'POST /read' ? 'read' : 'do'}`, p_name: name, p: obj(body.p) });
+      if (name === 'lead_email' || !/^[a-z0-9_]+$/.test(name)) throw bad('Unknown name.');
+      const out = await call('door', { p_sid: s.sid, p_call: `${tier}_${route === 'POST /read' ? 'read' : 'do'}`, p_name: name, p: obj(body.p) });
+      if (route === 'POST /do') clearSharedReads();
+      return out;
     }
     // Phone alerts for the team: the signed-in staff member's phone (the Firebase token) is registered, or taken off at sign-out.
     case 'POST /push': {

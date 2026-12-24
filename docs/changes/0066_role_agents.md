@@ -1,4 +1,4 @@
-# 0065: an agent for every staff role (REQ-050)
+# 0066: an agent for every staff role (REQ-050)
 
 - Support, admin and super_admin each get one agent. The tools, the shared rules and a brief for each live in docs/agents; `agents-sql.mjs` turns them into the seed at the end of the migration, and `scripts/check.sh` fails when the two differ.
 - Every agent starts off. An Admin switches it on after its key is made on the server and it passed the academy of its role.
@@ -9,7 +9,7 @@
 - Agents get no mail, no assignments and no place in the Team list, the agreements list or the academy progress.
 - The Agents page is in both portals and in the app. `POST /api/agent` is the runner's address: a Bearer key, no cookie.
 - Backward compatible: new tables and functions, and nine functions that now leave agent accounts out. The previous image runs on this schema.
-- Test: db/tests/65_role_agents.sql, src/features/agents/after.test.ts, the agents block of the smoke test. Schema marker 0066 (`0066_learn_content.sql` carries the guides).
+- Test: db/tests/66_role_agents.sql, src/features/agents/after.test.ts, the agents block of the smoke test. Schema marker 0067 (`0067_learn_content.sql` carries the guides).
 - Before the support agent is switched on: the FAQ, the How it works steps, the bot welcome text and the cardholder guide say that a person answers. That wording must change first (owner's decision), because it would no longer be true.
 
 ## For staff

@@ -494,7 +494,7 @@ try {
     '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
   { const w = await widgetsFit(); ok("What's new and Report a bug fit a 360 px phone for the super admin (kit portal-widgets-width)", w.code === 0, w.o.slice(0, 2500)); }
-  // the role agents (migration 0065): the runner's address, the Admin's switch and the refusal in words
+  // the role agents (migration 0066): the runner's address, the Admin's switch and the refusal in words
   {
     const agent = (key, body) => get('/api/agent', { method: 'POST', headers: { cookie: '', 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) }, body: JSON.stringify(body) });
     const key = `agk_${randomBytes(32).toString('hex')}`;
@@ -535,6 +535,11 @@ try {
   await beacon({ kind: 'client_error', path: 'https://x.example.test/y', message: 'TypeError: y is undefined' });
   ok('a browser crash is kept with the address and number masked', sql(`select count(*) from pb.site_error where path = '/fees' and kind = 'crash' and message like '%[email]%' and message like '%[number]%' and message not like '%example.test%'`) === '1');
   ok('a crash from a path that is not a site path is dropped', sql(`select count(*) from pb.site_error where path like 'http%'`) === '0');
+  // our Android app reports its errors with its web library's name, which the bot list holds; any other call of that library is dropped
+  const appBeacon = (b) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'okhttp/4.12.0' }, body: JSON.stringify(b) });
+  await appBeacon({ kind: 'client_error', path: '/app/fees', message: 'App 1.0.0 android: TypeError: z is not a function' });
+  await appBeacon({ kind: 'client_error', path: '/app/other', message: 'TypeError: z is not a function' });
+  ok('an error of the phone app is kept, the same library without the app is dropped', sql(`select string_agg(path, ',') from pb.site_error where path like '/app/%'`) === '/app/fees');
   // R6 social: generate, approve the exact text, publish through the channel adapters (test accounts), pull results
   const ownerId = sql(`select id from pb.staff where email = 'owner@example.test'`);
   // next month: its first day is at most 31 days away, inside the queue's 45-day window on any day (two months out fell outside it from Dec 1)

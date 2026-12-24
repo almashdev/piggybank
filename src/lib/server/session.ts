@@ -2,6 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { clearSharedReads } from '@almash/kit/src/db/index.ts';
 import { call } from '../db/repo.ts';
 import { readSid, signSid, cookieOptions } from '../auth/cookie.ts';
 import { sha256hex } from '../crypto/enc.ts';
@@ -43,7 +44,9 @@ export async function read<T>(tier: Tier, name: string, p: Record<string, unknow
 export async function write<T>(tier: Tier, name: string, p: Record<string, unknown> = {}): Promise<T> {
   const s = await getSession();
   if (!s) redirect('/sign-in');
-  return call<T>('door', { p_sid: s.sid, p_call: `${tier}_do`, p_name: name, p });
+  const r = await call<T>('door', { p_sid: s.sid, p_call: `${tier}_do`, p_name: name, p });
+  clearSharedReads();   // what a save changed is read again by the next visitor
+  return r;
 }
 
 export async function setSessionCookie(sid: string) {

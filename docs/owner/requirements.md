@@ -235,7 +235,7 @@ How to use this file:
 ### REQ-020 AI agents per VA role, supervised
 - Status: in progress
 - Proof: REQ-050 below (one agent for each staff role, supervised on the Agents page)
-- Test: db/tests/65_role_agents.sql
+- Test: db/tests/66_role_agents.sql
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "they should exist for every business. But for the Almash businesses, they can probably be shared, or they could be supervised by a Almash master agent maybe, or something."
 - Rule: After the builds, VA-role agents exist for the Almash businesses, shared or under an Almash master agent, supervised by an Admin or a full-time VA.
@@ -243,8 +243,8 @@ How to use this file:
 
 ### REQ-050 An agent for every staff role
 - Status: in progress (built and tested; every agent is off until an Admin switches it on)
-- Proof: docs/agents (the tools, the rules and one brief for each of support, admin and super_admin); db/migrations/0065_role_agents.sql; src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx at /staff/agents and /admin/agents; apps/piggybank-native/src/screens/staff/StaffAgents.tsx
-- Test: db/tests/65_role_agents.sql, src/features/agents/after.test.ts, tests/lint/smoke.mjs (the agents block)
+- Proof: docs/agents (the tools, the rules and one brief for each of support, admin and super_admin); db/migrations/0066_role_agents.sql; src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx at /staff/agents and /admin/agents; apps/piggybank-native/src/screens/staff/StaffAgents.tsx
+- Test: db/tests/66_role_agents.sql, src/features/agents/after.test.ts, tests/lint/smoke.mjs (the agents block)
 - Asked: Dec 24 2026
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"
 - Rule: one agent for each staff role of the database. It works through the same door as a person of that role, with a list of tools and nothing else; it previews every change; admin and super_admin agents only prepare. Money, cards, limits, access and settings are never a tool. Lost funds, a blocked card and fraud go to a person at once.

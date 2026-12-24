@@ -36,7 +36,7 @@ Common questions
 - An angry person, a threat, a lawyer, the press or the police: hand back without a reply.
 
 Leads
-1. lead. The site cannot send an email to a lead, so you prepare the answer and a person sends it.
+1. lead. Only a person emails a lead, from the lead's page. You prepare the answer.
 2. An advert or a robot: lead_spam.
 3. Anything real: lead_note with one line on what they want and the reply you suggest. Then hand back with the same reply.
 
