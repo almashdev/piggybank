@@ -433,7 +433,7 @@ export function makeScreens(d: BotDeps) {
         return command(chat, tg, '/support', user, edit);
       }
       case '/status': {
-        const s = await d.db<{ components: Array<{ name: string; status: string }> }>('status_public', {}), down = s.components.filter((c) => c.status !== 'operational');
+        const s = await d.db<{ components: Array<{ name: string; status: string }> }>('status_public', {}), down = s.components.filter((c) => !['operational', 'unknown'].includes(c.status));
         return out(down.length ? `⏳ ${down.map((c) => `${c.name}: ${COMPONENT[c.status] ?? c.status.replace(/_/g, ' ')}`).join('\n')}` : '✅ Everything is working.', [[page('Status page', '/status')]]);
       }
       case '/verify': {

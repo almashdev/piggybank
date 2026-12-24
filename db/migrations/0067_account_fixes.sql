@@ -197,23 +197,6 @@ begin
   return jsonb_build_object('ok', true, 'say', '✅ Paid ' || app._usd(v_total) || '. We are on it.');
 end $$;
 
--- ---------------------------------------------------------------- B46: deletion asks twice and can be undone
-create function app._op_delete_request(c pb.cardholder, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
-begin
-  if lower(btrim(coalesce(p ->> 'confirm', ''))) <> 'delete' then raise exception 'Type delete to ask for it.' using errcode = '22023'; end if;
-  update pb.cardholder set deletion_requested_at = coalesce(deletion_requested_at, now()) where id = c.id;
-  perform app._todo('Account deletion requested', '/staff/cardholders/' || c.id, 'privacy', 'delete:' || c.id);
-  return jsonb_build_object('ok', true, 'say', 'Asked. A person checks open money and cases first, then closes the account. You can cancel until then.');
-end $$;
-create function app._op_delete_cancel(c pb.cardholder, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
-begin
-  if c.deletion_requested_at is null then return jsonb_build_object('ok', true, 'say', 'Nothing to cancel. Your account stays open.'); end if;
-  update pb.cardholder set deletion_requested_at = null where id = c.id;
-  perform app._todo_close('delete:' || c.id);
-  return jsonb_build_object('ok', true, 'say', 'Cancelled. Your account stays open.');
-end $$;
-insert into app.holder_op (op, fn, kind, web, bot) values ('delete_request', '_op_delete_request', 'write', true, false), ('delete_cancel', '_op_delete_cancel', 'write', true, false);
-
 -- ---------------------------------------------------------------- B42: leaderboard prizes
 insert into pb.setting (key, value, label, grp, kind) values
   ('card_leaderboard_prizes_usd', '"799,250,250,250,250"', 'Leaderboard prizes in dollars for places 1, 2, 3 and so on (empty: no prizes)', 'card referral', 'text');
@@ -280,7 +263,7 @@ begin
   if not exists (select 1 from pb.leaderboard_prize where month = r.month and status = 'waiting') then perform app._todo_close('lbprize:' || to_char(r.month, 'YYYY-MM')); end if;
   return jsonb_build_object('ok', true);
 end $$;
-revoke all on function app._lb_prizes(), app._lb_prize_text(), app._lb_prize_tick(), app._adm_card_prizes(uuid, jsonb), app._adm_card_prize_decide(uuid, jsonb), app._op_delete_request(pb.cardholder, jsonb), app._op_delete_cancel(pb.cardholder, jsonb)
+revoke all on function app._lb_prizes(), app._lb_prize_text(), app._lb_prize_tick(), app._adm_card_prizes(uuid, jsonb), app._adm_card_prize_decide(uuid, jsonb)
   from public, anon, authenticated, service_role;
 insert into app.door_entry (call, name, fn) values ('admin_read', 'card_prizes', '_adm_card_prizes'), ('admin_do', 'card_prize_decide', '_adm_card_prize_decide');
 select pg_temp.patch_fn('app.card_tick()'::regprocedure, '  delete from pb.web_confirm where expires_at < now() - interval ''1 day'';',

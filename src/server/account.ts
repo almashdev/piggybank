@@ -9,7 +9,7 @@ import { deviceName, placeName } from '@/lib/device';
 import { accountPath } from '@/features/card/links';
 
 export const ACCT_COOKIE = () => (env.secureCookie() ? '__Host-pb_acct' : 'pb_acct_dev');
-export interface Holder { sid: string; id: string; email: string | null; telegram_username?: string | null; tier?: string; pin_set?: boolean; issuer_ref: string | null; terms_ok: boolean; deletion_requested: boolean; has_password: boolean; telegram: boolean; view_as: boolean }
+export interface Holder { sid: string; id: string; email: string | null; telegram_username?: string | null; tier?: string; pin_set?: boolean; issuer_ref: string | null; terms_ok: boolean; deletion_requested: boolean; delete_due_at?: string | null; has_password: boolean; telegram: boolean; view_as: boolean }
 export interface AccountOptions { password: boolean; telegram: boolean; bot: string | null }
 export const accountOptions = cache(async (): Promise<AccountOptions> => { try { return await call<AccountOptions>('account_options'); } catch { return { password: false, telegram: false, bot: null }; } });
 export interface IssuerState { mode: 'off' | 'fake' | 'live'; fake_down: boolean; terms_version: string }

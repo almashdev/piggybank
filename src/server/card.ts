@@ -156,21 +156,6 @@ export async function liveRate(symbol: string): Promise<{ usd: number; source: s
   return f ? f.rate(symbol).catch(() => null) : null;
 }
 
-/** Synthetic checks for the status page, once a minute. */
-export async function statusProbe(): Promise<number> {
-  const timed = async (fn: () => Promise<unknown>) => { const t = Date.now(); try { await fn(); return { ok: true, ms: Date.now() - t }; } catch { return { ok: false, ms: Date.now() - t }; } };
-  const a = await cardIssuer();
-  const checks: Record<string, { ok: boolean; ms: number }> = {
-    web: await timed(() => call('db_schema')),
-    issuer: a ? await timed(() => a.getProgramBalance()) : { ok: false, ms: 0 },
-    bot: { ok: !!(process.env.TELEGRAM_BOT_TOKEN || env.fake()), ms: 0 },
-    email: await timed(async () => { const h = await call<{ ok: boolean }>('health_probe'); if (!h.ok) throw new Error('email'); })
-  };
-  if (!a) delete checks.issuer;
-  await call('status_probe', { p: checks });
-  return Object.keys(checks).length;
-}
-
 /** Nightly: the ledger against the issuer's own balances (prefunded issuers), or against itself (JIT). */
 export async function reconcile(): Promise<number> {
   const a = await cardIssuer();

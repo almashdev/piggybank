@@ -151,7 +151,7 @@ select test.ok('a free number tells the first in line', exists (select 1 from pb
 
 -- a paid year ends
 update pb.cardholder set tier = 'truffle', tier_source = 'paid', tier_paid_until = now() + interval '20 days' where id = pg_temp.g('pig')::uuid;
-select app._account_tick(), app._account_tick();
+select app.comms_tick(), app.comms_tick();
 select test.eq('one reminder 30 days before', (select count(*) from pb.holder_notice where code = 'tier_renewal' and cardholder_id = pg_temp.g('pig')::uuid), 1::bigint);
 select app.ch_do(pg_temp.sid('pig'), 'tier_renew', '{}');
 select test.ok('renewing adds a year to the end date', (select tier_paid_until between now() + interval '384 days' and now() + interval '386 days' from pb.cardholder where id = pg_temp.g('pig')::uuid));
@@ -170,10 +170,10 @@ select test.eq('order again copies it', (select note || ':' || category || ':' |
 -- referrals
 select test.eq('every account has a code', (select count(*) from pb.cardholder where referral_code is null), 0::bigint);
 update pb.cardholder set referred_by = pg_temp.g('vau')::uuid where id = pg_temp.g('pig')::uuid;
-select test.ok('the referrer hears a friend joined, without a name', exists (select 1 from pb.holder_notice where code = 'referral_joined' and cardholder_id = pg_temp.g('vau')::uuid and body like 'Pig #%' and body not like '%example%'));
+select test.ok('the referrer hears a friend joined, without a name', exists (select 1 from pb.holder_notice where code = 'friend_joined' and cardholder_id = pg_temp.g('vau')::uuid and body like 'You have % friends now%' and body not like '%example%'));
 insert into pb.referral_earning (referrer_id, referred_id, tx_id, spend_cents, bps, cents, pay_after, due_at, status, paid_at) values (pg_temp.g('vau')::uuid, pg_temp.g('pig')::uuid, pg_temp.g('t1')::uuid, 1000, 40, 440, now(), now(), 'paid', app._day_start() - interval '3 hours');
-select app._account_tick(), app._account_tick();
-select test.eq('yesterday''s earnings are one message', (select string_agg(title, '|') from pb.holder_notice where code = 'referral_paid' and cardholder_id = pg_temp.g('vau')::uuid), '$4.40 from your friends');
+select app._referral_notices((now() at time zone 'America/Toronto')::date), app._referral_notices((now() at time zone 'America/Toronto')::date);
+select test.eq('yesterday''s earnings are one message', (select string_agg(title, '|') from pb.holder_notice where code = 'referral_paid' and cardholder_id = pg_temp.g('vau')::uuid), '$4.40 from your referrals');
 
 -- phone wallets, spending, statements
 select app.ch_do(pg_temp.sid('pig'), 'wallet_notify', '{"on": true}');

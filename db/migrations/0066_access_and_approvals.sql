@@ -344,7 +344,9 @@ create function app._close_blocks(p_id uuid) returns text[] language sql stable 
     (select count(*) || ' open dispute' || case when count(*) > 1 then 's' else '' end from pb.dispute where cardholder_id = p_id and status in ('submitted', 'sent', 'merchant_response') having count(*) > 0),
     (select count(*) || ' open case' || case when count(*) > 1 then 's' else '' end from pb.card_case where cardholder_id = p_id and (status in ('open', 'waiting_on_you') or return_status = 'pending') having count(*) > 0),
     (select app._usd(sum(cents)::bigint) || ' of referral pay not paid yet' from pb.referral_earning where referrer_id = p_id and status in ('pending', 'held') having sum(cents) > 0),
-    case when exists (select 1 from pb.concierge_request q join pb.payment y on y.request_id = q.id where q.cardholder_id = p_id and q.status = 'quoted') then 'a concierge payment on its way' end
+    case when exists (select 1 from pb.concierge_request q join pb.payment y on y.request_id = q.id where q.cardholder_id = p_id and q.status = 'quoted') then 'a concierge payment on its way' end,
+    case when exists (select 1 from pb.redemption where cardholder_id = p_id and status = 'requested') then 'a points order on its way' end,
+    case when exists (select 1 from pb.card_case where cardholder_id = p_id and legal_hold) then 'a legal hold' end
   ], null)
 $$;
 create function app._cards_end(p_holder uuid) returns int language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
@@ -486,6 +488,9 @@ insert into pb.notice_kind (code, urgent, topic, title, body, link, tg_body, pus
   ('concierge_payment_extra', true, 'concierge', 'We received a payment we did not expect', 'A payment for {offer} arrived, but {why}. Our team will put it right with you.', '/account/concierge',
    'We received a payment for {offer}, but {why}. Our team will put it right with you.', true, true, true);
 update pb.notice_kind set link = '/account/security' where code = 'card_security';
+insert into pb.notice_kind (code, urgent, topic, title, body, link, tg_body, push, locked, bot) values
+  ('sign_in_alert', true, 'account', 'New sign-in to your account', '{device}, {country}, {time}. Not you? Sign out every session in Security.', '/account/security', '🔐 New sign-in to your PiggyBank account: {device}, {country}, {time}. Not you? Tap the button, or open Security and sign out every session.', true, true, true)
+on conflict (code) do nothing;
 
 select pg_temp.patch_fn('app._op_concierge_pay(pb.cardholder, jsonb)'::regprocedure, $o$  v_total := round(r.amount * 100)::bigint;$o$,
   $n$  if r.token not in ('USDT', 'USDC', 'DAI', 'PYUSD', 'USD') then raise exception 'This quote is in %, so it cannot be paid from your dollar balance. Pay it to the address on this page.', r.token using errcode = '22023'; end if;
@@ -818,7 +823,7 @@ begin
     perform app._signal(s.cardholder_id, 'device', p_hash);
   end if;
   if not v_known and exists (select 1 from pb.cardholder_session where cardholder_id = s.cardholder_id and id <> p_sid and view_as_staff is null) then
-    perform app._cev(s.cardholder_id, 'card_security', jsonb_build_object('what', 'New sign-in: ' || v_name || coalesce(', ' || v_place, '') || ', ' || to_char(now() at time zone 'America/Toronto', 'Mon DD HH24:MI') || ' (Toronto time).'),
+    perform app._cev(s.cardholder_id, 'sign_in_alert', jsonb_build_object('device', v_name, 'country', coalesce(v_place, 'Place not known'), 'time', to_char(now() at time zone 'America/Toronto', 'Mon DD HH24:MI') || ' (Toronto time)'),
       'websess:' || p_sid, jsonb_build_array(jsonb_build_array(jsonb_build_object('t', 'Not me: sign it out', 'op', 'session_not_me', 'p', jsonb_build_object('id', p_sid), 's', 86400))));
   end if;
   return true;

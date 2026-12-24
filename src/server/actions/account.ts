@@ -32,6 +32,21 @@ export async function requestLinkAction(_: FormState, fd: FormData): Promise<For
 async function need() { const h = await getHolder(); if (!h) redirect('/account/sign-in'); return h; }
 
 export async function acceptTermsAction(): Promise<void> { const h = await need(); await call('ch_terms_accept', { p_sid: h.sid }); revalidatePath('/account'); }
+/** Ask for the deletion: only with the word DELETE typed, so nobody starts it by a slip. */
+export async function deleteRequestAction(_: FormState, fd: FormData): Promise<FormState> {
+  const h = await need();
+  if (String(fd.get('confirm') ?? '').trim().toUpperCase() !== 'DELETE') return { error: 'Type DELETE in the box to confirm.' };
+  try { await call('ch_delete_request', { p_sid: h.sid }); } catch (e) { return { error: dbMessage(e) }; }
+  revalidatePath('/account/delete');
+  return { ok: 'We have your request. You can stop it on this page until the day comes.' };
+}
+export async function deleteCancelAction(): Promise<FormState> {
+  const h = await need();
+  let stopped = false;
+  try { stopped = await call<boolean>('ch_delete_cancel', { p_sid: h.sid }); } catch (e) { return { error: dbMessage(e) }; }
+  revalidatePath('/account/delete');
+  return stopped ? { ok: 'Stopped. Your account stays open.' } : { error: 'There is no deletion to stop.' };
+}
 export async function accountSignOutAction(): Promise<void> {
   const h = await getHolder();
   if (h) await call('ch_sign_out', { p_sid: h.sid });

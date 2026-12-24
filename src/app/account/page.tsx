@@ -25,7 +25,7 @@ export default async function Page() {
   if (!h.terms_ok) return (<>
     <p className="kicker">Before you continue</p><h1>Cardholder terms</h1>
     <p className="lead">Read the cardholder terms (version {st.terms_version}), then accept them to open your account. Your first virtual card is made right after.</p>
-    <p><a href="/legal/terms" target="_blank" rel="noopener">Read the terms</a></p>
+    <p><a href="/cardholder-terms" target="_blank" rel="noopener">Read the cardholder terms</a> · <a href="/rewards-terms" target="_blank" rel="noopener">Read the points terms</a></p>
     {h.view_as ? <p className="muted">This cardholder has not accepted the current terms yet, so their account pages are closed.</p> : <>
       <form action={acceptTermsAction}><button className="btn btn--primary" type="submit">I accept the terms</button></form>
       <p className="hint" style={{ marginTop: 16 }}>Need to freeze a card first? <Link href="/account/cards">Your cards</Link> and <Link href="/account/cases">Help</Link> stay open.</p>

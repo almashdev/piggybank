@@ -29,8 +29,8 @@ export async function act(_: ActState, fd: FormData): Promise<ActState> {
   }
   let say: string | undefined; // the database's own words say what happened (saved, or waiting for a second Admin)
   try {
-    const out = await write<{ email?: string; body?: string; say?: string; waiting?: boolean } | null>(tier as 'staff', name, p);
-    say = out?.say;
+    const out = await write<{ email?: string; body?: string; say?: string; notice?: string; waiting?: boolean } | null>(tier as 'staff', name, p);
+    say = out?.say ?? out?.notice;
     if (name === 'inbox_reply') await sendTelegramQueue(5).catch(() => 0);
     if (name === 'cardholder_reply' && out?.email) await queueEmail('cardholder_support_reply', out.email, { body: out.body });
     if (out?.waiting) { if (path.startsWith('/')) revalidatePath(path); return { ok: 'Waiting for a second Admin. Nothing changes until they approve it.' }; }

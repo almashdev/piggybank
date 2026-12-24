@@ -24,18 +24,19 @@ export const leads: DataListDef<Lead> = {
   filters: [{ name: 'level', label: 'Interest', options: opts(['hot', 'warm', 'cold']), test: (l, v) => l.level === v }, { name: 'from', label: 'From', options: opts(['form', 'telegram', 'game', 'staff']), test: (l, v) => l.source === v },
     { name: 'owner', label: 'Owner', options: [['none', 'No owner'], ['some', 'Has an owner']], test: (l, v) => (v === 'none') === !l.owner_id }]
 };
-export interface Holder { id: string; email: string | null; telegram: string | null; tier: string; balance_cents: number; restricted: boolean; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; is_test: boolean; waiting: number }
-export const holderName = (c: Pick<Holder, 'email' | 'telegram'>) => c.email ?? (c.telegram ? `@${c.telegram}` : 'Telegram cardholder');
+export interface Holder { id: string; email: string | null; telegram: string | null; tier: string; balance_cents: number; restricted: boolean; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; erased_at?: string | null; is_test: boolean; waiting: number }
+export const holderName = (c: Pick<Holder, 'email' | 'telegram' | 'erased_at'>) => c.email ?? (c.telegram ? `@${c.telegram}` : c.erased_at ? 'Deleted account' : 'Telegram cardholder');
+const leaving = (c: Holder) => !!c.deletion_requested_at && !c.erased_at;
 export const cardholders: DataListDef<Holder> = {
   list: 'cardholders', cap: 2000, rowKey: (c) => c.id,
   cols: [
     { label: 'Cardholder', text: holderName, sort: 'name', cell: (c) => <Link href={`/staff/cardholders/${c.id}`}>{holderName(c)}</Link> },
-    { label: 'Needs us', text: (c) => [c.waiting > 0 ? 'message waiting' : '', c.restricted ? 'account restricted' : '', c.deletion_requested_at ? 'deletion requested' : ''].filter(Boolean).join(', '), cell: (c) => <>{c.waiting > 0 && <Badge s="urgent" />} {c.restricted && <Badge s="restricted" />} {c.deletion_requested_at && <Badge s="deletion_requested" />}</> },
+    { label: 'Needs us', text: (c) => [c.waiting > 0 ? 'message waiting' : '', c.restricted ? 'account restricted' : '', leaving(c) ? 'deletion requested' : ''].filter(Boolean).join(', '), cell: (c) => <>{c.waiting > 0 && <Badge s="urgent" />} {c.restricted && <Badge s="restricted" />} {leaving(c) && <Badge s="deletion_requested" />}</> },
     { label: 'Tier', text: (c) => label(c.tier), sort: 'tier' }, { label: 'Balance', text: (c) => c.balance_cents / 100, sort: 'balance', cell: (c) => usd(c.balance_cents) },
-    { label: 'Status', text: (c) => `${c.status}${c.is_test ? ' (test)' : ''}`, sort: 'status', cell: (c) => <><Badge s={c.status} />{c.is_test ? ' test' : ''}</> },
+    { label: 'Status', text: (c) => `${c.erased_at ? 'deleted' : c.status}${c.is_test ? ' (test)' : ''}`, sort: 'status', cell: (c) => <><Badge s={c.erased_at ? 'deleted' : c.status} />{c.is_test ? ' test' : ''}</> },
     { label: 'Last sign-in', text: (c) => c.last_sign_in_at, sort: 'seen', cell: (c) => when(c.last_sign_in_at) }, { label: 'Joined', text: (c) => c.created_at, sort: 'joined', cell: (c) => when(c.created_at) }],
   filters: [{ name: 'tier', label: 'Tier', options: opts(['piglet', 'truffle', 'vault']), test: (c, v) => c.tier === v }, { name: 'state', label: 'Status', options: opts(['active', 'closed']), test: (c, v) => c.status === v },
-    { name: 'needs', label: 'Needs us', options: [['message', 'Message waiting'], ['restricted', 'Account restricted'], ['deletion', 'Deletion requested']], test: (c, v) => (v === 'message' ? c.waiting > 0 : v === 'restricted' ? c.restricted : !!c.deletion_requested_at) }]
+    { name: 'needs', label: 'Needs us', options: [['message', 'Message waiting'], ['restricted', 'Account restricted'], ['deletion', 'Deletion requested']], test: (c, v) => (v === 'message' ? c.waiting > 0 : v === 'restricted' ? c.restricted : leaving(c)) }]
 };
 export interface Todo { id: string; title: string; url: string | null; source: string; due: string | null; created_at: string; done_at: string | null; /** why it cannot be ticked off by hand yet */ held: string | null }
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });

@@ -5,6 +5,7 @@ export type Target = { kind: 'screen'; name: string; params: { path: string } } 
 const STATIC: Record<string, string> = {
   '/': 'Home', '/about': 'About', '/careers': 'Careers', '/compare': 'Compare', '/contact': 'Contact', '/crypto': 'Crypto', '/faq': 'Faq', '/fees': 'Fees',
   '/guide': 'Guide', '/how-it-works': 'HowItWorks', '/in': 'In', '/play': 'Play', '/reviews': 'Reviews', '/search': 'Search', '/spend': 'Spend',
+  '/rewards-terms': 'LegalItem', '/cardholder-terms': 'LegalItem', '/freeze-policy': 'LegalItem', '/support': 'LegalItem', '/delete-account': 'LegalItem',
   '/status': 'Status', '/transparency': 'Transparency', '/unsubscribe': 'Unsubscribe'
 };
 

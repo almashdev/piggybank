@@ -4,7 +4,7 @@ import { headers } from 'next/headers';
 import { call, dbMessage } from '@/lib/db/repo';
 import { CHECK_FAILED, formGuard as guard } from '../form-guard';
 import { ipHash } from '@/lib/server/session';
-import { dailyKey, visitorId } from '../public';
+import { dailyKey, statusSubUrl, visitorId } from '../public';
 import { queueEmail } from '../mail';
 import { refAttach } from '../referral';
 import type { FormState } from '@/components/client';
@@ -47,4 +47,13 @@ export async function playAction(_: FormState, fd: FormData): Promise<FormState>
     if (!r.again) await queueEmail('game_prize', r.email, { prize: r.prize, detail: r.detail, code: r.code }, `prize:${r.code}`);
     return { ok: `${r.again ? 'You already played. Your prize' : 'You won'}: ${r.prize}. We emailed the code too.`, code: r.code, ...(r.again ? {} : { prize: r.prize }) };
   } catch (e) { return { error: dbMessage(e) }; }
+}
+
+/** Status updates by email: the address counts only after the link in the first email. The answer never says whether it was on the list. */
+export async function statusSubAction(_: FormState, fd: FormData): Promise<FormState> {
+  const bad = await guard(fd);
+  if (bad) return { error: bad };
+  const email = String(fd.get('email') ?? '').trim().toLowerCase();
+  try { if (await call<boolean>('status_sub_ask', { p_email: email })) await queueEmail('status_confirm', email, { link: statusSubUrl(email, 'confirm') }); } catch (e) { return { error: dbMessage(e) }; }
+  return { ok: 'Check your email. Open the link in it to start the updates.' };
 }

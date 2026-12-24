@@ -14,6 +14,7 @@ import { statementCsv, statementPdf, type Statement } from '@/features/card/stat
 import { finishPinReset, prove, proofNeed, Refusal, removePassword, setPassword, startEmailChange, startPinReset } from './account-security';
 import { accountOptions, clientSeen, hDo, hGet, issuerState, tgCode, type Holder } from './account';
 import { cardIssuer, ensureAddress, liveRate } from './card';
+import type { DeleteState } from './deletion';
 import { fileStore } from './files';
 import { saveSupportPhoto, supportPhoto } from './support-photo';
 import { queueEmail } from './mail';
@@ -160,7 +161,9 @@ export const accountRoutes: Ext = async (req, path, body) => {
       if (!f) throw new ApiRefusal('not_found', 'That photo was not found.', 404);
       return { type: f.contentType, data: b64(f.body) };
     }
-    case 'delete': { const h = await writer(req); return said(await hDo<Said>(h, 'delete_request', { confirm: 'delete' })); }
+    case 'delete': { const h = await writer(req); await call('ch_delete_request', { p_sid: h.sid }); return { say: 'We have your request to delete this account. You can stop it here until the day comes.' }; }
+    case 'delete/state': { const h = await holder(req); return call<DeleteState>('ch_delete_state', { p_sid: h.sid }); }
+    case 'delete/cancel': { const h = await writer(req); return { say: (await call<boolean>('ch_delete_cancel', { p_sid: h.sid })) ? 'Stopped. Your account stays open.' : 'There is no deletion to stop.' }; }
     // ------------------------------------------------------------------ concierge (cardholder side) and business
     case 'concierge': {
       const h = await holder(req);

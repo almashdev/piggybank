@@ -135,15 +135,8 @@ export async function accountFlows({ ok, get, submit, sql, jar, signed, tick, se
   x = await get(/href="[^"]*(\/account\/email\?t=[A-Za-z0-9_-]+)"/.exec(mail)?.[1] ?? '/account/email?t=missing');
   ok('a Telegram account adds its first email address (B8)', (x.headers.get('location') ?? '').includes('email=changed') && sql(`select email from pb.cardholder where telegram_user_id = 555010099`) === 'from.telegram@example.test', `${x.status} ${x.headers.get('location')}`);
   jar.set('pb_acct_dev', mine);
-  // delete and keep the account (B46)
-  p = await get('/account/settings');
-  x = await submit('/account/settings', p.body, (f) => f.includes('value="delete_request"'), { confirm: 'no' });
-  ok('deletion needs the word typed', sql(`select deletion_requested_at is null from pb.cardholder where id = '${id}'`) === 't');
-  await submit('/account/settings', p.body, (f) => f.includes('value="delete_request"'), { confirm: 'delete' });
-  p = await get('/account/settings');
-  ok('a deletion request shows, with a way back', p.body.includes('Keep my account') && sql(`select deletion_requested_at is not null from pb.cardholder where id = '${id}'`) === 't');
-  await submit('/account/settings', p.body, (f) => f.includes('value="delete_cancel"'), {});
-  ok('and is taken back', sql(`select deletion_requested_at is null from pb.cardholder where id = '${id}'`) === 't');
+  // delete the account: Settings points to the one page for it (REQ-083); the smoke walks through that page
+  ok('Settings links to deleting the account (B46)', (await get('/account/settings')).body.includes('href="/account/delete"'));
 
   // a concierge request with its details
   p = await get('/account/concierge');
@@ -202,7 +195,7 @@ async function states({ ok, sql, browser, BASE, UA, who, shots }) {
     ['a quote to confirm', '/account/topup', `insert into pb.fund_quote select (jsonb_populate_record(q, jsonb_build_object('id', gen_random_uuid(), 'status', 'open', 'created_at', now(), 'expires_at', now() + interval '30 minutes'))).* from pb.fund_quote q where ${mine} limit 1`],
     ['the address and a transfer on its way', '/account/topup', `update pb.fund_quote set status = 'confirmed', expires_at = now() + interval '30 minutes' where ${mine};
       insert into pb.fund_deposit (cardholder_id, asset_id, tx_hash, amount, confirmations, status, screening) values ('${who.id}', 'usdt-trc20', 'richinflight', 50, 6, 'confirming', 'clear')`],
-    ['frozen and paused', '/account/cards', `update pb.card set status = 'frozen', frozen_by = 'user' where ${mine}; update pb.cardholder set pause_until = now() + interval '5 days', deletion_requested_at = now() where id = '${who.id}'`],
+    ['frozen and paused', '/account/cards', `update pb.card set status = 'frozen', frozen_by = 'user' where ${mine}; update pb.cardholder set pause_until = now() + interval '5 days', deletion_requested_at = now(), delete_due_at = now() + interval '30 days' where id = '${who.id}'`],
     ['frozen and paused, home', '/account', ''], ['deletion asked', '/account/settings', ''],
     ['a card to activate', '/account/cards', `update pb.card set status = 'shipped', frozen_by = null where ${mine} and kind = 'physical'; update pb.card_shipment set status = 'shipped' where card_id in (select id from pb.card where ${mine})`],
     ['new terms to accept', '/account', `update pb.cardholder set terms_accepted = null where id = '${who.id}'`]];

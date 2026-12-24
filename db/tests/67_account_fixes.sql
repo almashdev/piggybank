@@ -111,13 +111,6 @@ select test.throws('a quote in another coin is not dollars', $$select app.ch_do(
 insert into pb.payment (request_id, network, token, txid, amount, confirmations, status) values ('67676767-0000-4000-8000-00000000000b', 'trc20', 'USDC', 'tx67seen000001', 5.0067, 0, 'seen');
 select test.throws('an order with a transfer on its way is not paid twice', $$select app.ch_do(pg_temp.sid('vau'), 'concierge_pay', '{"id": "67676767-0000-4000-8000-00000000000b"}')$$, 'already see a transfer');
 
--- B46
-select test.throws('deletion needs the word', $$select app.ch_do(pg_temp.sid('vau'), 'delete_request', '{"confirm": "yes"}')$$, 'Type delete');
-select app.ch_do(pg_temp.sid('vau'), 'delete_request', '{"confirm": "Delete"}');
-select test.ok('the team has the to-do', exists (select 1 from pb.todo where dedupe = 'delete:' || pg_temp.g('vau') and done_at is null));
-select app.ch_do(pg_temp.sid('vau'), 'delete_cancel', '{}');
-select test.ok('a cancelled deletion closes the to-do', (select deletion_requested_at is null from pb.cardholder where id = pg_temp.g('vau')::uuid) and not exists (select 1 from pb.todo where dedupe = 'delete:' || pg_temp.g('vau') and done_at is null));
-
 -- B42: prepared monthly, approved by an Admin, then paid
 select test.eq('the promise is made from the setting', app._lb_prize_text() like 'Prizes this month: place 1 $799.00, places 2 to 5 $250.00.%', true);
 select test.mk_staff('PrizeAdmin', 'admin');

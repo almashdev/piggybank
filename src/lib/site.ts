@@ -21,17 +21,22 @@ export const FIXED_PAGES: ReadonlyArray<{ path: string; name: string; note: stri
   { path: '/faq', name: 'Questions', note: 'Common questions with plain answers', changed: '2026-12-24', priced: true, words: 'help apple pay google pay faq' },
   { path: '/guides', name: 'Guides', note: 'Written guides on fees, networks, declines, refunds and more', changed: '2026-12-24', words: 'help articles learn how to' },
   { path: '/guide', name: 'Cardholder guide', note: 'Get the card, top it up and get help, step by step', changed: '2026-11-26', words: 'manual instructions help' },
-  { path: '/status', name: 'Service status', note: 'Card payments, top-ups, the bot and the website, live', changed: '2026-11-26', words: 'down outage working problem' },
-  { path: '/transparency', name: 'Transparency', note: 'Fees, custody, account actions and support times, in numbers', changed: '2026-11-26', priced: true, words: 'safe safety custody reserves trust' },
+  { path: '/status', name: 'Service status', note: 'Card payments, top-ups, the bot and the website, live', changed: '2026-12-24', words: 'down outage working problem' },
+  { path: '/transparency', name: 'Transparency', note: 'Fees, custody, account actions and support times, in numbers', changed: '2026-12-24', priced: true, words: 'safe safety custody reserves trust' },
   { path: '/about', name: 'About', note: 'What the card does and does not do, and how support works', changed: '2026-12-24', words: 'company who team' },
   { path: '/contact', name: 'Contact', note: 'Telegram first, email second', changed: '2026-12-24', words: 'support person help email message' },
   { path: '/reviews', name: 'Reviews', note: 'What cardholders with a paid order wrote', changed: '2026-11-26', words: 'rating stars opinions' },
   { path: '/play', name: 'Games', note: 'A welcome prize when the draw is open, and a game about networks', changed: '2026-12-24', words: 'game prize win' },
   { path: '/careers', name: 'Careers', note: 'Open roles', changed: '2026-11-26', words: 'jobs work hiring' },
-  { path: '/legal/privacy', name: 'Privacy', note: 'What we collect and why', changed: '2026-11-26', words: 'data gdpr delete' },
-  { path: '/legal/terms', name: 'Terms', note: 'Terms of use for this site', changed: '2026-11-26', words: 'rules conditions' },
+  { path: '/support', name: 'Support', note: 'Where to write, and how fast a person answers', changed: '2026-12-24', priced: true, words: 'help person agent message reply hours' },
+  { path: '/cardholder-terms', name: 'Cardholder terms', note: 'The terms you accept before you get a card', changed: '2026-12-24', priced: true, words: 'agreement rules limits disputes' },
+  { path: '/rewards-terms', name: 'Points terms', note: 'What points are worth, when they unlock and when they expire', changed: '2026-12-24', priced: true, words: 'rewards expiry redeem value' },
+  { path: '/freeze-policy', name: 'Account actions', note: 'When an account is restricted, what you see and how fast we decide', changed: '2026-12-24', priced: true, words: 'freeze frozen blocked hold case' },
+  { path: '/delete-account', name: 'Delete your account', note: 'What is erased, what stays and how to stop it', changed: '2026-12-24', priced: true, words: 'close remove erase data' },
+  { path: '/legal/privacy', name: 'Privacy', note: 'What we collect and why', changed: '2026-12-24', words: 'data gdpr delete' },
+  { path: '/legal/terms', name: 'Terms', note: 'Terms of use for this site', changed: '2026-12-24', words: 'rules conditions' },
   { path: '/legal/cancellation', name: 'Cancellation', note: 'How to cancel and when money goes back', changed: '2026-11-26', words: 'refund cancel money back' },
-  { path: '/legal/cookies', name: 'Cookies', note: 'The cookies this site sets', changed: '2026-11-26', words: 'tracking consent' }
+  { path: '/legal/cookies', name: 'Cookies', note: 'The cookies this site sets', changed: '2026-12-24', words: 'tracking consent' }
 ];
 /** Programmatic prefixes: outside the core crawl scope until Admin opens the scope. */
 export const PROGRAMMATIC = /^\/(spend|top-up|compare|alternatives)\/./;

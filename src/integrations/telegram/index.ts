@@ -25,6 +25,10 @@ export interface Telegram {
   leaveChat(chatId: string | number): Promise<boolean>;
   setWebhook(url: string, secret: string): Promise<boolean>;
   setProfile(p: TgProfile): Promise<boolean>;
+  /** Is the bot answering: Telegram knows it, and Telegram's own messages to our webhook get through. */
+  health(): Promise<{ ok: boolean; error?: string }>;
+  /** A public channel the bot can see, by "@name" or id; null when it cannot. */
+  channel(ref: string): Promise<{ id: number; handle: string | null } | null>;
   member(chatId: number, userId: number): Promise<TgMember>;
   /** minutes 0: may write again */
   mute(chatId: number, userId: number, minutes: number): Promise<boolean>;
@@ -87,8 +91,11 @@ export function parseCallback(raw: unknown): TgCallback | null {
 }
 /** The id of a group or channel an update comes from, or null for a private chat. */
 export function groupChat(raw: unknown): number | null {
-  const u = raw as { message?: { chat?: { id?: unknown; type?: unknown } }; my_chat_member?: { chat?: { id?: unknown; type?: unknown } } };
+  const u = raw as { message?: { chat?: { id?: unknown; type?: unknown; username?: unknown } }; my_chat_member?: { chat?: { id?: unknown; type?: unknown; username?: unknown } } };
   const c = u?.message?.chat ?? u?.my_chat_member?.chat;
+  // our own public channel is where updates are posted: the bot stays in it
+  const own = (process.env.TELEGRAM_CHANNEL_ID ?? '').trim().replace(/^@/, '').toLowerCase();
+  if (c?.type === 'channel' && own && (String(c.id) === own || (typeof c.username === 'string' && c.username.toLowerCase() === own))) return null;
   return c && typeof c.id === 'number' && (c.type === 'group' || c.type === 'supergroup' || c.type === 'channel') ? c.id : null;
 }
 
@@ -179,6 +186,22 @@ export function realTelegram(token: string, fetcher: typeof fetch = fetch): Tele
         !https(p.menu.url) || await yes('setChatMenuButton', { menu_button: { type: 'web_app', text: p.menu.text, web_app: { url: p.menu.url } } })];
       return all.every(Boolean);
     },
+    async health() {
+      try {
+        const me = await api('getMe', {});
+        if (me.json.ok !== true) return { ok: false, error: me.json.description ?? `telegram answered ${me.status}` };
+        const w = (await api('getWebhookInfo', {})).json.result as { url?: string; last_error_date?: number; pending_update_count?: number } | undefined;
+        if (!w?.url) return { ok: false, error: 'the webhook is not set' };
+        // an old error with nothing waiting is over
+        if ((w.pending_update_count ?? 0) > 0 && w.last_error_date && Date.now() / 1000 - w.last_error_date < 300) return { ok: false, error: 'messages to the bot are not arriving' };
+        return { ok: true };
+      } catch (e) { return { ok: false, error: (e as Error).message }; }
+    },
+    async channel(ref) {
+      const { json } = await api('getChat', { chat_id: /^-?\d+$/.test(ref) ? Number(ref) : `@${ref.replace(/^@/, '')}` });
+      const c = json.result as { id?: number; type?: string; username?: string } | undefined;
+      return json.ok && c?.type === 'channel' && typeof c.id === 'number' ? { id: c.id, handle: c.username ?? null } : null;
+    },
     async member(chatId, userId) {
       try {
         const s = String((((await api('getChatMember', { chat_id: chatId, user_id: userId })).json.result ?? {}) as { status?: string }).status ?? '');
@@ -239,6 +262,8 @@ export class FakeTelegram implements Telegram {
   async leaveChat(chatId: string | number) { this.left.push(chatId); this.log('leave', { chatId }); return true; }
   async setWebhook(url: string) { this.webhook = url; return true; }
   async setProfile(p: TgProfile) { this.profile = p; this.log('profile', { ...p }); return true; }
+  async health() { return this.failWith ? { ok: false, error: this.failWith } : { ok: true }; }
+  async channel(ref: string) { return this.failWith ? null : { id: -1009000000001, handle: /^-?\d+$/.test(ref) ? null : ref.replace(/^@/, '') }; }
   async member(_chat: number, user: number): Promise<TgMember> { return this.admins.has(user) ? 'admin' : 'member'; }
   async mute(chatId: number, user: number, minutes: number) { this.muted.push({ chatId, user, minutes }); this.log('mute', { chatId, user, minutes }); return true; }
   async ban(chatId: number, user: number) { this.banned.push({ chatId, user }); this.log('ban', { chatId, user }); return true; }

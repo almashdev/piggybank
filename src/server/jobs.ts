@@ -12,20 +12,22 @@ import { checkLinks, fxSync, growthTick, licenceInvoices } from './growth';
 import { explorerFor } from '@/integrations/explorer';
 import { push } from '@/integrations/push';
 import { nativePushSender } from '@/integrations/push/native';
-import { unsubUrl } from './public';
+import { statusSubUrl, unsubUrl } from './public';
 import { unsubscribeHeaders } from '@almash/kit/src/email/outbox.ts';
 import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest.ts';
 import { maskPersonal } from '@almash/kit/src/db/friendly.ts';
-import { liveRate, processIssuerEvents, reconcile, runIssuerCommands, sendCardMail, statusProbe } from './card';
+import { liveRate, processIssuerEvents, reconcile, runIssuerCommands, sendCardMail } from './card';
+import { deleteAccounts } from './deletion';
 import { fundWaiting } from './deposits';
 import { appLink, isAccountLink } from '@/features/card/links';
 import { purgeBotFiles, syncBotProfile } from './bot';
 import { makeSignedCopies } from './esign';
+import { statusChannel, statusProbe } from './status-checks';
 import { channelHealth, publishDue, pullInbox, pullMetrics, refreshTokens, socialTick } from './social';
 
 // The minute tick: the Node server runs it from its own timer (src/instrumentation.ts); /api/tick runs it on demand. Each
 // job is recorded; a first failure emails the admins once, a recovery emails once.
-interface Job { name: string; every: number; run: () => Promise<unknown> }
+interface Job { name: string; every: number; run: (now?: Date, all?: boolean) => Promise<unknown> }
 
 /** Bot messages waiting to go out (staff replies, the welcome, auto replies). */
 export async function sendTelegramQueue(limit = 20): Promise<number> {
@@ -59,6 +61,15 @@ async function sendStaffMail(): Promise<number> {
   return due.length;
 }
 
+/** Notices the database made for people without a card account, or by the calendar: licence invoices due, late or paid, applicants, incidents by email. */
+async function sendNotices(): Promise<number> {
+  await call('comms_tick');
+  type Due = Array<{ code: string; to: string; vars: Record<string, string>; dedupe: string }>;
+  const due = await call<Due>('comms_mail_due', { p_limit: 100 });
+  for (const m of due) await queueEmail(m.code, m.to, m.code === 'status_incident' ? { ...m.vars, stop_link: statusSubUrl(m.to, 'stop') } : m.vars, m.dedupe);
+  return due.length;
+}
+
 /** IndexNow: changed, gated pages only. 429 waits for Retry-After; other failures back off in the database. */
 /** Search Console, once a day (the database holds the gate): the pages inspected are the fixed pages and the gated pages of the sitemap. */
 async function syncSearchConsole(): Promise<void> {
@@ -89,9 +100,8 @@ async function watchPayments(): Promise<number> {
   const explorer = explorerFor((await call<{ mode: string }>('concierge_state')).mode);
   for (const q of routes) {
     for (const t of await explorer.transfers(q.address, q.token, q.network)) {
-      const r = await call<{ kind?: string; request_id?: string; paid_now?: boolean; email?: string; offer?: string; business_id?: string; number?: string; emails?: string[] }>('pay_match', { p_token: q.token, p_network: q.network, p_txid: t.txid, p_amount: Number(t.amount), p_confirmations: t.confirmations, p_at: t.at ?? null });
+      const r = await call<{ kind?: string; request_id?: string; paid_now?: boolean; email?: string; offer?: string; business_id?: string }>('pay_match', { p_token: q.token, p_network: q.network, p_txid: t.txid, p_amount: Number(t.amount), p_confirmations: t.confirmations, p_at: t.at ?? null });
       if (r.kind === 'request' && r.paid_now && r.email) await queueEmail('concierge_paid', r.email, { offer: r.offer }, `paid:${r.request_id}`, r.business_id);
-      if (r.kind === 'licence' && r.paid_now) for (const to of r.emails ?? []) await queueEmail('licence_paid', to, { number: r.number }, `licpaid:${r.number}:${to}`);
     }
   }
   return routes.length;
@@ -179,8 +189,10 @@ const JOBS: Job[] = [
   { name: 'card', every: 1, run: () => call('card_tick') },
   { name: 'topups_waiting', every: 1, run: () => fundWaiting(liveRate) },
   { name: 'card_mail', every: 1, run: sendCardMail },
+  { name: 'status_channel', every: 60, run: statusChannel },
   { name: 'status_probe', every: 1, run: statusProbe },
   { name: 'staff_mail', every: 1, run: sendStaffMail },
+  { name: 'notices', every: 1, run: sendNotices },
   { name: 'social_channels', every: 60, run: channelHealth },
   { name: 'social_publish', every: 1, run: publishDue },
   { name: 'social_calendar', every: 60, run: socialTick },
@@ -214,6 +226,7 @@ const JOBS: Job[] = [
   { name: 'health', every: 5, run: health },
   { name: 'crash_sweep', every: 60, run: () => call('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: sendAdminDigests },
+  { name: 'account_deletion', every: 5, run: deleteAccounts },
   { name: 'purge', every: 1440, run: () => call('job_purge') },
   { name: 'notices_purge', every: 1440, run: () => call('holder_notices_purge') }
 ];
@@ -249,7 +262,7 @@ export async function runTick(now = new Date(), all = false): Promise<Array<{ na
     if (!all && minute % j.every !== 0) continue;
     const t = Date.now();
     let ok = true, error: string | undefined;
-    try { await j.run(); } catch (e) { ok = false; error = (e as Error).message.slice(0, 300); }
+    try { await j.run(now, all); } catch (e) { ok = false; error = (e as Error).message.slice(0, 300); }
     const ms = Date.now() - t;
     out.push({ name: j.name, ok, ms, error });
     try {

@@ -1,16 +1,17 @@
 import { AppleRelayNote } from '@almash/kit/forms/relay-note';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/client';
 import { accountOptions, getHolder } from '@/server/account';
 import { proofNeed } from '@/server/account-security';
 import { ProofField } from '@/features/account/ProofField';
 import { PushToggle } from '@/components/push';
+import { whenUtc } from '@/lib/dates';
 import { vapidPublicKey } from '@/integrations/push';
 import { publicSettings } from '@/server/public';
 import { call } from '@/lib/db/repo';
-import { cardAct } from '@/server/actions/card';
 import { MotionSwitch } from '@/features/account/motion';
-import { Ask, Footer, Op, Section } from '@/features/card/ui';
+import { Ask, Footer, Section } from '@/features/card/ui';
 import { accountSignOutAction, emailChangeAction, notifySaveAction, removePasswordAction, setPasswordAction, tgLinkAction, tgUnlinkAction } from '@/server/actions/account';
 
 interface NotifyPrefs { frequency: string; quiet_from: number | null; quiet_to: number | null; topics: Array<{ topic: string; locked_note: string | null; email: boolean; push: boolean; telegram: boolean }> }
@@ -50,9 +51,8 @@ export default async function Page() {
           </ActionForm></div></Section>}
       {pushKey && <Section title="Push on this device"><div className="card"><p className="muted">Get a notice in this browser when support replies, when a price is ready and when a payment arrives.</p><PushToggle publicKey={pushKey} as="cardholder" /></div></Section>}
       <Section title="This browser"><div className="card"><MotionSwitch /></div></Section>
-      <Section title="Your data"><div className="card">{h.deletion_requested ? <ActionForm action={cardAct} submit="Keep my account" ><p><strong>We have your request to delete this account.</strong> A person confirms once the cards are closed and any balance is sent back.</p><Op op="delete_cancel" path="/account/settings" /></ActionForm>
-        : <><p className="muted">Ask us to delete this account and what we hold about you. We send any balance back first.</p><Ask label="Delete my account"><ActionForm action={cardAct} submit="Ask for deletion" quiet><Op op="delete_request" path="/account/settings" />
-          <div className="field"><label className="label" htmlFor="del">Type delete to confirm</label><input className="input" id="del" name="confirm" required pattern="delete" autoComplete="off" autoCapitalize="none" /></div></ActionForm></Ask></>}</div></Section>
+      <Section title="Your data"><div className="card">{h.delete_due_at ? <p className="alert" role="status">This account will be deleted on {whenUtc(h.delete_due_at)}. <Link href="/account/delete">See what is in the way, or stop it</Link></p>
+        : <p className="muted">See <Link href="/legal/privacy">what we hold about you</Link>, or <Link href="/account/delete">delete your account</Link>.</p>}</div></Section>
       <form action={accountSignOutAction} style={{ marginTop: 28 }}><button className="btn" type="submit">Sign out</button></form>
       <Footer />
     </>}

@@ -66,6 +66,8 @@ export interface Req { id: string; status: string; created_at: string; note: str
 export interface Concierge { offers: Offer[]; mine: Req[]; on: boolean; mode: string; reviews_on: boolean }
 export interface Business { home: { businesses: Array<{ id: string; slug: string; name: string }>; offers: Array<{ id: string; business_id: string; title: string; summary: string; active: boolean }>; requests: Req[]; routes: string[] };
   invoices: Array<{ id: string; number: string; issued_at: string; buyer: string; description: string; total: string; token: string }> }
+/** A deletion that was asked for: the day it happens and what is in the way. due_at is null while nobody asked. */
+export interface DeleteState { asked_at: string | null; due_at: string | null; days: number; blockers: string[]; points: number }
 export interface Invoice { id: string; number: string; issued_at: string; seller: string; legal_entity: string | null; buyer: string; description: string; price: string; discount: string; promo_code: string | null;
   tax_label: string | null; tax_rate: string | null; tax_amount: string; tax_included: boolean; total: string; paid: string; token: string; network: string; txid: string | null }
 export interface SignInSettings { email: string | null; has_password: boolean; telegram: boolean; options: { password: boolean; telegram: boolean }; view_as: boolean }
@@ -101,6 +103,8 @@ export function createAccount(c: Client) {
     statement: (month: string, format: 'csv' | 'pdf') => c.post<File64>('/account/statement', { month, format }),
     supportLog: () => c.post<Msg[]>('/account/support/log', {}),
     deleteAccount: () => c.post<Said>('/account/delete', {}),
+    deleteState: () => c.post<DeleteState>('/account/delete/state', {}),
+    deleteCancel: () => c.post<Said>('/account/delete/cancel', {}),
     concierge: () => c.post<Concierge>('/account/concierge', {}),
     conciergeAct: (b: Record<string, unknown>) => c.post<Said>('/account/concierge/act', b),
     business: () => c.post<Business>('/account/business', {}),
@@ -142,7 +146,7 @@ export function fromBase64(s: string): Uint8Array {
 export function screenFor(link: string): { name: string; params: Record<string, string> } | null {
   const p = link.split(/[?#]/)[0]!.replace(/\/$/, '');
   const fixed: Record<string, string> = { '/account/cards': 'AccountCards', '/account/cards/physical': 'AccountCardsPhysical', '/account/topup': 'AccountTopup', '/account/transactions': 'AccountTransactions', '/account/rewards': 'AccountRewards', '/account/tier': 'AccountTier',
-    '/account/referral': 'AccountReferral', '/account/cases': 'AccountCases', '/account/security': 'AccountSecurity', '/account/settings': 'Settings', '/account/concierge': 'AccountConcierge', '/account/business': 'AccountBusiness', '/account/confirm': 'AccountConfirm' };
+    '/account/referral': 'AccountReferral', '/account/cases': 'AccountCases', '/account/security': 'AccountSecurity', '/account/settings': 'Settings', '/account/delete': 'Settings', '/account/concierge': 'AccountConcierge', '/account/business': 'AccountBusiness', '/account/confirm': 'AccountConfirm' };
   if (fixed[p]) return { name: fixed[p]!, params: {} };
   const t = /^\/account\/transactions\/([0-9a-f-]{36})$/.exec(p); if (t) return { name: 'AccountTransactionsItem', params: { id: t[1]! } };
   const r = /^\/account\/cards\/([0-9a-f-]{36})\/reveal$/.exec(p); if (r) return { name: 'AccountCardsItemReveal', params: { id: r[1]! } };

@@ -11,7 +11,7 @@ export const MENU: MenuItem[] = [
   ] },
   { label: 'Compare', href: '/compare', hint: 'What to ask any crypto card' },
   { label: 'Help', href: '/faq', allLabel: 'Questions', children: [
-    { label: 'Questions', href: '/faq' }, { label: 'Guides', href: '/guides' }, { label: 'Cardholder guide', href: '/guide' }, { label: 'Service status', href: '/status' }, { label: 'Contact', href: '/contact' }
+    { label: 'Questions', href: '/faq' }, { label: 'Guides', href: '/guides' }, { label: 'Cardholder guide', href: '/guide' }, { label: 'Service status', href: '/status' }, { label: 'Support', href: '/support' }, { label: 'Contact', href: '/contact' }
   ] }
 ];
 /** The last footer column: the company and its rules. */
@@ -19,5 +19,5 @@ export const COMPANY: ReadonlyArray<{ label: string; href: string }> = [
   { label: 'About', href: '/about' }, { label: 'Transparency', href: '/transparency' }, { label: 'Reviews', href: '/reviews' }, { label: 'Careers', href: '/careers' }, { label: 'Search', href: '/search' }
 ];
 export const LEGAL_LINKS: ReadonlyArray<{ label: string; href: string }> = [
-  { label: 'Privacy', href: '/legal/privacy' }, { label: 'Terms', href: '/legal/terms' }, { label: 'Cancellation', href: '/legal/cancellation' }, { label: 'Cookies', href: '/legal/cookies' }
+  { label: 'Privacy', href: '/legal/privacy' }, { label: 'Terms', href: '/legal/terms' }, { label: 'Cardholder terms', href: '/cardholder-terms' }, { label: 'Points terms', href: '/rewards-terms' }, { label: 'Account actions', href: '/freeze-policy' }, { label: 'Cancellation', href: '/legal/cancellation' }, { label: 'Cookies', href: '/legal/cookies' }, { label: 'Delete your account', href: '/delete-account' }
 ];

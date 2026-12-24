@@ -31,7 +31,7 @@ function Terms({ onDone }: { onDone: () => void }) {
     <Screen>
       <H2>Cardholder terms</H2>
       <P>Read the cardholder terms, then accept them to open your account. Your first virtual card is made right after.</P>
-      <Button title="Read the terms" kind="quiet" onPress={() => Linking.openURL('https://piggybank.cards/legal/terms')} />
+      <Button title="Read the cardholder terms" kind="quiet" onPress={() => Linking.openURL('https://piggybank.cards/cardholder-terms')} />
       <Button title="I accept the terms" busy={busy} onPress={() => run(() => api.termsAck().then((r) => (r.ok ? { ok: true as const, data: { say: 'Accepted.' } } : r)))} />
       {note}
     </Screen>

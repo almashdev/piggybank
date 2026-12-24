@@ -48,9 +48,6 @@ insert into pb.decline_reason (code, reason, fix, action) values
   ('merchant_locked', 'This card is locked to another shop.', 'Pay with another card, or remove the lock in Cards.', 'blocks'),
   ('lock_ended', 'This card passed its end date.', 'Change the date in Cards, or pay with another card.', 'blocks');
 insert into pb.notice_kind (code, urgent, topic, title, body, link, tg_body, push, locked, bot) values
-  ('tier_renewal', false, 'rewards', 'Your {tier} year ends on {date}', 'Renew for {price} from your balance, or spend {needed} more to keep it.', '/account/tier', '⏳ Your {tier} year ends on {date}. Renew it for {price} on the tier page, or spend {needed} more to keep it.', true, true, true),
-  ('referral_joined', false, 'rewards', 'A friend joined with your code', '{alias} is in. You earn from their card spend once they have spent {active}.', '/account/referral', '🐷 A friend joined with your code: {alias}. You earn from their card spend once they have spent {active}.', true, false, true),
-  ('referral_paid', false, 'rewards', '{amount} from your friends', 'Your referral earnings of {day} are on your card. Balance {balance}.', '/account/referral', '🐷 {amount} from your friends is on your card, for {day}. Balance {balance}.', true, true, true),
   ('subscription_change', false, 'transactions', '{merchant} went up to {amount}', 'It was {before} last time. You can block it in Subscriptions.', '/account/subscriptions', '⏳ {merchant} went up from {before} to {amount}. You can block it in Subscriptions on the website.', true, false, true),
   ('vault_free', false, 'rewards', 'A Vault number is free', 'You are on the waitlist. Pick a number on the tier page while it is free.', '/account/tier', '🐷 A Vault number is free. You are on the waitlist: pick yours on the tier page.', true, false, true),
   ('wallet_ready', false, 'card', 'Apple Pay and Google Pay are here', 'Open Cards to add your card to your phone.', '/account/cards', '✅ Apple Pay and Google Pay are here. Open Cards to add your card to your phone.', true, false, true);
@@ -426,32 +423,11 @@ create function app._holder_code() returns trigger language plpgsql security def
 begin new.referral_code := coalesce(new.referral_code, app._ref_code()); return new; end $$;
 create trigger holder_code before insert on pb.cardholder for each row execute function app._holder_code();
 alter table pb.cardholder alter column referral_code set not null;
-create function app._holder_alias(p_id uuid) returns text language sql immutable set search_path = pg_catalog, public, pg_temp as $$
-  select 'Pig #' || lpad(((('x' || substr(md5(p_id::text), 1, 7))::bit(28)::int) % 10000)::text, 4, '0')
-$$;
-create function app._ref_joined() returns trigger language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
-begin
-  perform app._cev(new.referred_by, 'referral_joined', jsonb_build_object('alias', app._holder_alias(new.id), 'active', app._usd((app._setting_num('card_referral_active_usd', 100) * 100)::bigint)), 'refjoin:' || new.id);
-  return null;
-end $$;
-create trigger ref_joined after update of referred_by on pb.cardholder for each row when (new.referred_by is not null and old.referred_by is null) execute function app._ref_joined();
-
 -- ---------------------------------------------------------------- the daily and minute work
 create function app._account_tick() returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
-declare r record; v_left int; v_day date := (now() at time zone 'America/Toronto')::date; n_pass int := 0; n_renew int := 0; n_ref int := 0; n_vault int := 0; n_wallet int := 0; t pb.card_tier;
+declare r record; v_left int; v_day date := (now() at time zone 'America/Toronto')::date; n_pass int := 0; n_vault int := 0; n_wallet int := 0;
 begin
   for r in select id from pb.card_pass where closed_at is null and expires_at <= now() limit 200 loop perform app._pass_close(r.id, null); n_pass := n_pass + 1; end loop;
-  -- a paid year that ends: 30 days and 7 days before
-  for r in select c.*, case when c.tier_paid_until < now() + interval '7 days' then 7 else 30 end d from pb.cardholder c where c.status = 'active' and c.tier_source = 'paid' and c.tier_paid_until between now() and now() + interval '30 days' loop
-    t := app._tier(r.tier);
-    if t.paid_one_time or t.paid_price_cents is null then continue; end if;
-    if app._cev(r.id, 'tier_renewal', jsonb_build_object('tier', t.name, 'date', to_char(r.tier_paid_until at time zone 'America/Toronto', 'Mon DD'), 'price', app._usd(t.paid_price_cents), 'needed', app._usd(greatest(coalesce(t.qualify_spend_90d_cents, 0) - app._spend_90d(r.id), 0))),
-      'renew:' || r.id || ':' || to_char(r.tier_paid_until, 'YYYYMMDD') || ':' || r.d) then n_renew := n_renew + 1; end if;
-  end loop;
-  -- yesterday's referral earnings, one message a person
-  for r in select referrer_id, sum(cents) cents from pb.referral_earning where status = 'paid' and paid_at >= (v_day - 1)::timestamp at time zone 'America/Toronto' and paid_at < v_day::timestamp at time zone 'America/Toronto' group by 1 loop
-    if app._cev(r.referrer_id, 'referral_paid', jsonb_build_object('amount', app._usd(r.cents::bigint), 'day', to_char(v_day - 1, 'FMMonth DD'), 'balance', app._usd(app._bal(r.referrer_id))), 'refpaid:' || r.referrer_id || ':' || (v_day - 1)) then n_ref := n_ref + 1; end if;
-  end loop;
   -- as many people from the waitlist as there are free numbers
   select count(*) into v_left from pb.vault_unit where status = 'available';
   for r in select w.cardholder_id from pb.vault_waitlist w where w.told_at is null order by w.joined_at limit greatest(v_left - (select count(*) from pb.vault_waitlist where told_at > now() - interval '3 days'), 0) loop
@@ -461,7 +437,7 @@ begin
   if app._setting_on('card_wallets_on') then
     for r in update pb.cardholder set wallet_notify = false where wallet_notify returning id loop perform app._cev(r.id, 'wallet_ready', '{}', 'wallet:' || r.id); n_wallet := n_wallet + 1; end loop;
   end if;
-  return jsonb_build_object('passes_closed', n_pass, 'renewals', n_renew, 'referral_notices', n_ref, 'vault_told', n_vault, 'wallets_told', n_wallet);
+  return jsonb_build_object('passes_closed', n_pass, 'vault_told', n_vault, 'wallets_told', n_wallet);
 end $$;
 select pg_temp.patch_fn('app.card_tick()'::regprocedure, 'jsonb_build_object(''prizes'', app._lb_prize_tick());', 'jsonb_build_object(''prizes'', app._lb_prize_tick(), ''account'', app._account_tick());');
 
@@ -509,7 +485,7 @@ begin
   -- no helper of this file can be called from outside; the one session function is for the server only
   for f in select p.oid::regprocedure sig from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('_op_card_activate', '_pass_of', '_card_mccs', '_lim_cmd', '_op_allow_once', '_pass_close', '_auth_passed', '_op_will_it_work', '_lock_end',
     '_op_card_lock', '_cats', '_op_card_category', '_subs', '_op_subscriptions', '_op_sub_allow', '_card_has_sub', '_sub_watch', '_op_thread', '_op_support_send', '_op_support_photo', '_support_photo_file', '_op_recovery_open', '_op_vault_pref', '_vault_pick',
-    '_op_vault_wait', '_op_tier_renew', '_op_wallet_notify', '_op_concierge_request', '_holder_code', '_holder_alias', '_ref_joined', '_account_tick', 'ch_support_photo') loop
+    '_op_vault_wait', '_op_tier_renew', '_op_wallet_notify', '_op_concierge_request', '_holder_code', '_account_tick', 'ch_support_photo') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f.sig);
   end loop;
 end $$;
