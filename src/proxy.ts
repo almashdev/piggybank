@@ -6,7 +6,7 @@ import { PROGRAMMATIC } from '@/lib/site';
 
 // Before every page and route: the crawler shield, the cross-site write guard, the nonce CSP and the fixed security
 // headers. Webhooks and the tick authenticate themselves (a secret header), so the origin guard lets them through.
-const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'partners'], queryViewPattern: /^\/(spend|top-up|compare|alternatives)(\/|$)/, outOfScope: (p) => PROGRAMMATIC.test(p) });
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'partners', 'tg'], queryViewPattern: /^\/(spend|top-up|compare|alternatives)(\/|$)/, outOfScope: (p) => PROGRAMMATIC.test(p) });
 const SIGNED = ['/api/webhooks/', '/api/tick', '/api/unsubscribe'];
 const CORE = process.env.SEARCH_SCOPE !== 'full';
 // Cardholder pages that open without a session (sign-in and the links that make one). Everything else under /account
@@ -39,6 +39,9 @@ export function proxy(req: NextRequest) {
   const reveal = /^\/account\/cards\/[^/]+\/reveal$/.test(req.nextUrl.pathname), display = req.nextUrl.pathname.startsWith('/fake-issuer/');
   if (reveal) csp = csp.replace(/frame-src [^;]+/, `frame-src 'self'${/^https:\/\/[a-z0-9.-]+$/.test(process.env.ISSUER_DISPLAY_ORIGIN ?? '') ? ` ${process.env.ISSUER_DISPLAY_ORIGIN}` : ''}`);
   if (display) csp = csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
+  // the account's door inside Telegram: Telegram on the web shows it in a frame, and only Telegram may
+  const tg = req.nextUrl.pathname === '/tg';
+  if (tg) csp = csp.replace("frame-ancestors 'none'", 'frame-ancestors https://web.telegram.org');
   const h = new Headers(req.headers);
   h.set('x-nonce', nonce);
   h.set('x-path', req.nextUrl.pathname);
@@ -50,9 +53,10 @@ export function proxy(req: NextRequest) {
   res.headers.set('content-security-policy', csp);
   for (const [k, v] of Object.entries(securityHeaders())) res.headers.set(k, v);
   if (display) res.headers.set('x-frame-options', 'SAMEORIGIN');
+  if (tg) res.headers.delete('x-frame-options');
   res.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
   const seg = req.nextUrl.pathname.split('/')[1] ?? '';
-  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'r', 'search', 'fake-issuer'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); res.headers.set('cache-control', 'no-store'); }
+  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'r', 'search', 'fake-issuer', 'tg'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); res.headers.set('cache-control', 'no-store'); }
   return res;
 }
 
