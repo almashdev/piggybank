@@ -1,0 +1,20 @@
+'use client';
+import { useRouter } from 'next/navigation';
+import { useRef, useState, useTransition, type ReactNode } from 'react';
+
+/** The form that sends a bill with its file. A refusal keeps everything that was typed. */
+export function BillForm({ children }: { children: ReactNode }) {
+  const [st, setSt] = useState<{ ok?: string; error?: string } | null>(null), [pending, start] = useTransition(), router = useRouter(), form = useRef<HTMLFormElement>(null);
+  const send = () => start(async () => {
+    const f = form.current!, bad = [...f.querySelectorAll<HTMLInputElement>('input,select,textarea')].filter((i) => !i.checkValidity());
+    if (bad.length) { setSt({ error: `Check: ${bad.map((i) => i.labels?.[0]?.textContent?.trim() || i.name).join(', ')}.` }); bad[0]!.focus(); return; }
+    try {
+      const r = await fetch('/admin/books/file', { method: 'POST', body: new FormData(f) }), j = (await r.json().catch(() => ({ error: 'The upload did not finish. Try again.' }))) as { ok?: string; error?: string };
+      setSt(j);
+      if (j.ok) { f.reset(); router.refresh(); }
+    } catch { setSt({ error: 'The upload did not finish. Check your connection and try again.' }); }
+  });
+  return (<form ref={form} noValidate onSubmit={(e) => { e.preventDefault(); send(); }}>{children}
+    {st?.error && <p className="alert" role="alert">{st.error}</p>}{st?.ok && <p className="ok-note" role="status">{st.ok}</p>}
+    <button className={`btn btn--primary${st?.ok ? ' is-done' : ''}`} type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined}>{pending ? 'Uploading' : 'Save the bill'}</button></form>);
+}

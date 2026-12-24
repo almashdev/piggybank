@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { Do, Head, Table, Tabs, Tiles, when } from '@/features/portal/ui';
-import { read } from '@/lib/server/session';
+import { getSession, read } from '@/lib/server/session';
 import { label, usd } from '@/features/card/format';
-import { MediaUpload } from '@/features/social/client';
+import { DropMedia, MediaUpload } from '@/features/social/client';
 import { SocialPlanView, type SocialFormProps, type SocialPlan } from '@almash/kit/social';
 import { SITE } from '@/lib/site';
 
@@ -12,7 +12,7 @@ import { SITE } from '@/lib/site';
 interface Finding { code: string; msg: string }
 interface V { id: string; post: string; title: string; pillar: string; format: string; kind: string; channel: string; channel_name: string; caption: string; hashtags: string; alt_text: string | null;
   final_text: string; hash: string; chars: number; max: number; lint: { errors: Finding[]; warnings: Finding[] }; disclaimers: string[]; disclaimer_off: string[]; override: boolean;
-  second_needed: boolean; status: string; at: string; media_brief: string | null; media: { type: 'image' | 'video'; bytes: number; secs: number | null } | null; signups: number; url: string | null; mine_approved: boolean;
+  second_needed: boolean; status: string; at: string; media_brief: string | null; media: { type: 'image' | 'video'; bytes: number; secs: number | null } | null; signups: number; url: string | null; mine_approved: boolean; thread: string[]; more: Array<{ id: string; type: 'image' | 'video'; bytes: number }>;
   approvals: Array<{ by: string; decision: string; second: boolean; note: string | null; at: string; current: boolean }> }
 interface Msg { id: string; channel: string; channel_name: string; kind: 'comment' | 'dm'; author: string; body: string; at: string; route: 'auto' | 'staff'; why: string; status: string; reply_text: string | null; auto: boolean;
   by: string | null; replied_at: string | null; due_at: string | null; mins_left: number | null; error: string | null }
@@ -25,6 +25,13 @@ interface Report { month: string; published: number; signups: number; topups: nu
 const PILLARS: Array<[string, string]> = [['product', 'Product and how-to'], ['rewards', 'Rewards and perks'], ['trust', 'Trust and transparency'], ['culture', 'Culture and the pig'], ['community', 'Community and referral']];
 const CHANNELS: Array<[string, string]> = [['x', 'X'], ['telegram_channel', 'Telegram channel'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['threads', 'Threads'], ['tiktok', 'TikTok']];
 const STATUSES: Array<[string, string]> = [['open', 'Waiting'], ['scheduled', 'Scheduled'], ['manual_task', 'Post by hand'], ['published', 'Published'], ['failed', 'Failed'], ['missed', 'Missed'], ['all', 'All']];
+
+const APPROVERS = 'Admins and social approvers';
+/** Who decides about posts and answers people. The database asks the same question (app._social_staff). */
+async function mayApprove(): Promise<boolean> {
+  const s = await getSession();
+  return !!s && (s.role === 'admin' || s.role === 'super_admin' || (await read<{ social_approver?: boolean }>('staff', 'whoami').then((w) => w.social_approver === true, () => false)));
+}
 
 export async function SocialPage({ base, admin, view, status, id, month }: { base: string; admin: boolean; view: string; status: string; id?: string; month?: string }) {
   const tabs: Array<[string, string]> = [['queue', 'Approval queue'], ['plan', 'Monthly plan'], ['new', 'New post'], ['channels', 'Channels'], ['inbox', 'Inbox'], ['report', 'Results'], ...(admin ? [['paid', 'Paid requests'] as [string, string]] : [])];
@@ -43,7 +50,7 @@ export async function SocialPage({ base, admin, view, status, id, month }: { bas
 
 async function Queue({ base, status, id }: { base: string; status: string; id?: string }) {
   const [rows, rules] = await Promise.all([read<V[]>('staff', 'social_queue', { status, ...(id ? { id } : {}) }), read<Rules>('staff', 'social_media_rules')]);
-  const path = `${base}?view=queue&status=${status}`;
+  const path = `${base}?view=queue&status=${status}`, approver = await mayApprove();
   return (<>
     <nav className="tabs" aria-label="Status">{STATUSES.map(([v, l]) => <Link key={v} href={`${base}?view=queue&status=${v}`} aria-current={v === status ? 'page' : undefined}>{l}</Link>)}</nav>
     {!rows.length && <p className="empty">{status === 'open' ? 'No posts waiting for approval.' : 'Nothing here.'}</p>}
@@ -51,6 +58,7 @@ async function Queue({ base, status, id }: { base: string; status: string; id?: 
       <h2>{v.channel_name} · {when(v.at)} · {label(v.status)}</h2>
       <p className="hint">{v.title} · {label(v.pillar)} · {label(v.format)}{v.kind === 'paid' ? ' · paid' : ''}{v.second_needed ? ' · needs a second approval (owner or compliance)' : ''}</p>
       <div className="preview" aria-label={`What ${v.channel_name} shows`}>{v.final_text}</div>
+      {v.thread.map((t, i) => <div key={i} className="preview" aria-label={`Post ${i + 2} of the thread`}><p className="hint">Post {i + 2} of {v.thread.length + 1}</p>{t}</div>)}
       <div className="preview-meta"><span className={v.chars > v.max ? 'count--over' : 'hint'}>{v.chars} of {v.max} characters</span>
         {v.disclaimers.map((d) => <span key={d} className="badge">Disclaimer: {label(d)}</span>)}</div>
       {v.media_brief && <p className="hint">Media brief: {v.media_brief}</p>}
@@ -64,17 +72,25 @@ async function Queue({ base, status, id }: { base: string; status: string; id?: 
         </> : <p className="alert" role="alert">No file yet. This post stays blocked until the {v.format === 'video' ? 'video' : 'image'} is added.</p>}
         {!['publishing', 'published'].includes(v.status) && <details><summary>{v.media ? 'Replace or remove the file' : 'Add the file'}</summary>
           <MediaUpload postId={v.post} format={v.format} hasFile={!!v.media} imageMb={rules.image_mb} videoMb={rules.video_mb} videoSecs={rules.video_secs} /></details>}
+        {v.more.length > 0 && <ul className="carousel" aria-label="The other files of this post">{v.more.map((m, i) => <li key={m.id}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {m.type === 'image' ? <img src={`/staff/social/media/${m.id}?more=1`} alt={`File ${i + 2} of ${v.title}`} width={120} height={120} loading="lazy" /> : <video src={`/staff/social/media/${m.id}?more=1`} controls preload="metadata" aria-label={`Video ${i + 2} of ${v.title}`} />}
+          {!['publishing', 'published'].includes(v.status) && <DropMedia media={m.id} n={i + 2} />}</li>)}</ul>}
+        {v.media && !['publishing', 'published'].includes(v.status) && <details><summary>Add more files (a carousel, {v.more.length + 1} now)</summary>
+          <MediaUpload more postId={v.post} format={v.format} hasFile={false} imageMb={rules.image_mb} videoMb={rules.video_mb} videoSecs={rules.video_secs} /></details>}
       </div>}
       {v.status === 'published' && <p className="hint">Sign-ups from this post: {v.signups}</p>}
       {v.lint.errors.map((e, i) => <p key={`e${i}`} className="alert" role="alert">{e.msg}</p>)}
       {v.lint.warnings.map((w, i) => <p key={`w${i}`} className="hint">Note: {w.msg}</p>)}
       {v.approvals.length > 0 && <ul aria-label="Decisions">{v.approvals.map((a, i) => <li key={i} className="hint">{a.by} {a.decision === 'approve' ? (a.second ? 'gave the second approval' : 'approved') : `asked for changes: ${a.note ?? ''}`} {when(a.at)}{a.current ? '' : ' (an earlier text)'}</li>)}</ul>}
-      {['draft', 'review', 'changes'].includes(v.status) && <div className="row">
+      {!approver && ['draft', 'review', 'changes'].includes(v.status) && <p className="hint">{APPROVERS} approve the text.</p>}
+      {approver && ['draft', 'review', 'changes'].includes(v.status) && <div className="row">
         {!v.mine_approved && <Do name="social_decide" path={path} set={{ id: v.id, hash: v.hash, decision: 'approve' }} submit={v.approvals.some((a) => a.current && a.decision === 'approve') ? 'Give the second approval' : 'Approve this text'} done="Approved." />}
         <Do name="social_decide" path={path} set={{ id: v.id, decision: 'changes' }} submit="Ask for changes" done="Sent back to the writer."><label className="sr" htmlFor={`n-${v.id}`}>What to change</label><input className="input" id={`n-${v.id}`} name="note" placeholder="What to change" required minLength={3} maxLength={400} /></Do></div>}
       {!['publishing', 'published'].includes(v.status) && <details><summary>Edit {['approved', 'scheduled'].includes(v.status) ? '(sends it back to review)' : ''}</summary>
         <Do name="social_edit" path={path} set={{ id: v.id, submit: true }} submit="Save and send for review" done="Saved." inline={false}>
           <label className="label" htmlFor={`c-${v.id}`}>Caption</label><textarea className="input" id={`c-${v.id}`} name="caption" defaultValue={v.caption} rows={4} maxLength={5000} required />
+          {['x', 'threads'].includes(v.channel) && <><label className="label" htmlFor={`t-${v.id}`}>The rest of the thread (put --- on its own line between posts, empty for one post)</label><textarea className="input" id={`t-${v.id}`} name="thread" defaultValue={v.thread.join('\n---\n')} rows={4} maxLength={6000} /></>}
           <label className="label" htmlFor={`h-${v.id}`}>Hashtags (comma separated, without #)</label><input className="input" id={`h-${v.id}`} name="hashtags" defaultValue={v.hashtags} maxLength={300} />
           <label className="label" htmlFor={`a-${v.id}`}>Alt text</label><input className="input" id={`a-${v.id}`} name="alt_text" defaultValue={v.alt_text ?? ''} maxLength={500} />
           <p className="hint">Disclaimers are added for you and only the compliance role can remove one.</p></Do></details>}
@@ -93,11 +109,12 @@ async function PlanView({ base, month }: { base: string; month?: string }) {
   const plan = await read<Omit<SocialPlan, 'rows'> & { rows: Array<SocialPlan['rows'][number] & { by_hand: boolean }> }>('staff', 'social_plan', month ? { month } : {});
   const path = `${base}?view=plan&month=${plan.month}`;
   const byHand = new Set(plan.rows.filter((r) => r.by_hand).map((r) => r.id));
-  const Form = ({ label, hidden, children }: SocialFormProps) => (hidden.do === 'posted' && !byHand.has(hidden.id) ? null
+  const approver = await mayApprove();
+  const Form = ({ label, hidden, children }: SocialFormProps) => (!approver || (hidden.do === 'posted' && !byHand.has(hidden.id)) ? null
     : <Do name="social_plan_decide" path={path} set={hidden} submit={label} done="Saved." inline={!children}>{children}</Do>);
   return (<>
     <section className="panel"><h2>Calendar</h2><p className="hint">{PLAN_INTRO}</p>
-      <Do name="social_generate" path={`${base}?view=plan`} submit="Make next month's calendar" done="Made. The posts wait for review below." /></section>
+      {approver ? <Do name="social_generate" path={`${base}?view=plan`} submit="Make next month's calendar" done="Made. The posts wait for review below." /> : <p className="hint">{APPROVERS} make the calendar and decide on each post.</p>}</section>
     <SocialPlanView plan={plan} origin={SITE.origin} monthHref={(m) => `${base}?view=plan&month=${m}`} Form={Form} />
   </>);
 }
@@ -177,6 +194,7 @@ const left = (m: number) => (m < 0 ? `overdue by ${Math.abs(m) >= 60 ? `${Math.f
  *  with the time left to reply. */
 async function InboxView({ base, status }: { base: string; status: string }) {
   const st = ['open', 'auto', 'all'].includes(status) ? status : 'open';
+  if (!(await mayApprove())) return <p className="empty">{APPROVERS} read and answer these messages. Ask an Admin to add you.</p>;
   const rows = await read<Msg[]>('staff', 'social_inbox', { status: st });
   const path = `${base}?view=inbox&status=${st}`;
   return (<>

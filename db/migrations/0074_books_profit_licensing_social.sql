@@ -355,11 +355,17 @@ $n$  for k in 1 .. cardinality(v.thread) loop
     if length(v.thread[k]) > ch.max_chars then v_err := v_err || jsonb_build_array(jsonb_build_object('code', 'length', 'msg', 'Post ' || (k + 1) || ' of the thread is ' || length(v.thread[k]) || ' characters; ' || ch.name || ' takes ' || ch.max_chars || '.')); end if;
   end loop;
   v_files := (case when p.media_key is null then 0 else 1 end) + (select count(*) from pb.social_media where post_id = p.id);
+  if v.channel_id = 'instagram' and (p.media_key like '%.png' or exists (select 1 from pb.social_media where post_id = p.id and key like '%.png')) then v_err := v_err || jsonb_build_array(jsonb_build_object('code', 'media', 'msg', 'Instagram takes JPEG pictures. Save this picture as a JPEG and add it again.')); end if;
   if v_files > 1 and v.channel_id = 'tiktok' then v_err := v_err || jsonb_build_array(jsonb_build_object('code', 'media', 'msg', 'TikTok takes one video. Post the pictures on the other channels.')); end if;
   if v_files > 4 and v.channel_id = 'x' then v_err := v_err || jsonb_build_array(jsonb_build_object('code', 'media', 'msg', 'X takes up to 4 pictures; this post has ' || v_files || '.')); end if;
   if v_files > 1 and v.channel_id in ('x', 'facebook') and (p.media_type = 'video' or exists (select 1 from pb.social_media where post_id = p.id and type = 'video')) then v_err := v_err || jsonb_build_array(jsonb_build_object('code', 'media', 'msg', ch.name || ' takes one video or several pictures, not a mix.')); end if;
   if cardinality(v.hashtags) > ch.max_tags$n$);
 select pg_temp.patch_fn('app._social_render(pb.social_variant)'::regprocedure, $o$v_body := lower(v.caption || ' ' || p.title);$o$, $n$v_body := lower(v.caption || ' ' || p.title || ' ' || array_to_string(v.thread, ' '));$n$);
+-- the portal asks who it talks to: a social approver sees the decision buttons, anybody else a note
+select pg_temp.patch_fn('app._whoami(uuid, jsonb)'::regprocedure, $o$'role', role)$o$, $n$'role', role, 'social_approver', social_approver)$n$);
+-- a thread that stopped half way is posted, never sent again from the start: a person adds the rest
+select pg_temp.patch_fn('app.social_done(uuid, boolean, text, text, text)'::regprocedure, 'published_at = now(), last_error = null where id = v.id;', $n$published_at = now(), last_error = left(p_error, 300) where id = v.id;
+    if p_error is not null then perform app._staff_alert('Social post is incomplete on ' || v.channel_id, left(p_error, 300), '/admin/social?view=queue&status=published', 'socpart:' || v.id, 'social'); end if;$n$);
 -- the terms link of a rewards post opens from every app: a full address, to the real page
 update pb.social_disclaimer set short_text = replace(short_text, ' piggybank.cards/', ' https://piggybank.cards/'), full_text = replace(full_text, ' piggybank.cards/', ' https://piggybank.cards/') where key in ('rewards', 'giveaway');
 update pb.social_variant set scheduled_at = scheduled_at where status in ('draft', 'review', 'changes');

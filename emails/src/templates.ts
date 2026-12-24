@@ -1,6 +1,7 @@
 import { BRAND, type BrandFacts } from './brand.ts';
 import { render, type Mail, type Rendered } from './layout.ts';
 import { CARD_TEMPLATES } from './card.ts';
+import { renderLicensee, type EmailBrand } from './licensee.ts';
 
 // Every email this business sends, by code. emails/catalogue.json lists the same codes with who gets each and why;
 // emails/check.mjs fails when the two differ or when a template leaves the brand theme.
@@ -59,6 +60,16 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     blocks: [{ h: 'How did it go?' }, { p: `You paid for ${v(x, 'offer')} a few days ago. Tell other cardholders how it went: stars and a few words, in your own words.` },
       { p: 'Good or bad, we show reviews as they are written. A person reads each one first.' }, { button: { label: 'Write a review', href: `${BRAND.site}/account/concierge` } }]
   }),
+  licence_invoice: (x) => ({
+    category: 'transactional', subject: `Licence invoice ${v(x, 'number')} for ${v(x, 'period')}`, preheader: `${v(x, 'amount')} on ${v(x, 'network')}.`,
+    blocks: [{ h: `Your licence invoice for ${v(x, 'period')}` }, { p: `${v(x, 'business')}: send exactly ${v(x, 'amount')} on ${v(x, 'network')}. The exact amount is how we match your payment.` },
+      { p: 'The receiving address is on your business page. We never send an address by email.' }, { button: { label: 'Open your business page', href: `${BRAND.site}/account/business` } }]
+  }),
+  licence_paid: (x) => ({
+    category: 'transactional', subject: `Licence invoice ${v(x, 'number')} is paid`, preheader: 'We matched your payment.',
+    blocks: [{ h: 'Your payment arrived' }, { p: `Licence invoice ${v(x, 'number')} is paid. Nothing else is needed from you.` }, { button: { label: 'Open your business page', href: `${BRAND.site}/account/business` } }]
+  }),
+  campaign_test: (x) => ({ ...TEMPLATES.marketing_campaign!(x), category: 'staff', subject: `Test: ${v(x, 'subject', 'campaign')}`.slice(0, 90) }),
   marketing_campaign: (x) => ({
     category: 'marketing', subject: v(x, 'subject', 'News from PiggyBank'), preheader: v(x, 'heading'),
     blocks: [{ h: v(x, 'heading') }, ...v(x, 'body').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).slice(0, 12).map((p) => ({ p })),
@@ -123,9 +134,10 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
 
 Object.assign(TEMPLATES, CARD_TEMPLATES);
 
-export function renderEmail(code: string, vars: Vars, facts: BrandFacts = {}, unsubscribeUrl?: string): Rendered & { category: Mail['category'] } {
+export function renderEmail(code: string, vars: Vars, facts: BrandFacts = {}, unsubscribeUrl?: string, brand?: EmailBrand | null): Rendered & { category: Mail['category'] } {
   const t = TEMPLATES[code];
   if (!t) throw new Error(`unknown email code: ${code}`);
   const m = t(vars);
+  if (brand) return { ...renderLicensee(m, brand), category: m.category };
   return { ...render({ ...m, unsubscribeUrl: m.category === 'marketing' ? unsubscribeUrl : undefined }, facts), category: m.category };
 }

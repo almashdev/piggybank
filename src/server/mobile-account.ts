@@ -172,8 +172,8 @@ export const accountRoutes: Ext = async (req, path, body) => {
       else if (a === 'quote') {
         const [tok, network] = str(body.route, 40).split('/'), amount = Number(body.amount);
         if (!Number.isFinite(amount)) throw bad('Enter an amount above zero.');
-        const q = await call<{ email: string; pay_amount: string; token: string; network: string; offer: string }>('biz_quote', { p_sid: h.sid, p_request: str(body.request, 40), p_amount: amount, p_token: tok, p_network: network });
-        await queueEmail('concierge_quote', q.email, { offer: q.offer, amount: `${q.pay_amount} ${q.token}`, network: q.network });
+        const q = await call<{ email: string; pay_amount: string; token: string; network: string; offer: string; business_id?: string }>('biz_quote', { p_sid: h.sid, p_request: str(body.request, 40), p_amount: amount, p_token: tok, p_network: network });
+        await queueEmail('concierge_quote', q.email, { offer: q.offer, amount: `${q.pay_amount} ${q.token}`, network: q.network }, undefined, q.business_id);
       } else throw bad('That action is not available.');
       return { say: a === 'decline' ? 'Declined.' : a === 'quote' ? 'Quote sent to the cardholder.' : 'Saved.' };
     }

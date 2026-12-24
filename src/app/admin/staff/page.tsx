@@ -15,13 +15,14 @@ export default async function Page() {
     <section className="panel"><h2>Invite</h2>
       <ActionForm action={inviteStaff} submit="Invite" className="inline" small>
         <input className="input" name="name" aria-label="Name" placeholder="Name" required maxLength={120} /><input className="input" name="email" type="email" aria-label="Email" placeholder="Email" required />
-        <select className="input" name="role" aria-label="Role"><option value="support">Support</option><option value="admin">Admin</option></select>
+        <select className="input" name="role" aria-label="Role"><option value="support">Support</option><option value="growth">Growth</option><option value="admin">Admin</option></select>
       </ActionForm></section>
     <Table rows={rows} rowKey={(s) => s.id} empty="" cols={[{ label: 'Name', cell: (s) => s.name }, { label: 'Email', cell: (s) => s.email }, { label: 'Role', cell: (s) => s.role.replace('_', ' ') }, { label: 'Status', cell: (s) => <Badge s={s.status} /> },
       { label: 'Second step', cell: (s) => (s.enrolled ? 'Set up' : 'Not yet') }, { label: 'Last seen', cell: (s) => when(s.last_seen_at) },
       { label: '', cell: (s) => (s.id === me.staff_id || s.role === 'super_admin' ? '' : <span className="row">
         {s.status === 'suspended' ? <Do tier="super" name="staff_set_status" path={P} set={{ id: s.id, status: 'active' }} submit="Reactivate" /> : <Do tier="super" name="staff_set_status" path={P} set={{ id: s.id, status: 'suspended' }} submit="Suspend" />}
         <Do tier="super" name="staff_set_role" path={P} set={{ id: s.id, role: s.role === 'admin' ? 'support' : 'admin' }} submit={s.role === 'admin' ? 'Make support' : 'Make admin'} />
+        {s.role !== 'growth' && <Do tier="super" name="staff_set_role" path={P} set={{ id: s.id, role: 'growth' }} submit="Make growth" />}
         <Do tier="super" name="second_factor_reset" path={P} set={{ id: s.id }} submit="Reset second step" /></span>) }]} />
   </>);
 }

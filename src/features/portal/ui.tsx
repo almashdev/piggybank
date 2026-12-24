@@ -9,22 +9,23 @@ import { isAdmin, type Session } from '@/lib/server/session';
 import { PortalMenu } from './PortalMenu';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
 import { PortalSound } from './PortalSound';
+import { GROWTH_HOME, GROWTH_MENU } from '@/features/growth/role';
 
 const STAFF: Array<[string, string]> = [['/staff', 'Today'], ['/staff/leads', 'Leads'], ['/staff/inbox', 'Telegram inbox'], ['/staff/unanswered', 'Unanswered'], ['/staff/live-now', 'Live now'], ['/staff/chat', 'Website chat'], ['/staff/cardholders', 'Cardholders'], ['/staff/data-checks', 'Data checks'], ['/staff/cases', 'Cases'], ['/staff/disputes', 'Disputes'], ['/staff/shipments', 'Physical cards'], ['/staff/social', 'Social'], ['/staff/reviews', 'Reviews'], ['/staff/search', 'Search'], ['/staff/visitors', 'Visitors'], ['/staff/todos', 'To do'], ['/staff/alerts', 'Alerts'], ['/staff/activity', 'Activity'], ['/staff/notifications', 'My notifications'], ['/staff/guide', 'Guide'], ['/staff/academy', 'Academy'], ['/staff/bug-reports', 'Bug reports']];
-const ADMIN: Array<[string, string]> = [['/admin', 'Overview'], ['/admin/cards', 'Cards'], ['/admin/social', 'Social'], ['/admin/status', 'Status page'], ['/admin/settings', 'Settings'], ['/admin/seo', 'SEO and facts'], ['/admin/emails', 'Emails'], ['/admin/concierge', 'Concierge'], ['/admin/money', 'Tax, codes and invoices'], ['/admin/accounting', 'Accounting'], ['/admin/referrals', 'Referral partners'], ['/admin/campaigns', 'Campaigns'], ['/admin/kpis', 'KPIs'], ['/admin/reports', 'Reports'], ['/admin/usage', 'Usage'], ['/admin/careers', 'Careers'], ['/admin/games', 'Prize game'], ['/admin/health', 'Health and owner steps'], ['/admin/self-healing', 'Self-healing'], ['/admin/audit', 'Audit log'], ['/admin/academy', 'Academy setup'], ['/admin/agreements', 'Staff agreements'], ['/admin/deck', 'Investor deck'], ['/admin/investors', 'Investors']];
+const ADMIN: Array<[string, string]> = [['/admin', 'Overview'], ['/admin/cards', 'Cards'], ['/admin/social', 'Social'], ['/admin/status', 'Status page'], ['/admin/settings', 'Settings'], ['/admin/seo', 'SEO and facts'], ['/admin/emails', 'Emails'], ['/admin/concierge', 'Concierge'], ['/admin/money', 'Tax, codes and invoices'], ['/admin/accounting', 'Accounting'], ['/admin/books', 'Bills and rates'], ['/admin/profit', 'Profit'], ['/admin/licensing', 'Licensing'], ['/admin/referrals', 'Referral partners'], ['/admin/campaigns', 'Campaigns'], ['/admin/kpis', 'KPIs'], ['/admin/reports', 'Reports'], ['/admin/usage', 'Usage'], ['/admin/careers', 'Careers'], ['/admin/games', 'Prize game'], ['/admin/health', 'Health and owner steps'], ['/admin/self-healing', 'Self-healing'], ['/admin/audit', 'Audit log'], ['/admin/academy', 'Academy setup'], ['/admin/agreements', 'Staff agreements'], ['/admin/deck', 'Investor deck'], ['/admin/investors', 'Investors']];
 
 /** One shell for the staff portal and the Admin portal: the same pages for every role, Admin adds its own section. */
 export function PortalShell({ s, children }: { s: Session; children: ReactNode }) {
   return (
     <div className="portal">
       <aside className="side">
-        <Link className="logo" href="/staff"><b>Piggy</b>Bank<i /></Link>
+        <Link className="logo" href={s.role === 'growth' ? GROWTH_HOME : '/staff'}><b>Piggy</b>Bank<i /></Link>
         <p className="hint">{s.name} · {s.role.replace('_', ' ')}</p>
         <PortalMenu className="side-nav">
-          {STAFF.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}
-          {isAdmin(s) && <><strong>Admin</strong>{ADMIN.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}{s.role === 'super_admin' && <Link href="/admin/staff">Team</Link>}</>}
+          {(s.role === 'growth' ? GROWTH_MENU : STAFF).map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}
+          {isAdmin(s) && <><Link href={GROWTH_HOME}>Growth desk</Link><strong>Admin</strong>{ADMIN.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}{s.role === 'super_admin' && <Link href="/admin/staff">Team</Link>}</>}
         </PortalMenu>
-        <div style={{ marginTop: 16 }}><StaffGuide role={s.role} admin={isAdmin(s)} /></div>
+        {s.role !== 'growth' && <div style={{ marginTop: 16 }}><StaffGuide role={s.role} admin={isAdmin(s)} /></div>}
         <div style={{ marginTop: 8 }}><WhatsNew /></div>
         <div style={{ marginTop: 8 }}><StaffBugReport /></div>
         <div style={{ marginTop: 8 }}><PortalSound /></div>
