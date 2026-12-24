@@ -57,6 +57,7 @@ export class FakeBlowfish implements IssuerAdapter {
   async getCard(id: string) { this.ok(); return this.view(this.card(id)); }
   async freezeCard(id: string) { this.ok(); const c = this.card(id); if (c.status === 'terminated') throw new IssuerRefused('card is terminated'); c.status = 'frozen'; }
   async unfreezeCard(id: string) { this.ok(); const c = this.card(id); if (c.status === 'terminated') throw new IssuerRefused('card is terminated'); c.status = 'active'; }
+  async activateCard(id: string) { this.ok(); const c = this.card(id); if (c.status === 'terminated') throw new IssuerRefused('card is terminated'); c.status = 'active'; }
   async terminateCard(id: string) { this.ok(); this.card(id).status = 'terminated'; }
   async replaceCard(id: string, reason: 'lost' | 'stolen' | 'damaged') {
     this.ok();
@@ -71,7 +72,8 @@ export class FakeBlowfish implements IssuerAdapter {
     this.ok();
     const c = this.card(id);
     if (c.status === 'terminated') throw new IssuerRefused('card is terminated');
-    const token = randomBytes(18).toString('hex'), exp = Date.now() + Math.min(Math.max(v.ttlSeconds, 10), 300) * 1000;
+    // letters only: a token with a long run of digits can read as a card number to the card-number guard
+    const token = [...randomBytes(36)].map((b) => 'abcdefghijklmnop'[b % 16]).join(''), exp = Date.now() + Math.min(Math.max(v.ttlSeconds, 10), 300) * 1000;
     this.s.displays.set(token, { cardId: id, exp });
     return { url: `${this.o.displayBase ?? ''}/fake-issuer/display/${token}`, expiresAt: new Date(exp).toISOString() };
   }

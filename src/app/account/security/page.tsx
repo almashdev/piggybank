@@ -7,7 +7,7 @@ import { call } from '@/lib/db/repo';
 import { ProofField } from '@/features/account/ProofField';
 import { PasskeyAdd, PasskeyRemove, type PasskeyRow } from '@/features/account/Passkey';
 import { cardAct, recoveryCodesAction } from '@/server/actions/card';
-import { CardNav, Footer, Section } from '@/features/card/ui';
+import { Footer, Section } from '@/features/card/ui';
 import { at, future } from '@/features/card/format';
 
 export const metadata = { title: 'Security' };
@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const ro = h.view_as;
   const [s, sess, sp, n, keys] = await Promise.all([hGet<S>(h, 'security'), hGet<Sess[]>(h, 'sessions_list'), searchParams, ro ? null : proofNeed(h), ro ? [] : call<PasskeyRow[]>('ch_passkeys', { p_sid: h.sid })]);
   return (<>
-    <p className="kicker">Your account</p><h1>Security</h1><CardNav here="/account/security" />
+    <h1>Security</h1>
     {sp.recovered && <p className="alert" role="status">You signed in with a recovery code. Money actions wait until {at(s.money_out_hold_until)}. Connect your new Telegram account in <Link href="/account/settings">Settings</Link>, then make new codes.</p>}
     {s.email_change && <div className="card" role="status"><p><strong>Your email address changes on {at(s.email_change.at)}</strong> to <span className="mono">{s.email_change.to}</span>. Money actions wait until then.</p>
       {!ro && <ActionForm action={cardAct} submit="Keep my old address" className="inline" small><Hidden op="email_change_cancel" /></ActionForm>}</div>}

@@ -35,6 +35,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
     <div className="card" style={{ marginTop: 16 }}><p>Saved a passkey on this device? Sign in with your finger, face or device PIN.</p><PasskeySignIn /></div>
     {o.telegram && <form action={tgLoginStartAction} className="card" style={{ marginTop: 16 }}><p>Connected Telegram on your account page? Sign in through our bot.</p>
       <button className="btn btn--sm" type="submit" data-testid="tg-login">Sign in with Telegram</button></form>}
-    <p style={{ marginTop: 16 }}><Link href="/account/recover">Lost your email or Telegram? Use a recovery code</Link></p>
+    <p style={{ marginTop: 20 }}>Lost your Telegram account or your email? <Link href="/account/recover">Use a recovery code</Link></p>
   </>);
 }

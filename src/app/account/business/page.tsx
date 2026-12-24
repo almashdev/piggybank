@@ -5,7 +5,7 @@ import { ActionForm } from '@/components/client';
 import { call } from '@/lib/db/repo';
 import { getHolder } from '@/server/account';
 import { bizDeclineAction, bizOfferAction, bizQuoteAction } from '@/server/actions/concierge';
-import type { Req } from '../concierge/page';
+import { details, type Req } from '@/features/concierge/request';
 import { DataCheckPopup } from '@almash/kit/data-checks/popup';
 import { readIssues } from '@almash/kit/data-checks';
 
@@ -16,13 +16,13 @@ export default async function Page() {
   const [d, inv] = await Promise.all([call<Home>('biz_home', { p_sid: h.sid }), call<Array<{ id: string; number: string; issued_at: string; buyer: string; description: string; total: string; token: string }>>('biz_invoices', { p_sid: h.sid })]);
   if (d.businesses.length === 0) return (<><p className="kicker">Business</p><h1>No business on this account</h1><p className="lead">This page is for partner businesses. Ask PiggyBank to add your email to your business.</p><p><Link href="/account">Back to your account</Link></p></>);
   return (<>
-    <p className="kicker">Business</p><h1>{d.businesses.map((b) => b.name).join(', ')}</h1>
+    <h1>{d.businesses.map((b) => b.name).join(', ')}</h1>
     <p className="muted">You see only your own business&apos;s offers and requests. Cardholder emails are masked.</p>
     {d.businesses.map((b) => <DataCheckPopup key={b.id} issues={readIssues(b.data_checks)} who={b.name} />)}
     <h2>Requests</h2>
     {d.requests.length === 0 && <p className="muted">No requests yet.</p>}
     {d.requests.map((r) => <div className="card" key={r.id} style={{ marginBottom: 12 }}>
-      <h3>{r.offer}</h3><p className="muted">{`${r.who} · ${r.status}${r.pay_amount ? ` · ${Number(r.pay_amount).toFixed(6)} ${r.token} on ${r.network}` : ''}`}</p>{r.note && <p className="bubble">{r.note}</p>}
+      <h3>{r.offer}</h3><p className="muted">{`${r.who} · ${r.status === 'requested' ? 'waiting for your price' : r.status}${r.pay_amount ? ` · ${Number(r.pay_amount).toFixed(6)} ${r.token} on ${r.network}` : ''}`}</p>{details(r) && <p>{details(r)}</p>}{r.note && <p className="bubble">{r.note}</p>}
       {r.status === 'requested' && r.promo_code && <p className="hint">{`Promo code ${r.promo_code} is on this request: its discount comes off the price you enter.`}</p>}
       {r.status === 'requested' && (d.routes.length ? <div className="row">
         <ActionForm action={bizQuoteAction} submit="Send quote" className="inline" small><input type="hidden" name="request" value={r.id} />

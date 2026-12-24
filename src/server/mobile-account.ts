@@ -15,10 +15,11 @@ import { finishPinReset, prove, proofNeed, Refusal, removePassword, setPassword,
 import { accountOptions, clientSeen, hDo, hGet, issuerState, tgCode, type Holder } from './account';
 import { cardIssuer, ensureAddress, liveRate } from './card';
 import { fileStore } from './files';
+import { saveSupportPhoto, supportPhoto } from './support-photo';
 import { queueEmail } from './mail';
 import { publicSettings } from './public';
 import { ApiRefusal, appSeen, bad, holder, obj, str } from './mobile-core';
-import { ACT_OPS, MONTH, READ_OPS, UUID, prims, statementName } from './mobile-account-lib';
+import { ACT_OPS, MONTH, READ_OPS, UUID, YEAR, prims, statementName } from './mobile-account-lib';
 import type { Ext } from './mobile-ext';
 
 // The customer portal in the app (apps/piggybank-native). Every route here does what the matching page or server action
@@ -64,7 +65,7 @@ export const accountRoutes: Ext = async (req, path, body) => {
       const rate = await liveRate(sym);
       if (!rate) throw new ApiRefusal('refused', 'We cannot get a rate for that coin right now. Try again in a minute, or pick another coin.', 503);
       try {
-        await ensureAddress(h.id, asset);
+        if (!(await ensureAddress(h.id, asset))) throw new ApiRefusal('refused', 'Your account is being set up at the card issuer. This takes about a minute. Then ask for the quote again.', 503);
         await hDo(h, 'quote_new', { asset, mode: str(body.mode, 20) || 'target_usd', amount: str(String(body.amount ?? ''), 40), purpose: str(body.purpose, 20) || 'topup', rate: String(rate.usd), rate_source: rate.source });
       } catch (e) { return pinRefusal(e); }
       return { say: 'Here is your quote. The rate is locked for 15 minutes.' };
@@ -134,9 +135,9 @@ export const accountRoutes: Ext = async (req, path, body) => {
       return { name: `${r.label}.${r.key.split('.').pop()}`, type: f.contentType, data: b64(f.body) };
     }
     case 'statement': {
-      const h = await holder(req), m = str(body.month, 7), fmt = body.format === 'pdf' ? 'pdf' : 'csv';
-      if (!MONTH.test(m)) throw bad('Choose a month as YYYY-MM.');
-      const s = await hGet<Statement>(h, 'statement', { month: `${m}-01` });
+      const h = await holder(req), m = str(body.month, 7) || str(body.year, 4), fmt = body.format === 'pdf' ? 'pdf' : 'csv';
+      if (!MONTH.test(m) && !YEAR.test(m)) throw bad('Choose a month as YYYY-MM, or a year.');
+      const s = await hGet<Statement>(h, 'statement', YEAR.test(m) ? { year: m } : { month: `${m}-01` });
       return fmt === 'pdf' ? { name: statementName(m, 'pdf'), type: 'application/pdf', data: b64(await statementPdf(s)) } : { name: statementName(m, 'csv'), type: 'text/csv', text: statementCsv(s) };
     }
     // ------------------------------------------------------------------ support, deletion
@@ -146,7 +147,20 @@ export const accountRoutes: Ext = async (req, path, body) => {
       return { d, b, link: pub.telegram_bot ? botLink(pub.telegram_bot, `ref_${d.code}`) : '' };
     }
     case 'support/log': { const h = await holder(req); return call('ch_support', { p_sid: h.sid }); }
-    case 'delete': { const h = await writer(req); await call('ch_delete_request', { p_sid: h.sid }); return { say: 'We have your request to delete this account.' }; }
+    case 'support/photo': {
+      const h = await writer(req), data = typeof body.data === 'string' ? body.data : '';
+      if (!data || data.length > 40 * 1048576) throw bad('Choose a photo.');
+      const r = await saveSupportPhoto(h, new Uint8Array(Buffer.from(data, 'base64')), str(body.body, 4000));
+      if ('error' in r) throw bad(r.error!);
+      return { say: r.ok };
+    }
+    case 'support/file': {
+      const h = await holder(req), id = str(body.id, 40);
+      const f = UUID.test(id) ? await supportPhoto(h, id) : null;
+      if (!f) throw new ApiRefusal('not_found', 'That photo was not found.', 404);
+      return { type: f.contentType, data: b64(f.body) };
+    }
+    case 'delete': { const h = await writer(req); return said(await hDo<Said>(h, 'delete_request', { confirm: 'delete' })); }
     // ------------------------------------------------------------------ concierge (cardholder side) and business
     case 'concierge': {
       const h = await holder(req);

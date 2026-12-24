@@ -30,15 +30,8 @@ export async function requestLinkAction(_: FormState, fd: FormData): Promise<For
   return { ok: SENT };
 }
 async function need() { const h = await getHolder(); if (!h) redirect('/account/sign-in'); return h; }
-const done = (ok: string): FormState => { revalidatePath('/account'); return { ok }; };
 
 export async function acceptTermsAction(): Promise<void> { const h = await need(); await call('ch_terms_accept', { p_sid: h.sid }); revalidatePath('/account'); }
-export async function supportAction(_: FormState, fd: FormData): Promise<FormState> {
-  const h = await need();
-  try { await call('ch_support_send', { p_sid: h.sid, p_body: String(fd.get('body') ?? '') }); } catch (e) { return { error: dbMessage(e) }; }
-  return done('Sent. A person will reply here and by email.');
-}
-export async function deleteRequestAction(): Promise<void> { const h = await need(); await call('ch_delete_request', { p_sid: h.sid }); revalidatePath('/account'); }
 export async function accountSignOutAction(): Promise<void> {
   const h = await getHolder();
   if (h) await call('ch_sign_out', { p_sid: h.sid });

@@ -72,6 +72,7 @@ export async function runIssuerCommands(limit = 20): Promise<number> {
         }
         case 'freeze': if (c.card_ref) await a.freezeCard(c.card_ref, c.args.reason === 'admin' ? 'admin' : 'user'); break;
         case 'unfreeze': if (c.card_ref) await a.unfreezeCard(c.card_ref); break;
+        case 'activate': if (c.card_ref) await a.activateCard(c.card_ref); break;
         case 'terminate': if (c.card_ref) await a.terminateCard(c.card_ref, (c.args.reason as 'closed') ?? 'closed'); break;
         case 'limits':
           // a card still being made: tried again, so a tier change just after a new card is not lost
@@ -95,6 +96,11 @@ export async function runIssuerCommands(limit = 20): Promise<number> {
     }
   }
   return due.length;
+}
+
+/** Send what a person's action just queued, without making them wait for a slow issuer: at most three seconds, then the tick does it. */
+export async function pushIssuer(): Promise<void> {
+  await Promise.race([runIssuerCommands(20).catch(() => 0), new Promise((r) => { setTimeout(r, 3000).unref?.(); })]);
 }
 
 /** Apply stored issuer events; then whatever they asked for goes out (issuer commands, bot messages). */
@@ -132,10 +138,15 @@ export async function sendCardMail(): Promise<number> {
   return due.length;
 }
 
-/** The deposit address for a person and an asset, made by the funding provider the first time. */
+/** The deposit address for a person and an asset, made by the funding provider the first time. A brand new account may
+ *  not be known to the issuer yet: what waits for the issuer goes out now, not on the next tick. False: still not there. */
 export async function ensureAddress(holderId: string, assetId: string): Promise<boolean> {
   const f = await funding();
   if (!f) return false;
+  if (!(await call<string | null>('holder_issuer_ref', { p_holder: holderId }))) {
+    await runIssuerCommands(50);
+    if (!(await call<string | null>('holder_issuer_ref', { p_holder: holderId }))) return false;
+  }
   const a = await f.address(holderId, assetId);
   return call<boolean>('fund_address_put', { p_holder: holderId, p_asset: assetId, p_address: a.address, p_ref: a.ref });
 }

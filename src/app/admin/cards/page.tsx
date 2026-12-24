@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
     {view === 'approvals' && <Approvals path={`${path}?view=approvals`} />}
     {view === 'referrals' && <Referrals path={`${path}?view=referrals`} />}
     {view === 'redemptions' && <Redemptions path={`${path}?view=redemptions`} />}
-    {view === 'leaderboard' && <Leaderboard />}
+    {view === 'leaderboard' && <Leaderboard path={path} />}
     {view === 'broadcasts' && <Broadcasts path={`${path}?view=broadcasts`} />}
     {view === 'shipments' && <Shipments path={`${path}?view=shipments`} />}
     {view === 'rules' && <Rules path={`${path}?view=rules`} />}
@@ -101,11 +101,17 @@ async function Rules({ path }: { path: string }) {
 }
 
 const AUDIENCES: Array<[string, string]> = [['all', 'Everyone who switched news on'], ['active_30d', 'Paid with the card in the last 30 days'], ['piglet', 'Piglet'], ['truffle', 'Truffle'], ['vault', 'Vault']];
-async function Leaderboard() {
-  const d = await read<{ month: string; rows: Array<{ rank: number; name: string; active: number; earned: string; holder: string }> }>('staff', 'card_leaderboard');
-  return (<section className="panel"><h2>Referral leaderboard, {d.month}</h2><p className="hint">Opt-in only, under the names people chose. Prizes (default): number 1 a free Vault upgrade while numbered cards last, numbers 2 to 5 get 50,000 points. Social posts may name only these people.</p>
+interface Prize { id: string; month: string; place: number; name: string; active: number; cents: number; status: string; flag: string | null; holder: string; by: string | null; decided_at: string | null; paid_at: string | null }
+async function Leaderboard({ path }: { path: string }) {
+  const [d, z] = await Promise.all([read<{ month: string; rows: Array<{ rank: number; name: string; active: number; earned: string; holder: string }> }>('staff', 'card_leaderboard'), read<{ text: string; rows: Prize[] }>('admin', 'card_prizes')]);
+  return (<><section className="panel"><h2>Referral leaderboard, {d.month}</h2><p className="hint">Opt-in only, under the names people chose. {z.text} Social posts may name only these people.</p>
     <Table rows={d.rows} rowKey={(r) => r.holder} empty="Nobody has opted in with an active friend this month." cols={[{ label: 'Rank', cell: (r) => r.rank }, { label: 'Name', cell: (r) => r.name }, { label: 'Active friends', cell: (r) => r.active },
-      { label: 'Earned', cell: (r) => r.earned }, { label: '', cell: (r) => <Link href={`/staff/cardholders/${r.holder}`}>Cardholder</Link> }]} /></section>);
+      { label: 'Earned', cell: (r) => r.earned }, { label: 'Account', cell: (r) => <Link href={`/staff/cardholders/${r.holder}`}>Cardholder</Link> }]} /></section>
+    <section className="panel"><h2>Prizes</h2><p className="hint">Made on the first of each month for the month before. Nothing is paid until you approve it here; then it lands on the card balance within a minute. The amounts are the setting &quot;Leaderboard prizes&quot;.</p>
+      <Table rows={z.rows} rowKey={(r) => r.id} empty="No prizes yet. The first list is made after a month with someone on the board." cols={[{ label: 'Month', cell: (r) => r.month }, { label: 'Place', cell: (r) => r.place }, { label: 'Name', cell: (r) => <Link href={`/staff/cardholders/${r.holder}`}>{r.name}</Link> },
+        { label: 'Friends', cell: (r) => r.active }, { label: 'Prize', cell: (r) => usd(r.cents) }, { label: 'Check', cell: (r) => r.flag ?? 'Clear' },
+        { label: 'Status', cell: (r) => (r.status === 'waiting' ? <span className="row" style={{ whiteSpace: 'nowrap', flexWrap: 'nowrap' }}><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: true }} submit="Approve" done="Approved. It is paid within a minute." /><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: false }} submit="Decline" done="Declined." /></span>
+          : `${label(r.status)}${r.by ? ` by ${r.by}` : ''}${r.paid_at ? `, ${when(r.paid_at)}` : ''}`) }]} /></section></>);
 }
 async function Broadcasts({ path }: { path: string }) {
   const rows = await read<Bc[]>('admin', 'card_broadcasts');

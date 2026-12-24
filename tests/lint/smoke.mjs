@@ -14,6 +14,8 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
 import { codeAt } from '@almash/kit/src/auth/totp.ts';
 import { hashPassword } from '../../src/lib/auth/password.ts';
+import { accountFlows, accountLayout } from './account-smoke.mjs';
+import { signSid } from '../../src/lib/auth/cookie.ts';
 import { signMediaToken } from '../../src/integrations/social/media.ts';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
@@ -215,12 +217,15 @@ try {
   acct = await get('/account');
   const amy4 = /•••• (\d{4})/.exec(acct.body)?.[1];
   ok('the cardholder sees a masked card and the balance', !!amy4 && acct.body.includes('Available') && acct.body.includes('data-testid="balance"'), acct.body.slice(0, 200));
+  // digits inside a longer id or hash (a record id, a script hash) are not a card number; a real one stands alone
   // the anti-phishing footer names the CVV and the PIN in words; no field or value of them may be on the page
-  ok('no full card number or security code reaches the browser', !/\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}/.test(acct.body) && !/name="cvv"|"cvv"\s*:|"pin"\s*:/i.test(acct.body));
+  ok('no full card number or security code reaches the browser', !/(?<![0-9a-f-])\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}(?![0-9a-f-])/.test(acct.body) && !/name="cvv"|"cvv"\s*:|"pin"\s*:/i.test(acct.body));
   await submit('/account', acct.body, (x) => x.includes('value="card_freeze"'), {});
   ok('freezing the card shows at once', (await get('/account/cards')).body.includes('Unfreeze'));
   ok('the freeze is sent to the issuer', sql(`select count(*) from pb.issuer_cmd where op = 'freeze'`) !== '0');
-  await submit('/account', acct.body, (x) => x.includes('id="sup"'), { body: 'Smoke: my top-up has not arrived.' });
+  const help = await get('/account/cases');
+  await submit('/account/cases', help.body, (x) => x.includes('id="sup"'), { body: 'Smoke: my top-up has not arrived.' });
+  ok('a message to support shows in the one thread on the Help page', (await get('/account/cases')).body.includes('Smoke: my top-up has not arrived.'));
   const amyJar = jar.get('pb_acct_dev');
   // a link asked for in another browser: the page warns, and the button works only with the box ticked
   { const f = await get('/account/sign-in');
@@ -244,7 +249,7 @@ try {
   await submit('/account', acct.body, (x) => x.includes('I accept the terms'), {});
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   acct = await get('/account');
-  ok('a second cardholder sees only their own data', !acct.body.includes('amy@example.test') && !acct.body.includes('Smoke: my top-up') && acct.body.includes('ben@example.test') && /•••• \d{4}/.test(acct.body));
+  ok('a second cardholder sees only their own data', !acct.body.includes('amy@example.test') && !(await get('/account/cases')).body.includes('Smoke: my top-up') && acct.body.includes('ben@example.test') && /•••• \d{4}/.test(acct.body));
   // a top-up through the real funding path (test provider): the 4% fee on its own line, the rest on the card
   const benId = sql(`select id from pb.cardholder where email = 'ben@example.test'`);
   sql(`select app.fund_address_put('${benId}', 'usdt-trc20', 'TESTSMOKEADDRESS000000000000000001', 'fake');
@@ -252,7 +257,7 @@ try {
   acct = await get('/account');
   ok('a credited top-up shows on the card, after the 4% fee', acct.body.includes('$96.00'), acct.body.match(/money--big[^<]*<\/span>|\$[0-9,.]+/)?.[0] ?? '');
   const topup = await get('/account/topup');
-  ok('the top-up page names the one fee and lists the deposit with its fee', topup.status === 200 && topup.body.includes('One fee: 4%') && topup.body.includes('$96.00 (fee $4.00)'), String(topup.status));
+  ok('the top-up page names the one fee and lists the deposit with its fee', topup.status === 200 && topup.body.includes('One fee: 4%') && topup.body.includes('$96.00') && topup.body.includes('(fee $4.00)'), String(topup.status));
   ok('the credit is queued as a branded email and a portal update', sql(`select count(*) from pb.card_mail where code = 'fund_credited'`) === '1' && sql(`select count(*) from pb.holder_notice where code = 'fund_credited'`) === '1');
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   ok('the card email goes out in the brand theme', sql(`select count(*) from pb.notification_outbox where code = 'fund_credited' and to_address = 'ben@example.test' and html like '%Piggy</span>Bank%'`) === '1');
@@ -366,7 +371,7 @@ try {
   // ---------------------------------------------------------------- 4d. account extras: password, change of email, Telegram sign-in
   as(amyJar);
   let set = await get('/account/settings');
-  ok('the sign-in settings page opens', set.status === 200 && set.body.includes('Sign-in settings') && set.body.includes('Connect Telegram'));
+  ok('the sign-in settings page opens', set.status === 200 && set.body.includes('id="new-email"') && set.body.includes('Connect Telegram'));
   const PW = `pw-${randomBytes(9).toString('hex')}`;
   let x = await submit('/account/settings', set.body, (f) => f.includes('name="confirm"'), { password: PW, confirm: 'something-else-123' });
   ok('two different passwords are refused', x.body.includes('not the same') && sql(`select count(*) from pb.cardholder where password_hash is not null`) === '0');
@@ -469,7 +474,7 @@ try {
   ok('price 100, 10 percent off, 10 percent tax: 99 to pay', sql(`select price::numeric(10,2) || ':' || discount::numeric(10,2) || ':' || tax_amount::numeric(10,2) || ':' || amount::numeric(10,2) from pb.concierge_request where note = 'ref order'`) === '100.00:10.00:9.00:99.00');
   as(refJar);
   cg = await get('/account/concierge');
-  ok('the cardholder sees the discount, the tax and the exact amount', cg.body.includes('Discount SMOKE10') && cg.body.includes('Test tax 10%') && /99\.00\d{4} USDT/.test(cg.body));
+  ok('the cardholder sees the discount, the tax and the exact amount', cg.body.includes('discount SMOKE10') && cg.body.includes('Test tax 10%') && /99\.00\d{4} USDT/.test(cg.body));
   await submit('/account/concierge', cg.body, (f) => f.includes('Send a test payment'), {});
   await tk(); await tk(); await tk();
   const inv = sql(`select i.id || ':' || i.number || ':' || i.total::numeric(10,2) from pb.invoice i join pb.concierge_request r on r.id = i.request_id where r.note = 'ref order'`).split(':');
@@ -713,6 +718,10 @@ try {
     && sql(`select status from pb.campaign where name = 'Smoke news'`) === 'sent');
   ok('usage is metered', sql(`select string_agg(meter, ',' order by meter) from pb.usage_day where units > 0`) === 'ai,campaign,chat,email,push' && (await get('/admin/usage')).body.includes('AI replies today'));
 
+  // the account pages with content, then every one of them at four widths (REQ-078; account-smoke.mjs)
+  const rich = await accountFlows({ ok, get, submit, sql, jar, signed, session: (sid) => signSid(COOKIE_SECRET, sid), BASE, strangerJar: amyNow, tick: () => get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } }) });
+  if (!process.env.PB_SMOKE_HOLD) await accountLayout({ ok, sql, BASE, UA, who: rich, shots: process.env.PB_ACCOUNT_SHOTS });
+
   // screenshots at 375 and 1440 of the new card, rewards, social and broadcast screens (CI only: SCREENS=1 with the PR label full or e2e)
   if (process.env.SCREENS === '1') {
     const { chromium } = createRequire(`${process.env.PW_DIR ?? '/tmp/pw'}/x.js`)('playwright');
@@ -768,7 +777,7 @@ try {
   }
   // PB_SMOKE_HOLD=<file>: write the signed-in sessions there and keep the seeded server up for a person or a browser, until the file is removed
   if (process.env.PB_SMOKE_HOLD) {
-    writeFileSync(process.env.PB_SMOKE_HOLD, JSON.stringify({ base: BASE, db: DB_ADMIN, tickSecret: TICK_SECRET, cardholder: amyNow, cardholderWithMoney: benJar, business: bizJar, staff: Object.fromEntries([...jar].filter(([k]) => k !== 'pb_acct_dev')) }, null, 1));
+    writeFileSync(process.env.PB_SMOKE_HOLD, JSON.stringify({ base: BASE, db: DB_ADMIN, tickSecret: TICK_SECRET, cardholder: amyNow, cardholderWithMoney: rich.jar, rich, business: bizJar, staff: Object.fromEntries([...jar].filter(([k]) => k !== 'pb_acct_dev')) }, null, 1));
     console.log(`holding on ${BASE}; remove ${process.env.PB_SMOKE_HOLD} to go on (${passed} passed, ${failed} failed so far)`);
     while (existsSync(process.env.PB_SMOKE_HOLD)) await new Promise((r) => setTimeout(r, 1000));
   }

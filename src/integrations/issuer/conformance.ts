@@ -56,6 +56,14 @@ export function issuerConformance(name: string, make: () => Promise<Harness>) {
     assert.equal((await h.adapter.getCard(c.cardId)).status, 'terminated');
     await assert.rejects(h.adapter.unfreezeCard(c.cardId));
   });
+  test(`${name}: a card the person holds is activated; an ended card is not`, async () => {
+    const h = await make();
+    const { card: c } = await card(h, 'act');
+    await h.adapter.activateCard(c.cardId);
+    assert.equal((await h.adapter.getCard(c.cardId)).status, 'active');
+    await h.adapter.terminateCard(c.cardId, 'closed');
+    await assert.rejects(h.adapter.activateCard(c.cardId));
+  });
   test(`${name}: limits and controls are accepted`, async () => {
     const h = await make();
     const { card: c } = await card(h, 'c');

@@ -52,5 +52,13 @@
   {"code": "staff_alert", "to": "staff", "category": "staff", "when": "Something needs the team (held referral, evidence, a broadcast or social post to approve, a missed slot, a physical card to send)", "vars": ["title", "detail", "link"]},
   {"code": "admin_digest", "to": "admins", "category": "staff", "when": "From 07:00 Toronto, when staff emails were held for an Admin the day before (the Admin's daily summary)", "vars": ["name", "lines", "count"]},
   {"code": "referral_update", "to": "cardholder", "category": "transactional", "when": "A referral payout is held for review, approved or not paid", "vars": ["amount", "status", "detail"]},
-  {"code": "physical_order", "to": "cardholder", "category": "transactional", "when": "A physical card is ordered", "vars": ["detail"]}
+  {"code": "physical_order", "to": "cardholder", "category": "transactional", "when": "A physical card is ordered", "vars": ["detail"]},
+  {"code": "cards_status", "to": "cardholder", "category": "transactional", "when": "Several cards are frozen or woken at once", "vars": ["count", "status", "who"]},
+  {"code": "leaderboard_prize", "to": "cardholder", "category": "transactional", "when": "A leaderboard prize an Admin approved is paid", "vars": ["amount", "place", "month", "balance"]},
+  {"code": "tier_renewal", "to": "cardholder", "category": "transactional", "when": "A paid tier year ends in 30 or 7 days", "vars": ["tier", "date", "price", "needed"]},
+  {"code": "referral_joined", "to": "cardholder", "category": "transactional", "when": "A friend joins with the referral code", "vars": ["alias", "active"]},
+  {"code": "referral_paid", "to": "cardholder", "category": "transactional", "when": "Referral earnings of the day before were paid", "vars": ["amount", "day", "balance"]},
+  {"code": "subscription_change", "to": "cardholder", "category": "transactional", "when": "A repeat payment costs more than the last time", "vars": ["merchant", "amount", "before"]},
+  {"code": "vault_free", "to": "cardholder", "category": "transactional", "when": "A Vault number is free for the next person on the waitlist", "vars": []},
+  {"code": "wallet_ready", "to": "cardholder", "category": "transactional", "when": "Apple Pay and Google Pay go live, for people who asked", "vars": []}
 ]
