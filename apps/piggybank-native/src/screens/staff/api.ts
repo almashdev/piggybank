@@ -1,12 +1,8 @@
-import Constants from 'expo-constants';
-import { createClient } from '@almash/kit/native-app/api-core';
-import { getStaffToken } from '../../session';
+import { siteBase, staffHttp as c } from '../../session';
 
 // The team's own calls that have no door name (src/server/mobile-staff.ts): the agreement text, replies that also send
 // the Telegram message or the email, the academy, private files and social post media. Same staff token as the door.
-const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
-const c = createClient(extra.apiBase ?? 'https://piggybank.cards/api/m/v1', extra.build ?? 1, 'x-pb-build', getStaffToken);
-export const siteBase = (extra.apiBase ?? 'https://piggybank.cards/api/m/v1').replace(/\/api\/m\/v1$/, '');
+export { siteBase };
 
 export type Clause = { id: string; title: string; body: string };
 export const staffApi = {

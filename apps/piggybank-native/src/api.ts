@@ -8,7 +8,7 @@ export type Answer<T> = { ok: true; data: T } | ApiError;
 export interface Me { id: string; email: string; terms_ok: boolean; has_telegram: boolean; read_only: boolean; deletion_requested: boolean }
 export interface CardView { card: { ref: string; status: string; last4?: string; balance?: string; currency?: string } | null; routes: Array<Record<string, unknown>>; as_of: string | null; stale: boolean; reason: string | null }
 export interface Update { id: number; title: string; body: string; link: string; urgent: boolean; at: string; read: boolean }
-export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; delete_account: string }
+export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; delete_account: string; store?: { ios: string | null; android: string }; test?: boolean }
 export interface NotifyTopic { topic: string; locked_note: string | null; email: boolean; push: boolean; telegram: boolean }
 export interface NotifyPrefs { frequency: 'instant' | 'daily' | 'weekly'; quiet_from: number | null; quiet_to: number | null; tz: string; topics: NotifyTopic[] }
 
@@ -33,7 +33,8 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
     meta: () => call<Meta>('GET', '/meta'),
     sendLink: (email: string) => call<{ sent: boolean }>('POST', '/auth/link', { email }),
     exchange: (token: string) => call<{ token: string; expires_in_days: number }>('POST', '/auth/exchange', { token }),
-    signOut: () => call<Record<string, never>>('POST', '/auth/sign-out', {}),
+    signOut: (pushToken?: string | null) => call<Record<string, never>>('POST', '/auth/sign-out', pushToken ? { push_token: pushToken } : {}),
+    emailChange: (token: string) => call<{ say: string }>('POST', '/auth/email', { token }),
     me: () => call<Me>('GET', '/me'),
     card: () => call<CardView>('GET', '/card'),
     updates: (markRead = false) => call<{ unread: number; rows: Update[] }>('GET', `/updates${markRead ? '?mark_read=1' : ''}`),
@@ -47,9 +48,3 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
   };
 }
 export type Api = ReturnType<typeof createApi>;
-
-/** The one-time token in a sign-in link (https://piggybank.cards/account/verify?t=...), or null. */
-export function linkToken(url: string): string | null {
-  const m = /^https:\/\/piggybank\.cards\/account\/verify\?(?:[^#]*&)?t=([A-Za-z0-9_-]{20,80})(?:&|#|$)/.exec(url) ?? /^piggybank:\/\/verify\?(?:[^#]*&)?t=([A-Za-z0-9_-]{20,80})(?:&|#|$)/.exec(url);
-  return m?.[1] ?? null;
-}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, Button, Note, P } from '@almash/kit/native-app/ui';
+import { Card, Button, Note, P } from '../../ui/ui';
 import { acct } from '../../account-api';
 import { pinOk } from '../../account';
 import { Hint, Page, PinField, useRun } from './parts';

@@ -1,26 +1,32 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
+import { PullActionsList } from '../../ui/PullActions';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
-import { Button, Empty, Field, Note, Reveal, Screen, Skeleton } from '@almash/kit/native-app/ui';
-import { space, type, useTheme } from '@almash/kit/native-app/theme';
+import { Button, Empty, Field, Note, Pressy, Reveal, Screen, Skeleton } from '../../ui/ui';
+import { space, type, useTheme } from '../../ui/theme';
 import { filterBlocks, type Block, type Crumb, type PageOut } from '../../blocks';
 import { BlockView } from './BlockRenderer';
+import { ConsentCard } from './Chrome';
 import { Footer } from './Footer';
+import { useNav } from '../../nav';
+import { sitePath } from '../../links';
+import { onBackOnline } from '../../online';
 import { beacon, pub, useOpen, useTelegram } from './store';
 
 // One screen for every public page. The server answers GET /page<path> with blocks; this loads them (skeleton, error, a
 // last copy when offline), lets a pull-down refresh, search the page or open the tray, and ends with the site footer.
 const last = new Map<string, PageOut>();
 const ACTIONS: PullAction[] = [{ id: 'bot', label: 'Open the bot' }, { id: 'search', label: 'Search the site' }, { id: 'contact', label: 'Contact' }];
-type Row = { id: string; kind: 'crumbs' | 'block' | 'footer'; crumbs?: Crumb[]; block?: Block; i?: number };
+type Row = { id: string; kind: 'crumbs' | 'block' | 'footer'; crumbs?: Crumb[]; block?: Block; acts?: Block[]; i?: number };
 
 function Crumbs({ trail }: { trail: Crumb[] }) {
   const { c } = useTheme();
   const open = useOpen();
   return (
-    <View accessibilityRole="header" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-      {trail.map((t, i) => <Text key={i} onPress={t.path ? () => open(t.path!) : undefined} style={{ color: t.path ? c.ink : c.text2, fontSize: type.small }}>{t.label}{i < trail.length - 1 ? '  /' : ''}</Text>)}
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs }}>
+      {trail.map((t, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, maxWidth: '100%' }}>
+        {t.path ? <Pressy role="link" label={t.label} onPress={() => open(t.path!)}><Text style={{ minWidth: 40, color: c.ink, fontSize: type.small }}>{t.label}</Text></Pressy> : <Text style={{ flexShrink: 1, color: c.text2, fontSize: type.small, lineHeight: 18 }}>{t.label}</Text>}
+        {i < trail.length - 1 ? <Text accessibilityElementsHidden style={{ color: c.text2, fontSize: type.small }}>/</Text> : null}</View>)}
     </View>
   );
 }
@@ -28,39 +34,53 @@ function Crumbs({ trail }: { trail: Crumb[] }) {
 function NotFoundView({ path }: { path: string }) {
   const open = useOpen();
   const tg = useTelegram(path);
-  return <View style={{ gap: space.m }}><Empty title="Page not found" body="This address does not lead to a page. Try the search, or ask in the bot." /><Button title="Search the site" onPress={() => open('/search')} /><Button title="Open the bot  →" kind="quiet" onPress={tg} /></View>;
+  return <View style={{ gap: space.m }}><Empty title="Page not found" body="This address does not lead to a page. Try the search, or ask in the bot." /><Button title="Search the site" onPress={() => open('/search')} /><Button title="Open the bot" kind="quiet" onPress={tg} /></View>;
 }
 
 export function PageScreen({ path: start }: { path: string }) {
   const open = useOpen();
   const tg = useTelegram(start);
+  const nav = useNav();
   const [path, setPath] = useState(start);
   const [page, setPage] = useState<PageOut | null>(last.get(start) ?? null);
+  const turn = useRef(0), had = useRef(!!page);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
   const [q, setQ] = useState(''); const [find, setFind] = useState(false);
-  const load = async () => {
+  const load = useCallback(async () => {
+    const mine = ++turn.current;
     setBusy(true);
     const r = await pub.page(path);
-    if (r.ok) {
-      if (r.data.status === 'redirect' && r.data.redirect && r.data.redirect !== path) { if (/^https:/.test(r.data.redirect)) open(r.data.redirect); else setPath(r.data.redirect); return; }
-      last.set(path, r.data); setPage(r.data); setError(null);
-    } else setError(page ? `${r.error} Showing the last copy.` : r.error);
+    if (mine !== turn.current) return;   // a newer question was asked, or the screen is gone
     setBusy(false);
-  };
-  useEffect(() => { Promise.resolve().then(load); beacon('page_view', path); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [path]);
+    if (r.ok) {
+      const to = r.data.status === 'redirect' ? r.data.redirect : undefined;
+      if (to && to !== path) { if (sitePath(to) === null) open(to); else setPath(sitePath(to)!); return; }
+      had.current = true; last.set(path, r.data); setPage(r.data); setError(null);
+    } else setError(had.current ? `${r.error} Showing the last copy.` : r.error);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path]);
+  useEffect(() => { void Promise.resolve().then(load); void beacon('page_view', path); return () => { turn.current++; }; }, [load, path]);
+  useEffect(() => onBackOnline(() => { void load(); }), [load]);
+  // the bar at the top says the page's short name: the last word of the trail
+  const name = page?.status === 'not_found' ? 'Page not found' : page?.trail.length ? page.trail[page.trail.length - 1]!.label : '';
+  useEffect(() => { if (name) nav.title(name); }, [name, nav]);
   const rows = useMemo<Row[]>(() => {
     if (!page) return [];
-    const shown = page.status === 'ok' ? filterBlocks(page.blocks, q) : [];
-    return [...(page.trail.length ? [{ id: 'crumbs', kind: 'crumbs' as const, crumbs: page.trail }] : []), ...shown.map((block, i) => ({ id: `b${i}`, kind: 'block' as const, block, i })), { id: 'footer', kind: 'footer' as const }];
+    const all = page.status === 'ok' ? filterBlocks(page.blocks, q) : [];
+    // the hero draws its own buttons, above the sample chat, as on the site
+    let n = 1; if (all[0]?.t === 'hero') while (all[n]?.t === 'cta') n++;
+    const acts = all[0]?.t === 'hero' ? all.slice(1, n) : [], shown = acts.length ? [all[0]!, ...all.slice(n)] : all;
+    return [...(page.trail.length ? [{ id: 'crumbs', kind: 'crumbs' as const, crumbs: page.trail }] : []), ...shown.map((block, i) => ({ id: `b${i}`, kind: 'block' as const, block, acts: i === 0 ? acts : undefined, i })), { id: 'footer', kind: 'footer' as const }];
   }, [page, q]);
   if (!page) return busy ? <Screen><Skeleton lines={8} /></Screen> : <Screen><Note kind="bad">{error ?? 'Something went wrong.'}</Note><Button title="Try again" onPress={load} /></Screen>;
   const onAction = (id: string) => { if (id === 'bot') tg(); else if (id === 'search') open('/search'); else open('/contact'); };
   return (
     <PullActionsList data={rows} keyExtractor={(r: Row) => r.id} onRefresh={load} actions={ACTIONS} onAction={onAction} hasSearch onSearch={() => setFind(true)}
       contentContainerStyle={{ padding: space.l, gap: space.l }}
-      header={<View style={{ padding: space.l, paddingBottom: 0, gap: space.m }}>{find ? <Field label="Find on this page" value={q} onChangeText={setQ} autoFocus returnKeyType="search" /> : null}{error ? <Note kind="bad">{error}</Note> : null}</View>}
+      bar={false}
+      header={<View style={{ gap: space.m, paddingBottom: rows.length ? 0 : space.m }}><ConsentCard />{find ? <Field label="Find on this page" value={q} onChangeText={setQ} autoFocus autoCapitalize="none" returnKeyType="search" /> : null}{error ? <><Note kind="bad">{error}</Note><Button title="Try again" kind="quiet" busy={busy} onPress={load} /></> : null}</View>}
       ListEmptyComponent={<Empty title="Nothing matches" body="Clear the search to see the whole page." />}
-      renderItem={({ item }: { item: Row }) => item.kind === 'crumbs' ? <Crumbs trail={item.crumbs!} /> : item.kind === 'footer' ? (page.status === 'not_found' ? <><NotFoundView path={path} /><Footer path={path} /></> : <Footer path={path} />) : <Reveal i={item.i}><BlockView b={item.block!} path={path} /></Reveal>} />
+      renderItem={({ item }: { item: Row }) => item.kind === 'crumbs' ? <Crumbs trail={item.crumbs!} /> : item.kind === 'footer' ? (page.status === 'not_found' ? <><NotFoundView path={path} /><Footer path={path} /></> : <Footer path={path} />) : <Reveal i={item.i}><BlockView b={item.block!} acts={item.acts} path={path} /></Reveal>} />
   );
 }

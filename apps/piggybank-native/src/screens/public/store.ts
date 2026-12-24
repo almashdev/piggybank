@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { http } from '../../session';
+import { http, siteBase } from '../../session';
+import { useAuth } from '../../auth';
+import { placeOf, sitePath } from '../../links';
 import { createPublicApi } from '../../publicApi';
 import { useNav } from '../../nav';
 import { routeFor } from '../../routes';
@@ -18,9 +20,16 @@ export async function getConsent(): Promise<Choice | null> {
   return choice;
 }
 export async function setConsent(v: Choice): Promise<void> {
-  choice = v;
+  choice = v; heard.forEach((f) => f(v));
   await SecureStore.setItemAsync(C, v).catch(() => undefined);
   if (v === 'no') await SecureStore.deleteItemAsync(V).catch(() => undefined);   // declining removes the visitor id, as on the site
+}
+/** The answer as a screen sees it: undefined while the phone is asked, null when the person was never asked. */
+const heard = new Set<(v: Choice | null) => void>();
+export function useConsent(): Choice | null | undefined {
+  const [v, setV] = useState(choice);
+  useEffect(() => { heard.add(setV); void getConsent().then(setV); return () => { heard.delete(setV); }; }, []);
+  return v;
 }
 async function stored(name: string): Promise<string | null> {
   const have = await SecureStore.getItemAsync(name).catch(() => null);
@@ -49,8 +58,12 @@ export function useShell(): Shell | null {
 /** Open a site address the way the person expects: a native screen over this one, or another app for an outside link. */
 export function useOpen() {
   const nav = useNav();
+  const { go } = useAuth();
   return (href: string) => {
-    const t = routeFor(href);
+    const site = sitePath(href), p = site && /^\/(app|account|investor|partners)(\/|\?|$)/.test(site) ? placeOf(site) : null;
+    if (p) return go(p);   // the portals open through the same door as a link from outside
+    if (site && /^\/(go|r)\//.test(site)) { Linking.openURL(`${siteBase}${site}`).catch(() => undefined); return; }
+    const t = routeFor(site ?? href);
     if (t.kind === 'external') Linking.openURL(t.url).catch(() => undefined);
     else nav.push(t.name, t.params);
   };

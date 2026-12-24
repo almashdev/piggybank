@@ -1,4 +1,4 @@
-import { Button } from '@almash/kit/native-app/ui';
+import { Button } from '../../ui/ui';
 import { investorApi } from '../../admin-api';
 import { useNav } from '../../nav';
 import { Page, Section } from '../admin/kit';

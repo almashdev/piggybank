@@ -33,14 +33,13 @@ export function buildParams(fields: FieldDef[], v: Values, set: Record<string, u
   return { ok: true, p };
 }
 
-const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** "14 Nov, 15:05 UTC", the same words as the website's tables. */
+const T = 'America/Toronto';
+/** The team's one clock: Toronto time, 24 hours, the same words as the Team pages ("Dec 24, 09:05"). A day alone stays that day. */
 export function when(iso: unknown): string {
   if (typeof iso !== 'string' || !iso) return '';
-  const t = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
+  const dayOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso), t = dayOnly ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
   if (Number.isNaN(t.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${t.getUTCDate()} ${SHORT[t.getUTCMonth()]}, ${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())} UTC`;
+  return t.toLocaleString('en-CA', dayOnly ? { timeZone: 'UTC', month: 'short', day: 'numeric' } : { timeZone: T, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 }
 export const usd = (cents: number | string | null | undefined): string => {
   const c = Number(cents ?? 0);

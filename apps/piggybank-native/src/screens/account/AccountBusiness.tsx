@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Card, Empty, Field, H2, P, Row } from '@almash/kit/native-app/ui';
-import { space } from '@almash/kit/native-app/theme';
+import { Button, Card, Empty, Field, H2, P, Row } from '../../ui/ui';
+import { space } from '../../ui/theme';
 import { acct } from '../../account-api';
 import { day, type Business } from '../../account';
 import { Choice, Hint, Page, Section, useRun } from './parts';

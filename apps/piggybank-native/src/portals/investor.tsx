@@ -1,13 +1,10 @@
-import type { PortalTab } from '@almash/kit/native-app/PortalShell';
-import { Stack } from '../nav';
+import type { PortalDef } from '../shell';
 import { Investor } from '../screens/investor/Investor';
 import { InvestorDocuments } from '../screens/investor/InvestorDocuments';
 import { InvestorUpdates } from '../screens/investor/InvestorUpdates';
 import '../screens/investor';
 
-// The investor portal: its own sign-in (an emailed link), then Home, Documents and Updates. Referral partners open their page from the sign-in screen.
-export const investorTabs: PortalTab[] = [
-  { id: 'home', label: 'Home', render: () => <Stack root={<Investor />} /> },
-  { id: 'documents', label: 'Documents', render: () => <Stack root={<InvestorDocuments />} /> },
-  { id: 'updates', label: 'Updates', render: () => <Stack root={<InvestorUpdates />} /> }
-];
+// The investor portal: its own sign-in (an emailed link), then Home, Documents and Updates.
+export const investorPortal: PortalDef = { id: 'investor', label: 'Investor', tabs: [
+  { id: 'home', label: 'Home', icon: 'home', root: Investor, title: 'Investor portal' }, { id: 'documents', label: 'Documents', icon: 'receipt', root: InvestorDocuments }, { id: 'updates', label: 'Updates', icon: 'bell', root: InvestorUpdates }
+] };

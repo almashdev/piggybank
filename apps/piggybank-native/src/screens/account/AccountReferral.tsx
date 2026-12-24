@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Share, View } from 'react-native';
-import { Button, Card, Empty, Field, P, Row } from '@almash/kit/native-app/ui';
+import { Share } from 'react-native';
+import { Button, Card, Empty, Field, Note, P, Row } from '../../ui/ui';
 import { acct } from '../../account-api';
 import { day, label, pct, usd, type Board, type Refer } from '../../account';
-import { Choice, CopyButton, Hint, Kv, Page, Section, useRun } from './parts';
+import { Choice, CopyLine, Hint, Kv, Page, Section, useRun } from './parts';
 
 // Refer a friend: your link, what you earned, your friends (aliases only), the monthly leaderboard and payouts.
 const PIGS = ['🐷', '🐽', '🐖', '🐗', '🌸', '⭐', '💎', '🍀'];
@@ -18,8 +18,8 @@ function Body({ d, b, link, reload }: { d: Refer; b: Board; link: string; reload
     <>
       <Card>
         <P>{`Earn ${pct(d.bps)} of everything your friends spend with their card, for life, paid into your card balance within 2 weeks of each purchase.`}</P>
-        {link ? <Hint>{link}</Hint> : <Hint>Your code: {d.code}</Hint>}
-        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}><CopyButton text={link || d.code} title={link ? 'Copy my link' : 'Copy my code'} />{link ? <Button title="Share my link" kind="quiet" onPress={() => Share.share({ message: link })} /> : null}</View>
+        {link || d.code ? <CopyLine name={link ? 'Your link' : 'Your code'} text={link || d.code} /> : <Note kind="warn">Your link is being made. Pull down to refresh in a minute.</Note>}
+        {link ? <Button title="Share my link" onPress={() => Share.share({ message: link })} /> : null}
         <Hint>{`A friend counts once they spend ${usd(d.active_usd * 100)}. Your own accounts do not count. We never show who your friends are: only an alias.`}</Hint>
       </Card>
       <Kv rows={[['Invited', String(d.invited)], ['Active', String(d.active)], ['This month', usd(d.month_cents)], ['Paid so far', usd(d.lifetime_cents)], ['On its way', usd(d.pending_cents)]]} />

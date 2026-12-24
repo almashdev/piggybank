@@ -28,7 +28,7 @@ export function htmlBlocks(html: string): Block[] {
   const parts = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').split(/(<[^>]+>)/);
   let spans: Span[] = []; let bold = 0, ital = 0;
   let cur: 'h2' | 'h3' | 'p' | 'li' | 'box' | 'cell' | null = null;
-  let ol: number | null = null; let warn = false; let label = ''; let inLabel = false; let head = false; let cells: string[] = []; let cell = '';
+  let ol: number | null = null; let warn = false; let label = ''; let inLabel = false; let skip = false; let head = false; let cells: string[] = []; let cell = '';
   const flush = () => {
     const sp = squash(spans); spans = [];
     if (!sp.length) return;
@@ -40,6 +40,7 @@ export function htmlBlocks(html: string): Block[] {
   for (const part of parts) {
     if (!part) continue;
     if (part[0] !== '<') {
+      if (skip) continue;
       const t = decode(part);
       if (inLabel) label += t; else if (cur === 'cell') cell += t; else spans.push({ t, ...(bold > 0 ? { b: true } : {}), ...(ital > 0 ? { i: true } : {}) });
       continue;
@@ -50,6 +51,8 @@ export function htmlBlocks(html: string): Block[] {
     if (tag === 'img' && !close) { const src = attr(part, 'src'); if (src) out.push({ k: 'img', src, alt: attr(part, 'alt') }); continue; }
     if (tag === 'b' || tag === 'strong') { bold += close ? -1 : 1; continue; }
     if (tag === 'em' || tag === 'i') { ital += close ? -1 : 1; continue; }
+    if (tag === 'span' && close && skip) { skip = false; continue; }
+    if (tag === 'span' && /gd-n\b|aria-hidden="true"/.test(part) && !close) { skip = true; continue; }   // the drawn step number: the list has its own
     if (tag === 'span' && /gd-lbl/.test(part) && !close) { inLabel = true; label = ''; continue; }
     if (tag === 'span' && close && inLabel) { inLabel = false; continue; }
     if (tag === 'h2' || tag === 'h3') { if (close) { flush(); cur = null; } else { flush(); cur = tag; } continue; }

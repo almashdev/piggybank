@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { door } from '../../session';
-import { Stack } from '../../nav';
-import { Screen, Skeleton } from '@almash/kit/native-app/ui';
+import { TabStack } from '../../nav';
+import { Screen, Skeleton } from '../../ui/ui';
 import { staffApi } from './api';
+import { setBadges } from '../../badges';
 import { alertCue } from './sound';
 import { useLive } from './kit';
 import { StaffAcademy } from './StaffAcademy';
@@ -24,17 +25,21 @@ export function Gated({ children }: { children: ReactNode }) {
     setState('ok');
   }, []);
   useEffect(() => { void Promise.resolve().then(check); }, [check]);
+  // the gate opens as soon as the last lesson is passed
+  useEffect(() => { if (state !== 'academy') return; const t = setInterval(() => { void check(); }, 20_000); return () => clearInterval(t); }, [state, check]);
   const alerts = useCallback(async () => {
     const r = await door.read<Array<{ seen: boolean; title: string }>>('staff', 'alerts');
     if (!r.ok) return;
     const fresh = r.data.filter((a) => !a.seen);
     if (unseen.current !== null && fresh.length > unseen.current && fresh[0]) void alertCue(fresh[0].title);
     unseen.current = fresh.length;
+    setBadges({ 'team.today': fresh.length });
   }, []);
   useEffect(() => { void alerts(); }, [alerts]);
   useLive(['alerts'], alerts);
+  const Agree = useCallback(() => <StaffAgreement onSigned={check} />, [check]);
   if (state === 'loading') return <Screen><Skeleton lines={5} /></Screen>;
-  if (state === 'agreement') return <Stack root={<StaffAgreement onSigned={check} />} />;
-  if (state === 'academy') return <Stack root={<StaffAcademy />} />;
+  if (state === 'agreement') return <TabStack root={Agree} title="Staff agreement" />;
+  if (state === 'academy') return <TabStack root={StaffAcademy} title="Academy" />;
   return <>{children}</>;
 }

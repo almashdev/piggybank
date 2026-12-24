@@ -23,6 +23,7 @@ import { NotFound } from './NotFound';
 import { Play } from './Play';
 import { Reviews } from './Reviews';
 import { Search } from './Search';
+import { SitePage } from './SitePage';
 import { Spend } from './Spend';
 import { SpendItem } from './SpendItem';
 import { SpendItemItem } from './SpendItemItem';
@@ -33,4 +34,4 @@ import { Transparency } from './Transparency';
 import { Unsubscribe } from './Unsubscribe';
 
 // The public screens, by name: routes.ts maps a site address to one of these and every one takes the site path.
-registerScreens({ About, AlternativesItem, AlternativesItemRest, Careers, CareersItem, Compare, CompareItem, CompareItemRest, Contact, Crypto, CryptoItemRest, CryptoListItem, Faq, Fees, Guide, Home, HowItWorks, In, InItem, LegalItem, NotFound, Play, Reviews, Search, Spend, SpendItem, SpendItemItem, SpendItemItemRest, Status, TopUpItemItemFromItem, Transparency, Unsubscribe });
+registerScreens({ About, AlternativesItem, AlternativesItemRest, Careers, CareersItem, Compare, CompareItem, CompareItemRest, Contact, Crypto, CryptoItemRest, CryptoListItem, Faq, Fees, Guide, Home, HowItWorks, In, InItem, LegalItem, NotFound, Play, Reviews, Search, SitePage, Spend, SpendItem, SpendItemItem, SpendItemItemRest, Status, TopUpItemItemFromItem, Transparency, Unsubscribe });

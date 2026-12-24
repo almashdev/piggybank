@@ -29,14 +29,6 @@ export function routeFor(href: string): Target {
   if (s0 === 'spend' && n === 3) return screen('SpendItemItem');
   if (s0 === 'spend' && n > 3) return screen('SpendItemItemRest');
   if (s0 === 'top-up' && n === 5 && segs[3] === 'from') return screen('TopUpItemItemFromItem');
-  return screen('NotFound');
-}
-
-/** The path of an opened link: https://piggybank.cards/fees and piggybank://fees both mean /fees. Null for any other address. */
-export function pathOfLink(url: string): string | null {
-  const m = /^(?:https:\/\/(?:www\.)?piggybank\.cards|piggybank:\/)(\/[^#]*)?(?:#.*)?$/.exec(url) ?? /^piggybank:\/\/([^#]*)/.exec(url);
-  if (!m) return null;
-  const raw = m[1] ?? '';
-  const p = raw.startsWith('/') ? raw : `/${raw}`;
-  return /^\/(account|staff|admin|investor|sign-in|partners|fake-issuer|api|go|r)(\/|\?|$)/.test(p) ? null : p;
+  // a page the app has no name for yet: the server knows it (or answers "page not found"), and the same screen draws its blocks
+  return screen('SitePage');
 }

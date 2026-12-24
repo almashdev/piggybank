@@ -4,30 +4,56 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { createClient } from '@almash/kit/native-app/api-core';
 import { createApi } from './api';
+import { timed } from './net';
 
-// The token lives in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked.
-const KEY = 'piggybank.token';
-const LOCK = 'piggybank.biometric';
+// The tokens live in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked. The
+// customer, the team and the investor each have their own, so one sign-out never touches another.
 const opts: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY };
-let cached: string | null | undefined;
-export async function getToken(): Promise<string | null> { if (cached === undefined) cached = await SecureStore.getItemAsync(KEY, opts); return cached; }
-export async function setToken(t: string | null): Promise<void> { cached = t; if (t) await SecureStore.setItemAsync(KEY, t, opts); else await SecureStore.deleteItemAsync(KEY, opts); }
-
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiBase?: string; build?: number };
-export const api = createApi(extra.apiBase ?? 'https://piggybank.cards/api/m/v1', extra.build ?? 1, getToken);
+export const apiBase = extra.apiBase ?? 'https://piggybank.cards/api/m/v1';
+export const siteBase = apiBase.replace(/\/api\/m\/v1$/, '');
+export const build = extra.build ?? 1;
 export const platform: 'ios' | 'android' = Platform.OS === 'android' ? 'android' : 'ios';
 
-/** Face ID or fingerprint unlock, when the member turned it on in Settings. */
-export const biometricOn = async () => (await SecureStore.getItemAsync(LOCK)) === '1';
-export async function setBiometric(on: boolean): Promise<boolean> {
+function keep(name: string) {
+  let cached: string | null | undefined;
+  return {
+    get: async (): Promise<string | null> => { if (cached === undefined) cached = await SecureStore.getItemAsync(name, opts).catch(() => null); return cached; },
+    set: async (t: string | null): Promise<void> => { cached = t; if (t) await SecureStore.setItemAsync(name, t, opts); else await SecureStore.deleteItemAsync(name, opts); }
+  };
+}
+const customer = keep('piggybank.token'), staff = keep('piggybank.staff'), investor = keep('piggybank.investor'), staffWho = keep('piggybank.staff.me');
+export const getToken = customer.get, setToken = customer.set, getStaffToken = staff.get, getInvestorToken = investor.get, setInvestorToken = investor.set;
+export async function setStaffToken(t: string | null): Promise<void> { await staff.set(t); if (!t) await staffWho.set(null); }
+/** Who the team session belongs to, kept so the Team tabs open without a signal. The server checks the role on every call. */
+export const lastStaff = async (): Promise<StaffMe | null> => { try { return JSON.parse((await staffWho.get()) ?? 'null') as StaffMe | null; } catch { return null; } };
+export const rememberStaff = (me: StaffMe): Promise<void> => staffWho.set(JSON.stringify(me));
+
+/** Told when the server says a session is over, so the app can offer the sign-in at once. */
+type Who = 'customer' | 'staff' | 'investor';
+let tell: (who: Who) => void = () => {};
+export const onEnded = (f: (who: Who) => void): void => { tell = f; };
+const raw = fetch as unknown as Parameters<typeof timed>[0];
+const client = (who: Who | null, token: () => Promise<string | null>) => createClient(apiBase, build, 'x-pb-build', token, timed(raw, who ? () => tell(who) : undefined));
+
+export const api = createApi(apiBase, build, getToken, timed(raw, () => tell('customer')));
+export const http = client('customer', getToken);
+export const staffHttp = client('staff', getStaffToken);
+export const investorApi = client('investor', getInvestorToken);
+/** No token: a partner's private page, where the link is the key. */
+export const openApi = client(null, async () => null);
+
+/** Face ID, fingerprint or the phone's passcode, when the person turned it on in Settings. It guards every session on the phone. */
+const LOCK = 'piggybank.biometric';
+export const biometricOn = async () => (await SecureStore.getItemAsync(LOCK).catch(() => null)) === '1';
+export async function setBiometric(on: boolean): Promise<string | null> {
   if (on) {
-    const ok = (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync());
-    if (!ok) return false;
+    if (!((await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync()))) return 'Set up Face ID or a fingerprint in your phone settings first, then turn this on.';
     const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Turn on unlock for PiggyBank' });
-    if (!r.success) return false;
+    if (!r.success) return 'Unlock was not turned on. Try again.';
   }
   await SecureStore.setItemAsync(LOCK, on ? '1' : '0');
-  return true;
+  return null;
 }
 export async function unlock(): Promise<boolean> {
   if (!(await biometricOn())) return true;
@@ -35,13 +61,6 @@ export async function unlock(): Promise<boolean> {
   return r.success;
 }
 
-// Generic client for every screen added for site parity (customer token), and the staff client (staff token, kept apart).
-export const http = createClient(extra.apiBase ?? 'https://piggybank.cards/api/m/v1', extra.build ?? 1, 'x-pb-build', getToken);
-const SKEY = 'piggybank.staff';
-let staffCached: string | null | undefined;
-export async function getStaffToken(): Promise<string | null> { if (staffCached === undefined) staffCached = await SecureStore.getItemAsync(SKEY, opts); return staffCached; }
-export async function setStaffToken(t: string | null): Promise<void> { staffCached = t; if (t) await SecureStore.setItemAsync(SKEY, t, opts); else await SecureStore.deleteItemAsync(SKEY, opts); }
-const staffHttp = createClient(extra.apiBase ?? 'https://piggybank.cards/api/m/v1', extra.build ?? 1, 'x-pb-build', getStaffToken);
 export type Tier = 'staff' | 'admin' | 'super';
 /** The staff and Admin door: the same named reads and writes the website's pages use. The database checks the role every time. */
 export const door = {

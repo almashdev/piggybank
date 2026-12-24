@@ -1,4 +1,4 @@
-import { Row } from '@almash/kit/native-app/ui';
+import { Row } from '../../ui/ui';
 import { adminApi } from '../../admin-api';
 import { Page, Section } from './kit';
 

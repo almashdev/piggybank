@@ -1,4 +1,4 @@
-import { Row } from '@almash/kit/native-app/ui';
+import { Row } from '../../ui/ui';
 import { when } from '../../admin-form';
 import { Act, Form, Page, Section, rd } from './kit';
 

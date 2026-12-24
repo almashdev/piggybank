@@ -1,4 +1,4 @@
-import { H2, Note } from '@almash/kit/native-app/ui';
+import { H2, Note } from '../../ui/ui';
 import { DoForm, Tap } from './kit';
 
 // Data checks (REQ-029) on a team screen, as the site's pop-up: each issue with its fix, Remind me later and It is

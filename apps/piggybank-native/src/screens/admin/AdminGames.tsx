@@ -1,4 +1,4 @@
-import { P } from '@almash/kit/native-app/ui';
+import { P } from '../../ui/ui';
 import { when, type FieldDef } from '../../admin-form';
 import { Act, Form, Page, Section, Status, rd } from './kit';
 

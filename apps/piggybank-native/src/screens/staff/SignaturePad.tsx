@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { PanResponder, Text, View, type LayoutChangeEvent } from 'react-native';
-import { Pressy } from '@almash/kit/native-app/ui';
-import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
+import { Pressy } from '../../ui/ui';
+import { radius, space, type, useTheme } from '../../ui/theme';
 import { signatureDataUrl, SIG_H, SIG_W, type Pt } from '../../png';
 
 /** The site's signature pad: draw with a finger. The strokes become a PNG in plain code (src/png.ts), as the site's `drawn` field. */

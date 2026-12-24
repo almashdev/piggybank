@@ -1,4 +1,4 @@
-import { Row } from '@almash/kit/native-app/ui';
+import { Row } from '../../ui/ui';
 import { label, when, type FieldDef } from '../../admin-form';
 import { Form, Page, Section, rd } from './kit';
 

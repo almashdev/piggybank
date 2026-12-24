@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
-import { HIT, motion, radius, space, type, useTheme } from '@almash/kit/native-app/theme';
-import { Card, H2, P, Pressy } from '@almash/kit/native-app/ui';
+import { HIT, motion, radius, space, type, useTheme } from '../../ui/theme';
+import { Card, H2, P, Pressy } from '../../ui/ui';
 import type { BoardSection, BoardStat } from '../../blocks';
 import { Icon } from '../../icons';
 import { Inline } from './Inline';
@@ -96,7 +96,7 @@ export function LinkChips({ items }: { items: Array<{ label: string; path: strin
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         {items.slice(0, n).map((l, i) => (
           <Pressy key={`${l.path}${i}`} role="link" label={l.label} onPress={() => open(l.path)}>
-            <View style={{ minHeight: HIT, paddingHorizontal: space.m, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}><Text style={{ color: c.ink, fontSize: type.small, fontWeight: '600' }}>{l.label}</Text></View>
+            <View style={{ minHeight: HIT, minWidth: HIT, alignItems: 'center', paddingHorizontal: space.m, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}><Text style={{ color: c.ink, fontSize: type.small, fontWeight: '600' }}>{l.label}</Text></View>
           </Pressy>
         ))}
       </View>

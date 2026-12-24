@@ -1,0 +1,1 @@
+{ "platforms": ["android", "apple"], "android": { "modules": ["cards.piggybank.widget.CardWidgetModule"] }, "apple": { "modules": ["CardWidgetModule"] } }

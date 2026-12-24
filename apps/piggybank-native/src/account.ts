@@ -142,10 +142,39 @@ export function fromBase64(s: string): Uint8Array {
 export function screenFor(link: string): { name: string; params: Record<string, string> } | null {
   const p = link.split(/[?#]/)[0]!.replace(/\/$/, '');
   const fixed: Record<string, string> = { '/account/cards': 'AccountCards', '/account/cards/physical': 'AccountCardsPhysical', '/account/topup': 'AccountTopup', '/account/transactions': 'AccountTransactions', '/account/rewards': 'AccountRewards', '/account/tier': 'AccountTier',
-    '/account/referral': 'AccountReferral', '/account/cases': 'AccountCases', '/account/security': 'AccountSecurity', '/account/settings': 'Settings', '/account/concierge': 'AccountConcierge', '/account/business': 'AccountBusiness', '/account/confirm': 'AccountConfirm' };
+    '/account/referral': 'AccountReferral', '/account/cases': 'AccountCases', '/account/security': 'AccountSecurity', '/account/settings': 'Settings', '/account/concierge': 'AccountConcierge', '/account/business': 'AccountBusiness', '/account/updates': 'Updates', '/account/support': 'Support' };
+  if (p === '/account/topup' && /[?&](purpose|for)=(tier_[a-z]+)/.test(link)) return { name: 'AccountTopup', params: { purpose: /[?&](?:purpose|for)=(tier_[a-z]+)/.exec(link)![1]! } };
   if (fixed[p]) return { name: fixed[p]!, params: {} };
   const t = /^\/account\/transactions\/([0-9a-f-]{36})$/.exec(p); if (t) return { name: 'AccountTransactionsItem', params: { id: t[1]! } };
   const r = /^\/account\/cards\/([0-9a-f-]{36})\/reveal$/.exec(p); if (r) return { name: 'AccountCardsItemReveal', params: { id: r[1]! } };
   const i = /^\/account\/invoices\/([0-9a-f-]{36})$/.exec(p); if (i) return { name: 'AccountInvoicesItem', params: { id: i[1]! } };
   return null;
 }
+
+/** The tab of the My card portal a screen belongs to, and whether it is that tab's own first screen. */
+export function accountTab(name: string): { tab: 'card' | 'activity' | 'concierge' | 'updates' | 'more'; root: boolean } {
+  if (name === 'AccountTransactions') return { tab: 'activity', root: true };
+  if (name === 'AccountTransactionsItem') return { tab: 'activity', root: false };
+  if (name === 'AccountConcierge') return { tab: 'concierge', root: true };
+  if (name === 'AccountInvoicesItem') return { tab: 'concierge', root: false };
+  if (name === 'Updates') return { tab: 'updates', root: true };
+  if (['AccountCards', 'AccountCardsPhysical', 'AccountCardsItemReveal', 'AccountTopup', 'AccountConfirm'].includes(name)) return { tab: 'card', root: false };
+  return { tab: 'more', root: false };
+}
+/** Payments under their day, newest first, as the bank apps do. */
+export function byDay<T extends { at: string }>(rows: T[]): Array<{ day: string; rows: T[] }> {
+  const out: Array<{ day: string; rows: T[] }> = [];
+  for (const r of rows) { const d = day(r.at); const last = out[out.length - 1]; if (last?.day === d) last.rows.push(r); else out.push({ day: d, rows: [r] }); }
+  return out;
+}
+/** What a payment's state says beside its amount. A declined payment took no money, so it is never written like one that did. */
+export const txState = (t: Pick<TxJson, 'status' | 'refunded_cents'>): { text: string; tone?: 'ok' | 'bad' | 'warn' } =>
+  t.status === 'declined' ? { text: 'Declined, no money taken', tone: 'bad' } : t.status === 'pending' ? { text: 'Pending', tone: 'warn' } : t.status === 'reversed' ? { text: 'Released' } : t.refunded_cents > 0 ? { text: 'Refunded', tone: 'ok' } : { text: label(t.status) };
+/** The time of a saved copy, in the phone's own time: "14:05", or the day too when it is older. */
+export function savedAt(iso: string, now = new Date()): string {
+  const d = new Date(iso), t = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return d.toDateString() === now.toDateString() ? t : `${d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}, ${t}`;
+}
+/** About how much lands on the card for an amount of dollars sent, after the one fee. The quote gives the exact sum. */
+export const afterFee = (usdSent: number, feeBps: number): number => Math.floor(usdSent * 100 * (1 - feeBps / 10_000));
+export const grossFor = (usdOnCard: number, feeBps: number): number => Math.ceil((usdOnCard * 100) / (1 - feeBps / 10_000));

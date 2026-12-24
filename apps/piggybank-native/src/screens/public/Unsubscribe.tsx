@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { H1, P, Screen, Skeleton } from '@almash/kit/native-app/ui';
+import { H1, P, Screen, Skeleton } from '../../ui/ui';
 import { pub } from './store';
 
 // Site route: /unsubscribe?e=<email>&t=<token>. The link in an email opens this screen; the server checks the token.

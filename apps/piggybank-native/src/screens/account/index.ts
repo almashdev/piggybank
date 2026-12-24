@@ -14,9 +14,10 @@ import { AccountTier } from './AccountTier';
 import { AccountTopup } from './AccountTopup';
 import { AccountTransactions } from './AccountTransactions';
 import { AccountTransactionsItem } from './AccountTransactionsItem';
+import { Doors } from '../Doors';
 import { Settings } from './Settings';
 import { Support } from './Support';
-import { Updates } from './Updates';
+import { Updates, UpdatesItem } from './Updates';
 
 // The customer screens that open on top of a tab by name: useNav().push('AccountCards', { ... }).
-registerScreens({ AccountBusiness, AccountCards, AccountCardsItemReveal, AccountCardsPhysical, AccountCases, AccountConcierge, AccountConfirm, AccountInvoicesItem, AccountReferral, AccountRewards, AccountSecurity, AccountTier, AccountTopup, AccountTransactions, AccountTransactionsItem, Settings, Support, Updates });
+registerScreens({ AccountBusiness, AccountCards, AccountCardsItemReveal, AccountCardsPhysical, AccountCases, AccountConcierge, AccountConfirm, AccountInvoicesItem, AccountReferral, AccountRewards, AccountSecurity, AccountTier, AccountTopup, AccountTransactions, AccountTransactionsItem, Settings, Support, Updates, UpdatesItem, Doors });

@@ -1,90 +1,218 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AppState } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Platform, View } from 'react-native';
+import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
 import * as Notifications from 'expo-notifications';
-import { ThemeProvider } from '@almash/kit/native-app/theme';
-import { PortalShell, type Portal } from '@almash/kit/native-app/PortalShell';
-import { Button, H1, Screen, Skeleton } from '@almash/kit/native-app/ui';
-import { theme } from './src/theme';
-import { AuthCtx } from './src/auth';
-import { api, door, getStaffToken, getToken, setStaffToken, setToken, unlock, type StaffMe } from './src/session';
-import { refreshAlerts, registerStaffAlerts, removeStaffAlerts } from './src/push';
-import { holdTap, staffTapUrl, tapTab } from './src/pushTap';
+import * as QuickActions from 'expo-quick-actions';
+import * as ScreenOrientation from 'expo-screen-orientation';
+import { DarkTheme, NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { colors } from './src/theme';
+import { ThemeProvider, WIDE, space } from './src/ui/theme';
+import { Button, P, Pressy, Screen, Sheet, Skeleton } from './src/ui/ui';
+import { Cover, CoverCtx } from './src/ui/cover';
+import { Icon } from './src/icons';
+import { AuthCtx, type Auth } from './src/auth';
+import { api, biometricOn, door, getInvestorToken, getStaffToken, getToken, investorApi, lastStaff, onEnded, rememberStaff, setBiometric, setStaffToken, setToken, siteBase, unlock, type StaffMe } from './src/session';
+import type { Meta } from './src/api';
+import { acct } from './src/account-api';
+import { clearBadges, setBadges } from './src/badges';
+import { tapUrl } from './src/alerts';
+import { forget } from './src/offline';
+import { covered, onAppState, type Away } from './src/lock';
+import { placeOf, type Place } from './src/links';
+import { endAlerts, prepareAlerts, refreshAlerts, registerStaffAlerts, removeStaffAlerts } from './src/push';
+import { Shell, type PortalDef, type Target } from './src/shell';
+import { Boundary, barLook, navRef } from './src/nav';
+import { SHORTCUTS } from './src/shortcuts';
+import { clearWidget } from './src/widget';
 import { SignIn } from './src/screens/SignIn';
 import { StaffSignIn } from './src/screens/StaffSignIn';
-import { publicTabs } from './src/portals/public';
-import { accountTabs } from './src/portals/account';
-import { staffTabs } from './src/portals/staff';
-import { adminTabs } from './src/portals/admin';
-import { investorTabs } from './src/portals/investor';
+import { investorSignedIn, useInvestorToken } from './src/screens/investor/state';
+import { publicPortal } from './src/portals/public';
+import { accountPortal } from './src/portals/account';
+import { staffPortal } from './src/portals/staff';
+import { adminPortal } from './src/portals/admin';
+import { investorPortal } from './src/portals/investor';
 
-// One app, every portal the site has: Explore (the public site), My card (the customer portal), Team (staff), Admin and
-// Investor. A person sees only the portals their sign-in allows; the public site is always open. Staff and Admin use a
-// separate team sign-in (password and authenticator, like the site).
-type Gate = { customer: boolean; staff: StaffMe | null };
+// One app, every portal the site has. A person sees only the portals their sign-in allows: a visitor gets the public pages, a
+// cardholder starts on My card, the team gets Team (and Admin). The app opens at once with what the phone already knows, then
+// asks the server. Links, tapped alerts and shortcuts all become one Place (src/links.ts) and open here.
+const Root = createNativeStackNavigator<any>();
+const navTheme = { ...DarkTheme, colors: { ...DarkTheme.colors, primary: colors.ink, background: colors.bg, card: colors.bg, text: colors.text, border: colors.line } };
 
-function Root() {
-  const [state, setState] = useState<'loading' | 'ready' | 'locked' | 'update'>('loading');
-  const [gate, setGate] = useState<Gate>({ customer: false, staff: null });
-  const [signing, setSigning] = useState<null | 'customer' | 'staff'>(null);
-  const [tapOpen, setTapOpen] = useState<{ portal: string; tab: string; n: number } | undefined>(undefined);
-  const check = useCallback(async () => {
-    const m = await api.meta();
-    if (!m.ok && m.code === 'update_app') return setState('update');
-    let customer = false;
-    if (await getToken()) {
-      if (!(await unlock())) return setState('locked');
-      const me = await api.me();
-      if (!me.ok && me.code === 'auth') await setToken(null); else customer = me.ok;
-      if (customer) refreshAlerts().catch(() => {});
-    }
-    let staff: StaffMe | null = null;
-    if (await getStaffToken()) { const s = await door.me(); if (s.ok) staff = s.data; else if (s.code === 'auth') await setStaffToken(null); }
-    setGate({ customer, staff });
-    setState('ready');
+function Main() {
+  const [state, setState] = useState<'loading' | 'ready' | 'update'>('loading');
+  const [customer, setCustomer] = useState(false);
+  const [staff, setStaff] = useState<StaffMe | null>(null);
+  const investor = useInvestorToken();
+  const [meta, setMeta] = useState<Meta | null>(null);
+  const [pid, setPid] = useState('explore');
+  const [target, setTarget] = useState<Target | null>(null);
+  const [say, setSay] = useState<{ title: string; text: string } | null>(null);
+  const [locked, setLocked] = useState(false);
+  const [front, setFront] = useState(true);
+  const prompting = useRef(false), away = useRef<Away>({ since: null }), held = useRef<Place | null>(null), after = useRef<Place | null>(null);
+  const now = useRef({ customer, staff, ready: false, locked: false });
+  useEffect(() => { now.current = { customer, staff, ready: state === 'ready', locked }; }, [customer, staff, state, locked]);
+
+  const signedOut = useCallback(async (server: boolean) => {
+    if (server) await endAlerts(!!now.current.staff);
+    await setToken(null); await forget(); clearWidget(); clearBadges('card');
+    setCustomer(false); setPid((p) => (p === 'card' ? 'explore' : p));
   }, []);
-  useEffect(() => { Promise.resolve().then(check); }, [check]);
-  // a team phone alert: after the second step this phone is registered for them; a tap opens its page under Team (src/pushTap.ts)
-  const staffId = gate.staff?.aal === 'aal2' ? gate.staff.staff_id : null;
+  const staffOut = useCallback(async (server: boolean) => {
+    if (server) { await removeStaffAlerts().catch(() => {}); await door.signOut().catch(() => null); }
+    await setStaffToken(null); clearBadges('team'); setStaff(null); setPid((p) => (p === 'team' || p === 'admin' ? (now.current.customer ? 'card' : 'explore') : p));
+  }, []);
+  const askSignIn = useCallback((kind: 'customer' | 'staff') => { if (navRef.isReady()) navRef.navigate(kind === 'staff' ? 'StaffSignIn' : 'SignIn'); }, []);
+
+  const go = useCallback(async (p: Place): Promise<void> => {
+    if (!now.current.ready || now.current.locked || !navRef.isReady()) { held.current = p; return; }
+    const open = (t: Omit<Target, 'n'>) => { if (navRef.canGoBack() && ['SignIn', 'StaffSignIn'].includes(navRef.getCurrentRoute()?.name ?? '')) navRef.goBack(); setPid(t.portal); setTarget((o) => ({ ...t, n: (o?.n ?? 0) + 1 })); };
+    if (p.k === 'verify') {
+      const r = await api.exchange(p.t);
+      if (r.ok) await signedIn(r.data.token); else { setSay({ title: 'That link did not sign you in', text: r.error }); if (!now.current.customer) askSignIn('customer'); }
+    } else if (p.k === 'email') {
+      const r = await api.emailChange(p.t);
+      if (r.ok) { await signedOut(false); askSignIn('customer'); }
+      setSay({ title: r.ok ? 'Email address changed' : 'That link did not work', text: r.ok ? r.data.say : r.error });
+    } else if (p.k === 'investor') {
+      const r = await investorApi.post<{ token: string }>('/investor/use-link', { link: p.link });
+      if (r.ok) { await investorSignedIn(r.data.token); open({ portal: 'investor', tab: 'home' }); } else setSay({ title: 'That link did not sign you in', text: r.error });
+    } else if (p.k === 'sign-in') { if (now.current.customer) open({ portal: 'card', tab: 'card' }); else askSignIn('customer'); }
+    else if (p.k === 'freeze') {
+      if (!now.current.customer) { after.current = p; return askSignIn('customer'); }
+      open({ portal: 'card', tab: 'card' });
+      const r = await acct.act('card_freeze');
+      setSay({ title: r.ok ? 'Your cards are frozen' : 'Your cards were not frozen', text: r.ok ? 'No payment goes through until you unfreeze them with your PIN, under Cards.' : `${r.error} You can freeze each card under Cards.` });
+      setTarget((o) => (o ? { ...o, n: o.n + 1 } : o));
+    } else {
+      if (p.portal === 'card' && !now.current.customer) { after.current = p; return askSignIn('customer'); }
+      if ((p.portal === 'team' || p.portal === 'admin') && !now.current.staff) { after.current = p; return askSignIn('staff'); }
+      if (p.portal === 'admin' && now.current.staff?.role === 'support') return open({ portal: 'team', tab: 'today' });
+      open({ portal: p.portal, tab: p.tab, name: p.name, params: p.params });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askSignIn, signedOut]);
+  const signedIn = useCallback(async (token: string) => {
+    if (now.current.customer) await forget();   // another account on the same phone never sees the last one's copy
+    await setToken(token);
+    now.current = { ...now.current, customer: true };
+    setCustomer(true);
+    refreshAlerts().catch(() => {});
+    const next = after.current; after.current = null;
+    void go(next ?? { k: 'go', portal: 'card', tab: 'card' });
+  }, [go]);
+  const staffIn = useCallback((me: StaffMe) => {
+    void rememberStaff(me);
+    now.current = { ...now.current, staff: me };
+    setStaff(me);
+    const next = after.current; after.current = null;
+    void go(next ?? { k: 'go', portal: 'team', tab: 'today' });
+  }, [go]);
+
+  const doUnlock = useCallback(async () => {
+    if (prompting.current) return;
+    prompting.current = true;
+    const ok = await unlock().catch(() => false);
+    prompting.current = false;
+    if (ok) { away.current = { since: null }; setLocked(false); }
+  }, []);
+  // start: what the phone knows first, the server after
+  useEffect(() => {
+    void (async () => {
+      prepareAlerts().catch(() => {});
+      const [t, s, i, lock] = await Promise.all([getToken(), getStaffToken(), getInvestorToken(), biometricOn()]);
+      const who = s ? await lastStaff() : null;
+      setCustomer(!!t); setStaff(who); setPid(t ? 'card' : who ? 'team' : 'explore');
+      if (lock && (t || s || i)) { setLocked(true); void doUnlock(); }
+      setState('ready');
+      api.meta().then((m) => { if (m.ok) setMeta(m.data); else if (m.code === 'update_app') setState('update'); });
+      if (t) refreshAlerts().catch(() => {});
+      if (s) { const m = await door.me(); if (m.ok) { setStaff(m.data); void rememberStaff(m.data); } else if (m.code === 'auth') await staffOut(false); }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // the server says a session is over: offer the sign-in at once, on every page
+  useEffect(() => {
+    onEnded((who) => {
+      if (who === 'customer' && now.current.customer) { now.current = { ...now.current, customer: false }; void signedOut(false).then(() => { askSignIn('customer'); setSay({ title: 'Sign in again', text: 'Your session on this phone has ended.' }); }); }
+      else if (who === 'staff' && now.current.staff) void door.me().then((m) => { if (!m.ok && m.code === 'auth' && now.current.staff) { now.current = { ...now.current, staff: null }; void staffOut(false).then(() => askSignIn('staff')); } });
+      else if (who === 'investor') void investorSignedIn(null);
+    });
+  }, [askSignIn, signedOut, staffOut]);
+  // links, tapped alerts and shortcuts; the one that started the app counts once
+  useEffect(() => {
+    const url = (u: string | null) => { const p = placeOf(u); if (p) void go(p); };
+    const tap = (r: Notifications.NotificationResponse | null) => { if (r) url(tapUrl(r.notification.request.content.data, r.actionIdentifier)); };
+    Linking.getInitialURL().then(url).catch(() => {});
+    Notifications.getLastNotificationResponseAsync().then((r) => { tap(r); if (r) void Notifications.clearLastNotificationResponseAsync?.(); }).catch(() => {});
+    if (QuickActions.initial?.params?.href) url(String(QuickActions.initial.params.href));
+    const subs = [Linking.addEventListener('url', (e) => url(e.url)), Notifications.addNotificationResponseReceivedListener(tap), QuickActions.addListener((a) => url(a?.params?.href ? String(a.params.href) : null))];
+    void QuickActions.setItems(SHORTCUTS.map((s) => ({ id: s.id, title: s.title, icon: Platform.OS === 'ios' ? s.ios : undefined, params: { href: s.href } }))).catch(() => {});
+    return () => subs.forEach((s) => s.remove());
+  }, [go]);
+  const release = useCallback(() => { const p = held.current; if (p && now.current.ready && !now.current.locked && navRef.isReady()) { held.current = null; void go(p); } }, [go]);
+  useEffect(() => { const t = setTimeout(release, 0); return () => clearTimeout(t); }, [state, locked, release]);
+  // the cover while another app is in front, and Face ID after a real time away
+  useEffect(() => {
+    const s = AppState.addEventListener('change', (st) => {
+      setFront(!covered(st, prompting.current));
+      const r = onAppState(away.current, st, Date.now(), prompting.current);
+      away.current = r.away;
+      if (r.ask) void biometricOn().then((on) => { if (on && (now.current.customer || now.current.staff || investor)) { setLocked(true); void doUnlock(); } });
+    });
+    return () => s.remove();
+  }, [doUnlock, investor]);
+  // the numbers on the tabs, once a minute while the app is open
+  const staffId = staff?.aal === 'aal2' ? staff.staff_id : null;
   useEffect(() => { if (staffId) registerStaffAlerts().catch(() => {}); }, [staffId]);
   useEffect(() => {
-    const take = (r: Notifications.NotificationResponse | null) => { const u = staffTapUrl(r?.notification.request.content.data); if (u) { holdTap(u); setTapOpen((o) => ({ portal: 'team', tab: tapTab(u), n: (o?.n ?? 0) + 1 })); } };
-    void Notifications.getLastNotificationResponseAsync().then(take).catch(() => {});
-    const sub = Notifications.addNotificationResponseReceivedListener(take);
-    return () => sub.remove();
-  }, []);
-  // coming back to the app asks for Face ID or fingerprint again, when it is on
-  useEffect(() => {
-    if (state !== 'ready') return;
-    const s = AppState.addEventListener('change', (a) => { if (a === 'active') unlock().then((ok) => { if (!ok) setState('locked'); }); });
-    return () => s.remove();
-  }, [state]);
-  if (state === 'loading') return <Screen><Skeleton lines={5} /></Screen>;
-  if (state === 'update') return <Screen><H1>Update PiggyBank</H1><Button title="Open the store" onPress={() => Linking.openURL('https://piggybank.cards')} /></Screen>;
-  if (state === 'locked') return <Screen><H1>PiggyBank is locked</H1><Button title="Unlock" onPress={check} /></Screen>;
-  if (signing === 'customer') return <SignIn onDone={() => { setSigning(null); check(); }} />;
-  if (signing === 'staff') return <StaffSignIn onDone={(me) => { setSigning(null); setGate((g) => ({ ...g, staff: me })); }} />;
-  const need = (kind: 'customer' | 'staff', label: string) => () => <Screen><H1>{label}</H1><Button title="Sign in" onPress={() => setSigning(kind)} /></Screen>;
-  const wrap = (ok: boolean, kind: 'customer' | 'staff', label: string, tabs: Portal['tabs']): Portal['tabs'] => (ok ? tabs : tabs.map((t) => ({ ...t, render: need(kind, label) })));
-  const signedOut = async () => { await setToken(null); setGate((g) => ({ ...g, customer: false })); };
-  const staffOut = async () => { await removeStaffAlerts().catch(() => {}); await door.signOut().catch(() => null); await setStaffToken(null); setGate((g) => ({ ...g, staff: null })); };
-  const isAdmin = gate.staff?.role === 'admin' || gate.staff?.role === 'super_admin';
-  const portals: Portal[] = [
-    { id: 'explore', label: 'Explore', role: 'public', tabs: publicTabs },
-    { id: 'card', label: 'My card', role: 'customer', tabs: wrap(gate.customer, 'customer', 'Sign in to see your card', accountTabs) },
-    { id: 'team', label: 'Team', role: 'staff', tabs: wrap(!!gate.staff, 'staff', 'Team sign-in', staffTabs) },
-    { id: 'admin', label: 'Admin', role: 'manager', tabs: wrap(isAdmin, 'staff', 'Admin sign-in', adminTabs) },
-    { id: 'investor', label: 'Investor', role: 'investor', tabs: investorTabs }
-  ];
+    if (locked || !front) return;
+    const ask = () => {
+      if (customer) void api.updates().then((r) => { if (r.ok) setBadges({ 'card.updates': r.data.unread }); });
+      if (staffId) void door.read<{ unanswered?: number; leads_unowned?: number; alerts_unseen?: number }>('staff', 'dashboard').then((r) => { if (r.ok) setBadges({ 'team.inbox': r.data.unanswered ?? 0, 'team.leads': r.data.leads_unowned ?? 0, 'team.today': r.data.alerts_unseen ?? 0 }); });
+    };
+    ask();
+    const t = setInterval(ask, 60_000);
+    return () => clearInterval(t);
+  }, [customer, staffId, locked, front]);
+
+  const isAdmin = staff?.role === 'admin' || staff?.role === 'super_admin';
+  const portals = useMemo<PortalDef[]>(() => [...(customer ? [accountPortal] : []), ...(staff ? [staffPortal] : []), ...(isAdmin ? [adminPortal] : []), ...(investor || pid === 'investor' ? [investorPortal] : []), publicPortal], [customer, staff, isAdmin, investor, pid]);
+  const auth = useMemo<Auth>(() => ({ staff, customer, test: !!meta?.test, signOutCustomer: () => signedOut(true), signOutStaff: () => staffOut(true), askSignIn, signedIn, staffIn, go: (p) => { void go(p); } }), [staff, customer, meta, signedOut, staffOut, askSignIn, signedIn, staffIn, go]);
+  const cover = useMemo(() => ({ on: !front && (customer || !!staff || !!investor), locked, unlock: () => { void doUnlock(); }, out: async () => { await setBiometric(false); await signedOut(true); if (now.current.staff) await staffOut(true); await investorSignedIn(null); setLocked(false); } }), [front, customer, staff, investor, locked, doUnlock, signedOut, staffOut]);
+
+  if (state === 'loading') return <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: 60 }}><Screen><Skeleton lines={5} /></Screen></View>;
+  if (state === 'update') {
+    const store = Platform.OS === 'ios' ? meta?.store?.ios ?? 'https://apps.apple.com/search?term=PiggyBank%20card' : 'https://play.google.com/store/apps/details?id=cards.piggybank.app';
+    return <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: 60 }}><Screen><P>There is a newer PiggyBank app. Update it to go on. Your card keeps working.</P><Button title="Open the store" onPress={() => { Linking.openURL(store).catch(() => Linking.openURL(siteBase)); }} /></Screen></View>;
+  }
+  const Close = () => <Pressy label="Close" onPress={() => navRef.goBack()}><View style={{ width: 44, alignItems: 'center' }}><Icon name="close" size={22} color={colors.text} /></View></Pressy>;
+  const modal = { presentation: 'modal' as const, headerLeft: () => null, headerRight: Close };
   return (
-    <AuthCtx.Provider value={{ staff: gate.staff, customer: gate.customer, signOutCustomer: signedOut, signOutStaff: staffOut }}>
-      <PortalShell open={tapOpen} portals={portals} roles={['customer', 'staff', 'investor', ...(isAdmin ? ['manager'] : [])]} />
+    <AuthCtx.Provider value={auth}>
+      <CoverCtx.Provider value={cover}>
+        <View style={{ flex: 1, backgroundColor: colors.bg }}>
+          <NavigationContainer ref={navRef} theme={navTheme} onReady={release}>
+            <Root.Navigator screenOptions={barLook}>
+              <Root.Screen name="Main" options={{ headerShown: false }}>{() => <Boundary><Shell portals={portals} pid={pid} choose={setPid} target={target} /></Boundary>}</Root.Screen>
+              <Root.Screen name="SignIn" component={SignIn} options={{ ...modal, title: 'Sign in' }} listeners={{ beforeRemove: () => { if (!now.current.customer) after.current = null; } }} />
+              <Root.Screen name="StaffSignIn" component={StaffSignIn} options={{ ...modal, title: 'Team sign-in' }} />
+            </Root.Navigator>
+          </NavigationContainer>
+          <Sheet open={!!say} onClose={() => setSay(null)} title={say?.title ?? ''}><P>{say?.text ?? ''}</P><View style={{ paddingTop: space.s }}><Button title="OK" onPress={() => setSay(null)} /></View></Sheet>
+          <Cover />
+        </View>
+      </CoverCtx.Provider>
     </AuthCtx.Provider>
   );
 }
 
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider theme={theme}><StatusBar style="light" /><Root /></ThemeProvider></SafeAreaProvider>;
+  // a phone stays upright; a tablet or an unfolded phone turns freely (iPhone and iPad take this from app.json)
+  useEffect(() => { if (Platform.OS === 'android' && initialWindowMetrics && Math.min(initialWindowMetrics.frame.width, initialWindowMetrics.frame.height) < Math.min(WIDE, 600)) ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {}); }, []);
+  return <SafeAreaProvider initialMetrics={initialWindowMetrics}><ThemeProvider><StatusBar style="light" /><Boundary><Main /></Boundary></ThemeProvider></SafeAreaProvider>;
 }

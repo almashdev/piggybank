@@ -23,7 +23,7 @@ test('a bad number, a number out of range and bad JSON are refused in plain word
   assert.equal(j.ok === false && j.error, 'Extra: that value is not in the allowed form.');
 });
 test('dates, money and labels are written like the website', () => {
-  assert.equal(when('2026-11-14T15:05:00Z'), '14 Nov, 15:05 UTC');
+  assert.equal(when('2026-11-14T15:05:00Z'), 'Nov 14, 10:05');
   assert.equal(when(null), '');
   assert.equal(usd(123456), '$1,234.56');
   assert.equal(usd(-5), '-$0.05');
