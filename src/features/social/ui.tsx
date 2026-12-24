@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Do, Head, Table, Tabs, Tiles, when } from '@/features/portal/ui';
-import { read } from '@/lib/server/session';
+import { getSession, read } from '@/lib/server/session';
 import { label, usd } from '@/features/card/format';
 import { Queue } from './Queue';
 import { SocialPlanView, type SocialFormProps, type SocialPlan } from '@almash/kit/social';
@@ -18,8 +18,8 @@ interface Report { month: string; published: number; signups: number; topups: nu
 const PILLARS: Array<[string, string]> = [['product', 'Product and how-to'], ['rewards', 'Rewards and perks'], ['trust', 'Trust and transparency'], ['culture', 'Culture and the pig'], ['community', 'Community and referral']];
 const CHANNELS: Array<[string, string]> = [['x', 'X'], ['telegram_channel', 'Telegram channel'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['threads', 'Threads'], ['tiktok', 'TikTok']];
 
-export async function SocialPage({ base, admin, view, status, id, month, week }: { base: string; admin: boolean; view: string; status: string; id?: string; month?: string; week?: string }) {
-  const approver = (await read<{ social?: boolean }>('staff', 'whoami')).social ?? false;
+export async function SocialPage({ base, admin, view: asked, status, id, month, week }: { base: string; admin: boolean; view: string; status: string; id?: string; month?: string; week?: string }) {
+  const [who, me] = await Promise.all([read<{ social?: boolean }>('staff', 'whoami'), getSession()]), approver = who.social ?? false, growth = me?.role === 'growth', view = asked === 'inbox' ? 'answers' : asked;   // the old address of the messages
   const tabs: Array<[string, string]> = [['queue', 'Approval queue'], ['plan', 'Monthly plan'], ['new', 'New post'], ['channels', 'Channels'], ['answers', 'AI answers'], ['report', 'Results'], ...(admin ? [['paid', 'Paid requests'] as [string, string]] : [])];
   return (<>
     <Head title="Social" purpose="The monthly calendar, approval per post and per channel, publishing to X, Telegram, Instagram, Facebook, Threads and TikTok, paid requests and results. Nothing posts without an approval of its exact text." topics={['social']} />
@@ -28,7 +28,7 @@ export async function SocialPage({ base, admin, view, status, id, month, week }:
     {view === 'plan' && <PlanView base={base} month={month} approver={approver} />}
     {view === 'new' && <NewPost base={base} />}
     {view === 'channels' && <Channels base={base} admin={admin} />}
-    {view === 'answers' && <AnswersView approver={approver} />}
+    {view === 'answers' && <AnswersView approver={approver} base={base} desk={growth} />}
     {view === 'report' && <ReportView />}
     {view === 'paid' && admin && <PaidView base={base} />}
   </>);
@@ -47,7 +47,7 @@ async function PlanView({ base, month, approver }: { base: string; month?: strin
   return (<>
     <section className="panel"><h2>Calendar</h2><p className="hint">{PLAN_INTRO}</p>
       {!approver && <p className="alert">You can read the plan here. Admins and social approvers approve, edit and set posts aside.</p>}
-      <Do name="social_generate" path={`${base}?view=plan`} submit="Make next month's calendar" done="Made. The posts wait for review below." /></section>
+      {approver && <Do name="social_generate" path={`${base}?view=plan`} submit="Make next month's calendar" done="Made. The posts wait for review below." />}</section>
     <SocialPlanView plan={plan} origin={SITE.origin} monthHref={(m) => `${base}?view=plan&month=${m}`} Form={Form} />
   </>);
 }
@@ -122,11 +122,14 @@ async function ReportView() {
 }
 
 /** What the automatic answers said: basic questions get a ready answer that says it is an AI reply. Everything else waits in the one inbox. */
-async function AnswersView({ approver }: { approver: boolean }) {
+async function AnswersView({ approver, base, desk }: { approver: boolean; base: string; /** a growth person has no inbox: what waits for a person is answered here */ desk: boolean }) {
   if (!approver) return <p className="empty">Comments and direct messages are answered by Admins and social approvers. Ask an Admin if you should be one.</p>;
-  const rows = await read<Msg[]>('staff', 'social_inbox', { status: 'auto' });
+  const [rows, open] = await Promise.all([read<Msg[]>('staff', 'social_inbox', { status: 'auto' }), desk ? read<Msg[]>('staff', 'social_inbox', { status: 'open' }) : []]), path = `${base}?view=answers`;
   return (<>
-    <p className="hint">Basic questions about fees, getting a card, top-ups, rewards and whether we are official get a ready answer that says it is an AI reply. A message about a person&apos;s own balance, card or account is never answered by AI: it waits for a person in <Link href="/staff/inbox?channel=social">the inbox</Link>.</p>
+    <p className="hint">Basic questions about fees, getting a card, top-ups, rewards and whether we are official get a ready answer that says it is an AI reply. A message about a person&apos;s own balance, card or account is never answered by AI: it waits for a person{desk ? ', here below' : <> in <Link href="/staff/inbox?channel=social">the inbox</Link></>}.</p>
+    {desk && <><h2>Waiting for a person</h2>{!open.length && <p className="empty">Nobody is waiting.</p>}{open.map((m) => <article key={m.id} className="panel"><h3>{m.author}</h3><p className="hint">{m.channel_name} · {m.kind === 'dm' ? 'direct message' : 'comment'} · {when(m.at)}</p><p className="bubble">{m.body}</p>
+      <Do name="social_inbox_reply" path={path} set={{ id: m.id }} submit="Send reply" done="Sent." inline={false}><label className="label" htmlFor={`r-${m.id}`}>Reply</label><textarea className="input" id={`r-${m.id}`} name="body" required maxLength={1000} /></Do>
+      <Do name="social_inbox_close" path={path} set={{ id: m.id }} submit="Close, no reply needed" done="Closed." /></article>)}<h2>Automatic answers</h2></>}
     {!rows.length && <p className="empty">No automatic answers yet.</p>}
     {rows.map((m) => <article key={m.id} className="panel"><h2>{m.author}</h2><p className="hint">{m.channel_name} · {m.kind === 'dm' ? 'direct message' : 'comment'} · {when(m.at)}</p>
       <p className="bubble">{m.body}</p>{m.reply_text && <p className="bubble bubble--out">{m.reply_text}<small>AI reply{m.replied_at ? ` · ${when(m.replied_at)}` : ' · waiting to be sent'}{m.error ? ` · ${m.error}` : ''}</small></p>}</article>)}

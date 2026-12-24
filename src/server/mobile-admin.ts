@@ -135,7 +135,7 @@ export const adminRoutes: Ext = async (req, path, body) => {
     case 'POST /admin/staff/invite': {
       const s = await staff(req);
       if (s.role !== 'super_admin') throw new ApiRefusal('refused', 'Only the super admin can invite.', 403);
-      const email = str(body.email, 200).trim().toLowerCase(), name = str(body.name, 120).trim(), role = str(body.role, 10) === 'admin' ? 'admin' : 'support';
+      const email = str(body.email, 200).trim().toLowerCase(), name = str(body.name, 120).trim(), asked = str(body.role, 10), role = asked === 'admin' || asked === 'growth' ? asked : 'support';
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email) || !name) throw bad('Enter a name and a valid email address.');
       const secret = newSetupPassword();
       try { await door(s, 'do', 'super', 'staff_invite', { email, name, role, password_hash: await hashPassword(secret) }); await queueEmail('staff_invite', email, { name }); } catch (e) { throw refuse(e); }

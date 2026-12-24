@@ -8,6 +8,7 @@ import { isAppReport } from '@/lib/client-error/app-report';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import { dailyKey, visitorId } from '@/server/public';
+import { visitorCountry } from '@/features/growth/country';
 
 // The first-party beacon. Bots are dropped; the answer is always 204 so the page never waits on it.
 export async function POST(req: Request) {
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
     const declined = (await cookies()).get('pb_c')?.value === 'no';
     await call('track', { p: {
       vid: (declined ? null : await visitorId()) ?? (await dailyKey()), ip_key: await ipHash(), kind: b.kind.slice(0, 40), path: pageField(b.path, 500),
-      referrer: pageField(b.referrer) ?? null, device: deviceOf(ua),
+      referrer: pageField(b.referrer) ?? null, device: deviceOf(ua), country: visitorCountry(req.headers),
       utm: b.utm && typeof b.utm === 'object' ? Object.fromEntries(Object.entries(b.utm as Record<string, unknown>).filter(([k, v]) => /^utm_[a-z]{2,10}$/.test(k) && typeof v === 'string').slice(0, 5).map(([k, v]) => [k, String(v).slice(0, 80)])) : {} } });
   } catch { /* never an error to the browser */ }
   return done;

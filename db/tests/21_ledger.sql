@@ -1,4 +1,6 @@
 select test.suite('ledger');
+-- the coin is booked at the stored rate of its day (0074): a rate of 1 keeps the round numbers of this suite; 74_books.sql tests other rates
+insert into pb.fx_rate (day, base, quote, rate, source) select d, 'USD', 'CAD', 1, 'typed' from unnest(array[date '2026-02-28', app._today()]) d;
 -- security: the books are reached through the door, never by the server role
 set role service_role;
 select test.throws('the server role cannot post to the books', $$select app.ledger_post('x:1', 'manual', current_date, null, 'x', '[]')$$, 'permission denied');

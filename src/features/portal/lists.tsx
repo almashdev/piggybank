@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { label, usd } from '@/features/card/format';
 import type { Ship } from '@/features/card/types';
 import { one, type Params } from './list-query';
+import { countryName } from '@/features/growth/WorldMap';
 import type { DataListDef } from './DataList';
 import { Badge, Do, waited, when } from './ui';
 
@@ -57,11 +58,11 @@ export const shipments: DataListDef<Ship> = {
     { label: 'Person', cell: (r) => <Link href={`/staff/cardholders/${r.holder}?tab=cards`}>Open the cardholder</Link> }],
   filters: [{ name: 'state', label: 'Status', options: opts(['ordered', 'engraving', 'shipped', 'delivered', 'cancelled']), test: (r, v) => r.status === v }]
 };
-export interface Visit { id: string; last_seen_at: string; last_path: string | null; first_path: string | null; referrer: string | null; device: string | null; views: number; live: boolean; lead_id: string | null; bot_clicks: number }
+export interface Visit { id: string; country: string | null; last_seen_at: string; last_path: string | null; first_path: string | null; referrer: string | null; device: string | null; views: number; live: boolean; lead_id: string | null; bot_clicks: number }
 export const visitors: DataListDef<Visit> = {
   list: 'visitors', rowKey: (r) => r.id,
   cols: [
-    { label: 'Visitor', text: (r) => r.id.slice(0, 8), cell: (r) => <>{r.live && <Badge s="active" />} <span className="mono">{r.id.slice(0, 8)}</span></> }, { label: 'Last page', text: (r) => r.last_path, sort: 'page' }, { label: 'Landed on', text: (r) => r.first_path, sort: 'landed' },
+    { label: 'Visitor', text: (r) => r.id.slice(0, 8), cell: (r) => <>{r.live && <Badge s="active" />} <span className="mono">{r.id.slice(0, 8)}</span></> }, { label: 'Country', text: (r) => (r.country ? countryName(r.country) : ''), sort: 'country' }, { label: 'Last page', text: (r) => r.last_path, sort: 'page' }, { label: 'Landed on', text: (r) => r.first_path, sort: 'landed' },
     { label: 'Came from', text: (r) => r.referrer || 'Direct', sort: 'came' }, { label: 'Device', text: (r) => r.device }, { label: 'Views', text: (r) => r.views, sort: 'views' }, { label: 'Bot clicks', text: (r) => r.bot_clicks, sort: 'clicks' },
     { label: 'Lead', cell: (r) => (r.lead_id ? <Link href={`/staff/leads/${r.lead_id}`}>Open the lead</Link> : '') }, { label: 'Last seen', text: (r) => r.last_seen_at, sort: 'seen', cell: (r) => when(r.last_seen_at) }],
   filters: [{ name: 'now', label: 'On the site', options: [['yes', 'Right now']], test: (r) => r.live }, { name: 'lead', label: 'Lead', options: [['yes', 'Became a lead'], ['no', 'Not yet']], test: (r, v) => (v === 'yes') === !!r.lead_id }]

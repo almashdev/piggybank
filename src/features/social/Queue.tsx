@@ -3,7 +3,7 @@ import { Badge, Do, when } from '@/features/portal/ui';
 import { BulkBar } from '@/features/portal/bulk';
 import { read } from '@/lib/server/session';
 import { label } from '@/features/card/format';
-import { MediaUpload } from './client';
+import { DropMedia, MediaUpload } from './client';
 import { addDays, dayOf, weekOf } from './week';
 
 // The approval queue: one week at a time as a calendar, the exact text of each post on it, ticks for "Approve N selected"
@@ -12,7 +12,7 @@ import { addDays, dayOf, weekOf } from './week';
 interface Finding { code: string; msg: string }
 interface V { id: string; post: string; title: string; pillar: string; format: string; kind: string; channel: string; channel_name: string; caption: string; hashtags: string; alt_text: string | null;
   final_text: string; hash: string; chars: number; max: number; lint: { errors: Finding[]; warnings: Finding[] }; disclaimers: string[]; disclaimer_off: string[]; override: boolean;
-  second_needed: boolean; status: string; at: string; media_brief: string | null; media: { type: 'image' | 'video'; bytes: number; secs: number | null } | null; signups: number; url: string | null; mine_approved: boolean;
+  second_needed: boolean; status: string; at: string; media_brief: string | null; media: { type: 'image' | 'video'; bytes: number; secs: number | null } | null; signups: number; url: string | null; mine_approved: boolean; thread: string[]; more: Array<{ id: string; type: 'image' | 'video'; bytes: number }>;
   approvals: Array<{ by: string; decision: string; second: boolean; note: string | null; at: string; current: boolean }> }
 interface Rules { image_mb: number; video_mb: number; video_secs: number }
 const STATUSES: Array<[string, string]> = [['open', 'Waiting'], ['scheduled', 'Scheduled'], ['manual_task', 'Post by hand'], ['published', 'Published'], ['failed', 'Failed'], ['missed', 'Missed'], ['all', 'All']];
@@ -39,7 +39,7 @@ export async function Queue({ base, status, id, week, approver }: { base: string
           {day.map((v) => <article key={v.id} className="week__post" data-row>
             <p className="week__top">{can(v) && <label className="pick"><span className="sr">Choose {v.channel_name}, {v.title}</span><input type="checkbox" name="row" form="bulk-social" value={JSON.stringify({ id: v.id, hash: v.hash })} autoComplete="off" /></label>}<strong>{v.channel_name}</strong> <span className="hint">{iso(v.at).slice(11, 16)} UTC</span></p>
             <p className="tags"><Badge s={v.status} />{v.second_needed && <Badge s="needs two" />}{v.lint.errors.length > 0 && <Badge s="fix first" />}</p>
-            <p className="week__text" data-layout-ok>{v.final_text}</p>
+            <p className="week__text" data-layout-ok>{v.final_text}</p>{(v.thread.length > 0 || v.more.length > 0) && <p className="hint">{[v.thread.length ? `${v.thread.length + 1} posts in the thread` : '', v.more.length ? `${v.more.length + 1} files` : ''].filter(Boolean).join(', ')}</p>}
             <Link href={href({ id: v.id })}>Open<span className="sr"> {v.channel_name}, {v.title}</span></Link></article>)}</li>); })}</ol></>}
   </>);
 }
@@ -50,6 +50,7 @@ async function Post({ base, status, v, approver }: { base: string; status: strin
       <h2>{v.channel_name} · {when(v.at)} · {label(v.status)}</h2>
       <p className="hint">{v.title} · {label(v.pillar)} · {label(v.format)}{v.kind === 'paid' ? ' · paid' : ''}{v.second_needed ? ' · needs a second approval (owner or compliance)' : ''}</p>
       <div className="preview" aria-label={`What ${v.channel_name} shows`}>{v.final_text}</div>
+      {v.thread.map((t, i) => <div key={i} className="preview" aria-label={`Post ${i + 2} of the thread`}><p className="hint">Post {i + 2} of {v.thread.length + 1}</p>{t}</div>)}
       <div className="preview-meta"><span className={v.chars > v.max ? 'count--over' : 'hint'}>{v.chars} of {v.max} characters</span>
         {v.disclaimers.map((d) => <span key={d} className="badge">Disclaimer: {label(d)}</span>)}</div>
       {v.media_brief && <p className="hint">Media brief: {v.media_brief}</p>}
@@ -63,6 +64,12 @@ async function Post({ base, status, v, approver }: { base: string; status: strin
         </> : <p className="alert" role="alert">No file yet. This post stays blocked until the {v.format === 'video' ? 'video' : 'image'} is added.</p>}
         {!['publishing', 'published'].includes(v.status) && <details><summary>{v.media ? 'Replace or remove the file' : 'Add the file'}</summary>
           <MediaUpload postId={v.post} format={v.format} hasFile={!!v.media} imageMb={rules.image_mb} videoMb={rules.video_mb} videoSecs={rules.video_secs} /></details>}
+        {v.more.length > 0 && <ul className="carousel" aria-label="The other files of this post">{v.more.map((m, i) => <li key={m.id}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {m.type === 'image' ? <img src={`/staff/social/media/${m.id}?more=1`} alt={`File ${i + 2} of ${v.title}`} width={120} height={120} loading="lazy" /> : <video src={`/staff/social/media/${m.id}?more=1`} controls preload="metadata" aria-label={`Video ${i + 2} of ${v.title}`} />}
+          {!['publishing', 'published'].includes(v.status) && <DropMedia media={m.id} n={i + 2} />}</li>)}</ul>}
+        {v.media && !['publishing', 'published'].includes(v.status) && <details><summary>Add more files (a carousel, {v.more.length + 1} now)</summary>
+          <MediaUpload more postId={v.post} format={v.format} hasFile={false} imageMb={rules.image_mb} videoMb={rules.video_mb} videoSecs={rules.video_secs} /></details>}
       </div>}
       {v.status === 'published' && <p className="hint">Sign-ups from this post: {v.signups}</p>}
       {v.lint.errors.map((e, i) => <p key={`e${i}`} className="alert" role="alert">{e.msg}</p>)}
@@ -75,6 +82,7 @@ async function Post({ base, status, v, approver }: { base: string; status: strin
       {!['publishing', 'published'].includes(v.status) && <details><summary>Edit {['approved', 'scheduled'].includes(v.status) ? '(sends it back to review)' : ''}</summary>
         <Do name="social_edit" path={path} set={{ id: v.id, submit: true }} submit="Save and send for review" done="Saved." inline={false}>
           <label className="label" htmlFor={`c-${v.id}`}>Caption</label><textarea className="input" id={`c-${v.id}`} name="caption" defaultValue={v.caption} rows={4} maxLength={5000} required />
+          {['x', 'threads'].includes(v.channel) && <><label className="label" htmlFor={`t-${v.id}`}>The rest of the thread (put --- on its own line between posts, empty for one post)</label><textarea className="input" id={`t-${v.id}`} name="thread" defaultValue={v.thread.join('\n---\n')} rows={4} maxLength={6000} /></>}
           <label className="label" htmlFor={`h-${v.id}`}>Hashtags (comma separated, without #)</label><input className="input" id={`h-${v.id}`} name="hashtags" defaultValue={v.hashtags} maxLength={300} />
           <label className="label" htmlFor={`a-${v.id}`}>Alt text</label><input className="input" id={`a-${v.id}`} name="alt_text" defaultValue={v.alt_text ?? ''} maxLength={500} />
           <p className="hint">Disclaimers are added for you and only the compliance role can remove one.</p></Do></details>}

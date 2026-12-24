@@ -19,7 +19,7 @@ import { hashPassword } from '../../src/lib/auth/password.ts';
 import { accountFlows, accountLayout } from './account-smoke.mjs';
 import { signSid } from '../../src/lib/auth/cookie.ts';
 import { botLife } from './bot-life.mjs';
-import { ADMIN_PAGES, STAFF_PAGES, crawl, openBrowser } from './portal-crawl.mjs';
+import { ADMIN_PAGES, GROWTH_PAGES, STAFF_PAGES, crawl, openBrowser } from './portal-crawl.mjs';
 import { signMediaToken } from '../../src/integrations/social/media.ts';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
@@ -560,7 +560,7 @@ try {
   ok('the agreement page shows the clauses', page.status === 200 && page.body.includes('Keep PiggyBank information private') && page.body.includes('No competing work'), String(page.status));
   sql(`insert into pb.staff_agreement (staff_id, version, engagement, typed_name) select id, app._setting_text('staff_agreement_version'), engagement, name from pb.staff on conflict do nothing`);
   const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=plan', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/social?view=plan', '/staff/shipments', '/admin/status', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox?show=all&open=telegram:555010077', '/staff/visitors', '/staff/cardholders', '/staff/townhall', '/admin/replies', '/admin/documents', '/admin/telegram', '/staff/passkeys', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity',
-    '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck'];
+    '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/books', '/admin/books?view=rates', '/admin/books?view=reconcile', '/admin/profit', '/admin/licensing', '/admin/licensing?view=invoices', '/admin/licensing?view=risk', ...['week', 'links', 'campaigns', 'profile', 'chatgpt', 'ai', 'community', 'channels', 'search'].map((v) => `/staff/growth?view=${v}`), '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
   { const w = await widgetsFit(); ok("What's new and Report a bug fit a 360 px phone for the super admin (kit portal-widgets-width)", w.code === 0, w.o.slice(0, 2500)); }
   // site errors (migration 0042): a crash beacon is kept with no address or number in it, a path that is not a site path is dropped
@@ -717,7 +717,7 @@ try {
   x = await submit('/admin/referrals', page.body, (f) => f.includes('name="rate_pct"') && f.includes('name="code"'), { name: 'Form Partner', code: 'formp1', email: '', rate_pct: '5' });
   ok('adding a partner shows their private page link once and stores only a hash', /\/partners\/formp1\/[A-Za-z0-9_-]{20,}/.test(x.body) && sql(`select key_hash ~ '^[0-9a-f]{64}$' from pb.referral_partner where code = 'formp1'`) === 't', x.body.slice(0, 200));
   page = await get('/admin/campaigns');
-  ok('the campaigns page counts who agreed to news', page.body.includes('1 people agreed to news'));
+  ok('the campaigns page counts who agreed to news', page.body.includes('1 person agreed to news'));
   await submit('/admin/campaigns', page.body, (f) => f.includes('value="campaign_save"'), { name: 'Smoke news', subject: 'Smoke news from PiggyBank', heading: 'Something new', body: 'A first paragraph for the smoke run.\n\nA second one.', button_label: 'See the fees', button_path: '/fees', promo_code: 'SMOKE10', audience: 'all' });
   page = await get('/admin/campaigns');
   await submit('/admin/campaigns', page.body, (f) => f.includes('value="sending"'), {});
@@ -845,7 +845,7 @@ try {
   {
     const browser = await openBrowser(), cookies = [...jar].filter(([k]) => k !== 'pb_acct_dev');
     const desk = [`/staff/cardholders/${amyId}`, ...['money', 'cards', 'cases', 'notes', 'actions'].map((t) => `/staff/cardholders/${amyId}?tab=${t}`), `/staff/leads/${lead}`, TG, `/staff/inbox?show=all&open=chat:${chatId}`, `/staff/inbox?show=all&open=support:${amyId}`];
-    for (const [role, paths] of [['super_admin', [...STAFF_PAGES, ...ADMIN_PAGES, ...desk]], ['admin', ['/admin', '/admin/cards', '/staff', '/admin/settings']], ['support', [...STAFF_PAGES, ...desk]]]) {
+    for (const [role, paths] of [['super_admin', [...STAFF_PAGES, ...ADMIN_PAGES, ...desk]], ['admin', ['/admin', '/admin/cards', '/staff', '/admin/settings']], ['support', [...STAFF_PAGES, ...desk]], ['growth', GROWTH_PAGES]]) {
       sql(`update pb.staff set role = '${role}' where email = 'owner@example.test'`);
       const f = await crawl({ browser, base: BASE, cookies, paths });
       ok(`every page for ${role} opens without a page error or a layout fault`, f.length === 0, `${f.length} faults\n    ${f.slice(0, 40).join('\n    ')}`);
@@ -895,7 +895,53 @@ try {
   ok('a support role is kept out of Admin', (await get('/admin/settings')).status === 307);
   ok('a support role still has the staff portal', (await get('/staff/leads')).status === 200);
   { const w = await widgetsFit(); ok("What's new and Report a bug fit a 360 px phone for a support role (kit portal-widgets-width)", w.code === 0, w.o.slice(0, 2500)); }
+  // REQ-081: the growth role. Its menu shows only pages that open, everything else sends it to its desk, and the desk works
+  sql(`update pb.staff set role = 'growth' where email = 'owner@example.test'`);
+  const G = '/staff/growth';
+  page = await get(G);
+  const menu = [...new Set([...(/<aside[\s\S]*?<\/aside>/.exec(page.body)?.[0] ?? '').matchAll(/href="(\/(?:staff|admin)[^"#]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&')))];
+  ok('the growth menu has the desk, social and visitors, and nothing of Admin', page.status === 200 && ['/staff/growth', '/staff/social', '/staff/visitors'].every((m) => menu.includes(m)) && !menu.some((m) => m.startsWith('/admin')), menu.join(' '));
+  const seen = new Set(), queue = [...menu, G, ...['queue', 'plan', 'new', 'channels', 'answers', 'report'].map((v) => `/staff/social?view=${v}`), ...['links', 'campaigns', 'profile', 'chatgpt', 'ai', 'community', 'channels', 'search'].map((v) => `${G}?view=${v}`)];
+  while (queue.length && seen.size < 80) { // every portal link a growth person can see opens
+    const p = queue.shift(); if (seen.has(p) || /\/(media|sign-out)/.test(p)) continue; seen.add(p);
+    const x = await get(p); ok(`growth opens ${p}`, x.status === 200 && /<h1/.test(x.body), `${x.status} ${x.headers.get('location') ?? ''}`);
+    for (const m of (/<main[\s\S]*<\/main>/.exec(x.body)?.[0] ?? '').matchAll(/href="(\/(?:staff|admin)[^"#]*)"/g)) queue.push(m[1].replace(/&amp;/g, '&'));
+  }
+  for (const p of ['/staff', '/staff/leads', '/staff/inbox', '/staff/cardholders', '/staff/todos', '/admin', '/admin/books', '/admin/profit', '/admin/campaigns']) { const x = await get(p); ok(`growth is sent away from ${p}`, x.status === 307, String(x.status)); }
+  page = await get(`${G}?view=links`);
+  await submit(`${G}?view=links`, page.body, (f) => f.includes('value="growth_link_save"'), { site: 'Smoke directory', kind: 'listing', status: 'live', live_url: 'https://directory.example.test/pig', cost: '25', currency: 'CAD', notes: '', address: '', owner_id: '' });
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  ok('a live link is checked by the tick', sql(`select check_state from pb.growth_link where site = 'Smoke directory'`) === 'ok', sql(`select row_to_json(l) from pb.growth_link l`));
+  page = await get(`${G}?view=campaigns`);
+  await submit(`${G}?view=campaigns`, page.body, (f) => f.includes('value="growth_campaign_save"'), { name: 'Desk news', subject: 'News from the desk', heading: 'A desk heading', body: 'A text long enough to be a campaign.', button_label: '', button_path: '', promo_code: '', audience: 'all', send_on: '' });
+  const cid = sql(`select id from pb.campaign where name = 'Desk news'`);
+  page = await get(`${G}?view=campaigns`);
+  ok('a campaign has its preview, and no send button for growth', page.body.includes('Preview of Desk news') && !page.body.includes('value="campaign_set"'));
+  await submit(`${G}?view=campaigns`, page.body, (f) => f.includes(cid) && f.includes('Send a test to me'), {});
+  ok('the test email goes to the person who asked and nobody else', sql(`select string_agg(to_address, ',') from pb.notification_outbox where code = 'campaign_test'`) === 'owner@example.test');
   sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
+  // channel links: the click, the cookie and the landing; an unknown one just lands on the home page
+  let ch = await fetch(`${BASE}/r/ref_x`, { redirect: 'manual', headers: { 'user-agent': UA } });
+  ok('a channel link counts the click and remembers the channel', ch.status === 302 && /pb_ch=ref_x/.test(ch.headers.get('set-cookie') ?? '') && sql(`select clicks from pb.growth_click where channel = 'ref_x'`) === '1', `${ch.status} ${ch.headers.get('set-cookie')}`);
+  ch = await fetch(`${BASE}/r/ref_x`, { redirect: 'manual', headers: { 'user-agent': UA, cookie: 'pb_c=no' } });
+  ok('no channel cookie after the visit counter was declined', ch.status === 302 && !/pb_ch/.test(ch.headers.get('set-cookie') ?? ''));
+  ok('an unknown channel link lands on the home page', (await fetch(`${BASE}/r/ref_nope`, { redirect: 'manual', headers: { 'user-agent': UA } })).headers.get('location')?.endsWith('/') === true);
+  // the country is stored only with the proxy's own mark
+  const visit = (o, a) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': a, ...o }, body: JSON.stringify({ kind: 'page_view', path: '/fees' }) });
+  await visit({ 'cf-ipcountry': 'PT' }, `${UA} one`); await visit({ 'cf-ipcountry': 'BR', 'cf-ray': '1-GRU' }, `${UA} two`);
+  ok('a visitor country needs the mark of the proxy', sql(`select coalesce(string_agg(distinct country, ','), '') from pb.visitor where country is not null`) === 'BR', sql(`select string_agg(coalesce(country, '-'), ',') from pb.visitor`));
+  ok('the map names the country', (await get('/staff/visitors')).body.includes('Brazil: 1 visitor'));
+  // a bill: read from its bytes, stored privately, refused bytes leave nothing behind
+  const bill = (bytes, more = {}) => { const fd = new FormData(); for (const [k, v] of Object.entries({ supplier: 'Smoke Hosting', bill_on: '2026-01-05', currency: 'CAD', total: '113.00', tax: '13.00', account: '5200', tax_claim: 'on', ...more })) fd.set(k, v); fd.set('file', new Blob([bytes]), 'x.png'); return get('/admin/books/file', { method: 'POST', body: fd, headers: { origin: BASE } }); };
+  x = await bill(Buffer.from('not a picture'));
+  ok('a bill that is not a picture or a PDF is refused', x.status === 400 && /JPEG, PNG or PDF/.test(x.body), x.body);
+  x = await bill(Buffer.concat([pngBytes, Buffer.from('bill')]));
+  const billId = sql(`select id from pb.bill`);
+  ok('a bill is saved and its file opens for an Admin only', x.status === 200 && (await get(`/admin/books/file?id=${billId}`)).status === 200 && (await fetch(`${BASE}/admin/books/file?id=${billId}`, { redirect: 'manual' })).status !== 200, x.body);
+  page = await get('/admin/licensing');
+  x = await submit('/admin/licensing', page.body, (f) => f.includes('What the key is for'), { label: 'Smoke site' });
+  const shown = /pbk_[a-z0-9]{8}_[A-Za-z0-9_-]{20,}/.exec(x.body)?.[0];
+  ok('an API key is shown once and only its hash is kept', !!shown && sql(`select count(*) from pb.api_key where key_hash = '${createHash('sha256').update(shown ?? '').digest('hex')}'`) === '1' && !(await get('/admin/licensing')).body.includes(shown), x.body.slice(0, 200));
   sql(`update pb.staff set status = 'suspended' where email = 'owner@example.test'`);
   const out = await get('/staff');
   ok('a suspended person loses access on the next request', out.status === 307 && (out.headers.get('location') ?? '').includes('/sign-in'), String(out.status));

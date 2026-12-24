@@ -14,6 +14,7 @@ test('support sees no Admin page, an admin sees no Team, the super admin sees al
   const of = (r: string) => menuFor(r).flatMap((g) => g.items.map((i) => i.h));
   assert.deepEqual(of('support').filter((h) => h.startsWith('/admin')), []);
   assert.ok(of('support').includes('/staff/social') && !of('admin').includes('/staff/social'));
+  assert.deepEqual(of('growth'), ['/staff/growth', '/staff/social', '/staff/visitors', '/staff/notifications', '/staff/bug-reports']);
   assert.ok(!of('admin').includes('/admin/staff') && of('super_admin').includes('/admin/staff'));
 });
 test('exactly one entry is the current page', () => {

@@ -7,6 +7,8 @@ import { seoSitemap } from './seo';
 import { sendMail } from '@/integrations/mail';
 import { env } from '@/lib/server/env';
 import { queueAdmins, queueEmail } from './mail';
+import { licenseeFrom } from '../../emails/src/licensee.ts';
+import { checkLinks, fxSync, growthTick, licenceInvoices } from './growth';
 import { explorerFor } from '@/integrations/explorer';
 import { push } from '@/integrations/push';
 import { nativePushSender } from '@/integrations/push/native';
@@ -19,7 +21,7 @@ import { fundWaiting } from './deposits';
 import { appLink, isAccountLink } from '@/features/card/links';
 import { purgeBotFiles, syncBotProfile } from './bot';
 import { makeSignedCopies } from './esign';
-import { channelHealth, publishDue, pullInbox, pullMetrics, socialTick } from './social';
+import { channelHealth, publishDue, pullInbox, pullMetrics, refreshTokens, socialTick } from './social';
 
 // The minute tick: the Node server runs it from its own timer (src/instrumentation.ts); /api/tick runs it on demand. Each
 // job is recorded; a first failure emails the admins once, a recovery emails once.
@@ -41,9 +43,9 @@ export async function sendTelegramQueue(limit = 20): Promise<number> {
 }
 
 async function sendEmailQueue(): Promise<number> {
-  const due = await call<Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string }>>('email_due', { p_limit: 20 });
+  const due = await call<Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; from_address: string | null; from_name: string | null }>>('email_due', { p_limit: 20 });
   for (const m of due) {
-    const r = await sendMail({ from: env.emailFrom(), to: m.to_address, subject: m.subject, html: m.html, text: m.body_text,
+    const r = await sendMail({ from: licenseeFrom(m.from_name, m.from_address) ?? env.emailFrom(), to: m.to_address, subject: m.subject, html: m.html, text: m.body_text,
       headers: m.category === 'marketing' ? unsubscribeHeaders(unsubUrl(m.to_address)) : undefined });
     await call('email_done', { p_id: m.id, p_ok: r.ok, p_provider: r.ok && r.provider !== 'fake' ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
   }
@@ -87,8 +89,9 @@ async function watchPayments(): Promise<number> {
   const explorer = explorerFor((await call<{ mode: string }>('concierge_state')).mode);
   for (const q of routes) {
     for (const t of await explorer.transfers(q.address, q.token, q.network)) {
-      const r = await call<{ kind?: string; request_id?: string; paid_now?: boolean; email?: string; offer?: string }>('pay_match', { p_token: q.token, p_network: q.network, p_txid: t.txid, p_amount: Number(t.amount), p_confirmations: t.confirmations, p_at: t.at ?? null });
-      if (r.kind === 'request' && r.paid_now && r.email) await queueEmail('concierge_paid', r.email, { offer: r.offer }, `paid:${r.request_id}`);
+      const r = await call<{ kind?: string; request_id?: string; paid_now?: boolean; email?: string; offer?: string; business_id?: string; number?: string; emails?: string[] }>('pay_match', { p_token: q.token, p_network: q.network, p_txid: t.txid, p_amount: Number(t.amount), p_confirmations: t.confirmations, p_at: t.at ?? null });
+      if (r.kind === 'request' && r.paid_now && r.email) await queueEmail('concierge_paid', r.email, { offer: r.offer }, `paid:${r.request_id}`, r.business_id);
+      if (r.kind === 'licence' && r.paid_now) for (const to of r.emails ?? []) await queueEmail('licence_paid', to, { number: r.number }, `licpaid:${r.number}:${to}`);
     }
   }
   return routes.length;
@@ -96,9 +99,9 @@ async function watchPayments(): Promise<number> {
 
 /** Reminders and the daily team summary: the database says what is due, each once; the emails go through the outbox. */
 async function sendReminders(): Promise<number> {
-  type Due = Array<{ code: string; to: string; vars: Record<string, string | number>; dedupe: string }>;
+  type Due = Array<{ code: string; to: string; vars: Record<string, string | number>; dedupe: string; business_id?: string }>;
   const due = [...(await call<Due>('reminders_due')), ...(await call<Due>('review_asks_due'))];
-  for (const r of due) await queueEmail(r.code, r.to, r.vars, r.dedupe);
+  for (const r of due) await queueEmail(r.code, r.to, r.vars, r.dedupe, r.business_id);
   return due.length;
 }
 
@@ -196,6 +199,11 @@ const JOBS: Job[] = [
   { name: 'phone_push', every: 1, run: sendNativePush },
   { name: 'campaigns', every: 1, run: sendCampaigns },
   { name: 'ledger', every: 1, run: postLedger },
+  { name: 'growth', every: 15, run: growthTick },
+  { name: 'growth_links', every: 60, run: checkLinks },
+  { name: 'fx', every: 180, run: () => fxSync() },
+  { name: 'licence_invoices', every: 360, run: licenceInvoices },
+  { name: 'social_tokens', every: 1440, run: refreshTokens },
   { name: 'digests', every: 60, run: sendDigests },
   { name: 'reminders', every: 5, run: sendReminders },
   { name: 'email_changes', every: 5, run: finishEmailChanges },

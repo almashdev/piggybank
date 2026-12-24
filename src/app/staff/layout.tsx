@@ -1,12 +1,14 @@
 import '@/styles/access.css';
 import '@/styles/bot.css';
 import '@/styles/team.css';
+import '@/styles/growth.css';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { gateAllows } from '@almash/kit/src/learn/index.ts';
 import { PortalShell } from '@/features/portal/ui';
 import { read, requireAgreement, requireStaff } from '@/lib/server/session';
 import { learn, LEARN } from '@/features/learn/server';
+import { GROWTH_HOME, growthMayOpen } from '@/features/growth/role';
 
 export const metadata = { title: 'PiggyBank team', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -14,6 +16,8 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const s = await requireStaff('/staff');
   // the academy gate (off unless an Admin turns it on): until their path is passed, only the academy and the guide open
   const path = (await headers()).get('x-path') ?? '/staff';
+  // a growth person has a desk of their own; the database refuses the rest
+  if (s.role === 'growth' && !growthMayOpen(path)) redirect(GROWTH_HOME);
   if (!gateAllows(path, LEARN) && (await learn.gate(s.sid).catch(() => null))?.blocked) redirect(LEARN.academy);
   // the academy opens only after the staff agreement is signed; checked here, above the loading boundary, so it answers 307
   if (path === LEARN.academy || path.startsWith(`${LEARN.academy}/`)) await requireAgreement();

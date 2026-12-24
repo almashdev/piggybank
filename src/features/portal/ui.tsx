@@ -13,16 +13,17 @@ import { menuFor } from './menu';
 import { PortalMenu } from './PortalMenu';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
 import { PortalSound } from './PortalSound';
+import { GROWTH_HOME } from '@/features/growth/role';
 
 /** One shell for the staff portal and the Admin portal: the same pages for every role, Admin adds its own entries (menu.ts). */
 export async function PortalShell({ s, children }: { s: Session; children: ReactNode }) {
-  const counts = await settle(read<Record<string, number>>('staff', 'menu_counts'), {}, 'menu counts');
+  const counts = s.role === 'growth' ? {} : await settle(read<Record<string, number>>('staff', 'menu_counts'), {}, 'menu counts');
   return (
     <div className="portal"><ToastHost />
       <aside className="side">
-        <div className="side__top"><Link className="logo" href="/staff"><b>Piggy</b>Bank<i /></Link><DeskKeys /></div>
+        <div className="side__top"><Link className="logo" href={s.role === 'growth' ? GROWTH_HOME : '/staff'}><b>Piggy</b>Bank<i /></Link><DeskKeys /></div>
         <PortalMenu groups={menuFor(s.role)} counts={counts} who={`${s.name} · ${s.role.replace('_', ' ')}`}>
-          <StaffGuide role={s.role} admin={isAdmin(s)} /><WhatsNew /><StaffBugReport /><PortalSound />
+          {s.role !== 'growth' && <StaffGuide role={s.role} admin={isAdmin(s)} />}<WhatsNew /><StaffBugReport /><PortalSound />
           <form action={signOutAction}><button className="btn btn--sm" type="submit">Sign out</button></form>
         </PortalMenu>
       </aside>

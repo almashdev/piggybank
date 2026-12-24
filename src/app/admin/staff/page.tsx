@@ -16,7 +16,7 @@ export default async function Page() {
     <section className="panel"><h2>Invite</h2>
       <ActionForm action={inviteStaff} submit="Invite" className="inline" small>
         <input className="input" name="name" aria-label="Name" placeholder="Name" required maxLength={120} /><input className="input" name="email" type="email" aria-label="Email" placeholder="Email" required />
-        <select className="input" name="role" aria-label="Role"><option value="support">Support</option><option value="admin">Admin</option></select>
+        <select className="input" name="role" aria-label="Role"><option value="support">Support</option><option value="growth">Growth</option><option value="admin">Admin</option></select>
       </ActionForm></section>
     {rows.map((s) => <section className="panel" key={s.id}><h2>{s.name} <Badge s={s.status} />{s.locked && <> <span className="badge badge--hot">Locked for now</span></>}</h2>
       <p className="muted">{s.email} · {s.role.replace('_', ' ')} · second step {s.enrolled ? 'set up' : 'not set up yet'} · {s.last_seen_at ? `last seen ${when(s.last_seen_at)}` : 'never signed in'}</p>
@@ -27,6 +27,7 @@ export default async function Page() {
       {s.id !== me.staff_id && s.role !== 'super_admin' && <div className="acc-controls">
         {s.status === 'suspended' ? <Do tier="super" name="staff_set_status" path={P} set={{ id: s.id, status: 'active' }} submit="Reactivate" /> : <Do tier="super" name="staff_set_status" path={P} set={{ id: s.id, status: 'suspended' }} submit="Suspend" confirm={`${s.name} is signed out everywhere at once.`} />}
         <Do tier="super" name="staff_set_role" path={P} set={{ id: s.id, role: s.role === 'admin' ? 'support' : 'admin' }} submit={s.role === 'admin' ? 'Make support' : 'Make admin'} confirm={s.role === 'admin' ? `${s.name} loses every admin page.` : `${s.name} can open every admin page, money included.`} />
+        {s.role !== 'growth' && <Do tier="super" name="staff_set_role" path={P} set={{ id: s.id, role: 'growth' }} submit="Make growth" confirm={`${s.name} opens only the growth desk, social and visitors.`} />}
         <Do tier="super" name="second_factor_reset" path={P} set={{ id: s.id }} submit="Reset second step" confirm={`${s.name} sets up the second step again at the next sign-in. Make sure the request really comes from them.`} /></div>}</section>)}
   </>);
 }

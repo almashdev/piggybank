@@ -27,6 +27,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `concierge_quote_reminder` | cardholder | transactional | A quote is about to run out and no payment was seen | yes |
 | `business_request_waiting` | business admin | transactional | A concierge request has waited for a price | yes |
 | `review_request` | cardholder | transactional | Some days after a concierge order is paid, once, when it has no review | yes |
+| `licence_invoice` | business admin | transactional | A licence invoice of the month is made | yes |
+| `licence_paid` | business admin | transactional | A licence payment is confirmed | yes |
+| `campaign_test` | staff | staff | A person sends a campaign to themselves as a test | yes |
 | `marketing_campaign` | people who agreed to news | marketing | An Admin sends a campaign | yes |
 | `concierge_quote` | cardholder | transactional | A business answers a concierge request with a price | yes |
 | `concierge_paid` | cardholder | transactional | A concierge payment reaches the set confirmations | yes |
