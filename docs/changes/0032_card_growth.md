@@ -1,6 +1,6 @@
 # 0032: card growth and safety
 
-Migration `db/migrations/0032_card_growth.sql`, DB test `db/tests/32_card_growth.sql`, code tests `src/features/card/address.test.ts`, `src/integrations/funding/funding.test.ts`, `src/lib/stage.test.ts`. New code (CARD_SPEC 3.1, 3.5, 3.8, 4.6): no CarmaCars row covers it.
+Migration `db/migrations/0032_card_growth.sql`, DB test `db/tests/32_card_growth.sql`, code tests `src/features/card/address.test.ts`, `src/integrations/funding/funding.test.ts`, `src/lib/stage.test.ts`. New code (CARD_SPEC 3.1, 3.5, 3.8, 4.6): no reference platform row covers it.
 
 | Part | What changed |
 |---|---|

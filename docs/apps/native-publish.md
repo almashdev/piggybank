@@ -13,14 +13,14 @@ It replaces the older Capacitor shell in `apps/piggybank` and its workflow `apps
 
 ## What the owner does (accounts and keys)
 
-Everything here is under Almash Inc., never another brand's account. Claude never types a password, a key or a code; paste secrets yourself. The company-wide steps (1, 2 and the Expo account) are done once for all brands; the Firebase and store records are per app.
+Everything here is under PiggyBank's own company, never another brand's account. Claude never types a password, a key or a code; paste secrets yourself.
 
-1. **D-U-N-S number** for Almash Inc. (free, about 5 business days). Skip if it exists.
-2. **Apple Developer Program**, organisation, 99 USD a year (once for all brands). Then App Store Connect: make the app record `PiggyBank`, bundle id `cards.piggybank.app`. Tell Claude the 10 character Team ID.
-3. **Google Play Console**, organisation, 25 USD once (all brands). Make the app `PiggyBank`, package `cards.piggybank.app`. After the first signed build, copy the app signing SHA-256 fingerprint (Play Console, Setup, App signing).
-4. **Expo account** (free, once): make an access token (expo.dev, Account settings, Access tokens) and add it as the GitHub secret `EXPO_TOKEN` on this repository.
+1. **D-U-N-S number** for PiggyBank's own company (free, about 5 business days). Skip if it exists.
+2. **Apple Developer Program**, organisation, 99 USD a year. Then App Store Connect: make the app record `PiggyBank`, bundle id `cards.piggybank.app`. Tell Claude the 10 character Team ID.
+3. **Google Play Console**, organisation, 25 USD once. Make the app `PiggyBank`, package `cards.piggybank.app`. After the first signed build, copy the app signing SHA-256 fingerprint (Play Console, Setup, App signing).
+4. **Expo account** (free, in PiggyBank's name): make an access token (expo.dev, Account settings, Access tokens) and add it as the GitHub secret `EXPO_TOKEN` on this repository.
 5. **Firebase** (console.firebase.google.com): make the project `piggybank` with the Android app `cards.piggybank.app` and the iPhone app `cards.piggybank.app`. Upload the Apple push key (Apple Developer, Keys, Apple Push Notifications) to Firebase, Project settings, Cloud Messaging. Download `google-services.json`, `GoogleService-Info.plist` and the service account JSON (Project settings, Service accounts, Generate new private key).
-6. **Server env** (the Almash server's env file for piggybank; paste yourself): `FCM_SERVICE_ACCOUNT` (the service account JSON on one line), `APPLE_TEAM_ID` (step 2), `ANDROID_CERT_SHA256` (step 3, comma separated if several). The next deploy picks them up.
+6. **Server env** (on the server: `pb secret set piggybank/<NAME>`; paste yourself): `FCM_SERVICE_ACCOUNT` (the service account JSON on one line), `APPLE_TEAM_ID` (step 2), `ANDROID_CERT_SHA256` (step 3, comma separated if several). The next deploy picks them up.
 7. **GitHub secrets** for the build: the two Firebase files as `GOOGLE_SERVICES_JSON` and `GOOGLE_SERVICE_INFO_PLIST` (base64 of each file).
 8. **Store keys for submitting** (each store makes the key; paste them yourself as GitHub secrets, base64 of the file): App Store Connect, Users and Access, Integrations, App Store Connect API, make a key with the App Manager role: `APP_STORE_CONNECT_API_KEY` (the .p8 file), `ASC_KEY_ID`, `ASC_ISSUER_ID`. Google Play Console, Setup, API access: make a service account with the Release manager role: `PLAY_SERVICE_ACCOUNT_JSON`.
 

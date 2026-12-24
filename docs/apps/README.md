@@ -1,4 +1,6 @@
-# The PiggyBank apps (R2A): what is prepared, what is left
+# The first app shell (R2A), replaced
+
+The app that goes to the stores is `apps/piggybank-native`: docs/apps/native-publish.md. This page describes the older web shell in `apps/piggybank`, kept for its icons until the first store build is approved. Do not build it.
 
 One app for iPhone and Android, a Capacitor shell that opens `piggybank.cards/app`. Bundle and package id
 `cards.piggybank.app`. Published only from PiggyBank's own Apple and Google developer accounts.

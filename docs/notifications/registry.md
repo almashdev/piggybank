@@ -1,6 +1,6 @@
 # PiggyBank: notification registry (generated Dec 5 2026)
 
-Source: this repo's email catalogue plus the kit investor emails. Reference: the CarmaCars alert matrix. Email goes through the notification outbox (Amazon SES).
+Source: this repo's email catalogue plus the kit investor emails. Reference: the reference platform alert matrix. Email goes through the notification outbox (Amazon SES).
 
 - Portals: public site, cardholder account, partners, staff, admin, investor, Telegram bot
 - Push: web push (src/app/api/push/subscribe) and FCM
@@ -65,13 +65,13 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
 | `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
 
-## Gaps against the CarmaCars standard
+## Gaps
 
 - Done (0051): concierge cancellation (`concierge_closed`) and payment problem (`concierge_payment_problem`). Card declines already had `card_declined`.
 - Candidate: staff alerts by role (only 1 waiting/escalation code)
-- Verified: Every brand vendors kit 0.2.1 (cleanguys 0.1.7). Kit 0.3.0 (almash packages/kit, SES for every category, no Resend) is not in any brand. PiggyBank still sends marketing through Resend only (piggybank/src/integrations/mail/index.ts:17). Fix: re-vendor 0.3.0 and apply sql/upgrade-email-ses-only.sql.tmpl per brand.
-- Verified: Texts leave through the hub gateway on the shared line in six brands (AdRunners, BuyBack, CleanGuys, Boook, Ajar, Zillions). TokenRocket and PiggyBank have no text queue. The shared Quo/Twilio line itself is REQ-065, not started: it needs the Quo key and a Twilio account from the owner, so texts cannot reach phones yet.
-- Verified: No brand has the CarmaCars staff alert rule table (who, tier, topic, enabled) or per-role routing; staff mail goes to a generic staff list.
-- Verified: Investor portal emails (sign_in, invite, document_updated, kit investor/email.ts) are sent in every brand but are in no brand catalogue, so no registry lists them.
+- Done (kit 0.42 and later): every email, marketing included, goes through Amazon SES.
+- Not for this brand: text messages. PiggyBank has no phone line; Telegram is the urgent channel.
+- Open: a table of staff alert rules (who, how urgent, on or off) by role; staff mail goes to the whole team list.
+- Verified: Investor portal emails (sign_in, invite, document_updated, kit investor/email.ts) are sent by the kit and are not in `emails/catalogue.json`; they are listed above.
 - Done (0056): data check reminders (`data_check`); db/tests/46_notification_matrix.sql fails when a catalogued email has no recipient or channel, or a notice the database sends has no notice kind or email.
-- Done Dec 20: CI runs almash-check-notification-registry (REQ-030, kit 0.42.0): an email in the catalogue with no row here fails the build.
+- Done Dec 20: CI runs check-notification-registry (REQ-030, kit 0.42.0): an email in the catalogue with no row here fails the build.

@@ -2,7 +2,7 @@
 
 What PiggyBank is, what it sells, pricing and fees, roles and portals, workflows, integrations and accounts, the owner's rules, what is done, what is open and known bugs. Written Dec 4, 2026 (sections 8 to 10 updated Dec 23) for the move to the Claude Code project (one project for all businesses, one repo each).
 
-How to use it: this file summarises. The rules with the owner's words, dates and Done when lines are in `docs/owner/requirements.md` (REQ ids below). Build detail: `CLAUDE.md`, `docs/handoff/` (BUILD_PLAN, OPEN_QUESTIONS, SEO_PAGES, GO_LIVE, OWNER_STEPS), the knowledge base and `docs/releases/`. Rules for every Almash business: almashdev/almash `docs/owner/requirements.md` and its master spec. Never write account, card or ID numbers, keys or personal details here.
+How to use it: this file summarises. The rules with the owner's words, dates and Done when lines are in `docs/owner/requirements.md` (REQ ids below). Build detail: `CLAUDE.md`, `docs/handoff/` (BUILD_PLAN, OPEN_QUESTIONS, SEO_PAGES, GO_LIVE, NEXT), `docs/runbooks/`, the knowledge base and `docs/releases/`. Never write account, card or ID numbers, keys or personal details here.
 
 ## 1. What it is
 
@@ -33,7 +33,7 @@ Every price and fee is a setting an Admin can change, never a constant in code. 
 | Business admin | Concierge licensee |
 | Cardholder | Card, points, concierge |
 
-Staff sign in through the Almash hub (single sign-on). Every Admin upgrade also goes to each relevant staff portal. Hiring pages feed the central Almash careers page. (PiggyBank keeps its own sign-in and is not in the hub.)
+Staff sign in on this site with a password and an authenticator code. Every Admin upgrade also goes to each relevant staff portal. The careers page and its applications stay on this site.
 
 ## 5. Workflows
 
@@ -42,36 +42,34 @@ Staff sign in through the Almash hub (single sign-on). Every Admin upgrade also 
 
 ## 6. Integrations and accounts
 
+All in PiggyBank's own name (docs/handoff/GO_LIVE.md). None exists yet.
+
 | Service | Use |
 |---|---|
-| Own server (separate from Almash) | App, Postgres, storage |
-| Cloudflare | DNS, proxy, WAF, Turnstile |
-| GitHub | Source of truth for code and database; CI |
-| Amazon SES | All transactional and staff email; Resend for marketing only |
-| Phone | its own support channels (Telegram first); not the Almash line |
-| Payments | PiggyBank takes payments in crypto (USDT and USDC on the chains the owner lists) to its own wallets; no card processor and no Stripe (OPEN_QUESTIONS 2). |
-| Google | Workspace mailbox and aliases, Search Console |
-| Server AI | Live chat and auto-replies; Gemini only for image generation |
+| Own server | App, Postgres, uploaded files; the test copy beside it |
+| Backup bucket | Encrypted dumps, database changes and settings; uploaded files |
+| Cloudflare | DNS, proxy, bot check on forms |
+| GitHub | Source of truth for code and database; CI and deploys |
+| Amazon SES | Every email |
+| Telegram | The bot, the inbox, urgent notices, server alerts. No phone line |
+| Payments | Crypto (USDT and USDC on the chains the owner lists) to its own wallets; no card processor (OPEN_QUESTIONS 2) |
+| Blowfish | The card issuer; its deposit addresses fund the card |
+| AMLBot | Second check on deposits |
+| Google | Search Console; Firebase for phone alerts |
+| Chat replies | Plain code from the FAQ; the rest goes to a person. No outside AI |
 | App stores | Own Apple and Google developer accounts |
 
-## 7. The owner's rules (summary; full wording in the REQs)
+## 7. The owner's rules
 
-- REQ-001 Port the CarmaCars Nov 28 hotfixes (not started)
-- REQ-002 Own server and infrastructure like CarmaCars (not started)
-- REQ-003 Every CarmaCars upgrade and fix is ported here by copying the code (in progress)
-- REQ-004 SEO pages built from the CarmaCars SEO spec as the template (not started)
-- REQ-005 An app launched on the App Store and Google Play, ranking high (not started)
-- REQ-006 Live, with every part of the setup working (not started)
-- REQ-007 Own branding everywhere; the owner's name never public (in progress)
-- REQ-008 Shared staff tools from CarmaCars: central inbox, hottest leads first, PDF signing, tips, call helper (not started)
-- REQ-009 Growth: Growth operator role, backlinks, ChatGPT profile, social content calendar, holiday promos (not started)
-- REQ-010 Investor portal and self-healing site (not started)
-- REQ-011 PiggyBank stays separate from Almash (not started)
-- REQ-012 Card processor: Stripe and Helcim are out (not started)
-- REQ-013 The master spec and this file hold everything; nothing lives only in chat (in progress)
-- REQ-014 PiggyBank card platform rules (not started)
-- REQ-015 Own build, own accounts, lowest priority (not started)
-- REQ-016 No KYC wording; legal check (not started)
+Each with its wording, status, proof and test: `docs/owner/requirements.md`. In one line each:
+
+- Its own server, accounts and brand; no link to any other company's system (REQ-002, 007, 011, 015).
+- Never ask for identity documents; copy never promises anonymity from the law (REQ-016).
+- Rewards on every dollar spent, card tiers, a bot that controls everything, posts approved by staff (REQ-014).
+- Crypto payments only; no Stripe, no Helcim (REQ-012). Books kept on the site, no Xero (REQ-019).
+- Real apps in both stores (REQ-005). Thorough search pages with real facts only, at most 5 billion (REQ-004, 070 to 073, 086).
+- One inbox, hottest leads first, growth desk (REQ-008, 009, 080, 081). Every notice mapped (REQ-021).
+- Everything the owner asks is written down before work starts (REQ-013).
 
 Also from the shared working rules (CLAUDE.md): output is final; answer, next steps, validation, edge cases; one combined CI run per release; fixes to a live site ship as hotfixes; push finished work without asking; plain short English, no em dashes; never guess a value.
 

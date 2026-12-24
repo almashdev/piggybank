@@ -1,5 +1,5 @@
 # Security checklist from the owner's reel (murphmaxxing, "20 pen-test level ways a stranger hacks your vibecoded app"), Nov 20
-Audit EVERY build (CarmaCars, all brands, the native apps) against each item. Fix it with a test, or document why it doesn't apply.
+Audit EVERY build (the reference platform, all brands, the native apps) against each item. Fix it with a test, or document why it doesn't apply.
 1. HTTP/2 Rapid Reset (CVE-2023-44487): patched nginx/Caddy/Node versions, stream limits, Cloudflare in front.
 2. 52-char username / bcrypt 72-byte truncation: cap or pre-hash long passwords and keys, and check length limits on every identifier.
 3. SAML bypass (signature wrapping): if any SSO/SAML exists, use strict validation; otherwise confirm none exists.

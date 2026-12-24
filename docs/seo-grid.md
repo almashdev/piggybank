@@ -1,4 +1,4 @@
-# SEO grid (almash REQ-071)
+# SEO grid (platform REQ-071)
 
 Address grammar: `/spend/<coin>/<network>[/for/<use>][/in/<place>]`, plus `/compare/<a>-vs-<b>` and `/alternatives/<card>` with the same optional parts. Code: `src/lib/seo-grid/{dims,places,grid,text}.ts`, routes under `src/app/(site)`, sitemaps in `src/app/sitemaps/[file]`, `/sitemap.xml` is an index (50,000 URLs a file).
 Places come from the kit `world-places` data (vendored). Pages render on demand.
