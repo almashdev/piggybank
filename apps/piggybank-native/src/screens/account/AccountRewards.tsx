@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { Button, Card, Empty, Field, H2, Note, P, Row } from '../../ui/ui';
 import { space, type, useTheme } from '../../ui/theme';
 import { acct } from '../../account-api';
-import { at, future, label, left, pts, usd, type Rewards } from '../../account';
+import { at, future, label, left, perDollar, pts, usd, type Rewards } from '../../account';
 import { Bar, Hint, Kv, Page, PinField, Safety, Section, useNow, useRun } from './parts';
 
 // Rewards: points ready to use, redeem to card balance (undo for 10 minutes), ask for merch, and what you earned.
@@ -26,7 +26,7 @@ function Body({ r, reload }: { r: Rewards; reload: () => Promise<void> }) {
         <Text style={{ color: c.text2, fontSize: type.small }}>Ready to use</Text>
         <Text style={{ color: c.text, fontSize: type.display, fontWeight: '700' }}>{pts(r.available)} pts</Text>
         <Hint>{`Worth ${usd(r.value_cents)} as card balance · ${pts(r.pending)} pending`}</Hint>
-        <Hint>{`One point is worth ${r.point_cents} cents. You earn ${r.rate} points per dollar of settled spend; points unlock ${r.unlock_days} days after a purchase settles. Points are never paid out as crypto or cash.`}</Hint>
+        <Hint>{`One point is worth ${r.point_cents} cents. You earn ${perDollar(r.rate)} of settled spend; points unlock ${r.unlock_days} days after a purchase settles. Points are never paid out as crypto or cash.`}</Hint>
       </Card>
       {r.hold ? <Note kind="warn">{`Your points are on review: ${r.hold} They are safe; a person will tell you the outcome.`}</Note> : null}
       {!unlocked && !r.hold ? <Bar value={r.available} max={r.min} text={`Points unlock at ${pts(r.min)} (${per(1)}). ${pts(Math.max(r.min - r.available, 0))} to go.`} /> : null}

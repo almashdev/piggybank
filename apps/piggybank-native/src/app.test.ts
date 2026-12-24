@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { afterFee, byDay, grossFor, screenFor, txState } from './account.ts';
+import { afterFee, byDay, checkLines, grossFor, made, perDollar, screenFor, txState } from './account.ts';
 import { CATEGORIES, tapUrl } from './alerts.ts';
 import { addMonths, monthGrid, splitStamp } from './dates.ts';
 import { placeOf, sitePath } from './links.ts';
@@ -39,6 +39,7 @@ test('every link into the app opens its own place (audit 1, 2, 35)', () => {
 });
 test('a tapped alert opens the page it is about, in both portals (audit 8)', () => {
   assert.equal(tapUrl({ url: '/account/topup' }), '/account/topup');
+  assert.deepEqual(placeOf('/staff'), { k: 'go', portal: 'team', tab: 'today' });
   assert.deepEqual(placeOf('/staff/cases'), { k: 'go', portal: 'team', tab: 'more', name: 'StaffCases', params: {} });
   assert.deepEqual(placeOf('/staff/leads/7'), { k: 'go', portal: 'team', tab: 'leads', name: 'StaffLeadsItem', params: { id: '7' } });
   assert.deepEqual(placeOf('/admin/self-healing'), { k: 'go', portal: 'admin', tab: 'overview', name: 'AdminSelfHealing' });
@@ -159,4 +160,16 @@ test('the Android alert icon is a white shape on nothing', async () => {
   let clear = 0, solid = 0;
   for (let i = 0; i < px.length; i += 4) { if (px[i + 3] === 0) clear++; else { assert.ok(px[i]! > 250 && px[i + 1]! > 250 && px[i + 2]! > 250); if (px[i + 3] === 255) solid++; } }
   assert.ok(clear > 1500 && solid > 1500, `${clear} clear, ${solid} solid`);
+});
+
+test('a physical card in the post is not offered as a card to use, and says it is on its way', () => {
+  assert.deepEqual(['pending_issue', 'pending_ship', 'shipped', 'active', 'frozen'].map(made), [false, false, true, true, true]);
+  assert.match(read('src/screens/account/parts.tsx'), /pending_ship[\s\S]{0,120}On its way to you/);
+});
+
+test('plain words: one point, one line about the PIN, and an empty answer never leaves a blank page', () => {
+  assert.equal(perDollar(1), '1 point per dollar'); assert.equal(perDollar(1.5), '1.5 points per dollar');
+  const checks = { mine: [{ key: 'pin', severity: 'warn', message: 'No PIN is set.', fix: 'Set one.' }, { key: 'email', severity: 'warn', message: 'No email.', fix: 'Add one.' }], businesses: [] };
+  assert.deepEqual(checkLines(checks, false).map((l) => l.key), ['me:email']); assert.equal(checkLines(checks).length, 2);
+  assert.match(read('src/screens/account/parts.tsx'), /none \?\? <Empty/);
 });

@@ -67,7 +67,7 @@ export function PullActionsList<T>({ actions = [], onAction, onRefresh, hasSearc
       ) : phase === 'refresh' ? <Text style={{ position: 'absolute', top: space.s, alignSelf: 'center', color: c.text2, fontSize: type.small }}>Release to refresh</Text> : null}
       <Animated.View style={{ flex: 1, transform: [{ translateY: y }] }}>
         <FlatList<T> ref={ref} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" {...list} contentContainerStyle={[{ width: '100%', maxWidth: 860, alignSelf: 'center' }, list.contentContainerStyle, { paddingBottom: space.xl + bottom }]}
-          ListHeaderComponent={<View style={{ gap: space.m }}>{bar ? <ActionBar actions={actions} onAction={onAction} onRefresh={onRefresh} onSearch={hasSearch ? onSearch : undefined} /> : null}{header}</View>} onScroll={(e) => { top.current = e.nativeEvent.contentOffset.y <= 0; }} scrollEventThrottle={16} />
+          ListHeaderComponent={!bar && !header ? null : <View style={{ gap: space.m }}>{bar ? <ActionBar actions={actions} onAction={onAction} onRefresh={onRefresh} onSearch={hasSearch ? onSearch : undefined} /> : null}{header}</View>} onScroll={(e) => { top.current = e.nativeEvent.contentOffset.y <= 0; }} scrollEventThrottle={16} />
       </Animated.View>
       {listRef ? null : <ToTop target={own} />}
     </View>

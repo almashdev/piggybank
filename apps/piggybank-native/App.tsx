@@ -172,8 +172,8 @@ function Main() {
   useEffect(() => {
     if (locked || !front) return;
     const ask = () => {
-      if (customer) void api.updates().then((r) => { if (r.ok) setBadges({ 'card.updates': r.data.unread }); });
-      if (staffId) void door.read<{ unanswered?: number; leads_unowned?: number; alerts_unseen?: number }>('staff', 'dashboard').then((r) => { if (r.ok) setBadges({ 'team.inbox': r.data.unanswered ?? 0, 'team.leads': r.data.leads_unowned ?? 0, 'team.today': r.data.alerts_unseen ?? 0 }); });
+      if (customer) void api.updates().then((r) => { if (r.ok) setBadges({ 'card.updates': r.data?.unread ?? 0 }); });
+      if (staffId) void door.read<{ unanswered?: number; leads_unowned?: number; alerts_unseen?: number }>('staff', 'dashboard').then((r) => { if (r.ok) setBadges({ 'team.inbox': r.data?.unanswered ?? 0, 'team.leads': r.data?.leads_unowned ?? 0, 'team.today': r.data?.alerts_unseen ?? 0 }); });
     };
     ask();
     const t = setInterval(ask, 60_000);

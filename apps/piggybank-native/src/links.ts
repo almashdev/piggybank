@@ -37,7 +37,8 @@ export function placeOf(url: string | null | undefined): Place | null {
   if (path.startsWith('/partners/')) { const l = partnerLink(path); return l ? { k: 'go', portal: 'explore', tab: 'more', name: 'PartnersItemItem', params: { code: l.code, secret: l.key } } : null; }
   if (path === '/admin') return { k: 'go', portal: 'admin', tab: 'overview' };
   if (path.startsWith('/admin/')) { const name = adminScreen(path); return name ? { k: 'go', portal: 'admin', tab: 'overview', name } : { k: 'go', portal: 'team', tab: 'today', name: 'StaffAlerts', params: {} }; }
-  if (/^\/staff(\/|$)/.test(path)) { const r = tapTarget(p), tab = tapTab(p); return { k: 'go', portal: 'team', tab, ...(r && r.name !== TAB_ROOT[tab] ? { name: r.name, params: r.params } : {}) }; }
+  if (path === '/staff') return { k: 'go', portal: 'team', tab: 'today' };
+  if (/^\/staff\//.test(path)) { const r = tapTarget(p), tab = tapTab(p); return { k: 'go', portal: 'team', tab, ...(r && r.name !== TAB_ROOT[tab] ? { name: r.name, params: r.params } : {}) }; }
   if (/^\/(api|go|r|sign-in|fake-issuer|widget|internal)(\/|$)/.test(path)) return null;
   if (path === '/') return { k: 'go', portal: 'explore', tab: 'home' };
   const r = publicRoute(p);

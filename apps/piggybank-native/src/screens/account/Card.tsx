@@ -8,7 +8,7 @@ import { api } from '../../session';
 import { acct } from '../../account-api';
 import { useNav } from '../../nav';
 import { useAuth } from '../../auth';
-import { byDay, checkLines, day, future, pts, txState, usd, type CardJson, type DataChecks, type Home, type TxJson } from '../../account';
+import { byDay, checkLines, day, future, made, pts, txState, usd, type CardJson, type DataChecks, type Home, type TxJson } from '../../account';
 import { updateWidget } from '../../widget';
 import { Bar, CardFace, Hint, Page, Safety, Section, firm, useRun } from './parts';
 import type { Me } from '../../api';
@@ -94,8 +94,8 @@ function Body({ d, reload }: { d: Home; reload: () => Promise<void> }) {
         <Round icon="plus" label="Top up" tone={c.ink} onPress={() => nav.push('AccountTopup')} />
         {k?.status === 'frozen' ? <Round icon="snow" label="Unfreeze" onPress={() => nav.push('AccountCards', { focus: k.id })} />
           : <Round icon="snow" label="Freeze" busy={busy || k?.status !== 'active'} onPress={() => { if (k) { firm(); void run(() => acct.act('card_freeze', { card: k.id })); } }} />}
-        <Round icon="eye" label="Details" busy={!k || k.status === 'pending_issue'} onPress={() => { if (k) nav.push('AccountCardsItemReveal', { id: k.id }); }} />
-        <Round icon="sliders" label="Limits" busy={!k} onPress={() => { if (k) nav.push('AccountCards', { focus: k.id, open: 'limits' }); }} />
+        <Round icon="eye" label="Details" busy={!k || !made(k.status)} onPress={() => { if (k) nav.push('AccountCardsItemReveal', { id: k.id }); }} />
+        <Round icon="sliders" label="Limits" busy={!k || !made(k.status)} onPress={() => { if (k) nav.push('AccountCards', { focus: k.id, open: 'limits' }); }} />
       </View>
       {note}
       <Row title={`${pts(d.points_available)} points`} detail={`Worth ${usd(d.points_value_cents)} · ${d.tier_name}`} lead={<Dot icon="star" tone={c.accent} />} onPress={() => nav.push('AccountRewards')} />
@@ -135,7 +135,7 @@ function Banners({ d }: { d: Home }) {
   const [checks, setChecks] = useState<DataChecks | null>(null);
   const [shut, setShut] = useState(false);
   useEffect(() => { void acct.dataChecks().then((r) => { if (r.ok) setChecks(r.data); }); }, []);
-  const lines = checkLines(checks);
+  const lines = checkLines(checks, d.pin_set);
   const act = (title: string, name: string) => <Button title={title} kind="quiet" onPress={() => nav.push(name)} />;
   return (
     <>

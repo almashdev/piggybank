@@ -17,3 +17,7 @@ test('helpers', () => {
   assert.equal(texts(['a', '', 'b'], true).length, 2);
   assert.equal((texts(['a', 'b'], true)[0] as { lead?: boolean }).lead, true);
 });
+
+test('a guide step says its number once: the app counts the steps itself', () => {
+  assert.deepEqual(htmlBlocks('<ol class="gd-ol"><li><span class="gd-n" aria-hidden="true">1</span><div class="gd-t">Open Cards.</div></li></ol>'), [{ t: 'list', items: ['Open Cards.'], ordered: true }]);
+});

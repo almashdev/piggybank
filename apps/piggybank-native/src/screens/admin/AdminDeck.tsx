@@ -1,4 +1,4 @@
-import { Row } from '../../ui/ui';
+import { P, Row } from '../../ui/ui';
 import { adminApi } from '../../admin-api';
 import { Page, Section } from './kit';
 
@@ -12,7 +12,7 @@ const body = (s: Slide, u: Upd[]): string => s.kind === 'title' ? s.subtitle ?? 
 export function AdminDeck() {
   return <Page load={() => adminApi.post<D>('/admin/deck')} blocks={({ deck, updates }) => [
     { id: 'intro', node: <Section title={deck.title} hint={deck.asOf ? `As of ${deck.asOf}` : undefined} /> },
-    ...deck.slides.map((s, i) => ({ id: `s-${i}`, find: `${s.title} ${body(s, updates)}`, node: <Section title={`${i + 1} of ${deck.slides.length}: ${s.title}`} hint={body(s, updates) || undefined}>{s.note ? <Row title={`Notes: ${s.note}`} /> : null}</Section> })),
+    ...deck.slides.map((s, i) => ({ id: `s-${i}`, find: `${s.title} ${body(s, updates)}`, node: <Section title={`${i + 1} of ${deck.slides.length}: ${s.title}`} hint={body(s, updates) || undefined}>{s.note ? <P quiet>{`Notes: ${s.note}`}</P> : null}</Section> })),
     { id: 'upd-h', node: <Section title="Investor updates" hint="Written from the release notes in docs/releases, newest first." /> },
-    ...(updates.length === 0 ? [{ id: 'none', node: <Row title="No release notes yet." /> }] : updates.map((u) => ({ id: `u-${u.id}`, find: `${u.title} ${u.summary}`, node: <Section title={u.title} hint={`${u.date ?? ''} ${u.summary}`.trim()}>{u.points.map((p, i) => <Row key={i} title={p} />)}</Section> })))]} />;
+    ...(updates.length === 0 ? [{ id: 'none', node: <Row title="No release notes yet." /> }] : updates.map((u) => ({ id: `u-${u.id}`, find: `${u.title} ${u.summary}`, node: <Section title={u.title} hint={`${u.date ?? ''} ${u.summary}`.trim()}>{u.points.map((p, i) => <P key={i}>{`• ${p}`}</P>)}</Section> })))]} />;
 }

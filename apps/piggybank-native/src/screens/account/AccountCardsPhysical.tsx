@@ -4,7 +4,7 @@ import { PickField } from '../../ui/pickers';
 import { acct } from '../../account-api';
 import { useNav } from '../../nav';
 import { day, label, usd, type Physical } from '../../account';
-import { CardFace, Choice, Hint, Page, PinField, Section, useRun } from './parts';
+import { CardFace, Choice, Hint, Kv, Page, PinField, Section, useRun } from './parts';
 
 // Order a physical card: the address goes to the server over TLS and is sealed there; the team opens it only to ship the
 // card, and it is deleted 90 days after delivery.
@@ -27,7 +27,7 @@ function Body({ d, reload }: { d: Physical; reload: () => Promise<void> }) {
         <P>{d.fee_cents === 0 ? 'Free' : usd(d.fee_cents)}{d.fee_cents > 0 ? ` from your balance (${usd(d.balance_cents)})` : ''}</P></Card>
       {d.open ? (
         <Section title="On its way">
-          <P>{`Your card is ${label(d.open.status)}, ordered ${day(d.open.at)}, to ${region(d.open.country)}.${d.open.tracking ? ` Tracking: ${d.open.tracking}.` : ''}`}</P>
+          <Kv rows={[['Step', label(d.open.status)], ['Ordered on', day(d.open.at)], ['Going to', region(d.open.country)], ...(d.open.tracking ? [['Tracking', d.open.tracking] as [string, string]] : [])]} />
           <Hint>You get a message at each step. Activate it in Cards when it arrives.</Hint>
           <Button title="Open cards" kind="quiet" onPress={nav.pop} />
         </Section>

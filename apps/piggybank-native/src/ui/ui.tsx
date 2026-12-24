@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { ActivityIndicator, Alert, Animated, Easing, Image, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Easing, Image, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputProps } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContext, useScrollToTop } from '@react-navigation/native';
@@ -143,14 +143,17 @@ export function Badge({ children, kind = 'accent' }: { children: ReactNode; kind
 /** A row in a list: title, optional detail and trailing text; the whole row is one tap target. An amount stands apart from its state. */
 export function Row({ title, detail, trailing, state, tone, lead, onPress, badge, lines = 3 }: { title: string; detail?: string; trailing?: string; state?: string; tone?: 'ok' | 'bad' | 'warn'; lead?: ReactNode; onPress?: () => void; badge?: number; lines?: number }) {
   const { c } = useTheme();
+  // with large text the right side goes under the words, so neither is squeezed into broken words
+  const under = useWindowDimensions().fontScale >= 1.3 && !state && !!trailing;
   const body = (
     <View style={[s.row, { borderColor: c.line }]}>
       {lead}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text numberOfLines={lines} style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{title}</Text>
-        {detail ? <Text numberOfLines={lines + 1} style={{ color: c.text2, fontSize: type.small, lineHeight: 18 }}>{detail}</Text> : null}
+        <Text numberOfLines={onPress ? lines : undefined} style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{title}</Text>
+        {detail ? <Text numberOfLines={onPress ? lines + 1 : undefined} style={{ color: c.text2, fontSize: type.small, lineHeight: 18 }}>{detail}</Text> : null}
+        {under ? <Text style={{ color: c.text2, fontSize: type.small }}>{trailing}</Text> : null}
       </View>
-      {trailing || state ? <View style={{ maxWidth: '42%', alignItems: 'flex-end', gap: 2 }}>
+      {(trailing || state) && !under ? <View style={{ maxWidth: '42%', alignItems: 'flex-end', gap: 2 }}>
         {trailing ? <Text style={{ color: state ? (tone === 'bad' ? c.text2 : c.text) : c.text2, fontSize: state ? type.body : type.small, fontWeight: state ? '700' : '400', textAlign: 'right', textDecorationLine: state && tone === 'bad' ? 'line-through' : 'none' }}>{trailing}</Text> : null}
         {state ? <Text style={{ color: tone ? c[tone] : c.text2, fontSize: type.small, fontWeight: tone ? '700' : '400', textAlign: 'right' }}>{state}</Text> : null}</View> : null}
       {badge ? <Count n={badge} /> : null}

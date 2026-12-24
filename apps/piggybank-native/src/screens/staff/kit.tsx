@@ -29,8 +29,8 @@ export function useLive(topics: string[], reload: () => unknown) {
       if (AppState.currentState !== 'active') return;
       const r = await door.read<{ v: number }>('staff', 'live', { topics: key.split(',') });
       if (!live || !r.ok) return;
-      if (last.current !== null && r.data.v !== last.current) void again.current();
-      last.current = r.data.v;
+      if (last.current !== null && r.data?.v !== last.current) void again.current();
+      last.current = r.data?.v ?? null;
     };
     void check();
     const t = setInterval(check, 10_000);

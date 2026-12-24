@@ -15,5 +15,7 @@ const fs=require('fs'),j=JSON.parse(fs.readFileSync('app.json'));
 j.expo.extra.apiBase='/api/m/v1';j.expo.web={bundler:'metro',output:'single'};j.expo.plugins=[];delete j.expo.ios.googleServicesFile;delete j.expo.android.googleServicesFile;
 if(process.env.RENDER_FLAGS)Object.assign(j.expo.extra.flags,JSON.parse(process.env.RENDER_FLAGS));
 fs.writeFileSync('app.json',JSON.stringify(j));
+// a phone's own title bar keeps its buttons off the edge; the web one does not
+fs.writeFileSync('src/nav.tsx',fs.readFileSync('src/nav.tsx','utf8').replace('headerRight: right','headerRight: () => { const V = require(\'react-native\').View, R = right as any; return <V style={{ paddingRight: 12 }}><R /></V>; }'));
 fs.appendFileSync('index.ts','\nimport { navRef as __n, screenNames as __s } from \'./src/nav\';\n(globalThis as any).__app = { nav: __n, names: __s };\n');"
 CI=1 npx expo export --platform web --clear --output-dir "$W/../dist"

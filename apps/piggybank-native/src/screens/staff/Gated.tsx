@@ -20,8 +20,8 @@ export function Gated({ children }: { children: ReactNode }) {
   const unseen = useRef<number | null>(null);
   const check = useCallback(async () => {
     const [a, g] = await Promise.all([door.read<Ag>('staff', 'agreement'), staffApi.gate()]);
-    if (a.ok && a.data.required && !a.data.signed && a.data.signed_before) return setState('agreement');
-    if (g.ok && g.data.blocked) return setState('academy');
+    if (a.ok && a.data?.required && !a.data.signed && a.data.signed_before) return setState('agreement');
+    if (g.ok && g.data?.blocked) return setState('academy');
     setState('ok');
   }, []);
   useEffect(() => { void Promise.resolve().then(check); }, [check]);
@@ -29,7 +29,7 @@ export function Gated({ children }: { children: ReactNode }) {
   useEffect(() => { if (state !== 'academy') return; const t = setInterval(() => { void check(); }, 20_000); return () => clearInterval(t); }, [state, check]);
   const alerts = useCallback(async () => {
     const r = await door.read<Array<{ seen: boolean; title: string }>>('staff', 'alerts');
-    if (!r.ok) return;
+    if (!r.ok || !Array.isArray(r.data)) return;
     const fresh = r.data.filter((a) => !a.seen);
     if (unseen.current !== null && fresh.length > unseen.current && fresh[0]) void alertCue(fresh[0].title);
     unseen.current = fresh.length;

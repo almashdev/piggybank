@@ -30,7 +30,7 @@ function Body({ d, b, link, reload }: { d: Refer; b: Board; link: string; reload
         <Field label="Display name (3 to 20 letters or numbers)" value={name} onChangeText={setName} maxLength={20} autoComplete="nickname" />
         <Choice value={on ? 'on' : 'off'} options={[['on', 'Show me on the leaderboard'], ['off', 'Hide me']]} onChange={(v) => setOn(v === 'on')} />
         <Hint>Hide yourself at any time. Never your Telegram name or email.</Hint>
-        <Button title={b.on ? 'Save' : 'Show me on the leaderboard'} busy={busy} onPress={() => run(() => acct.act('leaderboard_set', { name, on }))} />
+        <Button title="Save" busy={busy} onPress={() => run(() => acct.act('leaderboard_set', { name, on }))} />
         {note}
       </Section>
       <Section title="Payouts">{d.payouts.length ? d.payouts.map((p, i) => <Row key={i} title={usd(p.cents)} detail={p.status === 'paid' ? `paid ${day(p.paid_at)}` : `${label(p.status)}, due by ${day(p.due_at)}`} />) : <Hint>No payouts yet.</Hint>}</Section>

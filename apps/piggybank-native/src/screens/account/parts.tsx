@@ -8,7 +8,7 @@ import { Animated, StyleSheet, Text, View } from 'react-native';
 import { PullActionsList } from '../../ui/PullActions';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import type { Answer } from '@almash/kit/native-app/api-core';
-import { Badge, Button, Card, Field, H1, H2, Note, P, Pressy, Reveal, Screen, Sheet, Skeleton, success } from '../../ui/ui';
+import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Pressy, Reveal, Screen, Sheet, Skeleton, success } from '../../ui/ui';
 import { FIXED_TEXT, radius, space, type, useTheme } from '../../ui/theme';
 import { Saved, useFocused, useLoad } from '../../load';
 import { Chip, ActionBar } from '../../ui/PullActions';
@@ -18,7 +18,7 @@ import { acct } from '../../account-api';
 import { share, label, type CardJson } from '../../account';
 
 /** A screen that loads one answer: skeleton, the error with a retry, and pull down to refresh or open the action tray. */
-export function Page<T>({ title, load, deps, actions, onAction, keep, stamp, children }: { title: string; load: () => Promise<Answer<T>>; deps?: unknown[]; actions?: PullAction[]; onAction?: (id: string) => void; keep?: string; stamp?: boolean; children: (d: T, reload: () => Promise<void>) => ReactNode }) {
+export function Page<T>({ title, load, deps, actions, onAction, keep, stamp, none, children }: { none?: ReactNode; title: string; load: () => Promise<Answer<T>>; deps?: unknown[]; actions?: PullAction[]; onAction?: (id: string) => void; keep?: string; stamp?: boolean; children: (d: T, reload: () => Promise<void>) => ReactNode }) {
   const { data, error, busy, reload, at } = useLoad(load, deps, keep);
   if (data === null && busy) return <Screen><H1>{title}</H1><Skeleton rows={4} height={72} /></Screen>;
   return (
@@ -26,7 +26,7 @@ export function Page<T>({ title, load, deps, actions, onAction, keep, stamp, chi
       header={<View style={{ gap: space.m }}><H1>{title}</H1>
         <Saved at={at} error={error} reload={reload} always={stamp} />
         {actions ? <ActionBar actions={actions} onAction={onAction ?? (() => {})} /> : null}
-        {data !== null ? children(data, reload) : null}</View>} />
+        {data !== null ? children(data, reload) : busy || error ? null : none ?? <Empty title="Nothing to show" body="Pull down to ask again." />}</View>} />
   );
 }
 
@@ -51,7 +51,7 @@ export function CardFace({ c: k, width }: { c: Pick<CardJson, 'design' | 'colour
   const stops: [string, string, ...string[]] = k.design === 'vault' ? ['#303338', '#13161B', '#303338'] : ({ pink: ['#F85AB0', '#AD36A7'], black: ['#111116', '#25222C'], grey: ['#85858C', '#54555B'], white: ['#F5F5F8', '#F5F5F8'] } as Record<string, [string, string]>)[k.colour] ?? ['#111116', '#25222C'];
   const fg = k.colour === 'white' && k.design !== 'vault' ? '#111116' : '#FFFFFF';
   const { c, reduce } = useTheme();
-  const veil = k.status === 'frozen' ? 'Frozen' : k.status === 'pending_issue' ? (k.kind === 'physical' ? 'On its way to you' : 'Being made') : null;
+  const veil = k.status === 'frozen' ? 'Frozen' : k.status === 'pending_ship' || (k.status === 'pending_issue' && k.kind === 'physical') ? 'On its way to you' : k.status === 'pending_issue' ? 'Being made' : null;
   const v = useRef(new Animated.Value(veil ? 1 : 0)).current;
   useEffect(() => { if (reduce) v.setValue(veil ? 1 : 0); else Animated.timing(v, { toValue: veil ? 1 : 0, duration: 520, useNativeDriver: true }).start(); }, [veil, reduce, v]);
   const t = { color: fg, fontSize: 14 } as const, fix = { maxFontSizeMultiplier: FIXED_TEXT, numberOfLines: 1 };
@@ -59,7 +59,7 @@ export function CardFace({ c: k, width }: { c: Pick<CardJson, 'design' | 'colour
     <LinearGradient colors={stops} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} accessible accessibilityLabel={`${k.nickname}, ${k.kind} card ending ${k.last4 ?? 'not made yet'}, ${veil ?? label(k.status)}`} style={{ width: width ?? '100%', maxWidth: 380, alignSelf: 'center', aspectRatio: 1.586, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, padding: space.l, justifyContent: 'space-between', overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}><Text {...fix} style={{ ...t, fontWeight: '800', fontSize: 17 }}>PiggyBank</Text><Text {...fix} style={t}>{k.vault_number ? `No. ${String(k.vault_number).padStart(3, '0')}` : label(k.kind)}</Text></View>
       <LinearGradient colors={['#E8CD7A', '#BE9640']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 40, height: 30, borderRadius: 7 }} />
-      <Text {...fix} style={{ color: fg, fontSize: 20, letterSpacing: 2, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{`•••• •••• •••• ${k.last4 ?? '••••'}`}</Text>
+      <Text {...fix} adjustsFontSizeToFit style={{ color: fg, fontSize: 20, letterSpacing: 2, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{`•••• •••• •••• ${k.last4 ?? '••••'}`}</Text>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}><Text {...fix} style={{ ...t, flexShrink: 1 }}>{k.nickname}</Text><Text {...fix} style={t}>{k.exp ?? ''}</Text></View>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: v, backgroundColor: 'rgba(24,38,62,0.78)', alignItems: 'center', justifyContent: 'center', gap: 6, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-60, 0] }) }] }]}>
         {veil === 'Frozen' ? <Icon name="snow" size={34} color="#DCEBFF" /> : null}<Text maxFontSizeMultiplier={FIXED_TEXT} style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800', letterSpacing: 1 }}>{veil ?? ''}</Text></Animated.View>

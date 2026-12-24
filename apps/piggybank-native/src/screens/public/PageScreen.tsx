@@ -11,7 +11,7 @@ import { Footer } from './Footer';
 import { useNav } from '../../nav';
 import { sitePath } from '../../links';
 import { onBackOnline } from '../../online';
-import { beacon, pub, useOpen, useTelegram } from './store';
+import { beacon, pub, useConsent, useOpen, useTelegram } from './store';
 
 // One screen for every public page. The server answers GET /page<path> with blocks; this loads them (skeleton, error, a
 // last copy when offline), lets a pull-down refresh, search the page or open the tray, and ends with the site footer.
@@ -43,6 +43,7 @@ export function PageScreen({ path: start }: { path: string }) {
   const nav = useNav();
   const [path, setPath] = useState(start);
   const [page, setPage] = useState<PageOut | null>(last.get(start) ?? null);
+  const asked = useConsent();
   const turn = useRef(0), had = useRef(!!page);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
@@ -53,11 +54,11 @@ export function PageScreen({ path: start }: { path: string }) {
     const r = await pub.page(path);
     if (mine !== turn.current) return;   // a newer question was asked, or the screen is gone
     setBusy(false);
-    if (r.ok) {
+    if (r.ok && r.data?.status) {
       const to = r.data.status === 'redirect' ? r.data.redirect : undefined;
       if (to && to !== path) { if (sitePath(to) === null) open(to); else setPath(sitePath(to)!); return; }
       had.current = true; last.set(path, r.data); setPage(r.data); setError(null);
-    } else setError(had.current ? `${r.error} Showing the last copy.` : r.error);
+    } else { const e = r.ok ? 'Something went wrong. Try again.' : r.error; setError(had.current ? `${e} Showing the last copy.` : e); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
   useEffect(() => { void Promise.resolve().then(load); void beacon('page_view', path); return () => { turn.current++; }; }, [load, path]);
@@ -79,8 +80,8 @@ export function PageScreen({ path: start }: { path: string }) {
     <PullActionsList data={rows} keyExtractor={(r: Row) => r.id} onRefresh={load} actions={ACTIONS} onAction={onAction} hasSearch onSearch={() => setFind(true)}
       contentContainerStyle={{ padding: space.l, gap: space.l }}
       bar={false}
-      header={<View style={{ gap: space.m, paddingBottom: rows.length ? 0 : space.m }}><ConsentCard />{find ? <Field label="Find on this page" value={q} onChangeText={setQ} autoFocus autoCapitalize="none" returnKeyType="search" /> : null}{error ? <><Note kind="bad">{error}</Note><Button title="Try again" kind="quiet" busy={busy} onPress={load} /></> : null}</View>}
+      header={asked !== null && !find && !error ? null : <View style={{ gap: space.m, paddingBottom: rows.length ? 0 : space.m }}><ConsentCard />{find ? <Field label="Find on this page" value={q} onChangeText={setQ} autoFocus autoCapitalize="none" returnKeyType="search" /> : null}{error ? <><Note kind="bad">{error}</Note><Button title="Try again" kind="quiet" busy={busy} onPress={load} /></> : null}</View>}
       ListEmptyComponent={<Empty title="Nothing matches" body="Clear the search to see the whole page." />}
-      renderItem={({ item }: { item: Row }) => item.kind === 'crumbs' ? <Crumbs trail={item.crumbs!} /> : item.kind === 'footer' ? (page.status === 'not_found' ? <><NotFoundView path={path} /><Footer path={path} /></> : <Footer path={path} />) : <Reveal i={item.i}><BlockView b={item.block!} acts={item.acts} path={path} /></Reveal>} />
+      renderItem={({ item }: { item: Row }) => item.kind === 'crumbs' ? <Crumbs trail={item.crumbs!} /> : item.kind === 'footer' ? (page.status === 'not_found' ? <><NotFoundView path={path} /><Footer path={path} bot={false} /></> : <Footer path={path} bot={!page.blocks.some((b) => b.t === 'cta' && b.kind === 'telegram')} />) : <Reveal i={item.i}><BlockView b={item.block!} acts={item.acts} path={path} /></Reveal>} />
   );
 }

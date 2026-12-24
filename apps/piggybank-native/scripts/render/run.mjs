@@ -25,13 +25,15 @@ await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
 const BASE = `http://127.0.0.1:${srv.address().port}`;
 
 // where each screen lives, who may see it, and what it is opened with
-const P = { About: '/about', Careers: '/careers', CareersItem: `/careers/${id.job}`, Compare: '/compare', CompareItem: '/compare/prepaid-card-vs-piggybank', CompareItemRest: '/compare/coins/btc-vs-eth', Contact: '/contact', Crypto: '/crypto', CryptoItemRest: '/crypto/bitcoin', CryptoListItem: '/crypto-list/b', AlternativesItem: '/alternatives/prepaid-card', AlternativesItemRest: '/alternatives/prepaid-card/for/travel',
-  Faq: '/faq', Fees: '/fees', Guide: '/guide', Home: '/', HowItWorks: '/how-it-works', In: '/in', InItem: '/in/canada', LegalItem: '/legal/privacy', NotFound: '/nothing-here', Play: '/play', Reviews: '/reviews', Search: '/search', SitePage: '/tiers', Spend: '/spend', SpendItem: '/spend/btc', SpendItemItem: '/spend/usdc/ethereum', SpendItemItemRest: '/spend/btc/bitcoin/in/canada', Status: '/status', TopUpItemItemFromItem: '/top-up/btc/bitcoin/from/metamask', Transparency: '/transparency', Unsubscribe: '/unsubscribe' };
+const P = { About: '/about', Careers: '/careers', CareersItem: `/careers/${id.job}`, Compare: '/compare', CompareItem: '/compare/prepaid-card-vs-piggybank', CompareItemRest: '/compare/networks/usdt/bep20-vs-trc20', Contact: '/contact', Crypto: '/crypto', CryptoItemRest: '/crypto/bitcoin', CryptoListItem: '/crypto-list/b', AlternativesItem: '/alternatives/prepaid-card', AlternativesItemRest: '/alternatives/prepaid-card/for/travel',
+  Faq: '/faq', Fees: '/fees', Guide: '/guide', Home: '/', HowItWorks: '/how-it-works', In: '/in', InItem: '/in/canada', LegalItem: '/legal/privacy', NotFound: '/nothing-here', Play: '/play', Reviews: '/reviews', Search: '/search', SitePage: '/tiers', Spend: '/spend', SpendItem: '/spend/usdt', SpendItemItem: '/spend/usdt/bep20', SpendItemItemRest: '/spend/usdt/bep20/at/airlines', Status: '/status', TopUpItemItemFromItem: '/top-up/usdt/bep20/from/metamask', Transparency: '/transparency', Unsubscribe: '/unsubscribe' };
 const params = { ...Object.fromEntries(Object.entries(P).map(([k, v]) => [k, { path: v }])), AccountCardsItemReveal: { id: id.card }, AccountConfirm: { t: 'A'.repeat(43) }, AccountInvoicesItem: { id: id.invoice }, AccountTransactionsItem: { id: id.tx }, UpdatesItem: { id: Number(id.update) },
   StaffCardholdersItem: { id: id.holder }, StaffChatItem: { id: id.chat }, StaffInboxItem: { chat: id.tg }, StaffLeadsItem: { id: id.lead }, StaffAcademyItem: { slug: F.lesson }, PartnersItemItem: { code: F.partner.code, secret: F.partner.secret } };
 const HOME = { card: ['/account', 'more'], team: ['/staff', 'more'], admin: ['/admin', 'overview'], investor: ['/investor', 'home'], explore: ['/', 'more'] };
 const portalOf = (n) => (/^(Admin)/.test(n) ? 'admin' : /^Staff(?!SignIn)/.test(n) ? 'team' : /^Investor/.test(n) ? 'investor' : /^(Card$|Account|Settings|Support|Updates)/.test(n) ? 'card' : 'explore');
-const tok = { card: F.card, biz: F.biz, team: S.staff.pb_staff_dev, investor: F.investor };
+// screens that need another person's account: a business owner's, and the buyer of the sample invoice
+const WHO = { AccountBusiness: 'biz', AccountInvoicesItem: 'amy', AccountConcierge: 'amy' };
+const tok = { card: F.card, amy: F.amy, biz: F.biz, team: S.staff.pb_staff_dev, investor: F.investor };
 const ROOTS = { card: ['card', 'activity', 'concierge', 'updates', 'more'], team: ['today', 'inbox', 'chat', 'leads', 'more'], admin: ['overview', 'cards', 'social', 'settings'], investor: ['home', 'documents', 'updates'], explore: ['home', 'crypto', 'learn', 'play', 'more'] };
 
 const b = await chromium.launch({ args: ['--no-sandbox'] }).catch(() => chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] }));
@@ -39,7 +41,7 @@ const problems = [];
 async function open(size, portal, extra = {}) {
   const [w, h, scale] = SIZES[size];
   const cx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: Number(arg('dpr', '1')), hasTouch: true, reducedMotion: 'reduce', colorScheme: 'dark' });
-  await cx.addInitScript(({ st, scale }) => { globalThis.__scale = scale; for (const [k, v] of Object.entries(st)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, { scale, st: { 'ss.piggybank.consent': 'no', ...(portal === 'card' ? { 'ss.piggybank.token': extra.who === 'biz' ? tok.biz : tok.card } : {}), ...(portal === 'team' || portal === 'admin' ? { 'ss.piggybank.staff': tok.team } : {}), ...(portal === 'investor' ? { 'ss.piggybank.investor': tok.investor } : {}), ...(extra.store ?? {}) } });
+  await cx.addInitScript(({ st, scale }) => { globalThis.__scale = scale; for (const [k, v] of Object.entries(st)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, { scale, st: { 'ss.piggybank.consent': 'no', ...(portal === 'card' ? { 'ss.piggybank.token': tok[extra.who ?? 'card'] } : {}), ...(portal === 'team' || portal === 'admin' ? { 'ss.piggybank.staff': tok.team } : {}), ...(portal === 'investor' ? { 'ss.piggybank.investor': tok.investor } : {}), ...(extra.store ?? {}) } });
   const g = await cx.newPage(); g.errs = [];
   g.on('pageerror', (e) => g.errs.push(`page error: ${e.message.slice(0, 160)}`));
   g.on('console', (m) => { if (m.type() === 'error' && /Warning|Error:|Uncaught|unique "key"|Cannot/.test(m.text())) g.errs.push(`console: ${m.text().slice(0, 160)}`); });
@@ -61,7 +63,7 @@ const layout = (g, tall) => g.evaluate((tall) => {
   const scrollsX = (e) => { for (let x = e.parentElement; x; x = x.parentElement) if (/(auto|scroll)/.test(getComputedStyle(x).overflowX) && x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflowY !== 'auto') return true; return false; };
   const box = [];
   for (const e of text) {
-    const r = document.createRange(); r.selectNodeContents(e); const rects = [...r.getClientRects()].filter((x) => x.width > 1 && x.height > 1); if (!rects.length) continue;
+    const r = document.createRange(); r.selectNodeContents(e); const own = e.getBoundingClientRect(), clamped = Number(getComputedStyle(e).webkitLineClamp) > 0; const rects = [...r.getClientRects()].filter((x) => x.width > 1 && x.height > 1 && !(clamped && x.top > own.bottom - 4)); if (!rects.length) continue;
     const c = getComputedStyle(e), all = { l: Math.min(...rects.map((x) => x.left)), r: Math.max(...rects.map((x) => x.right)), t: Math.min(...rects.map((x) => x.top)), b: Math.max(...rects.map((x) => x.bottom)) };
     if ((all.r > W + 1 || all.l < -1) && !scrollsX(e) && c.overflow !== 'hidden') say('off the side', e, ` ${Math.round(all.l)}..${Math.round(all.r)} of ${W}`);
     if (e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && c.display !== 'inline' && !/ellipsis/.test(c.textOverflow) && c.overflowX !== 'visible') say('cut off', e);
@@ -73,8 +75,9 @@ const layout = (g, tall) => g.evaluate((tall) => {
     // text cut by a box around it that hides what is outside
     for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if (s.overflowY === 'hidden' || s.overflowX === 'hidden') { const v = x.getBoundingClientRect(); if (v.width > 0 && v.height > 0 && v.height < innerHeight * 0.8 && (all.b > v.bottom + 3 || all.t < v.top - 3 || all.r > v.right + 3)) say('cut by its box', e); break; } if (/(auto|scroll)/.test(s.overflowY)) break; }
     // what is scrolled under a bar is not on the screen
+    let side = { l: -1e6, r: 1e6 }; for (let x = e; x && x !== document.body; x = x.parentElement) if (/(auto|scroll|hidden)/.test(getComputedStyle(x).overflowX)) { const v = x.getBoundingClientRect(); side = { l: Math.max(side.l, v.left), r: Math.min(side.r, v.right) }; }
     let clip = { t: -1e6, b: 1e6 }; for (let x = e; x && x !== document.body; x = x.parentElement) if (/(auto|scroll|hidden)/.test(getComputedStyle(x).overflowY)) { const v = x.getBoundingClientRect(); clip = { t: Math.max(clip.t, v.top), b: Math.min(clip.b, v.bottom) }; }
-    for (const x of rects) { const t = Math.max(clip.t, x.top + x.height * 0.15), b = Math.min(clip.b, x.bottom - x.height * 0.15); if (b - t > 2) box.push({ e, l: x.left, r: x.right, t, b }); }
+    for (const x of rects) { const t = Math.max(clip.t, x.top + x.height * 0.15), b = Math.min(clip.b, x.bottom - x.height * 0.15); const l = Math.max(side.l, x.left), rr = Math.min(side.r, x.right); if (b - t > 2 && rr - l > 2) box.push({ e, l, r: rr, t, b }); }
   }
   const top = (o) => { const x = Math.min(W - 1, Math.max(0, (o.l + o.r) / 2)), y = (o.t + o.b) / 2; if (y < 0 || y > innerHeight) return tall; const at = document.elementFromPoint(x, y); return !!at && (at.contains(o.e) || o.e.contains(at)); };
   for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) { const A = box[i], B = box[j]; if (A.e === B.e || A.e.contains(B.e) || B.e.contains(A.e)) continue; if (Math.min(A.r, B.r) - Math.max(A.l, B.l) > 3 && Math.min(A.b, B.b) - Math.max(A.t, B.t) > 2 && (top(A) || top(B)) && !!A.e.closest('[role=dialog]') === !!B.e.closest('[role=dialog]')) say('text over text', A.e, ` and "${B.e.textContent.trim().slice(0, 40)}"`); }
@@ -100,7 +103,7 @@ async function every(size, each, extra = {}) {
     if (!only) for (const t of ROOTS[portal]) { g.errs.length = 0; await tab(g, t); await each(g, portal, `${portal}-${t}`, null); await g.setViewportSize({ width: SIZES[size][0], height: SIZES[size][1] }); }
     for (const n of list) {
       g.errs.length = 0;
-      if (n === 'AccountBusiness') { const z = await open(size, 'card', { ...extra, who: 'biz' }); await page(z, 'card', n); await each(z, portal, n, n); await z.context().close(); continue; }
+      if (WHO[n]) { const z = await open(size, 'card', { ...extra, who: WHO[n] }); await page(z, 'card', n); await each(z, portal, n, n); await z.context().close(); continue; }
       await page(g, portal, n); g = (await each(g, portal, n, n)) ?? g;
       await g.setViewportSize({ width: SIZES[size][0], height: SIZES[size][1] });
       if (await g.evaluate(() => { const n = globalThis.__app.nav; if (n.canGoBack()) n.goBack(); return !document.getElementById('root').textContent; })) { note(n, ['the app is blank after this screen']); await g.context().close(); g = await open(size, portal, extra); }
@@ -161,7 +164,7 @@ if (mode === 'tap') {
     let g = await fresh();
     const list = [...(only ? [] : ROOTS[portal].map((t) => ({ t }))), ...NAMES.filter((n) => portalOf(n) === portal).map((n) => ({ n }))];
     for (const x of list) {
-      const biz = x.n === 'AccountBusiness'; if (biz) { await g.context().close(); g = await fresh('biz'); }
+      const biz = WHO[x.n]; if (biz) { await g.context().close(); g = await fresh(biz); }
       const show = async () => { await go(g, HOME[portal][0]); if (x.t) { await tab(g, x.t); } else { await tab(g, HOME[portal][1]); await page(g, portal, x.n); } await g.setViewportSize({ width: 393, height: 2600 }); await g.waitForTimeout(200); };
       const name = x.n ?? `${portal}-${x.t}`; await show();
       const first = await controls(g), seen = new Set();
@@ -177,7 +180,7 @@ if (mode === 'tap') {
         if (is === was && g.calls === calls && !c.chosen) { await g.waitForTimeout(700); if ((await state(g)) === was && g.calls === calls) dead.push(`${name} "${c.label}"`); }
         if (await g.getByText('This page did not open').count()) note(`${name} "${c.label}"`, ['the screen failed']);
         note(`${name} "${c.label}"`, g.errs);
-        if (is !== was) { if (!(await g.evaluate(() => document.getElementById('root').innerText.trim()))) { note(`${name} "${c.label}"`, ['blank app']); await g.context().close(); g = await fresh(biz ? 'biz' : undefined); } await g.keyboard.press('Escape'); await g.evaluate(() => { const c = [...document.querySelectorAll('[role=button][aria-label=Close],button[aria-label=Close]')].filter((e) => e.checkVisibility()); c.pop()?.click(); }); await g.waitForTimeout(120); await show(); }
+        if (is !== was) { if (!(await g.evaluate(() => document.getElementById('root').innerText.trim()))) { note(`${name} "${c.label}"`, ['blank app']); await g.context().close(); g = await fresh(biz); } await g.keyboard.press('Escape'); await g.evaluate(() => { const c = [...document.querySelectorAll('[role=button][aria-label=Close],button[aria-label=Close]')].filter((e) => e.checkVisibility()); c.pop()?.click(); }); await g.waitForTimeout(120); await show(); }
       }
       if (biz) { await g.context().close(); g = await fresh(); }
     }

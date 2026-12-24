@@ -76,8 +76,9 @@ export type Session = { token: string; expires_in_days: number };
 export interface CheckIssue { key: string; severity: string; message: string; fix: string }
 export interface DataChecks { mine: CheckIssue[]; businesses: Array<{ id: string; name: string; issues: CheckIssue[] }> }
 /** The lines the account home shows: who, then must fix or please check, the message and the fix. */
-export const checkLines = (d: DataChecks | null): Array<{ key: string; blocking: boolean; text: string }> => !d ? [] : [
-  ...d.mine.map((i) => ({ key: `me:${i.key}`, blocking: i.severity === 'blocking', text: `${i.severity === 'blocking' ? 'Must fix' : 'Please check'}: ${i.message} ${i.fix}` })),
+export const checkLines = (d: DataChecks | null, pinSet = true): Array<{ key: string; blocking: boolean; text: string }> => !d ? [] : [
+  // the account home already asks for the PIN in its own line
+  ...d.mine.filter((i) => pinSet || !/\bPIN\b/.test(i.message)).map((i) => ({ key: `me:${i.key}`, blocking: i.severity === 'blocking', text: `${i.severity === 'blocking' ? 'Must fix' : 'Please check'}: ${i.message} ${i.fix}` })),
   ...d.businesses.flatMap((b) => b.issues.map((i) => ({ key: `${b.id}:${i.key}`, blocking: i.severity === 'blocking', text: `${b.name}: ${i.message} ${i.fix}` })))];
 
 export function createAccount(c: Client) {
@@ -169,7 +170,11 @@ export function byDay<T extends { at: string }>(rows: T[]): Array<{ day: string;
 }
 /** What a payment's state says beside its amount. A declined payment took no money, so it is never written like one that did. */
 export const txState = (t: Pick<TxJson, 'status' | 'refunded_cents'>): { text: string; tone?: 'ok' | 'bad' | 'warn' } =>
-  t.status === 'declined' ? { text: 'Declined, no money taken', tone: 'bad' } : t.status === 'pending' ? { text: 'Pending', tone: 'warn' } : t.status === 'reversed' ? { text: 'Released' } : t.refunded_cents > 0 ? { text: 'Refunded', tone: 'ok' } : { text: label(t.status) };
+  t.status === 'declined' ? { text: 'Declined', tone: 'bad' } : t.status === 'pending' ? { text: 'Pending', tone: 'warn' } : t.status === 'reversed' ? { text: 'Released' } : t.refunded_cents > 0 ? { text: 'Refunded', tone: 'ok' } : { text: label(t.status) };
+/** The card exists and can be used: not one still being made or still in the post. */
+export const made = (status: string): boolean => status !== 'pending_issue' && status !== 'pending_ship';
+/** "1 point per dollar" or "1.5 points per dollar". */
+export const perDollar = (n: number | string): string => `${n} ${Number(n) === 1 ? 'point' : 'points'} per dollar`;
 /** The time of a saved copy, in the phone's own time: "14:05", or the day too when it is older. */
 export function savedAt(iso: string, now = new Date()): string {
   const d = new Date(iso), t = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;

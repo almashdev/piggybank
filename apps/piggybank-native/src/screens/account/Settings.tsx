@@ -72,11 +72,11 @@ function WidgetBox() {
 }
 function TopicsBox() {
   const { c } = useTheme();
-  const { data, error, reload } = useLoad(() => api.notifications());
+  const { data, error, busy: asking, reload } = useLoad(() => api.notifications());
   const [edit, setEdit] = useState<NotifyPrefs | null>(null);
   const { busy, run, note } = useRun();
   const p = edit ?? data;
-  if (!p) return <Card><H2>What we send you</H2>{error ? <><Note kind="bad">{error}</Note><Button title="Try again" kind="quiet" onPress={reload} /></> : <Skeleton lines={4} />}</Card>;
+  if (!p) return <Card><H2>What we send you</H2>{error || !asking ? <><Note kind="bad">{error ?? 'Something went wrong. Try again.'}</Note><Button title="Try again" kind="quiet" onPress={reload} /></> : <Skeleton lines={4} />}</Card>;
   const flip = (topic: string, ch: keyof typeof CHANNEL) => setEdit({ ...p, topics: p.topics.map((t) => (t.topic === topic ? { ...t, [ch]: !t[ch] } : t)) });
   const save = () => {
     const prefs: Record<string, boolean> = {};
@@ -108,12 +108,12 @@ function TopicsBox() {
 
 // Sign-in settings, as the site's settings page: email address, password, Telegram.
 function SignInBox() {
-  const { data: st, error, reload: load } = useLoad(() => acct.settings());
+  const { data: st, error, busy: asking, reload: load } = useLoad(() => acct.settings());
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [again, setAgain] = useState('');
   const em = useRun(() => setEmail('')); const pass = useRun(async () => { setPw(''); setAgain(''); await load(); }); const tg = useRun(load);
-  if (!st) return error ? <Card><Note kind="bad">{error}</Note><Button title="Try again" kind="quiet" onPress={load} /></Card> : <Skeleton lines={3} />;
+  if (!st) return error || !asking ? <Card><Note kind="bad">{error ?? 'Something went wrong. Try again.'}</Note><Button title="Try again" kind="quiet" onPress={load} /></Card> : <Skeleton lines={3} />;
   return (
     <>
       <Card>

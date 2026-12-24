@@ -5,7 +5,7 @@ import { space } from '../../ui/theme';
 import { acct } from '../../account-api';
 import { useNav } from '../../nav';
 import type { Answer } from '@almash/kit/native-app/api-core';
-import { PRESETS, day, label, pinOk, usd, type CardJson, type Cards } from '../../account';
+import { PRESETS, day, label, made, pinOk, usd, type CardJson, type Cards } from '../../account';
 import { CardFace, Choice, Hint, Page, PinField, Safety, Section, useRun } from './parts';
 
 // Cards: freeze and unfreeze, limits, where the card works, blocked shops, name and colour, lost card, end a card, a new
@@ -59,7 +59,7 @@ function One({ c, d, reload, first }: { c: CardJson; d: Cards; reload: () => Pro
   const [sheet, setSheet] = useState<null | 'limits' | 'where' | 'name' | 'lost' | 'end'>(first ?? null);
   const [confirm, setConfirm] = useState('');
   const { busy, run, note, setMsg } = useRun(async () => { setSheet(null); setPin(''); setConfirm(''); await reload(); });
-  const wait = c.status === 'pending_issue';
+  const wait = !made(c.status);
   const pinRun = (fn: () => Promise<Answer<{ say?: string }>>) => run(async () => { const r = await fn(); if (!r.ok) setPin(''); return r; });
   const show = (s: 'limits' | 'where' | 'name' | 'lost' | 'end') => { setPin(''); setMsg(null); setSheet(s); };
   const by = c.frozen_by ? ` (by ${c.frozen_by === 'user' ? 'you' : c.frozen_by === 'pause' ? 'your pause' : c.frozen_by === 'lost' ? 'the lost card steps' : 'PiggyBank'})` : '';
@@ -72,7 +72,7 @@ function One({ c, d, reload, first }: { c: CardJson; d: Cards; reload: () => Pro
       <Hint>Spent today {usd(c.spent_today)} · this month {usd(c.spent_month)}</Hint>
       {c.status === 'active' ? <Button title="Freeze" kind="quiet" busy={busy} onPress={() => run(() => acct.act('card_freeze', { card: c.id }))} /> : null}
       {c.status === 'frozen' && ['user', 'lost'].includes(c.frozen_by ?? '') ? <><PinField value={pin} onChange={setPin} label="PIN (needed to unfreeze)" /><Button title="Unfreeze" busy={busy} disabled={!pinOk(pin)} onPress={() => pinRun(() => acct.act('card_unfreeze', { card: c.id, pin }))} /></> : null}
-      {c.status !== 'pending_issue' ? <Button title="Show card details" onPress={() => nav.push('AccountCardsItemReveal', { id: c.id })} /> : null}
+      {!wait ? <Button title="Show card details" onPress={() => nav.push('AccountCardsItemReveal', { id: c.id })} /> : null}
       {wait ? <Hint>{c.kind === 'physical' ? 'Your card is on its way. You can use it once it arrives and you activate it.' : 'Your card is being made. This takes a few seconds.'}</Hint> : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         <Button title="Limits" kind="quiet" onPress={() => show('limits')} />
         <Button title="Where it works" kind="quiet" onPress={() => show('where')} />

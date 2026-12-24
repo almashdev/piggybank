@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Button, Card, H2, Note, P } from '../../ui/ui';
+import { Button, Card, Empty, H2, Note, P } from '../../ui/ui';
 import { acct } from '../../account-api';
 import { useNav } from '../../nav';
 import { canBuyTier } from '../../flags';
-import { day, pct, usd, type Tier, type TierRow } from '../../account';
+import { day, pct, perDollar, usd, type Tier, type TierRow } from '../../account';
 import { Bar, Choice, Hint, Kv, Page, PinField, Section, useRun } from './parts';
 
 // Your tier and every tier: points, referral share, limits, perks, how to get it, and buying a paid tier from your balance.
@@ -11,11 +11,12 @@ export function AccountTier() {
   return <Page title="Your tier" load={() => acct.tier()}>{(d, reload) => <Body d={d} reload={reload} />}</Page>;
 }
 function Body({ d, reload }: { d: Tier; reload: () => Promise<void> }) {
-  const cur = d.tiers.find((t) => t.key === d.tier) ?? d.tiers[0]!;
+  const cur = d.tiers.find((t) => t.key === d.tier) ?? d.tiers[0];
+  if (!cur) return <Empty title="The tiers are not here right now" body="Pull down to ask again. Your points and your balance are safe." />;
   return (
     <>
       <Card><Hint>You are</Hint><H2>{cur.name}</H2>
-        <Hint>{`${cur.design}. ${cur.rate} points per dollar.${d.source === 'paid' && d.paid_until ? ` Paid until ${day(d.paid_until)}.` : ''}${d.my_vault ? ` Vault No. ${String(d.my_vault.number).padStart(3, '0')} (${d.my_vault.status}).` : ''}`}</Hint></Card>
+        <Hint>{`${cur.design}. ${perDollar(cur.rate)}.${d.source === 'paid' && d.paid_until ? ` Paid until ${day(d.paid_until)}.` : ''}${d.my_vault ? ` Vault No. ${String(d.my_vault.number).padStart(3, '0')} (${d.my_vault.status}).` : ''}`}</Hint></Card>
       {d.grace_until ? <Note kind="warn">{`Your tier changes on ${day(d.grace_until)} unless your 90-day spend reaches the level again. Your points are never touched.`}</Note> : null}
       <Hint>Tiers follow your settled spend over the last 90 days: upgrades happen at once; a tier only goes down at the quarterly review, after 30 days' notice. A paid tier lasts its whole term.</Hint>
       {d.tiers.map((t) => <Row2 key={t.key} t={t} d={d} cur={cur} reload={reload} />)}

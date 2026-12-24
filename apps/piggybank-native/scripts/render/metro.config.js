@@ -11,6 +11,7 @@ c.resolver.resolveRequest = (ctx, name, platform) => {
   if (map[name]) return file(map[name]);
   const r = ctx.resolveRequest(ctx, name, platform), from = ctx.originModulePath;
   if (r.filePath && !from.startsWith(S)) {
+    if (/react-native-web\/dist\/(cjs\/)?exports\/useWindowDimensions\/index\.js$/.test(r.filePath)) return file('useWindowDimensions.js');
     // text at the phone's larger sizes, and the phone's question boxes: react-native-web has neither
     if (/react-native-web\/dist\/(cjs\/)?exports\/Text\/index\.js$/.test(r.filePath)) return file('Text.js');
     if (/react-native-web\/dist\/(cjs\/)?exports\/Alert\/index\.js$/.test(r.filePath)) return file('Alert.js');
