@@ -17,19 +17,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ g
     <section className="panel"><h2>Add or update a fact</h2>
       <p className="hint">Subject: own (our fee schedule), coin:usdt, pair:usdt/trc20, wallet:name, topup:usdt/trc20/name. Wording about legality, identity checks or guarantees is refused.</p>
       <Do tier="admin" name="seo_fact_set" path={P} submit="Save fact" inline={false}>
-        <div className="row"><input className="input" style={{ maxWidth: 220 }} name="subject" aria-label="Subject" placeholder="pair:usdt/trc20" required /><input className="input" style={{ maxWidth: 220 }} name="label" aria-label="Label" placeholder="Minimum top-up" required maxLength={80} /><input className="input" style={{ maxWidth: 220 }} name="value" aria-label="Value" required maxLength={300} /></div>
+        <div className="row"><input className="input" style={{ maxWidth: 220 }} name="subject" aria-label="Subject" placeholder="pair:usdt/trc20" required /><input className="input" style={{ maxWidth: 220 }} name="label" aria-label="Label" placeholder="Minimum top-up" required maxLength={80} /><input className="input" style={{ maxWidth: 220 }} name="value" aria-label="Value" placeholder="Value" required maxLength={300} /></div>
         <div className="row"><input className="input" style={{ maxWidth: 320 }} name="source" aria-label="Source" placeholder="Issuer fee schedule" required maxLength={200} /><input className="input" style={{ maxWidth: 180 }} name="as_of" type="date" aria-label="Checked on" /></div>
       </Do></section>
     <h2>Facts</h2>
     <Table rows={s.facts} rowKey={(f) => String(f.id)} empty="No facts yet. Until the issuer schedule is entered, the fees page says it is being confirmed." cols={[
       { label: 'Subject', cell: (f) => <span className="mono">{f.subject}</span> }, { label: 'Label', cell: (f) => f.label }, { label: 'Value', cell: (f) => f.value }, { label: 'Source', cell: (f) => `${f.source}, ${f.as_of}` },
-      { label: '', cell: (f) => <Do tier="admin" name="seo_fact_delete" path={P} set={{ id: f.id }} submit="Remove" /> }]} />
+      { label: 'Action', cell: (f) => <Do tier="admin" name="seo_fact_delete" path={P} set={{ id: f.id }} submit="Remove" confirm="The public pages stop showing this fact at once." /> }]} />
     <h2>Coins</h2>
     <Table rows={s.coins} rowKey={(c) => c.slug} empty="" cols={[{ label: 'Coin', cell: (c) => `${c.symbol} (${c.name})` }, { label: 'Accepted by the card', cell: (c) => <Badge s={c.accepted ? 'active' : 'off'} /> },
-      { label: '', cell: (c) => <Do tier="admin" name="seo_term_set" path={P} set={{ kind: 'coin', slug: c.slug, on: !c.accepted }} submit={c.accepted ? 'Switch off' : 'Switch on'} /> }]} />
+      { label: 'Action', cell: (c) => <Do tier="admin" name="seo_term_set" path={P} set={{ kind: 'coin', slug: c.slug, on: !c.accepted }} submit={c.accepted ? 'Switch off' : 'Switch on'} /> }]} />
     <h2>Coin and network routes</h2>
     <Table rows={s.pairs} rowKey={(x) => `${x.coin}/${x.network}`} empty="" cols={[{ label: 'Route', cell: (x) => `${x.coin.toUpperCase()} on ${x.network}` }, { label: 'Accepted', cell: (x) => <Badge s={x.accepted ? 'active' : 'off'} /> },
-      { label: '', cell: (x) => <Do tier="admin" name="seo_term_set" path={P} set={{ kind: 'pair', slug: x.coin, network: x.network, on: !x.accepted }} submit={x.accepted ? 'Switch off' : 'Switch on'} /> }]} />
+      { label: 'Action', cell: (x) => <Do tier="admin" name="seo_term_set" path={P} set={{ kind: 'pair', slug: x.coin, network: x.network, on: !x.accepted }} submit={x.accepted ? 'Switch off' : 'Switch on'} /> }]} />
     <section className="panel"><h2>Wallets and other cards</h2><p className="hint">A wallet makes top-up guides for every accepted route. A card makes a comparison page that shows only our own numbers.</p>
       <Do tier="admin" name="seo_term_set" path={P} set={{ on: true }} submit="Add">
         <select className="input" name="kind" aria-label="Kind"><option value="wallet">Wallet or exchange</option><option value="card">Other card</option></select>

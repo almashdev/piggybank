@@ -37,7 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
 async function Overview({ q }: { q: string }) {
   const o = await read<O>('admin', 'card_overview', { q });
   return (<>
-    {o.issuer_mode !== 'live' && <p className="alert">Issuer mode is {o.issuer_mode}. {o.issuer_mode === 'fake' ? 'Everything is test data from the test issuer.' : 'Card features are off.'} The live Blowfish connection starts once its API is shared.</p>}
+    {o.issuer_mode !== 'live' && <p className="alert">Issuer mode is {o.issuer_mode}. {o.issuer_mode === 'fake' ? 'Everything is test data from the test issuer.' : 'Card features are off.'} The live issuer connection starts once its API is shared.</p>}
     <Tiles items={[{ k: 'Cardholders', v: o.holders }, { k: 'Sign-ups today', v: o.signups_today }, { k: 'Balances', v: usd(o.balances_cents) }, { k: 'Held for payments', v: usd(o.holds_cents) },
       { k: 'Top-ups today', v: usd(o.topups_today_cents) }, { k: 'Spend today', v: usd(o.volume_today_cents) }, { k: 'Approved today', v: o.approval_pct === null ? 'none yet' : `${o.approval_pct}%` }, { k: 'Funding fees earned', v: usd(o.fees_cents) },
       { k: 'Open cases', v: o.cases_open, href: '/staff/cases', warn: o.cases_late > 0 }, { k: 'Late cases', v: o.cases_late, href: '/staff/cases', warn: o.cases_late > 0 },
@@ -50,7 +50,7 @@ async function Overview({ q }: { q: string }) {
     <section className="panel"><h2>Cardholders</h2>
       <form method="get" className="row"><input type="hidden" name="view" value="overview" /><label className="sr" htmlFor="q">Search</label><input className="input" id="q" name="q" defaultValue={q} placeholder="email, @handle, code or id" /><button className="btn btn--sm" type="submit">Search</button></form>
       <Table rows={o.holders_list} rowKey={(h) => h.id} empty="No cardholders yet." cols={[{ label: 'Who', cell: (h) => <Link href={`/staff/cardholders/${h.id}`}>{h.name}</Link> }, { label: 'Tier', cell: (h) => label(h.tier) }, { label: 'Balance', cell: (h) => usd(h.balance_cents) },
-        { label: 'Joined', cell: (h) => when(h.created_at) }, { label: '', cell: (h) => (h.restricted ? <span className="badge badge--hot">Restricted</span> : '') }]} /></section>
+        { label: 'Joined', cell: (h) => when(h.created_at) }, { label: 'Note', cell: (h) => (h.restricted ? <span className="badge badge--hot">Restricted</span> : '') }]} /></section>
   </>);
 }
 async function Approvals({ path }: { path: string }) {
@@ -60,20 +60,20 @@ async function Approvals({ path }: { path: string }) {
       <p>{a.summary}{a.holder && <> <Link href={`/staff/cardholders/${a.holder}`}>Open the cardholder</Link></>}</p>
       {a.diff.length > 0 && <ul className="acc-diff">{a.diff.map((d) => <li key={d.label}>{d.label}: <del>{d.old}</del> to <strong>{d.new}</strong></li>)}</ul>}
       <p className="hint">Asked by {a.by}, {when(a.at)}{a.decided_at ? `. ${a.approved ? 'Approved' : 'Refused'} by ${a.decider}` : a.mine ? '. Another Admin decides' : ''}</p></div>
-      {!a.decided_at && !a.mine && <span className="row"><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: true }} submit="Approve" done="Approved and applied." /><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: false }} submit="Refuse" done="Refused." /></span>}</li>)}</ul>}</section>);
+      {!a.decided_at && !a.mine && <span className="row"><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: true }} submit="Approve" done="Approved and applied." confirm={`${a.summary}. This is applied at once.`} /><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: false }} submit="Refuse" done="Refused." confirm="The change is dropped. The Admin who asked has to ask again." /></span>}</li>)}</ul>}</section>);
 }
 async function Referrals({ path }: { path: string }) {
   const rows = await read<Ref[]>('admin', 'card_referrals');
   return (<section className="panel"><h2>Referral payouts</h2><p className="hint">Paid into the referrer&apos;s card balance after the refund window, always within 14 days of the referred purchase. Finance gets a to-do 2 days before any unpaid one is due.</p>
     <Table rows={rows} rowKey={(e) => String(e.id)} empty="No referral earnings yet." cols={[{ label: 'Amount', cell: (e) => usd(e.cents) }, { label: 'Referrer', cell: (e) => <Link href={`/staff/cardholders/${e.referrer}`}>{e.referrer.slice(0, 8)}</Link> },
       { label: 'Status', cell: (e) => <>{label(e.status)}{e.late && <span className="badge badge--hot"> Late</span>}</> }, { label: 'Due', cell: (e) => (e.paid_at ? `paid ${when(e.paid_at)}` : when(e.due_at)) },
-      { label: '', cell: (e) => (e.status === 'pending' ? <Do tier="admin" name="card_referral_set" path={path} set={{ id: e.id, status: 'held', note: 'Held for review' }} submit="Hold" done="Held." /> : e.status === 'held' ? <Do tier="admin" name="card_referral_set" path={path} set={{ id: e.id, status: 'pending' }} submit="Release" done="Released." /> : '') }]} /></section>);
+      { label: 'Action', cell: (e) => (e.status === 'pending' ? <Do tier="admin" name="card_referral_set" path={path} set={{ id: e.id, status: 'held', note: 'Held for review' }} submit="Hold" done="Held." /> : e.status === 'held' ? <Do tier="admin" name="card_referral_set" path={path} set={{ id: e.id, status: 'pending' }} submit="Release" done="Released." /> : '') }]} /></section>);
 }
 async function Redemptions({ path }: { path: string }) {
   const rows = await read<Red[]>('admin', 'card_redemptions');
   return (<section className="panel"><h2>Redemptions</h2>
     <Table rows={rows} rowKey={(r) => r.id} empty="No redemptions yet." cols={[{ label: 'When', cell: (r) => when(r.at) }, { label: 'Kind', cell: (r) => `${label(r.kind)}${r.item ? `: ${r.item}` : ''}` }, { label: 'Points', cell: (r) => pts(r.points) }, { label: 'Value', cell: (r) => usd(r.value_cents) },
-      { label: 'Status', cell: (r) => (r.kind === 'merch' && r.status === 'requested' ? <span className="row"><Do name="card_merch_done" path={path} set={{ id: r.id }} submit="Sent" done="Marked sent." /><Do name="card_merch_done" path={path} set={{ id: r.id, cancel: true }} submit="Cannot send" done="Points returned." /></span> : label(r.status)) }]} /></section>);
+      { label: 'Status', cell: (r) => (r.kind === 'merch' && r.status === 'requested' ? <span className="row"><Do name="card_merch_done" path={path} set={{ id: r.id }} submit="Sent" done="Marked sent." confirm="Only after the parcel has left. The person is told." /><Do name="card_merch_done" path={path} set={{ id: r.id, cancel: true }} submit="Cannot send" done="Points returned." confirm="The order ends and the points go back to the person." /></span> : label(r.status)) }]} /></section>);
 }
 async function Rules({ path }: { path: string }) {
   const t = await read<Tiers>('admin', 'card_tiers');
@@ -89,7 +89,7 @@ async function Rules({ path }: { path: string }) {
           <span key={k} className="field"><label className="label" htmlFor={`${String(x.key)}-${k}`}>{l}</label><input className="input" id={`${String(x.key)}-${k}`} name={k} defaultValue={String(v ?? '')} type={k === 'effective_from' ? 'date' : 'text'} inputMode={k === 'effective_from' || k === 'perks' ? undefined : 'decimal'} /></span>)}
       </Do>)}</section>
     <section className="panel"><h2>No points on these kinds of shop</h2>
-      <Table rows={t.exclusions} rowKey={(x) => String(x.mcc)} empty="None." cols={[{ label: 'MCC', cell: (x) => x.mcc }, { label: 'Why', cell: (x) => x.reason }, { label: '', cell: (x) => <Do tier="admin" name="card_mcc_set" path={path} set={{ mcc: x.mcc, reason: x.reason, active: !x.active }} submit={x.active ? 'Let it earn' : 'Exclude again'} done="Saved." /> }]} />
+      <Table rows={t.exclusions} rowKey={(x) => String(x.mcc)} empty="None." cols={[{ label: 'MCC', cell: (x) => x.mcc }, { label: 'Why', cell: (x) => x.reason }, { label: 'Action', cell: (x) => <Do tier="admin" name="card_mcc_set" path={path} set={{ mcc: x.mcc, reason: x.reason, active: !x.active }} submit={x.active ? 'Let it earn' : 'Exclude again'} done="Saved." /> }]} />
       <Do tier="admin" name="card_mcc_set" path={path} submit="Exclude" done="Saved." inline={false}><label className="label" htmlFor="mcc">MCC</label><input className="input" id="mcc" name="n:mcc" inputMode="numeric" required /><label className="label" htmlFor="mccr">Why</label><input className="input" id="mccr" name="reason" required maxLength={80} /></Do></section>
     <section className="panel"><h2>Decline messages</h2><p className="hint">What the person reads, and the fix. {'{short}'} becomes the top-up needed, fee included.</p>
       {t.declines.map((d) => <Do key={d.code} tier="admin" name="card_decline_set" path={path} set={{ code: d.code }} submit="Save" done="Saved." inline={false}><h3>{label(d.code)}</h3>
@@ -110,7 +110,7 @@ async function Leaderboard({ path }: { path: string }) {
     <section className="panel"><h2>Prizes</h2><p className="hint">Made on the first of each month for the month before. Nothing is paid until you approve it here; then it lands on the card balance within a minute. The amounts are the setting &quot;Leaderboard prizes&quot;.</p>
       <Table rows={z.rows} rowKey={(r) => r.id} empty="No prizes yet. The first list is made after a month with someone on the board." cols={[{ label: 'Month', cell: (r) => r.month }, { label: 'Place', cell: (r) => r.place }, { label: 'Name', cell: (r) => <Link href={`/staff/cardholders/${r.holder}`}>{r.name}</Link> },
         { label: 'Friends', cell: (r) => r.active }, { label: 'Prize', cell: (r) => usd(r.cents) }, { label: 'Check', cell: (r) => r.flag ?? 'Clear' },
-        { label: 'Status', cell: (r) => (r.status === 'waiting' ? <span className="row" style={{ whiteSpace: 'nowrap', flexWrap: 'nowrap' }}><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: true }} submit="Approve" done="Approved. It is paid within a minute." /><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: false }} submit="Decline" done="Declined." /></span>
+        { label: 'Status', cell: (r) => (r.status === 'waiting' ? <span className="acts"><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: true }} submit="Approve" done="Approved. It is paid within a minute." confirm={`${usd(r.cents)} goes to the card balance of ${r.name} within a minute.`} /><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: false }} submit="Decline" done="Declined." confirm={`${r.name} gets no prize for ${r.month}.`} /></span>
           : `${label(r.status)}${r.by ? ` by ${r.by}` : ''}${r.paid_at ? `, ${when(r.paid_at)}` : ''}`) }]} /></section></>);
 }
 async function Broadcasts({ path }: { path: string }) {
@@ -126,7 +126,7 @@ async function Broadcasts({ path }: { path: string }) {
       <Table rows={rows} rowKey={(b) => b.id} empty="No broadcasts yet." cols={[{ label: 'When', cell: (b) => when(b.at) }, { label: 'Message', cell: (b) => <span style={{ overflowWrap: 'anywhere' }}>{b.body.slice(0, 140)}</span> },
         { label: 'Audience', cell: (b) => label(b.audience) }, { label: 'Status', cell: (b) => `${label(b.status)}${b.status === 'sending' || b.status === 'sent' ? `: ${b.sent} of ${b.recipients}` : ` (${b.recipients} people)`}` },
         { label: 'By', cell: (b) => `${b.by}${b.decider ? `, decided by ${b.decider}` : ''}` },
-        { label: '', cell: (b) => (['waiting', 'approved', 'sending'].includes(b.status) ? <Do tier="admin" name="card_broadcast_cancel" path={path} set={{ id: b.id }} submit="Stop" done="Stopped." /> : '') }]} /></section>
+        { label: 'Action', cell: (b) => (['waiting', 'approved', 'sending'].includes(b.status) ? <Do tier="admin" name="card_broadcast_cancel" path={path} set={{ id: b.id }} submit="Stop" done="Stopped." confirm="Nobody else gets this message. It cannot start again." /> : '') }]} /></section>
   </>);
 }
 /** The audience preview: how many people, and the exact text, before asking for approval. */
@@ -144,8 +144,8 @@ async function Shipments({ path }: { path: string }) {
       { label: 'Next', cell: (r) => <span className="stack">
         {r.has_address && <ActionForm action={shipmentAddressAction} submit="Open the address" className="inline" small><input type="hidden" name="id" value={r.id} /></ActionForm>}
         {r.status === 'ordered' && r.tier === 'vault' && <Do tier="admin" name="card_shipment_set" path={path} set={{ id: r.id, status: 'engraving' }} submit="Engraving" done="Saved." />}
-        {['ordered', 'engraving'].includes(r.status) && <Do tier="admin" name="card_shipment_set" path={path} set={{ id: r.id, status: 'shipped' }} submit="Shipped" done="Saved. The cardholder is told."><label className="sr" htmlFor={`tr-${r.id}`}>Tracking</label><input className="input" id={`tr-${r.id}`} name="tracking" placeholder="Tracking number" required minLength={4} maxLength={80} /></Do>}
+        {['ordered', 'engraving'].includes(r.status) && <Do tier="admin" name="card_shipment_set" path={path} set={{ id: r.id, status: 'shipped' }} submit="Shipped" done="Saved. The cardholder is told." confirm="Check the tracking number. The cardholder is told at once."><label className="sr" htmlFor={`tr-${r.id}`}>Tracking</label><input className="input" id={`tr-${r.id}`} name="tracking" placeholder="Tracking number" required minLength={4} maxLength={80} /></Do>}
         {r.status === 'shipped' && <Do tier="admin" name="card_shipment_set" path={path} set={{ id: r.id, status: 'delivered' }} submit="Delivered" done="Saved." />}
-        {['ordered', 'engraving'].includes(r.status) && <Do tier="admin" name="card_shipment_set" path={path} set={{ id: r.id, status: 'cancelled' }} submit="Cancel and refund" done="Cancelled." />}
+        {['ordered', 'engraving'].includes(r.status) && <Do tier="admin" name="card_shipment_set" path={path} set={{ id: r.id, status: 'cancelled' }} submit="Cancel and refund" done="Cancelled." confirm="The order ends and the fee goes back to the balance. The cardholder is told." />}
       </span> }]} /></section>);
 }

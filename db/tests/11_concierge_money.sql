@@ -62,9 +62,9 @@ select test.eq('an order of an unreferred cardholder earns nothing', (select cou
 select test.eq('invoice numbers run in order', (select number from pb.invoice where request_id = (select fay from t_mr)), 'PB-' || to_char((select n + 2 from t_inv0), 'FM000000'));
 select test.eq('a wrong key opens no partner page', app.ref_portal('pal01', repeat('8', 64), 'p1'), null);
 select test.eq('the partner page shows counts and what is owed, no customer detail', (select (x ->> 'clicks') || ':' || (x ->> 'accounts') || ':' || (x ->> 'orders') || ':' || (x -> 'owed' ->> 'USDT') || ':' || (x::text like '%example.test%') from app.ref_portal('pal01', repeat('7', 64), 'p1') x), '1:1:1:8.000000:false');
-select app.door((select mona from t_ms), 'admin_do', 'referral_commission_paid', jsonb_build_object('id', (select id from pb.referral_commission where request_id = (select eve from t_mr))));
+select app.door((select mona from t_ms), 'admin_do', 'referral_commission_paid', jsonb_build_object('ref', 'tx-test-0001', 'id', (select id from pb.referral_commission where request_id = (select eve from t_mr))));
 select test.eq('a commission is marked paid once', (select status from pb.referral_commission where request_id = (select eve from t_mr)), 'paid');
-select test.throws('and not twice', format($$select app.door(%L, 'admin_do', 'referral_commission_paid', %L)$$, (select mona from t_ms), jsonb_build_object('id', (select id from pb.referral_commission where request_id = (select eve from t_mr)))), 'not owed');
+select test.throws('and not twice', format($$select app.door(%L, 'admin_do', 'referral_commission_paid', %L)$$, (select mona from t_ms), jsonb_build_object('ref', 'tx-test-0001', 'id', (select id from pb.referral_commission where request_id = (select eve from t_mr)))), 'not owed');
 update pb.setting set value = 'false' where key = 'referrals_on';
 select test.eq('switched off, clicks do not count', app.ref_click('pal01', 'c2') ->> 'ok', 'false');
 update pb.setting set value = 'true' where key = 'referrals_on';

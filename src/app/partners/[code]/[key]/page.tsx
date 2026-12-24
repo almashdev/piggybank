@@ -1,3 +1,4 @@
+import '@/styles/outside.css';
 import { notFound } from 'next/navigation';
 import { call } from '@/lib/db/repo';
 import { sha256hex } from '@/lib/crypto/enc';
@@ -18,9 +19,9 @@ export default async function Page({ params }: { params: Promise<{ code: string;
   const p = await call<P | null>('ref_portal', { p_code: code, p_key_hash: sha256hex(key), p_ip_key: await ipHash() });
   if (!p) notFound();
   return (
-    <main id="main" className="wrap narrow page">
+    <main id="main" className="wrap narrow page desk">
       <p className="kicker">Partner page</p><h1>{p.name}</h1>
-      <p className="lead">Your link: <span className="mono">{ORIGIN}/r/{p.code}</span></p>
+      <p className="lead">Your link: <span className="mono">{ORIGIN}/r/<wbr />{p.code}</span></p>
       <p className="muted">{p.status === 'active' ? `You earn ${Number(p.rate_pct)} percent of each paid concierge order of a cardholder who came through your link, on the price after any discount and before tax.` : 'Your link is paused right now. Write to us to open it again.'}</p>
       <table className="facts"><tbody>
         <tr><th scope="row">Clicks</th><td>{p.clicks}<small>{p.clicks_30} in the last 30 days</small></td></tr>
@@ -32,7 +33,7 @@ export default async function Page({ params }: { params: Promise<{ code: string;
       </tbody></table>
       <h2 style={{ marginTop: 32 }}>Commission</h2>
       {p.commissions.length === 0 ? <p className="muted">Nothing yet.</p> : <div className="scroll"><table className="tbl"><thead><tr><th scope="col">Date</th><th scope="col">Order value</th><th scope="col">Rate</th><th scope="col">Commission</th><th scope="col">Status</th></tr></thead>
-        <tbody>{p.commissions.map((c) => <tr key={c.id}><td>{day(c.at)}</td><td>{Number(c.base)} {c.token}</td><td>{Number(c.rate_pct)}%</td><td>{Number(c.amount)} {c.token}</td><td>{c.status === 'paid' ? `paid ${day(c.paid_at)}` : 'owed'}</td></tr>)}</tbody></table></div>}
+        <tbody>{p.commissions.map((c) => <tr key={c.id}><td style={{ whiteSpace: 'nowrap' }}>{day(c.at)}</td><td>{Number(c.base)} {c.token}</td><td>{Number(c.rate_pct)}%</td><td>{Number(c.amount)} {c.token}</td><td>{c.status === 'paid' ? `paid ${day(c.paid_at)}` : 'owed'}</td></tr>)}</tbody></table></div>}
       <p className="hint">Keep this page link private: anyone who has it can see these numbers. Ask us for a new link if it was shared by mistake.</p>
     </main>
   );

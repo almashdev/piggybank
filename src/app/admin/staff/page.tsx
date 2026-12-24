@@ -25,8 +25,8 @@ export default async function Page() {
         <Do tier="super" name="staff_flags_set" path={P} set={{ id: s.id }} submit="Save"><label className="label" htmlFor={`so-${s.id}`}>Approves social posts</label><select className="input" id={`so-${s.id}`} name="b:social_approver" defaultValue={String(s.social_approver)}><option value="true">Yes</option><option value="false">No</option></select></Do>
         <Do tier="super" name="staff_flags_set" path={P} set={{ id: s.id }} submit="Save"><label className="label" htmlFor={`co-${s.id}`}>Compliance</label><select className="input" id={`co-${s.id}`} name="b:compliance" defaultValue={String(s.compliance)}><option value="true">Yes</option><option value="false">No</option></select></Do></div>
       {s.id !== me.staff_id && s.role !== 'super_admin' && <div className="acc-controls">
-        {s.status === 'suspended' ? <Do tier="super" name="staff_set_status" path={P} set={{ id: s.id, status: 'active' }} submit="Reactivate" /> : <Do tier="super" name="staff_set_status" path={P} set={{ id: s.id, status: 'suspended' }} submit="Suspend" />}
-        <Do tier="super" name="staff_set_role" path={P} set={{ id: s.id, role: s.role === 'admin' ? 'support' : 'admin' }} submit={s.role === 'admin' ? 'Make support' : 'Make admin'} />
-        <Do tier="super" name="second_factor_reset" path={P} set={{ id: s.id }} submit="Reset second step" /></div>}</section>)}
+        {s.status === 'suspended' ? <Do tier="super" name="staff_set_status" path={P} set={{ id: s.id, status: 'active' }} submit="Reactivate" /> : <Do tier="super" name="staff_set_status" path={P} set={{ id: s.id, status: 'suspended' }} submit="Suspend" confirm={`${s.name} is signed out everywhere at once.`} />}
+        <Do tier="super" name="staff_set_role" path={P} set={{ id: s.id, role: s.role === 'admin' ? 'support' : 'admin' }} submit={s.role === 'admin' ? 'Make support' : 'Make admin'} confirm={s.role === 'admin' ? `${s.name} loses every admin page.` : `${s.name} can open every admin page, money included.`} />
+        <Do tier="super" name="second_factor_reset" path={P} set={{ id: s.id }} submit="Reset second step" confirm={`${s.name} sets up the second step again at the next sign-in. Make sure the request really comes from them.`} /></div>}</section>)}
   </>);
 }

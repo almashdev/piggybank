@@ -6,30 +6,25 @@ import { ActionForm, Live } from '@/components/client';
 import { ToastHost } from '@/components/toast';
 import { act } from '@/server/actions/portal';
 import { signOutAction } from '@/app/sign-in/actions';
-import { isAdmin, type Session } from '@/lib/server/session';
+import { isAdmin, read, type Session } from '@/lib/server/session';
+import { settle } from '@/lib/settle';
+import { DeskKeys } from './DeskKeys';
+import { menuFor } from './menu';
 import { PortalMenu } from './PortalMenu';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
 import { PortalSound } from './PortalSound';
 
-const STAFF: Array<[string, string]> = [['/staff', 'Today'], ['/staff/leads', 'Leads'], ['/staff/inbox', 'Telegram inbox'], ['/staff/unanswered', 'Unanswered'], ['/staff/live-now', 'Live now'], ['/staff/chat', 'Website chat'], ['/staff/cardholders', 'Cardholders'], ['/staff/data-checks', 'Data checks'], ['/staff/cases', 'Cases'], ['/staff/disputes', 'Disputes'], ['/staff/shipments', 'Physical cards'], ['/staff/social', 'Social'], ['/staff/reviews', 'Reviews'], ['/staff/search', 'Search'], ['/staff/visitors', 'Visitors'], ['/staff/todos', 'To do'], ['/staff/alerts', 'Alerts'], ['/staff/activity', 'Activity'], ['/staff/notifications', 'My notifications'], ['/staff/passkeys', 'My passkeys'], ['/staff/guide', 'Guide'], ['/staff/academy', 'Academy'], ['/staff/bug-reports', 'Bug reports']];
-const ADMIN: Array<[string, string]> = [['/admin', 'Overview'], ['/admin/cards', 'Cards'], ['/admin/social', 'Social'], ['/admin/status', 'Status page'], ['/admin/telegram', 'Telegram bot'], ['/admin/settings', 'Settings'], ['/admin/seo', 'SEO and facts'], ['/admin/emails', 'Emails'], ['/admin/concierge', 'Concierge'], ['/admin/money', 'Tax, codes and invoices'], ['/admin/accounting', 'Accounting'], ['/admin/referrals', 'Referral partners'], ['/admin/campaigns', 'Campaigns'], ['/admin/kpis', 'KPIs'], ['/admin/reports', 'Reports'], ['/admin/usage', 'Usage'], ['/admin/careers', 'Careers'], ['/admin/games', 'Prize game'], ['/admin/health', 'Health and owner steps'], ['/admin/self-healing', 'Self-healing'], ['/admin/audit', 'Audit log'], ['/admin/academy', 'Academy setup'], ['/admin/agreements', 'Staff agreements'], ['/admin/deck', 'Investor deck'], ['/admin/investors', 'Investors']];
-
-/** One shell for the staff portal and the Admin portal: the same pages for every role, Admin adds its own section. */
-export function PortalShell({ s, children }: { s: Session; children: ReactNode }) {
+/** One shell for the staff portal and the Admin portal: the same pages for every role, Admin adds its own entries (menu.ts). */
+export async function PortalShell({ s, children }: { s: Session; children: ReactNode }) {
+  const counts = await settle(read<Record<string, number>>('staff', 'menu_counts'), {}, 'menu counts');
   return (
     <div className="portal"><ToastHost />
       <aside className="side">
-        <Link className="logo" href="/staff"><b>Piggy</b>Bank<i /></Link>
-        <p className="hint">{s.name} · {s.role.replace('_', ' ')}</p>
-        <PortalMenu className="side-nav">
-          {STAFF.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}
-          {isAdmin(s) && <><strong>Admin</strong>{ADMIN.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}{s.role === 'super_admin' && <Link href="/admin/staff">Team</Link>}</>}
+        <div className="side__top"><Link className="logo" href="/staff"><b>Piggy</b>Bank<i /></Link><DeskKeys /></div>
+        <PortalMenu groups={menuFor(s.role)} counts={counts} who={`${s.name} · ${s.role.replace('_', ' ')}`}>
+          <StaffGuide role={s.role} admin={isAdmin(s)} /><WhatsNew /><StaffBugReport /><PortalSound />
+          <form action={signOutAction}><button className="btn btn--sm" type="submit">Sign out</button></form>
         </PortalMenu>
-        <div style={{ marginTop: 16 }}><StaffGuide role={s.role} admin={isAdmin(s)} /></div>
-        <div style={{ marginTop: 8 }}><WhatsNew /></div>
-        <div style={{ marginTop: 8 }}><StaffBugReport /></div>
-        <div style={{ marginTop: 8 }}><PortalSound /></div>
-        <form action={signOutAction} style={{ marginTop: 16 }}><button className="btn btn--sm" type="submit">Sign out</button></form>
       </aside>
       <main className="main" id="main">{children}</main>
     </div>
@@ -41,12 +36,15 @@ export function Head({ title, purpose, topics, children }: { title: string; purp
 }
 export const when = (iso: unknown): string => (typeof iso === 'string' ? whenUtc(iso) : '');
 export const Badge = ({ s }: { s: string | null | undefined }) => (s ? <span className={`badge badge--${s}`}>{s.replace(/_/g, ' ')}</span> : null);
+/** How long someone has waited: "12 min", "3 h", "2 days". */
+export const waited = (iso: string | null | undefined): string => { if (!iso) return ''; const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} days`; };
 
 export interface Col<T> { label: string; cell: (r: T) => ReactNode }
 export function Table<T>({ rows, cols, empty, rowKey }: { rows: T[]; cols: Array<Col<T>>; empty: string; rowKey: (r: T) => string }) {
   if (!rows.length) return <div className="scroll"><p className="empty">{empty}</p></div>;
-  return (<div className="scroll" tabIndex={0} role="group" aria-label={`Table: ${cols.map((c) => c.label).join(", ")}`}><table className="tbl"><thead><tr>{cols.map((c) => <th key={c.label} scope="col">{c.label}</th>)}</tr></thead>
-    <tbody>{rows.map((r) => <tr key={rowKey(r)}>{cols.map((c) => <td key={c.label}>{c.cell(r)}</td>)}</tr>)}</tbody></table></div>);
+  // on a phone each row is a card: every cell carries its column's name (team.css)
+  return (<div className="scroll scroll--rows" tabIndex={0} role="group" aria-label={`Table: ${cols.map((c) => c.label).filter(Boolean).join(', ')}`}><table className="tbl"><thead><tr>{cols.map((c) => <th key={c.label} scope="col">{c.label}</th>)}</tr></thead>
+    <tbody>{rows.map((r) => <tr key={rowKey(r)} data-row>{cols.map((c) => <td key={c.label} data-label={c.label}><div className="cell">{c.cell(r)}</div></td>)}</tr>)}</tbody></table></div>);
 }
 export function Tabs({ base, name, value, options }: { base: string; name: string; value: string; options: Array<[string, string]> }) {
   return <nav className="tabs" aria-label="Filter">{options.map(([v, l]) => <Link key={v} href={`${base}?${name}=${v}`} aria-current={v === value ? 'page' : undefined}>{l}</Link>)}</nav>;
@@ -55,13 +53,15 @@ export function Tiles({ items }: { items: Array<{ k: string; v: ReactNode; href?
   return <div className="tiles">{items.map((t) => t.href ? <Link key={t.k} className={`tile${t.warn ? ' tile--warn' : ''}`} href={t.href}><b>{t.v}</b><span>{t.k}</span></Link> : <div key={t.k} className={`tile${t.warn ? ' tile--warn' : ''}`}><b>{t.v}</b><span>{t.k}</span></div>)}</div>;
 }
 
-/** A door write as a form. Hidden values go in `set`; visible fields are the children. The database decides. */
-export function Do({ tier = 'staff', name, path, set = {}, submit, done, children, inline = true, guide }: { tier?: 'staff' | 'admin' | 'super'; name: string; path: string; set?: Record<string, string | number | boolean>; submit: string; done?: string; children?: ReactNode; inline?: boolean; guide?: string }) {
-  return (
-    <ActionForm action={act} submit={submit} className={inline ? 'inline' : 'stack'} small={inline} guide={guide}>
+/** A door write as a form. Hidden values go in `set`; visible fields are the children. The database decides.
+ *  `confirm`: a first press opens what will happen, with the fields and the final button inside it. */
+export function Do({ tier = 'staff', name, path, set = {}, submit, done, children, inline = true, guide, confirm }: { tier?: 'staff' | 'admin' | 'super'; name: string; path: string; set?: Record<string, string | number | boolean>; submit: string; done?: string; children?: ReactNode; inline?: boolean; guide?: string; confirm?: string }) {
+  const form = (
+    <ActionForm action={act} submit={confirm ? `Yes, ${submit.charAt(0).toLowerCase()}${submit.slice(1)}` : submit} className={inline && !confirm ? 'inline' : 'stack'} small={inline} guide={guide}>
       <input type="hidden" name="_tier" value={tier} /><input type="hidden" name="_name" value={name} /><input type="hidden" name="_path" value={path} />{done && <input type="hidden" name="_done" value={done} />}
       {Object.entries(set).map(([k, v]) => <input key={k} type="hidden" name={typeof v === 'number' ? `n:${k}` : typeof v === 'boolean' ? `b:${k}` : k} value={String(v)} />)}
       {children}
     </ActionForm>
   );
+  return confirm ? <details className="confirm"><summary className="btn btn--sm">{submit}</summary><div className="confirm__box"><p>{confirm}</p>{form}</div></details> : form;
 }

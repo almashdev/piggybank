@@ -7,7 +7,7 @@
       "title": "Answering",
       "scenes": [
         {
-          "caption": "Open the cardholder, answer and press Send reply. View account (read only) shows their portal."
+          "caption": "The cardholder page has six tabs: Summary, Money, Cards, Cases, Notes and Actions. Answer their messages in the Inbox. An Admin opens View account (read only) under Actions."
         }
       ]
     },
@@ -135,7 +135,7 @@
       "options": [
         "Release",
         "Close this account",
-        "Block"
+        "Block this chat"
       ],
       "answer": 0,
       "explain": "It goes back for someone else."

@@ -1,0 +1,129 @@
+{
+  "slug": "pb-cases-disputes",
+  "title": "Cases, disputes and physical cards",
+  "blurb": "Keep the promise the case shows.",
+  "lessons": [
+    {
+      "title": "Cases",
+      "scenes": [
+        {
+          "caption": "Every restriction opens a case the person can see. The first human reply is due in 24 hours and the decision in 5 business days. Reply with Send reply and say what we need from them."
+        }
+      ]
+    },
+    {
+      "title": "Disputes",
+      "scenes": [
+        {
+          "caption": "A dispute is free. There is no credit while it is open: the money comes back only when the card network decides for the cardholder."
+        }
+      ]
+    },
+    {
+      "title": "Physical cards",
+      "scenes": [
+        {
+          "caption": "An order moves from ordered to shipped to delivered. Only an Admin opens an address, and each opening is logged."
+        }
+      ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A case.",
+          "visual": {
+            "kind": "flow",
+            "heading": "A case",
+            "alt": "Three steps: the case opens, a person replies in 24 hours, an Admin decides in 5 business days",
+            "steps": [
+              {
+                "icon": "chat",
+                "label": "The case opens"
+              },
+              {
+                "icon": "clock",
+                "label": "Reply in 24 hours"
+              },
+              {
+                "icon": "check",
+                "label": "Decision in 5 days"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "What to say.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Words",
+            "alt": "Do say what the case shows; do not promise an outcome or ask for identity documents",
+            "pairs": [
+              {
+                "do": "Say what the case shows",
+                "dont": "Promise an outcome"
+              },
+              {
+                "do": "Ask for the transaction hash",
+                "dont": "Ask for identity documents"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "When is the first human reply on a case due?",
+      "options": [
+        "Within 24 hours",
+        "Within a week",
+        "When the person asks twice"
+      ],
+      "answer": 0,
+      "explain": "The person sees the time on their case."
+    },
+    {
+      "prompt": "A dispute is open. Does the person get the money now?",
+      "options": [
+        "Yes, at once",
+        "No, only when the network decides for them",
+        "Half of it"
+      ],
+      "answer": 1,
+      "explain": "The dispute page says so too."
+    },
+    {
+      "prompt": "What may you never ask for on a case?",
+      "options": [
+        "The coin and the network",
+        "The transaction hash",
+        "Identity documents"
+      ],
+      "answer": 2,
+      "explain": "We never ask for or store them."
+    },
+    {
+      "prompt": "Who can open the address of a physical card?",
+      "options": [
+        "Anyone",
+        "An Admin, and it is logged",
+        "The courier pigeon"
+      ],
+      "answer": 1,
+      "explain": "It is deleted 90 days after delivery.",
+      "joke": 2
+    },
+    {
+      "prompt": "You need the transaction hash to go on with a case. Where do you say so?",
+      "options": [
+        "Nowhere, you wait",
+        "Under Say what we need from them, with your reply",
+        "In a public review"
+      ],
+      "answer": 1,
+      "explain": "The case then shows that the next step is theirs."
+    }
+  ]
+}

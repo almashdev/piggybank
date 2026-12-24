@@ -25,11 +25,11 @@ export default async function Page() {
     {d.campaigns.map((c) => <section className="panel" key={c.id}><h2>{c.name} <Badge s={c.status === 'sent' ? 'ok' : c.status === 'sending' ? 'new' : c.status === 'cancelled' ? 'off' : 'pending'} /></h2>
       {c.status === 'draft' ? <>
         <Do tier="admin" name="campaign_save" path={P} set={{ id: c.id }} submit="Save draft" done="Draft saved." inline={false}><Fields c={c} /></Do>
-        <div className="row"><Do tier="admin" name="campaign_set" path={P} set={{ id: c.id, to: 'sending' }} submit={`Send to ${c.audience === 'cardholders' ? d.audience.cardholders : d.audience.all} people`} done="Sending started." />
-          <Do tier="admin" name="campaign_set" path={P} set={{ id: c.id, to: 'cancelled' }} submit="Discard" /></div></>
+        <div className="row"><Do tier="admin" name="campaign_set" path={P} set={{ id: c.id, to: 'sending' }} submit={`Send to ${c.audience === 'cardholders' ? d.audience.cardholders : d.audience.all} people`} done="Sending started." confirm={`"${c.name ?? c.subject}" goes to everyone in this audience who agreed to news. An email cannot be called back.`} />
+          <Do tier="admin" name="campaign_set" path={P} set={{ id: c.id, to: 'cancelled' }} submit="Discard" confirm="The draft is thrown away." /></div></>
         : <><p><strong>{c.subject}</strong></p><p>{c.heading}</p><p className="bubble">{c.body}</p>
           <p className="hint">{c.queued} emails queued · started {when(c.started_at) || 'not yet'}{c.finished_at ? ` · finished ${when(c.finished_at)}` : ''}</p>
-          {c.status === 'sending' && <Do tier="admin" name="campaign_set" path={P} set={{ id: c.id, to: 'cancelled' }} submit="Stop sending" done="Stopped." />}</>}
+          {c.status === 'sending' && <Do tier="admin" name="campaign_set" path={P} set={{ id: c.id, to: 'cancelled' }} submit="Stop sending" done="Stopped." confirm="People who have not got it yet will not get it." />}</>}
     </section>)}
   </>);
 }

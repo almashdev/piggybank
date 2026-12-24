@@ -19,6 +19,7 @@ import { hashPassword } from '../../src/lib/auth/password.ts';
 import { accountFlows, accountLayout } from './account-smoke.mjs';
 import { signSid } from '../../src/lib/auth/cookie.ts';
 import { botLife } from './bot-life.mjs';
+import { ADMIN_PAGES, STAFF_PAGES, crawl, openBrowser } from './portal-crawl.mjs';
 import { signMediaToken } from '../../src/integrations/social/media.ts';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
@@ -558,8 +559,8 @@ try {
   page = await get('/staff/agreement');
   ok('the agreement page shows the clauses', page.status === 200 && page.body.includes('Keep PiggyBank information private') && page.body.includes('No competing work'), String(page.status));
   sql(`insert into pb.staff_agreement (staff_id, version, engagement, typed_name) select id, app._setting_text('staff_agreement_version'), engagement, name from pb.staff on conflict do nothing`);
-  const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=plan', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/social?view=plan', '/staff/shipments', '/admin/status', '/admin/telegram', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox/555010077', '/staff/visitors', '/staff/cardholders', '/staff/chat', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity',
-    '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck', '/staff/passkeys'];
+  const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=plan', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/social?view=plan', '/staff/shipments', '/admin/status', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox?show=all&open=telegram:555010077', '/staff/visitors', '/staff/cardholders', '/staff/townhall', '/admin/replies', '/admin/documents', '/admin/telegram', '/staff/passkeys', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/alerts', '/staff/activity',
+    '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
   { const w = await widgetsFit(); ok("What's new and Report a bug fit a 360 px phone for the super admin (kit portal-widgets-width)", w.code === 0, w.o.slice(0, 2500)); }
   // site errors (migration 0042): a crash beacon is kept with no address or number in it, a path that is not a site path is dropped
@@ -585,9 +586,10 @@ try {
   if (sql(`select count(*) from app.social_plan_post where month = '${planM}' and status = 'draft'`) !== '0') await submit(`/admin/social?view=plan&month=${planM}`, plan.body, (x) => x.includes('value="social_plan_decide"') && x.includes('value="approve_all"'), {});
   ok('approved plan posts wait in the approval queue', sql(`select count(*) from app.social_plan_post s join pb.social_variant v on v.id = s.variant_id where s.month = '${planM}' and s.status = 'approved' and v.status = 'review'`) !== '0');
   let soc = await get('/admin/social');
-  ok('the approval queue shows each channel preview with its count and disclaimers', soc.status === 200 && soc.body.includes('characters') && soc.body.includes('Approve this text'));
+  ok('the approval queue shows the week with a tick box per post', soc.status === 200 && soc.body.includes('data-guide="social-week"') && soc.body.includes('name="row"'));
   const vX = sql(`select v.id from pb.social_variant v join pb.social_post p on p.id = v.post_id join app.social_plan_post s on s.variant_id = v.id where v.channel_id = 'x' and p.format = 'text' and not v.second_needed and v.lint -> 'errors' = '[]'::jsonb and v.status = 'review' order by v.scheduled_at limit 1`);
   soc = await get(`/admin/social?view=queue&id=${vX}`);
+  ok('one post shows the channel preview with its count and disclaimers', soc.body.includes('characters') && soc.body.includes('Approve this text'));
   await submit(`/admin/social?view=queue&id=${vX}`, soc.body, (x) => x.includes('value="social_decide"') && x.includes('value="approve"'), {});
   ok('approving records the text hash', sql(`select count(*) from pb.social_approval a join pb.social_variant v on v.id = a.variant_id where v.id = '${vX}' and a.text_hash = v.text_hash`) === '1');
   sql(`update pb.social_variant set scheduled_at = now() - interval '1 minute' where id = '${vX}'`);
@@ -652,27 +654,30 @@ try {
   ok('comments and DMs from the four test channels are in one inbox', sql(`select count(*) from pb.social_inbox`) === '16');
   ok('the basic questions were answered by a labelled AI reply and sent', sql(`select count(*) from pb.social_inbox where reply_auto and status = 'replied' and reply_text like 'AI reply from PiggyBank: %'`) === '8');
   ok('the balance questions and plain comments wait for a person, never for the AI', sql(`select count(*) from pb.social_inbox where status = 'open' and route = 'staff' and not reply_auto and due_at is not null`) === '8' && sql(`select count(*) from pb.social_inbox where reply_auto and body ~* 'balance|account'`) === '0');
-  soc = await get('/admin/social?view=inbox');
-  ok('the inbox shows the waiting messages with the time to reply', soc.status === 200 && soc.body.includes('Why is my balance wrong?') && /Reply by[\s\S]{0,160}min left/.test(soc.body) && !soc.body.includes('How much does the card cost?'));
-  soc = await get('/admin/social?view=inbox&status=auto');
+  soc = await get('/staff/inbox?channel=social');
+  ok('the one inbox shows the social messages that wait, never the ones the AI answered', soc.status === 200 && soc.body.includes('Why is my balance wrong?') && !soc.body.includes('How much does the card cost?'));
+  soc = await get('/admin/social?view=answers');
   ok('and the AI answers, labelled', soc.body.includes('AI reply from PiggyBank:') && soc.body.includes('How much does the card cost?'));
-  ok('the staff portal has the same inbox', (await get('/staff/social?view=inbox')).status === 200);
-  soc = await get('/admin/social?view=inbox');
-  await submit('/admin/social?view=inbox', soc.body, (x) => x.includes('value="social_inbox_reply"'), { body: 'Sorry about that. Message the bot with /support and a person will look at your account.' });
+  ok('the old social inbox address leads to the one inbox', ((await get('/admin/social?view=inbox')).headers.get('location') ?? '').match(/^\S*\/staff\/inbox\?.*channel=social/) !== null);
+  const sm = `/staff/inbox?channel=social&open=social:${sql(`select id from pb.social_inbox where status = 'open' and route = 'staff' limit 1`)}`;
+  soc = await get(sm);
+  await submit(sm, soc.body, (x) => x.includes('value="social_inbox_reply"'), { body: 'Sorry about that. Message the bot with /support and a person will look at your account.' });
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   ok('a staff reply is sent under the person, not the AI', sql(`select count(*) from pb.social_inbox where status = 'replied' and not reply_auto and reply_by is not null and reply_text like 'Sorry about that%'`) === '1');
   const lead = sql(`select id from pb.lead where telegram_user_id = 555010077`);
   ok('the lead page shows what the visitor did', (await get(`/staff/leads/${lead}`)).body.includes('Clicked Open the bot'));
-  page = await get('/staff/inbox/555010077');
+  const TG = '/staff/inbox?show=all&open=telegram:555010077';
+  ok('the old inbox, chat and unanswered addresses lead to the one inbox', (await Promise.all(['/staff/inbox/555010077', '/staff/chat', '/staff/unanswered'].map(get))).every((q) => q.status >= 300 && q.status < 400 && (q.headers.get('location') ?? '').includes('/staff/inbox')));
+  page = await get(TG);
   ok('the inbox shows the message', page.body.includes('How do I top up?'));
-  r = await submit('/staff/inbox/555010077', page.body, (f) => f.includes('value="inbox_reply"'), { body: 'Open the bot menu and choose Top up.' });
+  r = await submit(TG, page.body, (f) => f.includes('value="inbox_reply"'), { body: 'Open the bot menu and choose Top up.' });
   ok('a staff reply reaches the bot chat', sql(`select send_status || ':' || (staff_id is not null) from pb.tg_message where chat_id = 555010077 and body like 'Open the bot menu%'`) === 'sent:true', r.status + ' ' + r.body.slice(0, 200));
   ok('the reply closed the to-do and set the lead to contacted', sql(`select (select count(*) from pb.todo where dedupe = 'tg:555010077' and done_at is null) || ':' || (select status from pb.lead where id = '${lead}')`) === '0:contacted');
   ok('a door write is in the audit log and the chain verifies', sql(`select (count(*) > 0) and app.audit_chain_ok() from pb.audit_log where action = 'staff_do' and target_id = 'inbox_reply'`) === 't');
   const amyId = sql(`select id from pb.cardholder where email = 'amy@example.test'`);
-  page = await get(`/staff/cardholders/${amyId}`);
+  page = await get(`/staff/inbox?show=all&open=support:${amyId}`);
   ok('staff see the support message and no card data', page.body.includes('Smoke: my top-up has not arrived.') && !/•••• •••• ••••/.test(page.body));
-  await submit(`/staff/cardholders/${amyId}`, page.body, (f) => f.includes('value="cardholder_reply"'), { body: 'It has arrived now.' });
+  await submit(`/staff/inbox?show=all&open=support:${amyId}`, page.body, (f) => f.includes('value="cardholder_reply"'), { body: 'It has arrived now.' });
   ok('a staff reply is saved and emailed in the brand theme', sql(`select count(*) from pb.notification_outbox where code = 'cardholder_support_reply' and to_address = 'amy@example.test' and html like '%Piggy</span>Bank%'`) === '1');
   // R3 in the portal: push after a staff reply, chat reply, review moderation, staff search, campaign, promo code, partner
   await tk();
@@ -681,9 +686,9 @@ try {
   ok('the service worker pulls the text once, with its endpoint as the key', JSON.parse(x.body).notices[0]?.title === 'PiggyBank support replied' && JSON.parse((await post('/api/push/pull', { endpoint: EP })).body).notices.length === 0);
   const chatId = sql(`select c.id from pb.chat c join pb.chat_message m on m.chat_id = c.id where m.body = 'Hello from the smoke run'`);
   ok('staff search finds a cardholder by email', (await get('/staff/search?q=amy%40example')).body.includes(`/staff/cardholders/${amyId}`));
-  page = await get(`/staff/chat/${chatId}`);
+  page = await get(`/staff/inbox?show=all&open=chat:${chatId}`);
   ok('the staff chat page shows the visitor message', page.body.includes('Hello from the smoke run'));
-  await submit(`/staff/chat/${chatId}`, page.body, (f) => f.includes('value="chat_reply"'), { body: 'Hello. A person here. How can we help?' });
+  await submit(`/staff/inbox?show=all&open=chat:${chatId}`, page.body, (f) => f.includes('value="chat_reply"'), { body: 'Hello. A person here. How can we help?' });
   chat = JSON.parse((await get('/api/chat')).body);
   ok('the staff reply appears in the visitor chat and closes the to-do', chat.messages.at(-1).sender === 'staff' && chat.messages.at(-1).body.includes('A person here') && sql(`select count(*) from pb.todo where dedupe = 'chat:${chatId}' and done_at is null`) === '0');
   page = await get('/staff/reviews');
@@ -734,10 +739,10 @@ try {
     const outDir = `${ROOT}screens`; mkdirSync(outDir, { recursive: true });
     const staffCookies = [...jar].filter(([k]) => k !== 'pb_acct_dev').map(([name, value]) => ({ name, value, url: BASE }));
     const SHOTS = [['card', '/account/cards', 'acct'], ['rewards', '/account/rewards', 'acct'], ['rewards-admin', '/admin/cards?view=redemptions', 'staff'], ['broadcast', '/admin/cards?view=broadcasts', 'staff'],
-      ['social-queue', '/admin/social?view=queue', 'staff'], ['social-new', '/admin/social?view=new', 'staff'], ['social-channels', '/admin/social?view=channels', 'staff'], ['social-inbox', '/admin/social?view=inbox', 'staff'],
+      ['social-queue', '/admin/social?view=queue', 'staff'], ['social-new', '/admin/social?view=new', 'staff'], ['social-channels', '/admin/social?view=channels', 'staff'], ['social-answers', '/admin/social?view=answers', 'staff'],
       ['social-results', '/admin/social?view=report', 'staff'], ['social-staff-portal', '/staff/social?view=queue', 'staff'],
       ['public-home', '/', 'public'], ['public-fees', '/fees', 'public'], ['public-how', '/how-it-works', 'public'], ['public-faq', '/faq', 'public'], ['public-contact', '/contact', 'public'], ['public-sign-in', '/account/sign-in', 'public'],
-      ['staff-unanswered', '/staff/unanswered', 'staff'], ['staff-live-now', '/staff/live-now', 'staff'], ['staff-bug-reports', '/staff/bug-reports', 'staff'], ['admin-kpis', '/admin/kpis', 'staff'], ['admin-reports', '/admin/reports', 'staff']];
+      ['staff-today', '/staff', 'staff'], ['staff-inbox', '/staff/inbox', 'staff'], ['staff-live-now', '/staff/live-now', 'staff'], ['staff-bug-reports', '/staff/bug-reports', 'staff'], ['admin-kpis', '/admin/kpis', 'staff'], ['admin-reports', '/admin/reports', 'staff']];
     for (const [w, h] of [[375, 812], [1440, 900]]) {
       for (const who of ['acct', 'staff', 'public']) {
         const ctx = await browser.newContext({ viewport: { width: w, height: h }, userAgent: UA, bypassCSP: true });
@@ -785,20 +790,87 @@ try {
   ok('the Admin page of the bot shows its groups', page.status === 200 && page.body.includes('Test group'), String(page.status));
   r = await submit('/admin/telegram', page.body, (f) => f.includes('Set it now'), {});
   ok('one button writes the bot profile to Telegram', r.body.includes('are set') && readFileSync(TG_LOG, 'utf8').includes('"kind":"profile"'), r.body.replace(/<[^>]+>/g, ' ').slice(0, 200));
-  page = await get('/staff/inbox/555010200');
+  page = await get('/staff/inbox?show=all&open=telegram:555010200');
   const photoAt = /\/staff\/inbox\/file\/[0-9a-f-]{36}/.exec(page.body)?.[0];
   r = await get(photoAt ?? '/staff/inbox/file/none');
   ok('the team opens a photo sent to the bot', r.status === 200 && r.headers.get('content-type') === 'image/png', String(r.status));
 
+  // REQ-080 the team's desk: long names and every kind of waiting work, so the lists are looked at full, not empty
+  sql(`insert into pb.lead (name, email, source, form, status) values ('Bartholomew Featherstonehaugh-Cholmondeley the Third', 'bartholomew.featherstonehaugh.cholmondeley.the.third@mail.example.test', 'form', 'contact', 'new'), ('Zoe', 'zoe@example.test', 'form', 'contact', 'new');
+       insert into pb.todo (title, due) values ('Call the courier about the parcel that was returned to the sender twice and ask for a new date', (now() - interval '2 days')::date), ('Short one', null);
+       insert into pb.townhall (title, starts_at, link, agenda, created_by) select 'December townhall', now() + interval '3 days', 'https://meet.example.test/room', E'What shipped\nWhat is next\nQuestions', id from pb.staff limit 1;
+       insert into pb.job_application (posting_id, name, email, note) select id, 'Robin Applicant', 'robin@example.test', 'I have answered customers for six years.' from pb.job_posting limit 1`);
+  // documents to sign: write, send, sign as the person, keep the PDF
+  page = await get('/admin/documents');
+  await submit('/admin/documents', page.body, (q) => q.includes('value="esign_publish"'), { title: 'Welcome letter', body: '# Welcome letter\nDear {{name}},\n\n## Your start\nYou start on {{start_date}} as {{role}}.\n- Bring a smile\n- Bring questions' });
+  page = await get('/admin/documents');
+  ok('a published document asks for its own fields', page.body.includes('name="f:start_date"') && page.body.includes('name="f:role"') && !page.body.includes('name="f:name"'));
+  x = await submit('/admin/documents', page.body, (q) => q.includes('name="f:start_date"'), { kind: 'welcome_letter', name: 'Robin Applicant', email: 'robin@example.test', 'f:start_date': 'January 4', 'f:role': 'Support agent' });
+  const signPath = x.body.match(/\/sign\/[A-Za-z0-9_-]{20,}/)?.[0] ?? '/sign/none';
+  ok('the document goes out with a private link by email', signPath !== '/sign/none' && sql(`select count(*) from pb.notification_outbox where code = 'sign_request' and to_address = 'robin@example.test' and html like '%${signPath}%'`) === '1', x.body.slice(0, 200));
+  const outside = async (p) => { const q = await fetch(BASE + p, { redirect: 'manual' }); return { status: q.status, headers: q.headers, body: await q.text() }; };
+  let doc = await outside(signPath);
+  ok('the signer reads the filled text on a page no search engine sees', doc.status === 200 && doc.body.includes('January 4') && doc.body.includes('Support agent') && /noindex/.test(doc.headers.get('x-robots-tag') ?? '') && (await outside('/sign/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')).status === 404);
+  await submit(signPath, doc.body, (q) => q.includes('name="signed_name"'), { signed_name: 'Someone Else', consent: 'on' });
+  ok('another name does not sign', sql(`select count(*) from app.signature`) === '0');
+  await submit(signPath, doc.body, (q) => q.includes('name="signed_name"'), { signed_name: 'robin applicant', consent: 'on' });
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  const reqId = sql(`select id from app.sign_request where status = 'signed' and document_id is not null`);
+  const pdf = await fetch(`${BASE}/admin/documents/file/${reqId}`, { headers: { cookie: cookie() } }), bytes = Buffer.from(await pdf.arrayBuffer());
+  ok('the signed copy is a PDF for an Admin only', pdf.status === 200 && bytes.subarray(0, 5).toString() === '%PDF-' && (await outside(`/admin/documents/file/${reqId}`)).status !== 200, `${reqId} ${pdf.status}`);
+  { const { PDFDocument } = await import('pdf-lib'), d = await PDFDocument.load(bytes, { updateMetadata: false }); ok('the file names PiggyBank as its maker and carries the certificate page', d.getCreator() === 'PiggyBank' && d.getProducer() === 'PiggyBank' && d.getPageCount() === 2, `${d.getCreator()} ${d.getPageCount()}`); }
+  // an interview: the invitation goes out once, the result is kept
+  page = await get('/admin/careers');
+  await submit('/admin/careers', page.body, (q) => q.includes('Send the invitation'), { at: `${new Date(Date.now() + 5 * 86400_000).toISOString().slice(0, 10)}T10:30`, minutes: '30', place: 'https://meet.example.test/interview' });
+  ok('an applicant is invited by email with the time in Toronto', sql(`select count(*) from pb.notification_outbox where code = 'interview_invite' and to_address = 'robin@example.test' and html like '%10:30, Toronto time%'`) === '1', sql(`select string_agg(code, ',') from pb.notification_outbox where to_address = 'robin@example.test'`));
+
+  // the people outside the team, for the browser crawl below: a second document still waiting for its signature, and an investor
+  page = await get('/admin/documents');
+  x = await submit('/admin/documents', page.body, (q) => q.includes('name="f:start_date"'), { kind: 'welcome_letter', name: 'Robin Applicant', email: 'robin@example.test', 'f:start_date': 'January 4', 'f:role': 'Support agent' });
+  const openSign = x.body.match(/\/sign\/[A-Za-z0-9_-]{20,}/g)?.find((p) => p !== signPath) ?? '/sign/none', investorKey = randomBytes(32).toString('base64url');
+  sql(`with i as (insert into app.investor (name, email) values ('Ivy Investor', 'ivy@example.test') returning id) insert into app.investor_session (token_sha256, investor_id, expires_at) select '${createHash('sha256').update(investorKey).digest('hex')}', id, now() + interval '1 day' from i`);
+  const outsiders = [
+    { who: 'a business admin', cookies: [['pb_acct_dev', bizJar]], paths: ['/account/business'] },
+    { who: 'an investor', cookies: [['piggybank-investor', investorKey]], paths: ['/investor', '/investor/documents', '/investor/updates', '/investor/read/business-plan', '/investor/read/forecast', '/investor/read/features', '/investor/read/pitch-deck'] },
+    { who: 'a visitor with a private link', cookies: [], paths: ['/investor/sign-in', signPath, openSign, `/partners/smoke1/${PARTNER_KEY}`] }];
+  ok('an investor reads the plan without the names of our files', await (async () => { const b = await (await fetch(`${BASE}/investor/read/business-plan`, { headers: { cookie: `piggybank-investor=${investorKey}` } })).text(); return b.includes('In short') && !b.includes('docs/') && (await get('/admin/deck/business-plan')).body.includes('docs/product/'); })());
   // PB_SMOKE_HOLD=<file>: write the signed-in sessions there and keep the seeded server up for a person or a browser, until the file is removed
   if (process.env.PB_SMOKE_HOLD) {
-    writeFileSync(process.env.PB_SMOKE_HOLD, JSON.stringify({ base: BASE, db: DB_ADMIN, tickSecret: TICK_SECRET, cardholder: amyNow, botLife: life, telegramSecret: WEBHOOK_SECRET, telegramLog: TG_LOG, cardholderWithMoney: rich.jar, rich, business: bizJar, staff: Object.fromEntries([...jar].filter(([k]) => k !== 'pb_acct_dev')) }, null, 1));
+    writeFileSync(process.env.PB_SMOKE_HOLD, JSON.stringify({ base: BASE, db: DB_ADMIN, tickSecret: TICK_SECRET, cardholder: amyNow, botLife: life, telegramSecret: WEBHOOK_SECRET, telegramLog: TG_LOG, cardholderWithMoney: rich.jar, rich, business: bizJar, outsiders, staff: Object.fromEntries([...jar].filter(([k]) => k !== 'pb_acct_dev')) }, null, 1));
     console.log(`holding on ${BASE}; remove ${process.env.PB_SMOKE_HOLD} to go on (${passed} passed, ${failed} failed so far)`);
     while (existsSync(process.env.PB_SMOKE_HOLD)) await new Promise((r) => setTimeout(r, 1000));
   }
+  // REQ-080: every staff and Admin page in a browser, as each role, at 375 and 1440. A page error, a hydration error or a
+  // layout fault fails the run (the pages used to throw "Hydration failed" after every refresh, and nothing noticed)
+  {
+    const browser = await openBrowser(), cookies = [...jar].filter(([k]) => k !== 'pb_acct_dev');
+    const desk = [`/staff/cardholders/${amyId}`, ...['money', 'cards', 'cases', 'notes', 'actions'].map((t) => `/staff/cardholders/${amyId}?tab=${t}`), `/staff/leads/${lead}`, TG, `/staff/inbox?show=all&open=chat:${chatId}`, `/staff/inbox?show=all&open=support:${amyId}`];
+    for (const [role, paths] of [['super_admin', [...STAFF_PAGES, ...ADMIN_PAGES, ...desk]], ['admin', ['/admin', '/admin/cards', '/staff', '/admin/settings']], ['support', [...STAFF_PAGES, ...desk]]]) {
+      sql(`update pb.staff set role = '${role}' where email = 'owner@example.test'`);
+      const f = await crawl({ browser, base: BASE, cookies, paths });
+      ok(`every page for ${role} opens without a page error or a layout fault`, f.length === 0, `${f.length} faults\n    ${f.slice(0, 40).join('\n    ')}`);
+    }
+    sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
+    const small = await crawl({ browser, base: BASE, cookies, widths: [320], paths: ['/staff', '/staff/leads', '/staff/cardholders', '/staff/shipments', '/staff/cases', '/admin', '/admin/cards', '/admin/settings', '/admin/social', '/admin/accounting', '/admin/emails', ...desk] });
+    ok('the dense pages fit the smallest phone, 320 wide', small.length === 0, `${small.length} faults\n    ${small.slice(0, 40).join('\n    ')}`);
+    // the search pop-up: Report a bug is part of the box, never a pill over the results or the menu
+    for (const width of [375, 1440]) {
+      const c = await browser.newContext({ viewport: { width, height: 812 } }); await c.addCookies(cookies.map(([name, value]) => ({ name, value, url: BASE })));
+      const p = await c.newPage(); await p.goto(`${BASE}/staff`); await p.waitForTimeout(500); await p.keyboard.press('/');
+      await p.keyboard.type('amy'); await p.waitForTimeout(1200);
+      ok(`the search pop-up covers nothing with a floating button at ${width}`, await p.evaluate(() => { const b = document.querySelector('dialog[open] .akbr-float'), d = b?.closest('dialog')?.getBoundingClientRect(), r = b?.getBoundingClientRect(); return !!r && getComputedStyle(b).position === 'static' && r.left >= d.left && r.right <= d.right && r.height < 60 && r.top >= document.querySelector('.aksr__panel').getBoundingClientRect().bottom && document.querySelector('.aksr__panel').getBoundingClientRect().width >= d.width - 2; }));
+      if (process.env.PB_SHOTS) await p.screenshot({ path: `${process.env.PB_SHOTS}/_search-${width}.png` });
+      await c.close();
+    }
+    for (const o of outsiders) {
+      const f = await crawl({ browser, base: BASE, cookies: o.cookies, paths: o.paths, widths: [320, 375, 1440] });
+      ok(`every page for ${o.who} opens without a page error or a layout fault`, f.length === 0, `${f.length} faults\n    ${f.slice(0, 40).join('\n    ')}`);
+    }
+    await browser.close();
+  }
   // view as: an Admin sees the cardholder's pages read only, with no card data, and the database refuses every write
-  page = await get(`/staff/cardholders/${amyId}`);
-  x = await submit(`/staff/cardholders/${amyId}`, page.body, (f) => f.includes('View account (read only)'), {});
+  page = await get(`/staff/cardholders/${amyId}?tab=actions`);
+  x = await submit(`/staff/cardholders/${amyId}?tab=actions`, page.body, (f) => f.includes('View account (read only)'), {});
   ok('view as opens the account pages', x.status === 303 && (x.headers.get('location') ?? '').endsWith('/account'), `${x.status}`);
   let va = await get('/account');
   ok('the view is marked read only, shows the person and hides the card', va.body.includes('Read-only view') && va.body.includes('amy@example.test') && va.body.includes('Card data is hidden') && !/•••• •••• ••••/.test(va.body) && !va.body.includes('id="sup"'));

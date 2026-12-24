@@ -1,0 +1,129 @@
+{
+  "slug": "pb-growth-desk",
+  "title": "Leads, live visitors and social",
+  "blurb": "Act while the person is still interested.",
+  "lessons": [
+    {
+      "title": "Hot leads",
+      "scenes": [
+        {
+          "caption": "Hot shows who is most likely to act now and why. Interest halves with time, so a hot lead of last week is not hot today. Claim this lead, write, and set the status."
+        }
+      ]
+    },
+    {
+      "title": "Live now",
+      "scenes": [
+        {
+          "caption": "Live now shows who is on the site this minute. A visitor is a random id until they leave an email or start the bot."
+        }
+      ]
+    },
+    {
+      "title": "Social",
+      "scenes": [
+        {
+          "caption": "Posts sit on a week calendar. An approver reads the exact text and approves it. A post without approval never goes out."
+        }
+      ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A hot lead.",
+          "visual": {
+            "kind": "flow",
+            "heading": "A hot lead",
+            "alt": "Three steps: read why it is hot, claim it, write",
+            "steps": [
+              {
+                "icon": "eye",
+                "label": "Read why it is hot"
+              },
+              {
+                "icon": "check",
+                "label": "Claim this lead"
+              },
+              {
+                "icon": "chat",
+                "label": "Write"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Public replies.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "On social",
+            "alt": "Do send people to the bot for account questions; do not discuss a balance in public",
+            "pairs": [
+              {
+                "do": "Send account questions to the bot",
+                "dont": "Discuss a balance in public"
+              },
+              {
+                "do": "Approve the text you read",
+                "dont": "Approve unread posts"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "Why does a hot lead cool down?",
+      "options": [
+        "Interest fades with time when nothing happens",
+        "An Admin deletes it",
+        "It is a fault"
+      ],
+      "answer": 0,
+      "explain": "So the top of the list is always worth your time."
+    },
+    {
+      "prompt": "Someone asks about their balance under a public post. What do you do?",
+      "options": [
+        "Post the balance",
+        "Ask them to write to the bot",
+        "Close it"
+      ],
+      "answer": 1,
+      "explain": "Account questions stay private."
+    },
+    {
+      "prompt": "Can a post go out without approval?",
+      "options": [
+        "Yes, if it is short",
+        "Yes, on Fridays",
+        "No"
+      ],
+      "answer": 2,
+      "explain": "It becomes missed and the approvers are told.",
+      "joke": 1
+    },
+    {
+      "prompt": "What do you know about a visitor on Live now?",
+      "options": [
+        "Their name",
+        "A random id and the page they are on",
+        "Their card number"
+      ],
+      "answer": 1,
+      "explain": "They become a lead when they leave an email or start the bot."
+    },
+    {
+      "prompt": "You claimed a lead. What is next?",
+      "options": [
+        "Write to the person and set the status",
+        "Wait for them to write",
+        "Claim ten more"
+      ],
+      "answer": 0,
+      "explain": "A claimed lead nobody writes to is lost."
+    }
+  ]
+}

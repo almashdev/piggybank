@@ -14,6 +14,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `lead_welcome` | visitor | transactional | A visitor leaves an email on a form instead of opening the bot | yes |
 | `game_prize` | visitor | transactional | A visitor wins a prize in the game | yes |
 | `job_application_received` | applicant | transactional | Someone applies on the careers page | yes |
+| `interview_invite` | applicant | transactional | An Admin plans or moves an interview | yes |
+| `interview_cancelled` | applicant | transactional | An Admin cancels a planned interview | yes |
+| `sign_request` | signer | transactional | An Admin sends a document to sign | yes |
 | `cardholder_magic_link` | cardholder | transactional | A cardholder asks to sign in | yes |
 | `cardholder_support_reply` | cardholder | transactional | Staff reply to a cardholder's support message | yes |
 | `cardholder_security_notice` | cardholder | transactional | A password is set, changed or removed, or a change of email is asked for or done | yes |

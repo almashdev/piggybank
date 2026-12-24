@@ -12,8 +12,8 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 
 | Admin page | What it is for |
 | --- | --- |
-| **Overview** | The day at a glance |
-| **Settings** | Wording, limits and switches, and lead intent points |
+| **Overview** | Seven lights: issuer, top-ups, Telegram, email, jobs, books and social |
+| **Settings** | Wording, limits and switches, with search and one save |
 | **SEO and facts** | Facts with their sources, coins and networks, redirects |
 | **Emails** | The catalogue and the outbox |
 | **Concierge** | Businesses, widget origins, receiving addresses, requests |
@@ -23,9 +23,12 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 | **Referral partners** | Partners, their rates and payouts |
 | **Campaigns** | Marketing emails |
 | **Usage** | The last 30 days |
-| **Careers** | Roles and applications |
+| **Careers** | Roles, applications and interviews |
+| **Documents to sign** | Send a document, get the signed PDF back |
+| **Saved replies** | Ready answers for the inbox |
+| **Investors** | People, documents and updates of the investor portal |
 | **Prize game** | Prizes and redeeming codes |
-| **Health and owner steps** | Background jobs, bug reports and what the owner still has to do |
+| **Health and owner steps** | Background jobs and what the owner still has to do |
 | **Self-healing** | What the site fixed by itself, what needs you, the fix library and site errors |
 | **Audit log** | Every sensitive change, by person |
 
@@ -40,9 +43,14 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 2. To ask everyone to sign again after changing the wording, change the staff agreement version in **Settings**.
 
 ## Settings {#settings}
-1. Open **Settings**. Change a value and press **Save** on its row.
-2. Under Lead intent points, set how much each action on the site counts toward a lead, and press **Save**.
-3. Under Notify: urgent cardholder notices go by Telegram as well as email (on), at most 3 a day per cardholder, and updates are kept 365 days in the cardholder's account. Routine notices are email and in-account only.
+1. Open **Settings**. Pick a group, or type a word under Search settings, for example fee.
+2. Change what you need. Each changed field is marked. Limits stand under the field.
+3. Press **Save all** once. **Undo** puts the fields back. A change that needs a second Admin waits for them and says so.
+4. Under **Lead interest points**, set how much each action on the site counts toward a lead, and press **Save**.
+
+## Read the health lights {#lights}
+1. Open **Overview**. Green is good, amber is worth a look, red needs a fix.
+2. Press a light to open the page behind it. Each light says when it last heard something.
 
 ## Facts and search {#seo}
 1. Open **SEO and facts**. Every fact on the site has a value, a source and the day it was checked.
@@ -53,7 +61,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 
 ## The concierge {#concierge}
 1. Open **Concierge**. Add a business and press **Add**, then **Add admin** for its admin's email.
-2. Set the sites that may embed the widget and press **Save origins**.
+2. Set the sites that may embed the widget and press **Save origins**. **Remove** takes an admin off a business. **Suspend this business** hides its widget and offers at once; **Open it again** brings them back.
 3. Set a receiving address for each token and network and press **Save address**.
 
 ## Money {#money}
@@ -62,7 +70,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 
 ## Campaigns and partners {#campaigns}
 1. Open **Campaigns**. Write the email, choose who gets it and press **Save draft**. **Stop sending** stops a campaign that is going out; **Discard** drops a draft.
-2. Open **Referral partners**. Press **Add partner** with a name, link code and rate. **Mark paid** records a commission payout.
+2. Open **Referral partners**. Press **Add partner** with a name, link code and rate. Send a commission first, then press **Mark paid** and enter the reference of the transfer. The partner sees it on their page.
 
 ## The team {#team}
 For a super admin: open **Team**.
@@ -72,7 +80,8 @@ For a super admin: open **Team**.
 
 ## Health and owner steps {#health}
 1. Open **Health and owner steps**. Owner steps still open are listed; press **Mark done** when one is done, **Undo** if not.
-2. Background jobs show their last run. Bug reports take a status: press **Set**.
+2. Jobs that failed are listed first. Each one tries again by itself.
+3. Bug reports have their own page: press **Open bug reports**.
 
 ## Self-healing {#self-healing}
 > blurb: What the site fixed by itself, and what needs you.
@@ -99,7 +108,7 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 > blurb: The card program at a glance, and the rules that need two Admins.
 
 1. Open **Cards**. The overview shows balances, holds, top-ups, spend, the approval rate, declines by reason and by kind of shop, late cases, referral payouts due and anything stuck with the issuer.
-2. A balance correction above $250, releasing a held deposit and any tier rule change wait under Second Admin for another Admin. The Admin who asked cannot approve.
+2. A balance correction above $250, releasing a held deposit and any tier rule change wait under Approvals for another Admin. The Admin who asked cannot approve.
 3. Referral payouts go into referrers' card balances by themselves after the refund window, always within 14 days. Finance gets a to-do 2 days before any unpaid one is due.
 4. Under Tiers and rules propose tier changes (a new version from a date, listed on the transparency page), choose which kinds of shop earn no points, and edit the decline messages.
 
@@ -108,7 +117,7 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 
 1. A referral earning between two people who share a device, a funding wallet or a payout card is held, never paid by itself. You get a to-do, a push, a bot message and an email. Under Referral payouts press **Release** to pay it after review, or void it.
 2. Leaderboard lists only the cardholders who opted in, under the names they chose, with earnings as a range.
-3. Broadcasts: pick the audience, write the message, preview the exact text and the number of people, then press **Ask a second Admin to approve**. Another Admin approves it under Second Admin; it goes out slowly to people who switched news on. Three a day at most. In the bot, /a_broadcast does the same.
+3. Broadcasts: pick the audience, write the message, preview the exact text and the number of people, then press **Ask a second Admin to approve**. Another Admin approves it under Approvals; it goes out slowly to people who switched news on. Three a day at most. In the bot, /a_broadcast does the same.
 4. Physical cards: each order moves ordered, engraving (Vault only), shipped with its tracking number, delivered. Press **Open the address** to see where to send it; every opening is in the audit log, and the address is deleted 90 days after delivery.
 
 ## Social {#social}
@@ -122,7 +131,8 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 6. Paid requests: a boost or an ad is a record for the team. A second Admin approves it and a person runs it in the platform. Never the UK, EU or Australia.
 7. Results shows each channel's numbers, the top 5 posts, **Sign-ups per post** and why next month's mix moved. Every post link is tagged, so a sign-up and a first top-up count for the post whose link the person first came from.
 8. An image or video post stays blocked until its file is added: open **Add the file** on the post, pick a JPEG, PNG or MP4 and press **Upload**. The size and length limits are in Settings. The file is private; each platform gets a link that stops working within the hour. A new file sends an approved post back to review. **Remove the file** blocks the post again.
-9. Open **Inbox** for the comments and DMs from every channel. Basic questions (fees, getting a card, top-ups, rewards, official or not) get a ready answer that says it is an AI reply. A message about someone's own balance, card or account is never answered by AI: it waits here with the time left to reply. Write the answer and press **Send the reply**, or press **No reply needed**. Switch the automatic answers off in Settings if you ever need to.
+9. Comments and direct messages that need a person are in the **Inbox**, with the time left to reply. Basic questions get a ready answer that says it is an AI reply; read those under **AI answers**. A message about someone's own balance, card or account is never answered by AI. Switch the automatic answers off in Settings if you ever need to.
+10. To approve a week in one go, tick the posts in the calendar and use the bar that appears. Every post is still approved for its exact text.
 
 ## Issuer simulator {#simulator}
 1. Open **Cards**, then Issuer simulator. It works only with the test issuer, on staging or a developer machine, never in production.
@@ -131,3 +141,30 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 ## Status page {#status}
 1. Open **Status page**. Checks run every minute and open or close incidents by themselves.
 2. Open an incident or post an update; it shows on the public status page at once. In the bot, /a_incident does the same.
+
+## Interviews {#interviews}
+1. Open **Careers**. Under Applications press **Invite**, choose the day, the time in Toronto and a video link or place, and press **Send the invitation**. The person gets an email.
+2. To change it, open **Move or cancel it**. The person is told each time.
+3. After the talk, write your notes, choose the result and press **Save the result**.
+
+## Documents to sign {#documents}
+1. Open **Documents to sign**. Write a document once and press **Publish**. A field in double braces is asked for each time you send it.
+2. Choose the document, fill in the person and the fields, and press **Send to sign**. The person gets a private link that works for 14 days.
+3. When they have signed, press **Signed PDF**. It holds the text, the signature and a certificate. **Withdraw** stops a link that is still open.
+
+## Saved replies {#replies}
+1. Open **Saved replies**. Add a topic and a text and press **Add reply**. The team can pick it in the inbox at once.
+2. Never put a promise in a reply that the terms do not make.
+
+## Townhall {#townhall}
+1. Open **Townhall**, then **Plan a townhall**. Set the day, the video link and the agenda and press **Plan it**.
+2. After the call open **Edit, or add the notes**, write what was decided and set the status to done.
+
+## Lists and exports {#lists}
+1. Every long list has search, filters, sorting and pages. **Save this view** keeps a filter for you.
+2. **Export CSV** downloads the rows you filtered. Every export is in the audit log.
+
+## Investors {#investors}
+1. Open **Investors**. Add a person with their name and email; they get a link to the portal.
+2. Upload a document under its section. A new version keeps the old one, and investors get an email.
+3. The business plan, the forecast template, the feature deck and the pitch deck are written on the site: read them under Investor deck. Numbers nobody has confirmed say to confirm.
