@@ -53,6 +53,11 @@ test('every sampled page: words enough, no unfilled slot, no banned wording, no 
 test('two pages of one coin share little text; a coin with no network names none; a country is reviewed, a city is not', () => {
   const c = coinBySlug('uniswap')!, f = (r: (typeof REASONS)[number] | null) => safeBlocks(cryptoText(c, r, null, null).blocks).flatMap((b) => b.paragraphs).join(' ');
   assert.ok(similar(f(REASONS[0]!), f(REASONS[5]!)) < 0.5);
-  assert.ok(/not name|names? no network|leave it out/.test(cryptoText(indexableCoins().find((x) => x.networks.length === 0)!, null, null, null).blocks[0]!.paragraphs.join(' ')));
+  const bare = indexableCoins().find((x) => x.networks.length === 0)!, said = cryptoText(bare, null, null, null).blocks[0]!.paragraphs.join(' ');
+  assert.ok(said.includes(bare.symbol) && !/\b(Ethereum|Solana|TRON|Polygon|BNB|open token lists)\b/.test(said), said);
+  // the live answer leads the page and the first question, and no page says it does not know (REQ-070)
+  const ans = { yes: true, head: 'Yes', text: 'Yes. Uniswap tops up the card.', routes: [] }, p = cryptoText(c, null, null, null, ans);
+  assert.equal(p.blocks[0]!.paragraphs[0], ans.text); assert.equal(p.faq[0]!.answer, ans.text);
+  assert.ok(!/does not say|makes no statement about support|leave it out/.test(JSON.stringify([p, cryptoText(c, REASONS[2]!, null, null, ans)])));
   assert.ok(isReviewed('canada') && !isReviewed('canada-ontario-toronto'));
 });

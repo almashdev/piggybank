@@ -6,7 +6,7 @@ import { OWNER_STATEMENT } from './dims.ts';
 // (GeoNames CC BY 4.0, OpenStreetMap ODbL), read once and held in memory. A page for a place is built when asked for. The card is
 // offered worldwide (owner statement, dims.ts), so a country is indexable and a region, city or neighbourhood is served noindex.
 export type { WorldPlace };
-export interface PlaceCtx { slug: string; name: string; label: string; kind: WorldPlace['feature']; country: string; population: number | null; parent: { slug: string; name: string } | null }
+export interface PlaceCtx { slug: string; name: string; label: string; kind: WorldPlace['feature']; country: string; population: number | null; parent: { slug: string; name: string } | null; /** the parts of it where the card is not offered, as a readable list */ except?: string }
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const dir = () => join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'world-places');
@@ -44,21 +44,34 @@ export const inGrid = (r: WorldPlace): boolean => gridSlugs().has(r.slug);
 export const placeBySlug = (slug: string): WorldPlace | null => { const r = SLUG.test(slug) && slug.length <= 120 ? index().set.bySlug(slug) ?? null : null; return r && inGrid(r) ? r : null; };
 /** Indexable places: every country (owner statement), and Canadian neighbourhoods that have a position and a census population (kit 0.4.8,
  *  owner's standing rule that every brand covers every Canadian neighbourhood). Everything else is served noindex, follow. */
-export const isReviewedRow = (r: WorldPlace): boolean => r.feature === OWNER_STATEMENT.covers || (r.feature === 'neighbourhood' && r.country === 'CA' && r.lat !== null && r.lng !== null && r.population !== null);
+export const isReviewedRow = (r: WorldPlace): boolean => (r.feature === OWNER_STATEMENT.covers && (r.population ?? 0) > 0) || (r.feature === 'neighbourhood' && r.country === 'CA' && r.lat !== null && r.lng !== null && r.population !== null);
 export const isReviewed = (slug: string): boolean => { const r = placeBySlug(slug); return !!r && isReviewedRow(r); };
 /** The places the sitemaps list: only reviewed ones, in a fixed order. */
-export const reviewedPlaces = (): string[] => (cacheReviewed ??= index().set.all().filter((r) => isReviewedRow(r) && inGrid(r)).map((r) => r.slug).sort());
+export const reviewedPlaces = (restricted: ReadonlySet<string> = NONE): string[] => { const all = (cacheReviewed ??= index().set.all().filter((r) => isReviewedRow(r) && inGrid(r)).map((r) => r.slug).sort()); return restricted.size ? all.filter((s) => !isRestricted(index().set.bySlug(s)!, restricted)) : all; };
 let cacheReviewed: string[] | null = null;
+const NONE: ReadonlySet<string> = new Set();
+// ---- places where the card is not offered (setting card_restricted_places, read by the caller) ----
+/** Any row of the world set, served or not: a region outside the grid can still be one where the card is not offered. */
+export const anyPlace = (slug: string): WorldPlace | null => (SLUG.test(slug) && slug.length <= 120 ? index().set.bySlug(slug) ?? null : null);
+/** The place itself, its region or its country is on the list. */
+export function isRestricted(r: WorldPlace, restricted: ReadonlySet<string>): boolean {
+  const ix = index();
+  return restricted.size > 0 && (restricted.has(r.slug) || restricted.has(ix.countryRow.get(r.country)?.slug ?? '') || (r.feature !== 'country' && restricted.has(ix.regionName.get(`${r.country}|${r.admin1}`)?.slug ?? '')));
+}
+export const isRestrictedSlug = (slug: string | null | undefined, restricted: ReadonlySet<string>): boolean => { const r = slug ? anyPlace(slug) : null; return !!r && isRestricted(r, restricted); };
+/** The listed regions inside a country that is itself served: "Crimea, Donetsk and Luhansk" for Ukraine. */
+export const restrictedInside = (r: WorldPlace, restricted: ReadonlySet<string>): string[] => (r.feature !== 'country' || !restricted.size ? [] : (index().children.get(r.slug) ?? []).filter((c) => restricted.has(c.slug)).map((c) => c.name.replace(/ City$/, '')).sort());
 /** Every row of the world place set, for the removed-place lookup. */
 export const worldRows = (): WorldPlace[] => index().set.all();
 export const placeCount = (): number => index().set.all().filter(inGrid).length;
-export function placeCtx(p: WorldPlace): PlaceCtx {
+export function placeCtx(p: WorldPlace, restricted: ReadonlySet<string> = NONE): PlaceCtx {
   const ix = index(); const tidy = (x: string) => x.trim().replace(/\s+/g, ' '); const country = tidy(ix.countryName.get(p.country) ?? p.country); const regionRow = ix.regionName.get(`${p.country}|${p.admin1}`); const region = regionRow ? { ...regionRow, name: tidy(regionRow.name) } : undefined; const base = tidy(p.name);
   // two places of one name in one region: the slug of the second ends in its GeoNames id, so its position tells them apart
   const name = /-\d{5,}$/.test(p.slug) && p.lat !== null && p.lng !== null ? `${base} (${p.lat.toFixed(2)}, ${p.lng.toFixed(2)})` : base;
   const parentRow = p.feature === 'country' ? null : p.feature === 'region' ? ix.countryRow.get(p.country) ?? null : region ?? null;
   const label = p.feature === 'country' ? name : p.feature === 'region' ? `${name}, ${country}` : region ? `${name}, ${region.name}` : `${name}, ${country}`;
-  return { slug: p.slug, name, label, kind: p.feature, country, population: p.population, parent: parentRow ? { slug: parentRow.slug, name: tidy(parentRow.name) } : null };
+  const cut = restrictedInside(p, restricted), except = cut.length > 1 ? `${cut.slice(0, -1).join(', ')} and ${cut[cut.length - 1]}` : cut[0];
+  return { ...(except ? { except } : {}), slug: p.slug, name, label, kind: p.feature, country, population: p.population, parent: parentRow ? { slug: parentRow.slug, name: tidy(parentRow.name) } : null };
 }
 export function nearby(p: WorldPlace, n = 6): WorldPlace[] {
   if (p.lat === null || p.lng === null) return [];
@@ -67,6 +80,7 @@ export function nearby(p: WorldPlace, n = 6): WorldPlace[] {
   return found.sort((a, b) => a[0] - b[0] || (a[1].slug < b[1].slug ? -1 : 1)).slice(0, n).map(([, q]) => q);
 }
 export function childrenOf(p: WorldPlace, n = 24): WorldPlace[] {
-  return [...(index().children.get(p.slug) ?? [])].sort((a, b) => (b.population ?? 0) - (a.population ?? 0) || (a.slug < b.slug ? -1 : 1)).slice(0, n);
+  return (index().children.get(p.slug) ?? []).filter(inGrid).sort((a, b) => (b.population ?? 0) - (a.population ?? 0) || (a.slug < b.slug ? -1 : 1)).slice(0, n);
 }
-export const countries = (): WorldPlace[] => index().set.byFeature('country').sort((a, b) => (a.name < b.name ? -1 : 1));
+/** The countries people live in and the card is offered in. */
+export const countries = (restricted: ReadonlySet<string> = NONE): WorldPlace[] => index().set.byFeature('country').filter((r) => (r.population ?? 0) > 0 && !isRestricted(r, restricted)).sort((a, b) => a.name.localeCompare(b.name, 'en'));
