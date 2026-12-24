@@ -1,3 +1,4 @@
+import '@/styles/comms.css';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Do, Head, when } from '@/features/portal/ui';

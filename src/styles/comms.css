@@ -14,8 +14,8 @@
 .log > li { border-inline-start: 2px solid var(--line); padding-inline-start: var(--s-4); }
 .log time { display: block; color: var(--text-2); font-size: 0.875rem; }
 .log p { margin: 0; }
-.hint + .log, .hint + form, .panel > .hint + .btn { margin-top: var(--s-4); }
-.panel > * + h3 { margin-top: var(--s-6); }
+.hint + :is(.log, form, .btn, .scroll), .alert-rules + .hint, .months + .hint, .scroll + .hint { margin-top: var(--s-4); }
+@media (max-width: 22rem) { .tiles--pairs .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tiles--pairs .tiles > :last-child { grid-column: auto; } }
 .attest .facts th { width: 45%; }
 .attest code { overflow-wrap: anywhere; font-size: 0.8125rem; }
 .months td, .months th { white-space: nowrap; }
