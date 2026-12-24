@@ -10,6 +10,7 @@ test('a page inside a place lights up that place', () => {
   assert.equal(placeOf('/account'), '/account');
   assert.equal(placeOf('/account/cards/physical'), '/account/cards');
   assert.equal(barOf('/account/transactions/abc'), '/account/transactions');
+  assert.equal(barOf('/account/spending'), '/account/transactions');
   assert.equal(barOf('/account/tier'), '/account/more');
   assert.equal(barOf('/account/more'), '/account/more');
 });

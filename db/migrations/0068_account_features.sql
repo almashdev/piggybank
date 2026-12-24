@@ -79,6 +79,12 @@ select pg_temp.patch_fn('app.issuer_cmd_done(bigint,boolean,jsonb,text)'::regpro
       perform app._cev(k.cardholder_id, ''card_shipping'', jsonb_build_object(''card'', app._card_label(k), ''status'', ''activated'', ''detail'', ''It is ready to use.''), ''act:'' || k.id);
     end if;
   elsif m.op = ''issue'' then');
+-- the issuer's own "shipped" and "delivered" move the order too (the order said "we are making your card" for ever, with no way to activate); a late one never undoes an active card
+select pg_temp.patch_fn('app._iev_apply(pb.issuer_event)'::regprocedure, 'update pb.card set status = case e.type when ''card.shipped'' then ''shipped'' when ''card.activated''',
+$r$update pb.card_shipment set status = replace(e.type, 'card.', ''), tracking = coalesce(left(nullif(btrim(p ->> 'tracking'), ''), 80), tracking), updated_at = now(),
+           shipped_at = coalesce(shipped_at, now()), delivered_at = case when e.type = 'card.delivered' then now() else delivered_at end, purge_at = case when e.type = 'card.delivered' then now() + make_interval(days => app._setting_num('card_address_purge_days', 90)::int) else purge_at end
+     where card_id = c.id and (e.type = 'card.shipped' and status in ('ordered', 'engraving') or e.type = 'card.delivered' and status in ('ordered', 'engraving', 'shipped'));
+    update pb.card set status = case when e.type = 'card.shipped' and status in ('pending_issue', 'pending_ship') then 'shipped' when e.type = 'card.shipped' then status when e.type = 'card.activated'$r$);
 select pg_temp.patch_fn('app._iev_apply(pb.issuer_event)'::regprocedure, '    perform app._cev(c.cardholder_id, ''card_shipping''',
   '    if e.type = ''card.activated'' and c.status = ''active'' then return ''done''; end if;   -- the person already heard
     perform app._cev(c.cardholder_id, ''card_shipping''');

@@ -6,6 +6,9 @@ const CASES = [
   ['a word broken in the middle', '<div style="width:60px;overflow-wrap:anywhere">Subscriptions</div>', /breaks in the middle/],
   ['text on top of text', '<div style="position:relative"><p style="margin:0">First words</p><p style="margin:0;position:absolute;top:0;left:0">Other words</p></div>', /on top of/],
   ['text cut off', '<div style="width:60px;overflow:hidden;white-space:nowrap">A long line of words</div>', /cut off at the side|wider than its box/],
+  ['words hidden at the side of a list that scrolls down', '<div style="width:200px;height:80px;overflow-y:auto"><p style="width:400px">These words are far too long for the narrow list they sit in</p></div>', /hidden at the side/],
+  ['words on the border of a box', '<div style="border:1px solid;border-radius:12px"><p>Close to the line</p></div>', /touches the border/],
+  ['a field that sticks out of its card', '<div style="border:1px solid;width:150px;padding:10px"><input aria-label="Code" style="width:200px;height:44px"></div>', /sticks out of/],
   ['a small button', '<button style="height:30px">Go</button>', /30 px tall/]
 ];
 export async function selfTestLayout(page) {

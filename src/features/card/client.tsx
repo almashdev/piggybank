@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState, useSyncExternalStore, useTransition } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { ActionForm } from '@/components/client';
 import { say } from '@/components/toast';
@@ -136,6 +136,13 @@ export function RevealPanel({ cardId, label }: { cardId: string; label: string }
       <button className="btn btn--primary" type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined}>{pending ? 'Checking' : 'Show card details'}</button>
       <p className="hint">PiggyBank will never ask for your PIN, CVV or Telegram code in a chat or by email.</p>
     </form>);
+}
+
+/** The messages with support: opens at the newest one, and goes there again when one arrives. */
+export function Thread({ n, children }: { n: number; children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }); }, [n]);
+  return <div ref={box} className="thread" role="log" aria-label="Messages" tabIndex={0}>{children}</div>;
 }
 
 /** Send a file (JPEG, PNG or PDF): the server checks the size and reads the type from the bytes. */

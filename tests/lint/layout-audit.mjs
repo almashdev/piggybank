@@ -1,6 +1,7 @@
 // auditLayout(page): opens nothing, changes nothing; reads the page that is on the screen and returns a list of faults.
 // An empty list means: no sideways scroll, no box narrower than its longest word, no text cut off or on top of other
 // text, and (at 600 px or less) every button and field at least 44 px tall. Used by the smoke run and by any builder:
+// It also reports buttons and fields that stick out of their card, words hidden at the side of a list that scrolls, and words that touch the border of their box.
 //   import { auditLayout } from './layout-audit.mjs';  const faults = await auditLayout(page);
 // Options: { ignore: 'css selector of parts to skip', minTouch: 44, phone: 600 }.
 export async function auditLayout(page, opts = {}) {
@@ -18,6 +19,7 @@ export async function auditLayout(page, opts = {}) {
       if (typeof e.checkVisibility === 'function' && !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
       const r = e.getBoundingClientRect();
       if (r.width <= 1 || r.height <= 1) return false;   // screen reader only text
+      for (let p = e.parentElement; p; p = p.parentElement) { const b = p.getBoundingClientRect(); if (b.width <= 1 && b.height <= 1 && getComputedStyle(p).overflowX !== 'visible') return false; }   // or inside such a box
       const s = getComputedStyle(e);
       return s.clipPath === 'none' || !/inset\(50%/.test(s.clipPath);
     };
@@ -66,9 +68,19 @@ export async function auditLayout(page, opts = {}) {
       for (const r of rects) {
         if (r.right > vw + 1 || r.left < -1) { if (!x?.scrolls && !layer(el)) { faults.push(`${say} runs off the screen`); break; } }
         if (x && !x.scrolls) { const b = x.el.getBoundingClientRect(); if (r.right > b.right + 2 || r.left < b.left - 2) { faults.push(`${say} is cut off at the side by ${name(x.el)}`); break; } }
+        // a list that scrolls down must not also hide words at its side; tables, code and tab rows may scroll sideways
+        if (x?.scrolls && !el.closest('table, pre, nav, .tabs, .chips, [data-scroll-x]')) { const b = x.el.getBoundingClientRect(); if (r.right > b.right + 2) { faults.push(`${say} is hidden at the side of ${name(x.el)}`); break; } }
         if (y && !y.scrolls && y.el !== document.body) { const b = y.el.getBoundingClientRect(); if (r.bottom - r.height * 0.25 > b.bottom + 1 || r.top + r.height * 0.25 < b.top - 1) { faults.push(`${say} is cut off by ${name(y.el)}`); break; } }
       }
       if (style.display !== 'inline' && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0 && !['auto', 'scroll'].includes(style.overflowX)) faults.push(`${say} is wider than its box (${el.scrollWidth} in ${el.clientWidth} px)`);
+      // words that touch the line of the box around them
+      for (let p = el; p && p !== document.body; p = p.parentElement) {
+        const c = getComputedStyle(p);
+        if (c.display === 'inline' || parseFloat(c.borderLeftWidth) < 0.5 || parseFloat(c.borderRightWidth) < 0.5 || c.borderLeftStyle === 'none') continue;
+        const b = p.getBoundingClientRect();
+        if (rects.some((r) => r.left >= b.left - 1 && r.left - b.left < 4)) faults.push(`${say} touches the border of ${name(p)}`);
+        break;
+      }
       runs.push({ el, say, rects, fixed: layer(el), x, y });
     }
 
@@ -84,6 +96,20 @@ export async function auditLayout(page, opts = {}) {
       const wide = Math.min(a.rt, b.rt) - Math.max(a.l, b.l); const tall = Math.min(a.b, b.b) - Math.max(a.t, b.t);
       const key = `${a.r.say}|${b.r.say}`;
       if (wide > 2 && tall > 2 && !told.has(key)) { told.add(key); faults.push(`${a.r.say} is on top of ${b.r.say}`); }
+    }
+
+    // 3b. a button or a field that sticks out of the box it sits in
+    for (const e of document.querySelectorAll('button, input:not([type=hidden]), select, textarea, a.btn, img, summary.btn')) {
+      if (skip(e) || !shown(e) || layer(e)) continue;
+      const r = e.getBoundingClientRect();
+      for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) {
+        const c = getComputedStyle(p);
+        if (['auto', 'scroll', 'hidden', 'clip'].includes(c.overflowX)) break;
+        if (parseFloat(c.borderRightWidth) < 0.5 || c.borderRightStyle === 'none') continue;
+        const b = p.getBoundingClientRect();
+        if (r.right > b.right + 1 || r.left < b.left - 1) faults.push(`${name(e)} "${cut(e.textContent || e.getAttribute('aria-label') || e.getAttribute('name') || '')}" sticks out of ${name(p)}`);
+        break;
+      }
     }
 
     // 4. touch size on phones: buttons, fields and links that look like buttons

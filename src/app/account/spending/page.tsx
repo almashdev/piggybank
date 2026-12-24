@@ -39,6 +39,6 @@ async function Body({ h, month }: { h: Holder; month: string }) {
       <ul className="legend">{share(now).map((p) => <li key={p.name}><i style={{ background: p.colour }} aria-hidden="true" /><span>{p.name}</span><Money cents={p.cents} /><small>{Math.round((p.cents / Math.max(s.total_cents, 1)) * 100)}% · {change(p.cents, p.before)}</small></li>)}</ul></div> : <Empty text={`Nothing was paid in ${monthName(s.month)}.`} />}
       {gone.length > 0 && <p className="hint">Paid the month before, not in this one: {gone.map((c) => `${c.category} ${usd(c.previous_cents)}`).join(', ')}.</p>}</Section>
     {s.merchants.length > 0 && <Section title="Where the most went"><ul className="tx">{s.merchants.map((m) => <li key={m.merchant}><Link className="tx__row" href={`/account/transactions?${new URLSearchParams({ q: m.merchant })}`}><strong>{m.merchant}</strong><Money cents={m.cents} /><small>{m.count} {m.count === 1 ? 'payment' : 'payments'}</small></Link></li>)}</ul></Section>}
-    <Section title={`Fees in ${s.fee_year}`}><div className="card between"><p style={{ margin: 0 }}>The funding fee on your top-ups is the only fee.</p><Money cents={s.fees_year_cents} /></div></Section>
+    <Section title={`Fees in ${s.fee_year}`}><div className="card"><p className="big-n"><Money cents={s.fees_year_cents} /></p><p className="muted">The funding fee on your top-ups is the only fee.</p></div></Section>
   </>);
 }

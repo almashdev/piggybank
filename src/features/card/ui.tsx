@@ -41,7 +41,7 @@ export function TxRows({ rows, link = true }: { rows: TxJson[]; link?: boolean }
     <strong>{t.merchant}</strong><Money cents={t.amount_cents} sign />
     <small>{at(t.at)}{t.card ? ` · ${t.card}` : ''}</small><small className={t.status === 'declined' ? 'is-bad' : undefined}>{t.kind === 'refund' ? 'Refund' : TX_STATE[t.status] ?? (t.points ? `+${pts(t.points)} pts` : 'Paid')}</small>
     {t.decline && <small className="tx__why">{t.decline.reason}</small>}</>;
-    return <li key={t.id}>{link ? <Link className="tx__row" href={`/account/transactions/${t.id}`}>{inner}</Link> : <div className="tx__row">{inner}</div>}</li>; })}</ul>);
+    return <li key={t.id}>{link ? <Link className={t.status === 'declined' ? 'tx__row is-off' : 'tx__row'} href={`/account/transactions/${t.id}`}>{inner}</Link> : <div className={t.status === 'declined' ? 'tx__row is-off' : 'tx__row'}>{inner}</div>}</li>; })}</ul>);
 }
 /** The PIN field, the same everywhere. It is never sent to a chat or an email. */
 export function PinField({ id, label: l = 'Your 6-digit PIN', required = true }: { id: string; label?: string; required?: boolean }) {

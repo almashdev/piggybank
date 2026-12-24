@@ -39,13 +39,19 @@ select app.ch_do(pg_temp.sid('pig'), 'physical_order', '{"country": "CA", "addre
 select pg_temp.issue();
 select pg_temp.gp('phys', (select id::text from pb.card where cardholder_id = pg_temp.g('pig')::uuid and kind = 'physical'));
 select test.throws('a card that is not sent cannot be activated', format($$select app.ch_do(%L, 'card_activate', '{"card": "%s", "have_it": true, "pin": "482915"}')$$, pg_temp.sid('pig'), pg_temp.g('phys')), 'not sent yet');
-update pb.card set status = 'shipped' where id = pg_temp.g('phys')::uuid;
+create function pg_temp.iev(p_type text, p_n text) returns jsonb language sql as $$
+  select app.issuer_event_put('blowfish_fake', jsonb_build_object('eventId', 'a68_' || p_n, 'type', p_type, 'cardId', (select issuer_card_id from pb.card where id = pg_temp.g('phys')::uuid), 'tracking', 'TRACK68'));
+  select app.issuer_events_process(20) $$;
+select pg_temp.iev('card.shipped', 's1');
+select test.eq('the issuer''s "shipped" moves the card and the order', (select k.status || '/' || s.status || '/' || s.tracking from pb.card k join pb.card_shipment s on s.card_id = k.id where k.id = pg_temp.g('phys')::uuid), 'shipped/shipped/TRACK68');
 select test.throws('activation needs the card in hand', format($$select app.ch_do(%L, 'card_activate', '{"card": "%s", "pin": "482915"}')$$, pg_temp.sid('pig'), pg_temp.g('phys')), 'in your hand');
 select test.throws('activation needs the PIN', format($$select app.ch_do(%L, 'card_activate', '{"card": "%s", "have_it": true}')$$, pg_temp.sid('pig'), pg_temp.g('phys')), 'PIN');
 select app.ch_do(pg_temp.sid('pig'), 'card_activate', jsonb_build_object('card', pg_temp.g('phys'), 'have_it', true, 'pin', '482915'));
 select test.eq('the card waits for the issuer', (select status from pb.card where id = pg_temp.g('phys')::uuid), 'shipped');
 select pg_temp.issue();
 select test.ok('the issuer''s yes makes it active, once, with a notice', (select status = 'active' and activated_at is not null from pb.card where id = pg_temp.g('phys')::uuid) and exists (select 1 from pb.holder_notice where dedupe = 'act:' || pg_temp.g('phys')));
+select pg_temp.iev('card.shipped', 's2');
+select test.eq('a late "shipped" never undoes an active card', (select status from pb.card where id = pg_temp.g('phys')::uuid), 'active');
 
 -- will it work, with nothing written
 select test.eq('a price in reach works', app.ch_get(pg_temp.sid('pig'), 'will_it_work', jsonb_build_object('card', pg_temp.g('k:pig'), 'amount', '20', 'category', 'Groceries')) ->> 'works', 'true');

@@ -90,7 +90,7 @@ async function Body({ h, want }: { h: Holder; want: string }) {
       <ActionForm action={quoteAction} submit="Show my quote" guide="topup-quote" quiet={confirmed.length + open.length > 0}>
         <input type="hidden" name="purpose" value={purpose} />
         <div className="field"><label className="label" htmlFor="asset">Coin and network</label>
-          <select className="input" id="asset" name="asset" data-guide="topup-asset" required>{f.assets.map((a) => <option key={a.id} value={a.id} disabled={!!a.maintenance}>{a.symbol} on {a.network_label}{a.maintenance ? ' (paused)' : `, from ${a.min}`}</option>)}</select></div>
+          <select className="input" id="asset" name="asset" data-guide="topup-asset" required>{f.assets.map((a) => <option key={a.id} value={a.id} disabled={!!a.maintenance}>{a.symbol} on {a.network_label}{a.maintenance ? ' (paused)' : ''}</option>)}</select><p className="hint">{`Smallest top-up: ${[...new Map([...f.assets].filter((a) => !a.maintenance).sort((a, b) => Number(b.min) - Number(a.min)).map((a) => [a.symbol, `${a.min} ${a.symbol}`])).values()].join(', ')}.`}</p></div>
         {!buy && <div className="two"><div className="field"><label className="label" htmlFor="mode">I choose</label>
           <select className="input" id="mode" name="mode"><option value="target_usd">Dollars on my card</option><option value="send_amount">Coins I send</option></select></div>
         <div className="field"><label className="label" htmlFor="amount">How much</label><input className="input" id="amount" name="amount" inputMode="decimal" required pattern="[0-9]+(\.[0-9]{1,18})?" placeholder="100" /></div></div>}

@@ -6,7 +6,7 @@ import { SkelCard } from '@/components/Skeleton';
 import { getHolder, hGet, type Holder } from '@/server/account';
 import { cardAct } from '@/server/actions/card';
 import { publicSettings } from '@/server/public';
-import { FileUpload } from '@/features/card/client';
+import { FileUpload, Thread } from '@/features/card/client';
 import { Fold, Footer, Op, Section } from '@/features/card/ui';
 import { at, day, label, usd } from '@/features/card/format';
 
@@ -38,9 +38,9 @@ async function Body({ h }: { h: Holder }) {
     </div>
     <Section title="Talk to a person"><div className="card">
       <p className="muted">{t.reply_by ? `Your first reply comes by ${at(t.reply_by)}.` : `A person replies within ${t.hours} hours, here and by email.`}</p>
-      {t.messages.length > 0 && <div className="thread" role="log" aria-label="Messages" tabIndex={0}>{t.messages.map((m, i) => <div key={i} className={`bubble${m.who === 'us' ? ' bubble--us' : m.who === 'system' ? ' bubble--system' : ''}`}>{m.body}
+      {t.messages.length > 0 && <Thread n={t.messages.length}>{t.messages.map((m, i) => <div key={i} className={`bubble${m.who === 'us' ? ' bubble--us' : m.who === 'system' ? ' bubble--system' : ''}`}>{m.body}
         {m.photos.map((f) => <a key={f.id} href={`/account/support/${f.id}`}>{f.type === 'application/pdf' ? 'The PDF you sent' : <Photo id={f.id} />}</a>)}
-        <small>{m.who === 'you' ? 'You' : m.who === 'us' ? `${m.by ?? 'PiggyBank'}, PiggyBank Support` : 'PiggyBank'} · {at(m.at)}{m.case ? ` · ${m.case}` : ''}</small></div>)}</div>}
+        <small>{m.who === 'you' ? 'You' : m.who === 'us' ? `${m.by ?? 'PiggyBank'}, PiggyBank Support` : 'PiggyBank'} · {at(m.at)}{m.case ? ` · ${m.case}` : ''}</small></div>)}</Thread>}
       {!h.view_as && <div style={{ marginTop: 16 }}><ActionForm action={cardAct} submit="Send to support"><Op op="support_send" path={P} />
         {open.length > 0 && <div className="field"><label className="label" htmlFor="about">About</label><select className="input" id="about" name="case" defaultValue={open.find((k) => k.status === 'waiting_on_you')?.id ?? ''}><option value="">A question</option>{open.map((k) => <option key={k.id} value={k.id}>Case {k.number}</option>)}</select></div>}
         <div className="field"><label className="label" htmlFor="sup">Your message</label><textarea className="input" id="sup" name="body" required maxLength={4000} enterKeyHint="send" /></div></ActionForm>

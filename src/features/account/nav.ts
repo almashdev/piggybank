@@ -7,7 +7,7 @@ export const PLACES: Array<{ group: string; items: Place[] }> = [
     { href: '/account/cards', name: 'Cards', hint: 'Freeze, limits, locks, new cards', icon: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M7 15h3' },
     { href: '/account/topup', name: 'Top up', hint: 'Add money with crypto', icon: 'M12 4v16M4 12h16' },
     { href: '/account/transactions', name: 'Payments', hint: 'Every payment, search, statements', icon: 'M5 4h14v16l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h6' }] },
-  { group: 'See more', items: [
+  { group: 'Explore', items: [
     { href: '/account/spending', name: 'Spending', hint: 'Where your money goes, month by month', icon: 'M12 3v9h9A9 9 0 1 1 12 3zM16 3.9A9 9 0 0 1 20.1 8H16z' },
     { href: '/account/subscriptions', name: 'Subscriptions', hint: 'What repeats, price rises, block', icon: 'M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5' },
     { href: '/account/concierge', name: 'Concierge', hint: 'Travel, tickets and offers from partners', icon: 'M4 18h16M6 18a6 6 0 0 1 12 0M12 12V9M10 9h4' }] },
@@ -26,5 +26,5 @@ const all = PLACES.flatMap((g) => g.items);
 export function placeOf(path: string): string {
   return all.map((p) => p.href).filter((h) => path === h || (h !== '/account' && path.startsWith(`${h}/`))).sort((a, b) => b.length - a.length)[0] ?? '';
 }
-/** What lights up in the phone bar: its own four places, or "More" for everything else. */
-export const barOf = (path: string): string => { const p = placeOf(path); return PLACES[0]!.items.some((i) => i.href === p) ? p : '/account/more'; };
+/** What lights up in the phone bar: its own four places (Spending and Subscriptions are tabs of Payments), or "More". */
+export const barOf = (path: string): string => { let p = placeOf(path); if (p === '/account/spending' || p === '/account/subscriptions') p = '/account/transactions'; return PLACES[0]!.items.some((i) => i.href === p) ? p : '/account/more'; };
