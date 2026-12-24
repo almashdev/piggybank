@@ -15,7 +15,12 @@ const run = async (path: string, ok: string, f: (sid: string) => Promise<unknown
 };
 const C = '/account/concierge', B = '/account/business';
 
-export const requestOfferAction = async (_: FormState, fd: FormData) => run(C, 'Request sent. The business will answer with a price.', (sid) => call('cg_request', { p_sid: sid, p_offer: String(fd.get('offer')), p_note: String(fd.get('note') ?? '') }));
+/** Ask for an offer: the kind of service, dates and budget are optional; `again` repeats an earlier order. */
+export const requestOfferAction = async (_: FormState, fd: FormData) => run(C, 'Request sent. The business will answer with a price.', async (sid) => {
+  const p: Record<string, string> = {};
+  for (const k of ['offer', 'category', 'from', 'to', 'budget', 'note', 'again']) { const v = fd.get(k); if (typeof v === 'string' && v.trim()) p[k] = v.trim(); }
+  await call('ch_do', { p_sid: sid, p_op: 'concierge_request', p });
+});
 export const cancelRequestAction = async (_: FormState, fd: FormData) => run(C, 'Cancelled.', (sid) => call('cg_cancel', { p_sid: sid, p_request: String(fd.get('request')) }));
 /** Test chain only (payments_mode fake): pretend the transfer was sent. The database refuses this in live mode. */
 export const fakePayAction = async (_: FormState, fd: FormData) => run(C, 'Test payment sent. It confirms over the next minutes.', (sid) => call('fake_pay', { p_sid: sid, p_request: String(fd.get('request')), p_amount: fd.get('amount') ? Number(fd.get('amount')) : null }));

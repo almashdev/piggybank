@@ -57,6 +57,7 @@ export class FakeBlowfish implements IssuerAdapter {
   async getCard(id: string) { this.ok(); return this.view(this.card(id)); }
   async freezeCard(id: string) { this.ok(); const c = this.card(id); if (c.status === 'terminated') throw new IssuerRefused('card is terminated'); c.status = 'frozen'; }
   async unfreezeCard(id: string) { this.ok(); const c = this.card(id); if (c.status === 'terminated') throw new IssuerRefused('card is terminated'); c.status = 'active'; }
+  async activateCard(id: string) { this.ok(); const c = this.card(id); if (c.status === 'terminated') throw new IssuerRefused('card is terminated'); c.status = 'active'; }
   async terminateCard(id: string) { this.ok(); this.card(id).status = 'terminated'; }
   async replaceCard(id: string, reason: 'lost' | 'stolen' | 'damaged') {
     this.ok();

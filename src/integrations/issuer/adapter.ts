@@ -68,6 +68,8 @@ export interface IssuerAdapter {
   getCard(cardId: string): Promise<IssuedCard>;
   freezeCard(cardId: string, reason: 'user' | 'admin' | 'fraud'): Promise<void>;
   unfreezeCard(cardId: string): Promise<void>;
+  /** A physical card that reached its owner: from now on it can pay. */
+  activateCard(cardId: string): Promise<void>;
   terminateCard(cardId: string, reason: 'lost' | 'stolen' | 'closed' | 'disposable_used'): Promise<void>;
   replaceCard(cardId: string, reason: 'lost' | 'stolen' | 'damaged'): Promise<IssuedCard>;
   setLimits(cardId: string, limits: Limits): Promise<void>;

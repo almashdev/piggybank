@@ -12,9 +12,10 @@ export async function GET(req: Request) {
   const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
   const to = (p: string) => NextResponse.redirect(`${host?.startsWith('127.') || host?.startsWith('localhost') ? 'http' : 'https'}://${host}${p}`, { status: 303, headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
   if (!/^[A-Za-z0-9_-]{20,80}$/.test(t)) return to('/account/sign-in?email=bad');
-  const r = await call<{ ok: boolean; old?: string; new?: string }>('ch_email_change_finish', { p_token_hash: sha256hex(t) });
-  if (!r.ok || !r.old) return to('/account/sign-in?email=bad');
-  await queueEmail('cardholder_security_notice', r.old, { what: 'The email address of your account was changed. This address no longer signs in.' });
+  const r = await call<{ ok: boolean; old?: string | null; new?: string }>('ch_email_change_finish', { p_token_hash: sha256hex(t) });
+  if (!r.ok) return to('/account/sign-in?email=bad');
+  // an account made in Telegram had no address before: there is nobody to tell
+  if (r.old) await queueEmail('cardholder_security_notice', r.old, { what: 'The email address of your account was changed. This address no longer signs in.' });
   await clearHolderCookie();
   return to('/account/sign-in?email=changed');
 }
