@@ -1,13 +1,23 @@
-# One workflow, two jobs, no scheduled runs. check: everything scripts/check.sh runs, against a throwaway Postgres.
-# deploy: only after check passes on main; builds the image and hands it to the server over SSH with the deploy key
-# (infra/ci/deploy-app.sh). Secrets live in the GitHub environment `production` and only the deploy job reads them.
+# No scheduled runs. check: everything scripts/check.sh runs, against a throwaway Postgres of the server's own version.
+# server: the server's real commands in Docker (infra/tests/server.test.sh). deploy: after a merge to main and every job
+# passed, builds the image and hands it to the server over SSH with the deploy key (infra/ci/deploy-app.sh). It runs only
+# when the repository variable SERVER_READY is `true` (docs/handoff/GO_LIVE.md); until then it is skipped and the run stays
+# green. Staging: start this workflow by hand on any branch with target `staging` (variable STAGING_READY). Secrets live in
+# the GitHub environments `production` and `staging`, and only the deploy job reads them.
 name: ci
 on:
   pull_request:
     # `labeled` so the label `full` or `e2e` on a pull request starts the screenshot run
     types: [opened, synchronize, reopened, labeled]
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
+      target:
+        description: Deploy after the checks (production from main only)
+        type: choice
+        options: [none, staging, production]
+        default: none
       lighthouse:
         description: Also record Lighthouse mobile scores (a few minutes; recorded, not gated)
         type: boolean
@@ -27,7 +37,7 @@ jobs:
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17.12-bookworm
         env: { POSTGRES_HOST_AUTH_METHOD: trust }
         ports: ['5432:5432']
         options: >-
@@ -51,7 +61,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: "Native parity (REQ-094), every site page has a native screen and no web view"
         run: node node_modules/@almash/kit/bin/native-parity-check.mjs piggybank
-      - name: Chromium for the SEO overflow check (kit almash-seo-overflow runs in the smoke step)
+      - name: Chromium for the SEO overflow check (it runs in the smoke step)
         run: npx playwright install --with-deps chromium
       - name: Playwright for the screenshot run (kept out of the app's own dependencies)
         if: env.SCREENS == '1'
@@ -72,9 +82,20 @@ jobs:
         with: { name: piggybank-screens, path: screens, if-no-files-found: warn, retention-days: 7 }
       - run: npm audit --omit=dev --audit-level=high
       - name: Keep the build for the deploy job
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with: { name: next-build, path: ".next/standalone\n.next/static\npublic\ninfra/Dockerfile", include-hidden-files: true, retention-days: 3 }
+  # The server's own commands, on the Postgres, Caddy and wal-g versions the server runs (REQ-077): pb up, db create,
+  # migrate, drift, deploy, rollback, first account, staging, backup, restore, wal-g, health; and every script is linted.
+  server:
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq age zstd jq shellcheck
+      - run: shellcheck -S warning -x infra/bootstrap.sh infra/lib/*.sh infra/bin/* infra/ci/*.sh infra/backup/*.sh infra/tests/*.sh infra/compose/pg/wal-archive.sh scripts/*.sh
+      - run: bash infra/tests/crawl.test.sh
+      - run: sudo -E bash infra/tests/server.test.sh
   # The Expo app is type-checked and its API client tests run on every pull request (no store build here: that is the apps workflow).
   native:
     runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
@@ -104,12 +125,20 @@ jobs:
     secrets: inherit
 
   deploy:
-    needs: [check, native]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [check, server, native]
+    if: >-
+      github.event_name != 'pull_request' &&
+      ((github.event_name == 'push' && vars.SERVER_READY == 'true') ||
+       (inputs.target == 'production' && github.ref == 'refs/heads/main' && vars.SERVER_READY == 'true') ||
+       (inputs.target == 'staging' && vars.STAGING_READY == 'true'))
     runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
-    environment: production
-    concurrency: { group: deploy-piggybank, cancel-in-progress: false }
+    environment: ${{ inputs.target == 'staging' && 'staging' || 'production' }}
+    concurrency: { group: "deploy-${{ inputs.target == 'staging' && 'staging' || 'piggybank' }}", cancel-in-progress: false }
+    env:
+      SLUG: ${{ inputs.target == 'staging' && 'staging' || 'piggybank' }}
+      # staging's own address is the variable SITE_URL of the GitHub environment `staging`
+      SITE_URL: ${{ inputs.target == 'staging' && vars.SITE_URL || 'https://piggybank.cards' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -119,14 +148,15 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-        run: bash infra/ci/deploy-app.sh deploy piggybank
+        run: bash infra/ci/deploy-app.sh deploy "$SLUG"
+      - name: Live check (fails the deploy on a 5xx, a schema mismatch, a broken sign-in page or an open staging site)
+        run: |
+          curl -fsS "$SITE_URL/api/health" | tee /dev/stderr | jq -e --arg v "${GITHUB_SHA:0:12}" '.ok and .version == $v'
+          curl -fsS -o /dev/null "$SITE_URL/"
+          curl -fsS -o /dev/null "$SITE_URL/sign-in"
+          [ "$SLUG" != staging ] || curl -fsSI "$SITE_URL/" | grep -i '^x-robots-tag:.*noindex'
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
-      - name: No SEO text off the screen on the live site (kit almash-seo-overflow)
-        run: BASE_URL=https://piggybank.cards node node_modules/@almash/kit/bin/seo-overflow.mjs --per-shape 2 --max-pages 40 --max-files 4 --scope '.page'
-      - name: Live check (fails the deploy on a 5xx, a schema mismatch or a broken sign-in page)
-        run: |
-          curl -fsS https://piggybank.cards/api/health | tee /dev/stderr | grep -q '"ok":true'
-          curl -fsS -o /dev/null https://piggybank.cards/
-          curl -fsS -o /dev/null https://piggybank.cards/sign-in
+      - name: No SEO text off the screen on the live site (kit seo-overflow)
+        run: BASE_URL="$SITE_URL" node node_modules/@almash/kit/bin/seo-overflow.mjs --per-shape 2 --max-pages 40 --max-files 4 --scope '.page'
