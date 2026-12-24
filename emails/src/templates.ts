@@ -1,6 +1,7 @@
 import { BRAND, type BrandFacts } from './brand.ts';
 import { render, type Mail, type Rendered } from './layout.ts';
 import { CARD_TEMPLATES } from './card.ts';
+import { HOLDER_TEMPLATES } from './holder.ts';
 
 // Every email this business sends, by code. emails/catalogue.json lists the same codes with who gets each and why;
 // emails/check.mjs fails when the two differ or when a template leaves the brand theme.
@@ -121,7 +122,7 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
   })
 };
 
-Object.assign(TEMPLATES, CARD_TEMPLATES);
+Object.assign(TEMPLATES, CARD_TEMPLATES, HOLDER_TEMPLATES);
 
 export function renderEmail(code: string, vars: Vars, facts: BrandFacts = {}, unsubscribeUrl?: string): Rendered & { category: Mail['category'] } {
   const t = TEMPLATES[code];

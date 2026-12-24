@@ -61,6 +61,14 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `admin_digest` | admins | staff | From 07:00 Toronto, when staff emails were held for an Admin the day before (the Admin's daily summary) | yes |
 | `referral_update` | cardholder | transactional | A referral payout is held for review, approved or not paid | yes |
 | `physical_order` | cardholder | transactional | A physical card is ordered | yes |
+| `cards_status` | cardholder | transactional | Several cards are frozen or woken at once | yes |
+| `leaderboard_prize` | cardholder | transactional | A leaderboard prize an Admin approved is paid | yes |
+| `tier_renewal` | cardholder | transactional | A paid tier year ends in 30 or 7 days | yes |
+| `referral_joined` | cardholder | transactional | A friend joins with the referral code | yes |
+| `referral_paid` | cardholder | transactional | Referral earnings of the day before were paid | yes |
+| `subscription_change` | cardholder | transactional | A repeat payment costs more than the last time | yes |
+| `vault_free` | cardholder | transactional | A Vault number is free for the next person on the waitlist | yes |
+| `wallet_ready` | cardholder | transactional | Apple Pay and Google Pay go live, for people who asked | yes |
 | `investor_sign_in` | investor | account | An investor asks to sign in | yes (kit investor/email.ts) |
 | `investor_invite` | investor | account | Staff invite an investor | yes (kit investor/email.ts) |
 | `investor_document_updated` | investor | transactional | An investor document is updated | yes (kit investor/email.ts) |
