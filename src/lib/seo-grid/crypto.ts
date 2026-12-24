@@ -188,3 +188,11 @@ export function cryptoText(c: Coin, r: Reason | null, f: Feature | null, place: 
 }
 /** The last check before a page is served: a sentence with banned wording is never shown. */
 export const safeBlocks = (bl: readonly Block[]): Block[] => bl.map((b) => ({ ...b, paragraphs: b.paragraphs.filter((p) => !FORBIDDEN.test(p)) })).filter((b) => b.paragraphs.length);
+/** The coins people hold most, first in every list of coins. */
+export const MAJOR: readonly string[] = ['bitcoin', 'ethereum', 'tether', 'usd-coin', 'solana', 'binancecoin', 'ripple', 'dogecoin', 'tron', 'litecoin', 'the-open-network', 'dai'];
+/** Coins whose symbol or name is, starts with or holds the words typed, the well-known ones first. */
+export function findCoins(q: string, n = 8): Coin[] {
+  const w = q.trim().toLowerCase(); if (!w) return [];
+  const score = (c: Coin): number => { const s = c.symbol.toLowerCase(), m = c.name.toLowerCase(), base = m === w || s === w ? 100 : m.startsWith(w) || s.startsWith(w) ? 50 : m.includes(w) ? 20 : 0; return base && base + (MAJOR.includes(c.slug) ? 40 : 0); };
+  return index().indexable.map((c) => [score(c), c] as const).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0] || a[1].name.length - b[1].name.length || (a[1].slug < b[1].slug ? -1 : 1)).slice(0, n).map(([, c]) => c);
+}
