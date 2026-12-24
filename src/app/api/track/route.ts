@@ -4,6 +4,7 @@ import { call } from '@/lib/db/repo';
 import { isBot, deviceOf, MAX_BEACON_BYTES } from '@almash/kit/src/track/shared.ts';
 import { clientErrorKind } from '@almash/kit/src/client-error/index.ts';
 import { maskPersonal } from '@almash/kit/src/db/friendly.ts';
+import { isAppReport } from '@/lib/client-error/app-report';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import { dailyKey, visitorId } from '@/server/public';
@@ -14,8 +15,10 @@ export async function POST(req: Request) {
   try {
     const ua = req.headers.get('user-agent');
     const raw = await req.text();
-    if (isBot(ua) || raw.length > MAX_BEACON_BYTES) return done;
+    if (raw.length > MAX_BEACON_BYTES) return done;
     const b = JSON.parse(raw) as { kind?: unknown; path?: unknown; referrer?: unknown; utm?: unknown; detail?: unknown };
+    // our Android app sends its errors with the name of its web library, which the bot list also holds
+    if (isBot(ua) && !isAppReport(b)) return done;
     if (typeof b.kind !== 'string' || typeof b.path !== 'string') return done;
     // A real crash of the site's own code in a browser (migration 0042): a path of the site only, at most 300 characters, the
     // message without addresses or numbers, and at most 10 an hour from one address (the database counts, by the salted hash).

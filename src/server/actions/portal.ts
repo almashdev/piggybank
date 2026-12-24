@@ -1,7 +1,10 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { dbMessage } from '@/lib/db/repo';
-import { write } from '@/lib/server/session';
+import { getSession, write } from '@/lib/server/session';
+import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
+import { investorDeps } from '@/server/investor';
+import { publicSettings } from '@/server/public';
 import { hashPassword, newSetupPassword } from '@/lib/auth/password';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
@@ -15,7 +18,7 @@ const TIERS = new Set(['staff', 'admin', 'super']);
  *  fields become its arguments (n:x is a number, b:x a boolean, j:x JSON). The database decides whether it is allowed. */
 export async function act(_: ActState, fd: FormData): Promise<ActState> {
   const tier = String(fd.get('_tier') ?? ''), name = String(fd.get('_name') ?? ''), path = String(fd.get('_path') ?? '/staff');
-  if (!TIERS.has(tier) || !/^[a-z][a-z0-9_]{1,62}$/.test(name)) return { error: 'That action is not available.' };
+  if (!TIERS.has(tier) || name === 'lead_email' || !/^[a-z][a-z0-9_]{1,62}$/.test(name)) return { error: 'That action is not available.' };
   const p: Record<string, unknown> = {};
   for (const [k, raw] of fd.entries()) {
     if (k.startsWith('_') || k.startsWith('$') || typeof raw !== 'string') continue;
@@ -70,4 +73,12 @@ export async function savePartner(_: ActState, fd: FormData): Promise<ActState> 
   revalidatePath('/admin/referrals');
   const c = id ? String(fd.get('code') ?? '') : code;
   return { ok: 'Saved. Pass this private page link on yourself; it is shown once:', secret: `${env.origin()}/partners/${c}/${key}` };
+}
+
+/** Email a lead from the site (kit lead-email): the email is made here, never in the browser. */
+export async function emailLead(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
+  const s = await getSession();
+  if (!s) return { ok: false, message: 'Your session ended. Sign in again.' };
+  const f = await publicSettings();
+  return sendLeadEmail({ brand: { ...investorDeps().brand, footer: [f.legal_entity, f.postal_address].filter(Boolean).join(', ') || 'PiggyBank' }, id, subject: v.subject, body: v.body, from: s.name, send: (p) => write('staff', 'lead_email', p), refusal: dbMessage });
 }

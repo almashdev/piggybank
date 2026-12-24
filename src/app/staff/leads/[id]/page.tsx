@@ -3,6 +3,9 @@ import { notFound } from 'next/navigation';
 import { Badge, Do, Head, Table, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
 import { who, type Lead } from '../page';
+import { emailLead } from '@/server/actions/portal';
+import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
+import '@almash/kit/ui/lead-email.css';
 
 interface Detail { lead: Lead; notes: Array<{ at: string; body: string; by: string | null }>; signals: Array<{ at: string; kind: string; path: string; label: string }> }
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
@@ -16,7 +19,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <p><Badge s={l.status} /> <Badge s={l.level} /> score {l.score} · from {l.source} · {when(l.created_at)}{l.owner ? ` · owner ${l.owner}` : ' · no owner'}</p>
     </Head>
     <div className="panel"><h2>Contact</h2>
-      {l.email && <p>Email: <a href={`mailto:${l.email}`}>{l.email}</a></p>}
+      {l.email && <LeadEmailBox to={l.email} send={emailLead.bind(null, id)} />}
       {l.has_telegram && <p>Telegram{l.telegram_username ? `: @${l.telegram_username}` : ''}. <Link href="/staff/inbox">Open the inbox</Link> to reply.</p>}
       {l.message && <p className="bubble">{l.message}</p>}
       <div className="row">

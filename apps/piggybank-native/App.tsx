@@ -7,6 +7,7 @@ import * as Notifications from 'expo-notifications';
 import { ThemeProvider } from '@almash/kit/native-app/theme';
 import { PortalShell, type Portal } from '@almash/kit/native-app/PortalShell';
 import { Button, H1, Screen, Skeleton } from '@almash/kit/native-app/ui';
+import { ScreenGuard } from '@almash/kit/native-app/problem';
 import { theme } from './src/theme';
 import { AuthCtx } from './src/auth';
 import { api, door, getStaffToken, getToken, setStaffToken, setToken, unlock, type StaffMe } from './src/session';
@@ -86,5 +87,5 @@ function Root() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><ThemeProvider theme={theme}><StatusBar style="light" /><Root /></ThemeProvider></SafeAreaProvider>;
+  return <SafeAreaProvider><ThemeProvider theme={theme}><StatusBar style="light" /><ScreenGuard><Root /></ScreenGuard></ThemeProvider></SafeAreaProvider>;
 }
