@@ -68,7 +68,7 @@ function One({ c, d, reload, first }: { c: CardJson; d: Cards; reload: () => Pro
     <Card>
       <CardFace c={c} />
       <H2>{c.label}</H2>
-      <Hint>{`${label(c.kind)} card · ${label(c.status)}${by}`}</Hint>
+      <Hint>{`${label(c.kind)} card · ${c.status === 'pending_ship' ? 'Being made and sent' : label(c.status)}${by}`}</Hint>
       <Hint>Spent today {usd(c.spent_today)} · this month {usd(c.spent_month)}</Hint>
       {c.status === 'active' ? <Button title="Freeze" kind="quiet" busy={busy} onPress={() => run(() => acct.act('card_freeze', { card: c.id }))} /> : null}
       {c.status === 'frozen' && ['user', 'lost'].includes(c.frozen_by ?? '') ? <><PinField value={pin} onChange={setPin} label="PIN (needed to unfreeze)" /><Button title="Unfreeze" busy={busy} disabled={!pinOk(pin)} onPress={() => pinRun(() => acct.act('card_unfreeze', { card: c.id, pin }))} /></> : null}
