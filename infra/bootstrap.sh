@@ -8,7 +8,7 @@
 # second run on the same commit ends with "0 changes". --up then runs `pb up pg` and `pb up edge`.
 #
 #   1. UTC clock, packages, unattended security upgrades (never an automatic reboot: the database runs here)
-#   2. users: one admin (sudo, SSH key) and deploy-<slug> per repository (forced command, no shell, no tunnels)
+#   2. users: one admin (sudo, SSH key) and deploy-<slug> per copy of the app (their keys: `pb deploy-key <slug>`)
 #   3. SSH: keys only, no root login, no passwords
 #   4. ufw (22 limited, 80, 443 TCP, 443 UDP) and fail2ban
 #   5. swap 4 GB, kernel settings
@@ -94,20 +94,13 @@ fi
 put - "/etc/sudoers.d/10-pb-admin" 440 <<EOF || true
 $ADMIN ALL=(ALL) NOPASSWD: ALL
 EOF
-# deploy users: one per repository; the key may only run the gate for its own slug (spec 8.2)
-mapfile -t DEPLOY_SLUGS < <(echo infra; grep -vE '^[[:space:]]*(#|$)' "$SRC/businesses.conf" | awk '{print $1}')
+# deploy users: one per copy of the app; `pb deploy-key <slug>` makes the key, which may only run the gate for its own
+# slug (spec 8.2). Without a key nobody can sign in as them.
+mapfile -t DEPLOY_SLUGS < <(grep -vE '^[[:space:]]*(#|$)' "$SRC/businesses.conf" | awk '{print $1}')
 for s in "${DEPLOY_SLUGS[@]}"; do
   u="deploy-$s"
   if ! id "$u" > /dev/null 2>&1; then useradd -m -s /bin/sh "$u"; passwd -l "$u" > /dev/null; changed "user $u"; fi
   dir 700 "$u:$u" "/home/$u/.ssh"
-  # the public key, when committed as infra/keys/deploy-<slug>.pub (public keys only; the private half is the
-  # repository's DEPLOY_SSH_KEY secret)
-  if [ -s "$SRC/keys/$u.pub" ]; then
-    { echo "# PiggyBank: $u may run only the deploy gate for $s (infra/bin/pb-ssh-gate)"
-      sed -n '/^\(ssh-\|sk-\|ecdsa-\)/p' "$SRC/keys/$u.pub" | head -n 1 |
-        sed "s#^#restrict,command=\"sudo -n $A/bin/pb-ssh-gate $s\" #"
-    } | put - "/home/$u/.ssh/authorized_keys" 600 "$u:$u" || true
-  fi
 done
 put - /etc/sudoers.d/20-pb-deploy 440 <<EOF || true
 # PiggyBank deploy users (infra/bootstrap.sh): each runs only the gate, only for its own slug
@@ -208,14 +201,14 @@ fi
 
 # ---------------------------------------------------------------- 8. /opt/pb (spec 2.1)
 dir 755 root:root "$A/lib" "$A/share" "$A/compose" "$A/compose/pg" "$A/compose/edge" "$A/compose/biz" \
-  "$A/caddy" "$A/caddy/sites" "$A/data" "$A/data/storage" "$A/data/copies" "$A/data/pg-conf" "$A/run" "$A/images"
+  "$A/caddy" "$A/caddy/sites" "$A/data" "$A/data/pg-conf" "$A/run" "$A/images"
 dir 700 root:root "$A/env" "$A/backup" "$A/backup/work" "$A/state" "$A/log"
 dir 755 root:root "$A/backup/flag"
 # owned by the containers once they run (Postgres chowns its data directory and the WAL spool): only made here
 newdir 700 "$A/data/pg" "$A/data/caddy" "$A/backup/wal-spool" "$A/run/pg-socket"
-for s in "${DEPLOY_SLUGS[@]}"; do [ "$s" = infra ] || dir 750 root:root "$A/images/$s"; done
+for s in "${DEPLOY_SLUGS[@]}"; do dir 750 root:root "$A/images/$s"; done
 # the source of everything else: this folder, as the installed share/
-if [ -n "$(rsync -a --delete --checksum --itemize-changes --exclude keys/ "$SRC/" "$A/share/")" ]; then changed "$A/share"; fi
+if [ -n "$(rsync -a --delete --checksum --itemize-changes "$SRC/" "$A/share/")" ]; then changed "$A/share"; fi
 put "$SRC/bin/pb" "$A/bin/pb" 755 || true
 put "$SRC/bin/pb-ssh-gate" "$A/bin/pb-ssh-gate" 755 || true
 for f in "$SRC"/lib/*.sh; do put "$f" "$A/lib/$(basename "$f")" 644 || true; done

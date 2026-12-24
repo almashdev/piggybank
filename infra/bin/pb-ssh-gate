@@ -3,20 +3,15 @@
 # `sudo -n /opt/pb/bin/pb-ssh-gate <slug>` whatever the client asked; the request is SSH_ORIGINAL_COMMAND.
 # The slug comes from the key, never from the request, so a key can only ever touch its own app.
 #
-# For the app (deploy-<slug>):
 #   upload <slug>-<commit>.tar.zst         stdin -> /opt/pb/images/<slug>/ (the image archive)
 #   upload <slug>-<commit>.bundle.tar      stdin -> /opt/pb/images/<slug>/<slug>-<commit>.bundle/ (unpacked)
 #   deploy <slug> <slug>-<commit>.tar.zst  pb deploy (the bundle beside it is used when present)
 #   migrate <slug> <slug>-<commit>         pb migrate with that bundle's db/
 #   rollback <slug>
 #   health
-# For the server itself (deploy-infra):
-#   upload infra-<commit>.tar              stdin -> /opt/pb/images/infra/ (this repository's infra/ folder)
-#   bootstrap infra-<commit>.tar [--up]    unpacks it and runs its bootstrap.sh
-#   up <project>                           pb up
-#   health
+# The server's own files (this infra/ folder) are updated only by the admin, by hand: docs/runbooks/bootstrap.md.
 set -euo pipefail
-A=/opt/pb
+A="${PB_HOME:-/opt/pb}"   # sudo drops PB_HOME from a caller: only the test sets it
 SLUG="${1:-}"
 REQ="${SSH_ORIGINAL_COMMAND:-}"
 log() { install -d -m 700 "$A/log"; echo "$(date -u +%FT%TZ) deploy-$SLUG: $*" >> "$A/log/gate.log"; }
@@ -28,27 +23,6 @@ read -r -a W <<<"$REQ"
 op="${W[0]:-}"
 SHA_RE='[0-9a-f]{7,40}'
 log "$REQ"
-
-if [ "$SLUG" = infra ]; then
-  case "$op" in
-    upload)
-      [[ "${W[1]:-}" =~ ^infra-${SHA_RE}\.tar$ ]] && [ "${#W[@]}" = 2 ] || no "upload infra-<commit>.tar"
-      install -d -m 700 "$A/images/infra"
-      cat > "$A/images/infra/${W[1]}.part"; mv "$A/images/infra/${W[1]}.part" "$A/images/infra/${W[1]}"
-      ls -1t "$A/images/infra"/infra-*.tar | tail -n +4 | xargs -r rm -f ;;
-    bootstrap)
-      [[ "${W[1]:-}" =~ ^infra-${SHA_RE}\.tar$ ]] && [ -f "$A/images/infra/${W[1]}" ] || no "bootstrap infra-<commit>.tar (uploaded first)"
-      [ "${#W[@]}" = 2 ] || { [ "${#W[@]}" = 3 ] && [ "${W[2]}" = --up ]; } || no "bootstrap infra-<commit>.tar [--up]"
-      t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
-      tar -xf "$A/images/infra/${W[1]}" -C "$t" --no-same-owner
-      [ -f "$t/infra/bootstrap.sh" ] || no "the archive has no infra/bootstrap.sh"
-      bash "$t/infra/bootstrap.sh" ${W[2]:+"${W[2]}"} ;;
-    up) [ "${#W[@]}" = 2 ] || no "up <project>"; exec "$A/bin/pb" up "${W[1]}" ;;
-    health) exec "$A/bin/pb" health ;;
-    *) no "not allowed for deploy-infra" ;;
-  esac
-  exit 0
-fi
 
 D="$A/images/$SLUG"
 case "$op" in

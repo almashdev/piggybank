@@ -3,12 +3,15 @@ import { cspHeader, newNonce, securityHeaders } from '@almash/kit/src/security/c
 import { crossSiteWriteRefused, CROSS_SITE_REFUSAL } from '@almash/kit/src/security/request-guard.ts';
 import { createShield, DEFAULT_PORTAL_SEGMENTS } from '@almash/kit/src/security/bot-shield.ts';
 import { PROGRAMMATIC } from '@/lib/site';
+import { stageOf } from '@/lib/stage';
 
 // Before every page and route: the crawler shield, the cross-site write guard, the nonce CSP and the fixed security
 // headers. Webhooks and the tick authenticate themselves (a secret header), so the origin guard lets them through.
 const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'partners'], queryViewPattern: /^\/(spend|top-up|compare|alternatives)(\/|$)/, outOfScope: (p) => PROGRAMMATIC.test(p) });
 const SIGNED = ['/api/webhooks/', '/api/tick', '/api/unsubscribe'];
 const CORE = process.env.SEARCH_SCOPE !== 'full';
+// a test copy of the site (PB_STAGE=staging) is closed to search engines on every answer
+const STAGING = stageOf() === 'staging';
 // Cardholder pages that open without a session (sign-in and the links that make one). Everything else under /account
 // needs the session cookie: no cookie answers a real 307 here, before any page code runs (the page checks the session again).
 const ACCOUNT_OPEN = /^\/account\/(sign-in|verify|email|tg|recover)(\/|$)/;
@@ -53,6 +56,7 @@ export function proxy(req: NextRequest) {
   res.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
   const seg = req.nextUrl.pathname.split('/')[1] ?? '';
   if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'r', 'search', 'fake-issuer'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); res.headers.set('cache-control', 'no-store'); }
+  if (STAGING) res.headers.set('x-robots-tag', 'noindex, nofollow');
   return res;
 }
 

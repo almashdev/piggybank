@@ -1,10 +1,12 @@
 # shellcheck shell=bash
-# pb backup ... (spec section 5). Sourced by bin/pb.
+# pb backup ... (spec section 5). Sourced by bin/pb. Step by step: docs/runbooks/restore.md.
 #
 # Offsite bucket (S3 API; start: Cloudflare R2 `pb-backups`), laid out as spec 5.1:
 #   dumps/<slug>/<stamp>/dump.age, manifest.json   nightly per-database pg_dump -Fc, age-encrypted
 #   walg/                                            wal-g base backups and WAL (libsodium-encrypted by wal-g)
-#   files/<slug>/current/, files/<slug>/old/<day>/   uploaded files (rclone sync; replaced or deleted files kept 30 days)
+#   files/<slug>/current/, files/<slug>/old/<day>/   uploaded files, the volume <slug>-files (rclone sync; replaced or
+#                                                    deleted files kept 30 days)
+# Without a bucket the newest three dumps and file copies stay on this server, in $A/backup/local.
 #   config/<stamp>.tar.gz.age                        env/, caddy/, compose/ (14 kept)
 # Settings: $A/backup/walg.env (bucket, keys, wal-g key; written by `pb backup configure`) and
 # $A/backup/age-recipient.txt (the age public key; the private key never touches the server).
@@ -14,23 +16,31 @@ WALG_ENV="$B/walg.env"
 AGE_RECIPIENT="$B/age-recipient.txt"
 RCLONE_IMAGE="${PB_RCLONE_IMAGE:-rclone/rclone:1.68.2}"
 WALG_RUN_IMAGE="${PB_WALG_RUN_IMAGE:-ubuntu:24.04}"
+STAMP_RE='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}Z$'
 
 backup_configured() { [ -s "$WALG_ENV" ] && [ -s "$AGE_RECIPIENT" ]; }
 bucket_name() { local p; p=$(env_get "$WALG_ENV" WALG_S3_PREFIX); p="${p#s3://}"; echo "${p%%/*}"; }
 
-# rcl <rclone args>: rclone in a throwaway container, the bucket as remote `r2:`; settings by environment only
-rcl() {
+# rcl <rclone args>: rclone in a throwaway container, the bucket as remote `r2:`; settings by environment only, their values
+# never on a command line. RCL_VOLUME=<docker volume>:/files[:ro] adds the uploaded files.
+rcl() (
   backup_configured || die "the backup bucket is not configured (pb backup configure)"
-  local endpoint provider=Other
-  endpoint=$(env_get "$WALG_ENV" AWS_ENDPOINT)
-  [[ "$endpoint" == *r2.cloudflarestorage.com* ]] && provider=Cloudflare
-  docker run --rm -i -v "$A:$A" \
-    -e RCLONE_CONFIG_R2_TYPE=s3 -e RCLONE_CONFIG_R2_PROVIDER="$provider" -e RCLONE_CONFIG_R2_ENDPOINT="$endpoint" \
-    -e RCLONE_CONFIG_R2_REGION="$(env_get "$WALG_ENV" AWS_REGION)" \
-    -e RCLONE_CONFIG_R2_ACCESS_KEY_ID="$(env_get "$WALG_ENV" AWS_ACCESS_KEY_ID)" \
-    -e RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$(env_get "$WALG_ENV" AWS_SECRET_ACCESS_KEY)" \
-    -e RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true \
-    "$RCLONE_IMAGE" "$@"
+  local vols=(-v "$A:$A")
+  [ -n "${RCL_VOLUME:-}" ] && vols+=(-v "$RCL_VOLUME")
+  export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Other RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+  RCLONE_CONFIG_R2_ENDPOINT=$(env_get "$WALG_ENV" AWS_ENDPOINT); export RCLONE_CONFIG_R2_ENDPOINT
+  RCLONE_CONFIG_R2_REGION=$(env_get "$WALG_ENV" AWS_REGION); export RCLONE_CONFIG_R2_REGION
+  RCLONE_CONFIG_R2_ACCESS_KEY_ID=$(env_get "$WALG_ENV" AWS_ACCESS_KEY_ID); export RCLONE_CONFIG_R2_ACCESS_KEY_ID
+  RCLONE_CONFIG_R2_SECRET_ACCESS_KEY=$(env_get "$WALG_ENV" AWS_SECRET_ACCESS_KEY); export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
+  [[ "$RCLONE_CONFIG_R2_ENDPOINT" == *r2.cloudflarestorage.com* ]] && RCLONE_CONFIG_R2_PROVIDER=Cloudflare
+  docker run --rm -i "${vols[@]}" -e RCLONE_CONFIG_R2_TYPE -e RCLONE_CONFIG_R2_PROVIDER -e RCLONE_CONFIG_R2_ENDPOINT \
+    -e RCLONE_CONFIG_R2_REGION -e RCLONE_CONFIG_R2_ACCESS_KEY_ID -e RCLONE_CONFIG_R2_SECRET_ACCESS_KEY \
+    -e RCLONE_CONFIG_R2_NO_CHECK_BUCKET "$RCLONE_IMAGE" "$@"
+)
+# files_tool <slug> <ro|rw> <command...>: a command on the uploaded files (/files), as root, no network
+files_tool() {
+  local s="$1" mode="$2"; shift 2
+  docker run --rm -i --network none --user 0 --entrypoint "$1" -v "$s-files:/files:$mode" -v "$B:$B" "$(pg_image)" "${@:2}"
 }
 
 # ---------------------------------------------------------------- retention (7 nights, 4 Sundays, 3 firsts)
@@ -98,15 +108,14 @@ dump_one() {
 # and the migration number against the manifest (spec 5.2). Leaves the JSON report in RC_REPORT (never call it in
 # a $(...) subshell: the scratch server must be stopped by this shell); returns 1 on any difference.
 restore_check() {
-  local s="$1" dump="$2" man="$3" keep="${4:-}" db code got mig report vars=() t0
+  local s="$1" dump="$2" man="$3" keep="${4:-}" db code got mig report t0
   db=$(reg_get "$s" db); code=$(reg_get "$s" code); t0=$(date +%s)
   RC_REPORT='{"ok":false,"error":"not run"}'
   if [ "$(sha256sum "$dump" | cut -d' ' -f1)" != "$(jq -r .dump.sha256 "$man")" ]; then
     RC_REPORT='{"ok":false,"error":"the dump does not match the checksum in its manifest"}'; return 1
   fi
   scratch_start "restore-$s"
-  mapfile -t vars < <(db_role_vars "$s" random)
-  db_render_roles "$s" | scratch_psql postgres "${vars[@]}" > /dev/null
+  { db_role_sets "$s" random; db_render_roles "$s"; } | scratch_psql postgres > /dev/null
   printf 'create database %s owner %s_owner template template0;\n' "$db" "$code" | scratch_psql postgres > /dev/null
   if ! scratch_tool pg_restore -d "$db" < "$dump" > "$WORK_LOG" 2>&1; then
     RC_REPORT="{\"ok\":false,\"error\":\"pg_restore did not exit clean\",\"detail\":$(tail -n 5 "$WORK_LOG" | jq -Rs .)}"
@@ -134,6 +143,10 @@ restore_check() {
 # backup_one <slug>: dump, restore test, encrypt, upload, wipe (or keep locally when no bucket is configured)
 backup_one() {
   local s="$1" stamp w report status=ok enc_sha
+  # a database with no migration yet (made, never deployed) holds nothing to keep
+  if [ "$(pg_super "$(reg_get "$s" db)" -Atc "select to_regclass('app.schema_migrations') is not null")" != t ]; then
+    say "$s: the database is still empty; nothing to dump"; return 0
+  fi
   stamp=$(now_stamp); w="$B/work/$s/$stamp"
   WORK_LOG="$w.restore.log"
   dump_one "$s" "$w"
@@ -185,46 +198,81 @@ backup_prune() {
 backup_config() {
   local stamp w
   backup_configured || { say "config backup skipped: no bucket configured"; return 0; }
-  stamp=$(now_stamp); w=$(work_dir config)
+  stamp=$(now_stamp); work_dir config; w="$WORK_DIR"
   tar -C "$A" -czf "$w/config.tar.gz" env caddy compose 2>/dev/null || tar -C "$A" -czf "$w/config.tar.gz" env
   age -R "$AGE_RECIPIENT" -o "$w/$stamp.tar.gz.age" "$w/config.tar.gz"
-  rcl copy "$w/$stamp.tar.gz.age" "r2:$(bucket_name)/config/" --s3-no-check-bucket -q
+  rcl rcat "r2:$(bucket_name)/config/$stamp.tar.gz.age" < "$w/$stamp.tar.gz.age"
   say "config backup $stamp uploaded"
 }
 
 # ---------------------------------------------------------------- uploaded files (nightly 08:00 UTC)
+# pb backup files: every app's volume <slug>-files to the bucket, or a copy on this server when there is no bucket yet
 backup_files() {
-  local s day; day=$(date -u +%F)
-  backup_configured || { say "files backup skipped: no bucket configured"; return 0; }
-  for s in $(reg_slugs biz); do
-    [ -d "$A/data/storage/$s" ] || continue
-    rcl sync "$A/data/storage/$s" "r2:$(bucket_name)/files/$s/current" --backup-dir "r2:$(bucket_name)/files/$s/old/$day" \
-      --s3-no-check-bucket --fast-list -q || { alert "backup-files-$s" fault "$s: file backup failed"; continue; }
+  local s day d stamp fails=0; day=$(date -u +%F)
+  for s in $(reg_slugs); do
+    docker volume inspect "$s-files" > /dev/null 2>&1 || continue
+    if backup_configured; then
+      if ! RCL_VOLUME="$s-files:/files:ro" rcl sync /files "r2:$(bucket_name)/files/$s/current" --backup-dir "r2:$(bucket_name)/files/$s/old/$day" \
+        --s3-no-check-bucket --fast-list -q; then
+        alert "backup-files-$s" fault "$s: file backup failed"; job_run backup-files "$s" failed '{}'; fails=$((fails + 1)); continue
+      fi
+      # old versions: 30 days
+      while read -r d; do
+        [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || continue
+        if [ $(( $(date +%s) - $(date -u -d "$d" +%s) )) -gt $(( 30 * 86400 )) ]; then rcl purge "r2:$(bucket_name)/files/$s/old/$d" -q < /dev/null; fi
+      done < <(rcl lsf --dirs-only "r2:$(bucket_name)/files/$s/old/" 2>/dev/null < /dev/null | tr -d /)
+    else
+      stamp=$(now_stamp); install -d -m 700 "$B/local/$s-files"
+      files_tool "$s" ro tar -C /files -czf "$B/local/$s-files/$stamp.tar.gz" . < /dev/null
+      find "$B/local/$s-files" -maxdepth 1 -name '*.tar.gz' | sort | head -n -3 | xargs -r rm -f
+      say "$s: WARNING: no backup bucket configured; the files are kept on this server only ($B/local/$s-files/$stamp.tar.gz)"
+    fi
     alert "backup-files-$s" clear "$s: file backup works again"
-    # old versions: 30 days
-    rcl lsf --dirs-only "r2:$(bucket_name)/files/$s/old/" 2>/dev/null | tr -d / | while read -r d; do
-      [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || continue
-      [ $(( $(date +%s) - $(date -u -d "$d" +%s) )) -gt $(( 30 * 86400 )) ] && rcl purge "r2:$(bucket_name)/files/$s/old/$d" -q
-    done
+    date -u +%FT%TZ > "$STATE/files-$s.last"
     job_run backup-files "$s" ok '{}'
   done
+  [ "$fails" = 0 ]
+}
+# pb backup restore-files <slug> --yes [--day YYYY-MM-DD] [--local <stamp>]: puts the files back. It adds and replaces, and
+# never deletes a file that is there now. --day brings back the versions replaced or deleted on that day.
+backup_restore_files() {
+  local s="${1:-}" yes="" day="" stamp="" from; reg_check "$s"; shift
+  while [ $# -gt 0 ]; do case "$1" in --yes) yes=1; shift ;; --day) day="$2"; shift 2 ;; --local) stamp="$2"; shift 2 ;; *) die "restore-files: unknown $1" ;; esac; done
+  [ -n "$yes" ] || die "add --yes to write into the volume $s-files"
+  docker volume create "$s-files" > /dev/null
+  if [ -n "$stamp" ]; then
+    [[ "$stamp" =~ $STAMP_RE ]] && [ -f "$B/local/$s-files/$stamp.tar.gz" ] || die "no $B/local/$s-files/$stamp.tar.gz"
+    files_tool "$s" rw tar -C /files -xzf "$B/local/$s-files/$stamp.tar.gz" < /dev/null
+  else
+    from=current
+    if [ -n "$day" ]; then [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die "--day YYYY-MM-DD"; from="old/$day"; fi
+    RCL_VOLUME="$s-files:/files" rcl copy "r2:$(bucket_name)/files/$s/$from" /files -q < /dev/null
+  fi
+  files_tool "$s" rw chown -R 1000:1000 /files < /dev/null   # the node user of the app image
+  job_run backup-restore-files "$s" ok "{\"from\":\"${stamp:-$from}\"}"
+  say "$s: $(files_tool "$s" ro find /files -type f < /dev/null | wc -l) files in the volume"
 }
 
 # ---------------------------------------------------------------- wal-g (cluster point in time)
 # wal-g runs in a throwaway container that shares the postgres container's network and socket, as the postgres
 # user's uid (peer authentication through the socket: the superuser has no network login), and sees the data
 # directory at Postgres' own path, read only.
-walg() {
+walg_export() { # wal-g's settings into the environment, and the docker flags that pass them by name (WALG_FLAGS)
+  local v
+  WALG_FLAGS=()
+  for v in $(grep -oE '^[A-Z_][A-Z0-9_]*=' "$WALG_ENV" | tr -d '='); do export "$v=$(env_get "$WALG_ENV" "$v")"; WALG_FLAGS+=(-e "$v"); done
+}
+walg() (
   [ -s "$WALG_ENV" ] || die "wal-g is not configured (pb backup configure)"
-  local uid envs=() v
+  local uid
   uid=$(docker exec "$PG_CONTAINER" id -u postgres)
-  for v in $(grep -oE '^[A-Z_][A-Z0-9_]*=' "$WALG_ENV" | tr -d '='); do envs+=(-e "$v=$(env_get "$WALG_ENV" "$v")"); done
-  docker run --rm -i --network "container:$PG_CONTAINER" --user "$uid" "${envs[@]}" \
+  walg_export
+  docker run --rm -i --network "container:$PG_CONTAINER" --user "$uid" "${WALG_FLAGS[@]}" \
     -e PGHOST=/var/run/postgresql -e PGUSER="$PG_SUPERUSER" -e PGDATABASE=postgres -e PGDATA=/var/lib/postgresql/data \
     -v "$A/data/pg:/var/lib/postgresql/data:ro" -v "$A/run/pg-socket:/var/run/postgresql" -v "$A/backup/wal-spool:/wal-spool" \
     -v "$A/bin/wal-g:/usr/local/bin/wal-g:ro" -v /etc/ssl/certs:/etc/ssl/certs:ro -v "$B/pitr:$B/pitr" \
     "$WALG_RUN_IMAGE" /usr/local/bin/wal-g "$@"
-}
+)
 
 # push the spooled WAL files, oldest first (pb-wal-push.timer, every minute)
 backup_wal_push() {
@@ -272,12 +320,11 @@ backup_pitr_test() {
   walg backup-fetch "$w/data" LATEST
   touch "$w/data/recovery.signal"
   local rc=(-c archive_mode=off -c "restore_command=/usr/local/bin/wal-g wal-fetch %f %p" -c recovery_target_action=promote
-    -c shared_buffers=512MB -c max_connections=30 -c "hba_file=/etc/pb/pg_hba.conf" -c "ident_file=/etc/pb/pg_ident.conf")
+    -c shared_buffers=512MB -c max_connections=30 -c "hba_file=/etc/pb/pg_hba.conf")
   [ -n "$target" ] && rc+=(-c "recovery_target_time=$target")
-  local envs=() v
-  for v in $(grep -oE '^[A-Z_][A-Z0-9_]*=' "$WALG_ENV" | tr -d '='); do envs+=(-e "$v=$(env_get "$WALG_ENV" "$v")"); done
+  walg_export
   # it needs the network for wal-fetch (the bucket) but has no business network and no published port
-  docker run -d --name "$name" --memory 1g "${envs[@]}" -v "$w/data:/var/lib/postgresql/data" \
+  docker run -d --name "$name" --memory 1g "${WALG_FLAGS[@]}" -v "$w/data:/var/lib/postgresql/data" \
     -v "$A/data/pg-conf:/etc/pb:ro" -v "$A/bin/wal-g:/usr/local/bin/wal-g:ro" "$img" postgres "${rc[@]}" > /dev/null
   for i in $(seq 1 180); do
     docker exec -u postgres "$name" psql -XAtq -h /var/run/postgresql -U "$PG_SUPERUSER" -d postgres -c 'select not pg_is_in_recovery()' 2>/dev/null | grep -q t && break
@@ -304,7 +351,8 @@ backup_configure() {
   local in v endpoint key ident=""
   in=$(cat); v() { jq -r --arg k "$1" '.[$k] // empty' <<<"$in"; }
   endpoint=$(v endpoint); [[ "$endpoint" == http* ]] || endpoint="https://$endpoint"; endpoint="${endpoint%/}"
-  [[ "$endpoint" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || die "configure: endpoint must be https://host"
+  # plain http only for the test's own bucket (infra/tests/server.test.sh)
+  [[ "$endpoint" =~ ^http${PB_TEST_HTTP_BUCKET:-s}://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || die "configure: endpoint must be https://host"
   [[ "$(v bucket)" =~ ^[a-z0-9][a-z0-9.-]+$ ]] || die "configure: bucket"
   [ -n "$(v access_key_id)" ] && [ -n "$(v secret_access_key)" ] || die "configure: access_key_id and secret_access_key"
   install -d -m 700 "$B" "$B/work"
@@ -357,18 +405,25 @@ backup_report() {
 }
 
 # ---------------------------------------------------------------- restore for real (spec 5.3, one database)
+# The dump comes from the bucket (with the age private key) or, with --local, from the copies on this server.
 backup_restore() {
-  local s="${1:-}" stamp="${2:-}" ident="" yes="" w db code report old
+  local s="${1:-}" stamp="${2:-}" ident="" yes="" here="" w db code report old color
   shift 2 || true
-  while [ $# -gt 0 ]; do case "$1" in --identity) ident="$2"; shift 2 ;; --yes) yes=1; shift ;; *) die "restore: unknown $1" ;; esac; done
-  reg_check "$s"; [[ "$stamp" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}Z$ ]] || die "usage: pb backup restore <slug> <stamp> --identity <file> --yes"
-  [ -f "$ident" ] || die "--identity: the age private key file (paste it into a 0600 file; delete it afterwards)"
+  while [ $# -gt 0 ]; do case "$1" in --identity) ident="$2"; shift 2 ;; --local) here=1; shift ;; --yes) yes=1; shift ;; *) die "restore: unknown $1" ;; esac; done
+  reg_check "$s"; [[ "$stamp" =~ $STAMP_RE ]] || die "usage: pb backup restore <slug> <stamp> --identity <file> | --local [--yes]"
   db=$(reg_get "$s" db); code=$(reg_get "$s" code)
-  w=$(work_dir restore)
-  rcl copy "r2:$(bucket_name)/dumps/$s/$stamp" "$w" -q
-  [ "$(sha256sum "$w/dump.age" | cut -d' ' -f1)" = "$(jq -r .encrypted.sha256 "$w/manifest.json")" ] || die "dump.age does not match its manifest"
-  age -d -i "$ident" -o "$w/dump.pgc" "$w/dump.age"
-  [ "$(sha256sum "$w/dump.pgc" | cut -d' ' -f1)" = "$(jq -r .dump.sha256 "$w/manifest.json")" ] || die "the decrypted dump does not match its manifest"
+  if [ -n "$here" ]; then
+    [ -f "$B/local/$s/$stamp/dump.pgc" ] || die "no $B/local/$s/$stamp/dump.pgc"
+    install -d -m 700 "$B/work"; w=$(mktemp -d "$B/work/restore.XXXXXX"); CLEANUP_DIRS+=("$w")
+    cp "$B/local/$s/$stamp/dump.pgc" "$B/local/$s/$stamp/manifest.json" "$w/"
+  else
+    [ -f "$ident" ] || die "--identity: the age private key file (paste it into a 0600 file; delete it afterwards)"
+    install -d -m 700 "$B/work"; w=$(mktemp -d "$B/work/restore.XXXXXX"); CLEANUP_DIRS+=("$w")   # under $A: rclone's container sees only that
+    rcl copy "r2:$(bucket_name)/dumps/$s/$stamp" "$w" -q
+    [ "$(sha256sum "$w/dump.age" | cut -d' ' -f1)" = "$(jq -r .encrypted.sha256 "$w/manifest.json")" ] || die "dump.age does not match its manifest"
+    age -d -i "$ident" -o "$w/dump.pgc" "$w/dump.age"
+  fi
+  [ "$(sha256sum "$w/dump.pgc" | cut -d' ' -f1)" = "$(jq -r .dump.sha256 "$w/manifest.json")" ] || die "the dump does not match its manifest"
   # first proven in a scratch server, then restored beside the live database
   WORK_LOG="$w/restore.log"
   restore_check "$s" "$w/dump.pgc" "$w/manifest.json" || die "the dump does not restore cleanly: $RC_REPORT"
@@ -378,13 +433,13 @@ backup_restore() {
   printf 'drop database if exists %s_restored;\ncreate database %s_restored owner %s_owner template template0;\n' "$db" "$db" "$code" | pg_super postgres > /dev/null
   pg_super_tool pg_restore "${db}_restored" < "$w/dump.pgc" > "$w/restore-live.log" 2>&1 || die "pg_restore into ${db}_restored failed: $(tail -n 3 "$w/restore-live.log")"
   # stop the business, swap names in one transaction, re-apply settings and grants, start again
-  compose_project "$s" stop || true
+  color=$(web_color "$s"); [ -z "$color" ] || compose_project "$s" stop "web-$color" || true
   old="${db}_before_$(date -u +%Y%m%d%H%M)"
   pg_super postgres -Atc "select pg_terminate_backend(pid) from pg_stat_activity where datname in ('$db', '${db}_restored') and pid <> pg_backend_pid()" > /dev/null
   printf 'begin;\nalter database %s rename to %s;\nalter database %s_restored rename to %s;\ncommit;\n' "$db" "$old" "$db" "$db" | pg_super postgres > /dev/null
   cmd_db_create "$s"
   pg_super postgres -Atc "alter database $old connection limit 0" > /dev/null
-  compose_project "$s" start || true
+  [ -z "$color" ] || compose_project "$s" up -d --wait --wait-timeout 180 "web-$color" || say "WARNING: $s did not start; pb up $s"
   job_run backup-restore "$s" ok "{\"stamp\":\"$stamp\",\"kept_as\":\"$old\"}"
   say "$db restored from $stamp; the replaced database is kept as $old (drop it once the business is checked)"
 }
@@ -395,10 +450,11 @@ cmd_backup() {
   install -d -m 700 "$B" "$B/work" "$STATE"
   case "$sub" in
     run)
-      local slugs=() spread="" s fails=0 first=1
+      local slugs=() spread="" s fails=0 first=1 all=""
       for a in "$@"; do case "$a" in --spread) spread=1 ;; *) reg_check "$a"; slugs+=("$a") ;; esac; done
       if [ "${#slugs[@]}" = 0 ]; then
-        # every database made so far (a business before its cutover has none yet: nothing to dump, no alert)
+        all=1
+        # every database made so far (a copy that was never made has no password yet: nothing to dump, no alert)
         for s in $(reg_slugs); do [ -n "$(role_password "$s" backup)" ] && slugs+=("$s"); done
       fi
       for s in "${slugs[@]}"; do
@@ -414,7 +470,7 @@ cmd_backup() {
         fi
       done
       backup_config || fails=$((fails + 1))
-      [ "${#slugs[@]}" -gt 1 ] && { backup_prune || true; }
+      if [ -n "$all" ]; then backup_prune || say "pruning old copies failed (the next nightly run tries again)"; fi
       [ "$fails" = 0 ] ;;
     restore-test)
       local s="${1:-}" keep="" file="" man="" stamp w; reg_check "$s"; shift
@@ -432,12 +488,13 @@ cmd_backup() {
     restore) backup_restore "$@" ;;
     configure) backup_configure ;;
     files) backup_files ;;
+    restore-files) backup_restore_files "$@" ;;
     config) backup_config ;;
     wal-push) backup_wal_push ;;
     base) backup_base ;;
     pitr-test) backup_pitr_test "$@" ;;
     report) backup_report ;;
     keep) local now; now=$(date -u -d "${2:-now}" +%s); for st in $1; do if dump_keep "$st" "$now"; then echo "keep $st"; else echo "drop $st"; fi; done ;;
-    *) die "usage: pb backup run|restore-test|restore|configure|files|config|wal-push|base|pitr-test|report" ;;
+    *) die "usage: pb backup run|restore-test|restore|configure|files|restore-files|config|wal-push|base|pitr-test|report" ;;
   esac
 }
