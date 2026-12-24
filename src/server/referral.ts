@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { call } from '@/lib/db/repo';
 
 // Referral partners. /r/<code> leaves the code in a first-party cookie; what the visitor then does (a Telegram start,
-// an email form, a new account) is tied to that partner here, once. ported in shape from carmacars s/referral.
+// an email form, a new account) is tied to that partner here, once.
 export const REF_COOKIE = 'pb_ref';
 export async function refCode(): Promise<string | null> {
   const v = (await cookies()).get(REF_COOKIE)?.value;

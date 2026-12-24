@@ -31,7 +31,7 @@ jobs:
     permissions: { contents: read, actions: read, pull-requests: read }
     services:
       postgres:
-        image: supabase/postgres:17.6.1.003
+        image: postgres:17.12-bookworm
         env: { POSTGRES_PASSWORD: postgres }
         ports: ['5432:5432']
         options: >-

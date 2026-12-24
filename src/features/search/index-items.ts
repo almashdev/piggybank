@@ -1,4 +1,4 @@
-// Site search over what the site already publishes. ported in shape from carmacars f/search/index-items.ts: a small
+// Site search over what the site already publishes: a small
 // list of items (fixed pages, questions, the gated coin and comparison pages, open roles) is built on the server and
 // matched in memory. Every word of the query must match; a word in the title counts three times a word in the text.
 export interface SearchItem { path: string; title: string; text: string; kind: 'Page' | 'Question' | 'Guide' | 'Role' }

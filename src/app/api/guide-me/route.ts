@@ -3,7 +3,7 @@ import { call } from '@/lib/db/repo';
 import { getSession } from '@/lib/server/session';
 import { getHolder } from '@/server/account';
 
-// Guide me (0039; kit guide-me, as the Almash site has it) for the signed-in person: staff (with the second step done), or
+// Guide me (0039; kit guide-me) for the signed-in person: staff (with the second step done), or
 // a cardholder with ?as=holder (never while staff view as them). GET the preference and the run to resume; POST pref,
 // start, step and end (kit guide-me/server.ts says the shapes). The person is the signed-in one; 401 keeps nothing.
 export const dynamic = 'force-dynamic';

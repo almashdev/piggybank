@@ -1,6 +1,6 @@
 # 0025: security audit
 
-Migration `db/migrations/0025_security_audit.sql`, DB test `db/tests/25_security_audit.sql`, code test `src/server/security-audit.test.ts`. New code: no CarmaCars row covers it. Details: `docs/security/audit-2026-11.md`.
+Migration `db/migrations/0025_security_audit.sql`, DB test `db/tests/25_security_audit.sql`, code test `src/server/security-audit.test.ts`. New code: no reference platform row covers it. Details: `docs/security/audit-2026-11.md`.
 
 | Part | What changed |
 |---|---|

@@ -4,7 +4,7 @@ import { getSession } from '@/lib/server/session';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
 import { fileStore } from '@/server/files';
 
-// Report a bug (0054; kit bug-report, as the Almash site has it): POST the form a BugReportButton sends (checked and cleaned
+// Report a bug (0054; kit bug-report): POST the form a BugReportButton sends (checked and cleaned
 // again here), the pictures kept in the private file store under bug-reports/<id>/ (key made here). GET ?id=<report>&n=<i>:
 // one picture, for its reporter or an Admin (the database decides who may read the report). Never cached.
 export const dynamic = 'force-dynamic';

@@ -5,17 +5,14 @@
 #   /opt/pb/images/<slug>/<slug>-<commit>.tar.zst          docker save | zstd of pb/<slug>-web:<commit>
 #   /opt/pb/images/<slug>/<slug>-<commit>.bundle/          optional, beside it:
 #       db/migrations/NNNN_*.sql, db/extensions.txt              applied after a dump and the drift check
-#       site.caddy                                               installed as caddy/sites/<slug>.caddy
+#       site.caddy                                               filled in for this slug, installed as caddy/sites/<slug>.caddy
 #       pages.txt                                                the key paths checked after the switch (default /)
-#       env.add                                                  KEY='value' third-party settings merged into env/<slug>.env
+# Settings and keys never travel with a deploy: they are made on the server or stored there with `pb secret set`.
 #
 # Blue/green: the app runs as <slug>-web-blue or <slug>-web-green, both answering to the network alias <slug>-web,
 # which is Caddy's upstream. The new colour starts beside the old one, must be healthy within 60 seconds, then the
 # old one stops: Caddy's next connection reaches the new container, and requests wait up to 30 s (lb_try_duration)
 # instead of failing. A rollback is the same switch back to the image recorded as previous.
-
-# keys made on the server: a deploy's env.add may not replace them (spec 10.2)
-SERVER_KEYS_RE='^(DATABASE_URL|SUPABASE_ANON_KEY|SUPABASE_SERVICE_ROLE_KEY|JWT_SECRET|HUB_READ_KEY_SHA256|.*_SECRET|.*_PASSWORD)$'
 
 deploy_lock() { install -d -m 700 "$STATE"; exec 7> "$STATE/deploy-$1.lock"; flock -w 600 7 || die "another deploy of $1 is running"; }
 web_image() { echo "pb/$1-web"; }
@@ -26,7 +23,6 @@ web_start() {
   old=$(web_color "$p"); if [ "$old" = blue ]; then new=green; else new=blue; fi
   d=$(compose_dir "$p")
   biz_render "$p"
-  touch "$d/.env"; chmod 644 "$d/.env"
   env_set "$d/.env" "WEB_IMAGE_$(echo "$new" | tr '[:lower:]' '[:upper:]')" "$(web_image "$p"):$tag"
   chmod 644 "$d/.env"
   compose_project "$p" rm -sf "web-$new" > /dev/null 2>&1 || true
@@ -63,21 +59,18 @@ caddy_install_site() {
   say "Caddy refused sites/$s.caddy: $(tail -n 3 "$STATE/caddy-validate.log" | tr '\n' ' ')"; return 1
 }
 
-# site_render <slug> <out>: the template, when the bundle brings no site.caddy
+# site_render <slug> <template>: infra/site.caddy filled in for this copy of the app, on stdout: its slug and domain, and
+# only the blocks of its stage (production: the www redirect; staging: closed to search engines)
 site_render() {
-  local s="$1" domain tmpl=biz
-  domain=$(env_get "$(compose_dir "$s")/.env" DOMAIN)
-  sed -e "s/__SLUG__/$s/g" -e "s/__DOMAIN__/$domain/g" "$SHARE/caddy/sites/$tmpl.caddy.tmpl" > "$2"
-  if ! { reg_has_service "$s" auth || reg_has_service "$s" rest || reg_has_service "$s" storage; }; then
-    # no Supabase services: the api.<domain> block is left out
-    sed -i '/^# api-begin/,/^# api-end/d' "$2"
-  fi
+  local s="$1" domain other; domain=$(env_get "$(compose_dir "$s")/.env" DOMAIN)
+  if [ "$(reg_stage "$s")" = production ]; then other=staging; else other=production; fi
+  sed -e "/# $other-begin/,/# $other-end/d" -e "s/__SLUG__/$s/g" -e "s/__DOMAIN__/$domain/g" "$2"
 }
 
 # in_net <slug> <wget args>: a request from inside the business's network (Caddy is on every network)
 in_net() { shift; docker exec caddy wget -q -T 10 "$@"; }
 
-# verify_live <slug> <tag> <pages-file>: health, schema, key pages and headers; the signed internal health call
+# verify_live <slug> <tag> <pages-file>: health, schema, key pages and headers
 verify_live() {
   local s="$1" tag="$2" pages="$3" h ver schema dbs p hdr host problems=()
   h=$(in_net "$s" -O - "http://$s-web:3000/api/health" 2>/dev/null || true)
@@ -92,6 +85,7 @@ verify_live() {
     grep -q ' 200 ' <<<"$hdr" || problems+=("$p: not 200")
     grep -qi 'x-content-type-options' <<<"$hdr" || problems+=("$p: no x-content-type-options")
     grep -qi 'content-security-policy' <<<"$hdr" || problems+=("$p: no content-security-policy")
+    [ "$(reg_stage "$s")" = production ] || grep -qi 'x-robots-tag:.*noindex' <<<"$hdr" || problems+=("$p: a test copy must send noindex")
   done < <(if [ -f "$pages" ]; then cat "$pages"; else echo /; fi)
   # the public hostname, once its DNS reaches this server
   host=$(env_get "$(compose_dir "$s")/.env" DOMAIN 2>/dev/null || true)
@@ -140,42 +134,32 @@ cmd_deploy() {
   [ -d "$bundle" ] || bundle=""
   deploy_lock "$s"; t0=$(date +%s)
   need zstd
+  [ -n "$(env_get "$(compose_dir "$s")/.env" DOMAIN 2>/dev/null)" ] || die "$s has no address yet: pb up $s --domain <host>"
   # 1. the image
   loaded=$(zstd -dc "$archive" | docker load | sed -n 's/^Loaded image: //p' | tail -n 1)
   [[ "$loaded" == "$(web_image "$s"):"* ]] || die "the archive holds '$loaded', expected $(web_image "$s"):<commit>"
   tag="${loaded##*:}"
   prev=$(cat "$STATE/web-$s.tag" 2>/dev/null || true)
-  # 2. third-party settings from the deploy (never the server-made ones)
-  if [ -n "$bundle" ] && [ -f "$bundle/env.add" ]; then
-    local k v
-    while IFS= read -r line; do
-      [[ "$line" =~ ^([A-Z][A-Z0-9_]*)=\'?([^\']*)\'?$ ]] || continue
-      k="${BASH_REMATCH[1]}"; v="${BASH_REMATCH[2]}"
-      if [[ "$k" =~ $SERVER_KEYS_RE ]] && [ -n "$(env_get "$(env_file "$s")" "$k")" ]; then say "env.add: $k is made on the server; kept"; continue; fi
-      env_set "$(env_file "$s")" "$k" "$v"
-    done < "$bundle/env.add"
-    rm -f "$bundle/env.add"
-  fi
-  # 3. restore point: config backup and a fresh dump of this database
+  # 2. restore point: config backup and a fresh dump of this database
   backup_config || say "config backup failed (deploy continues; the nightly one retries)"
   ( trap cleanup_all EXIT; backup_one "$s" ) || die "the pre-deploy dump of $s failed: nothing was changed"
-  # 4. drift check, then migrations (a failure stops here with the old app serving)
+  # 3. drift check, then migrations (a failure stops here with the old app serving)
   if [ -n "$bundle" ] && [ -d "$bundle/db/migrations" ]; then
     cmd_db_drift "$s" "$bundle/db" || { job_run deploy "$s" failed "{\"tag\":\"$tag\",\"stage\":\"drift\"}"; die "drift: the live database differs from its migrations; nothing was deployed"; }
     PB_ACTOR="deploy:$tag" cmd_migrate "$s" "$bundle/db" > /dev/null || die "migration failed; the old image keeps serving"
   fi
-  # 5. the new container beside the old, then the switch
+  # 4. the new container beside the old, then the switch
   if ! web_start "$s" "$tag"; then
     job_run deploy "$s" failed "{\"tag\":\"$tag\",\"stage\":\"health\"}"
     die "the new image did not become healthy; the old one keeps serving"
   fi
   [ -n "$prev" ] && [ "$prev" != "$tag" ] && echo "$prev" > "$STATE/web-$s.previous"
   echo "$tag" > "$STATE/web-$s.tag"
-  # 6. Caddy's site file
+  # 5. Caddy's site file
   local site; site=$(mktemp); CLEANUP_DIRS+=("$site")
-  if [ -n "$bundle" ] && [ -f "$bundle/site.caddy" ]; then cp "$bundle/site.caddy" "$site"; else site_render "$s" "$site"; fi
+  if [ -n "$bundle" ] && [ -f "$bundle/site.caddy" ]; then site_render "$s" "$bundle/site.caddy" > "$site"; else site_render "$s" "$SHARE/site.caddy" > "$site"; fi
   caddy_install_site "$s" "$site" || say "the site file was refused; Caddy keeps the previous one"
-  # 7. verify, or roll back by itself
+  # 6. verify, or roll back by itself
   if ! verify_live "$s" "$tag" "${bundle:+$bundle/pages.txt}"; then
     job_run deploy "$s" failed "{\"tag\":\"$tag\",\"stage\":\"verify\"}"
     if [ -n "$prev" ]; then say "verification failed: rolling back to $prev"; cmd_rollback "$s" || true; fi

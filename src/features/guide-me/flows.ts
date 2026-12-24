@@ -1,4 +1,4 @@
-// Guide me in PiggyBank (0039; kit guide-me, as the Almash site has it): one step file a workflow (flows/*.json). The
+// Guide me in PiggyBank (0039; kit guide-me): one step file a workflow (flows/*.json). The
 // steps name data-guide="..." elements on the live screens; flows.test.ts checks every name is there.
 // docs/guide-me-coverage.md lists the coverage.
 import type { Flow } from '@almash/kit/src/guide-me/engine.ts';

@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import type { GameThemeValue } from '@almash/kit/games/theme';
 import './play.css';
 
-// The welcome prize game (almash REQ-111, the kit's cookie jar): after the server has drawn the prize, the visitor
+// The welcome prize game (REQ-074, the kit's cookie jar): after the server has drawn the prize, the visitor
 // guesses the cookies in the jar and the prize shows. The prize is always the one the database drew; the jar is for show.
 const Stage = dynamic(() => import('./PlayStage'), { ssr: false });
 const THEME: GameThemeValue = {

@@ -1,6 +1,6 @@
 // The PiggyBank staff agreement, shown before the academy opens. Plain words. The version is the setting
 // staff_agreement_version: change the wording, change the setting, and everybody signs again.
-// DRAFT: have a lawyer read it before the first hire signs it (OWNER_STEPS).
+// DRAFT: have a lawyer read it before the first hire signs it (docs/handoff/GO_LIVE.md).
 export interface Clause { id: string; title: string; body: string; contractorOnly?: boolean }
 export const AGREEMENT: Clause[] = [
   { id: 'nda', title: 'Keep PiggyBank information private', body: 'You will not share or use what you learn here for anything but your work for PiggyBank: cardholder details, the team portal, prices, partners, plans and how the systems work. This continues after you stop working with us.' },

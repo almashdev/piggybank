@@ -1,6 +1,6 @@
 # 0026: card platform core
 
-Migration `db/migrations/0026_card_core.sql`, DB test `db/tests/26_card.sql`. New code: no CarmaCars row covers a card program (CARD_SPEC 3.1 to 3.4, 5).
+Migration `db/migrations/0026_card_core.sql`, DB test `db/tests/26_card.sql`. New code: no reference platform row covers a card program (CARD_SPEC 3.1 to 3.4, 5).
 
 | Part | What changed |
 |---|---|

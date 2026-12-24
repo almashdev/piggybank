@@ -34,4 +34,4 @@ the smoke run (public pages, SEO audit, the quality gate, the Telegram flow, sig
 | `src/features`, `src/server`, `src/integrations` | Page logic, server-only modules and actions, adapters (Telegram, mail) with fakes |
 | `emails` | Catalogue, brand theme, templates, the email check |
 | `infra`, `.github/workflows/ci.yml` | Server files for one app, and the check and deploy workflow |
-| `docs` | Knowledge base, hosting, releases, change records, handoff and owner steps |
+| `docs` | Knowledge base, go-live list, runbooks, releases, change records |

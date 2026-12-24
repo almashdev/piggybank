@@ -1,6 +1,6 @@
 # Project pb-pg: the one Postgres cluster (spec 1.3, 2.1, 2.2, 3.3). Installed to /opt/pb/compose/pg by
-# bootstrap.sh; started by `pb up pg`, which writes pg_hba.conf first. Settings and the image tag are in .env.
-# Postgres joins every business network (only its own subnet may enter its database, pg_hba 3.3) and publishes
+# bootstrap.sh; started by `pb up pg`, which writes pg_hba.conf first. The image tag and the sizes are in .env.
+# Postgres joins every app's network (only its own subnet may enter its database, pg_hba 3.3) and publishes
 # 127.0.0.1:5432 only. The superuser has no network login: `pb`, wal-g and the deploy use the socket, which is
 # shared with the host at /opt/pb/run/pg-socket.
 name: pb-pg
@@ -21,27 +21,32 @@ services:
     cpus: ${PG_CPUS}
     env_file:
       # POSTGRES_PASSWORD (the image's own roles) and the login roles' passwords; root only, read by no other container
-      - /opt/pb/env/pg.env
+      - ${PB_HOME:-/opt/pb}/env/pg.env
     environment:
-      POSTGRES_HOST: /var/run/postgresql
-      PGPORT: "5432"
-      POSTGRES_PORT: "5432"
-      POSTGRES_DB: postgres
+      # no sign-in without a password at the first start (pg_hba.conf from `pb db hba` replaces the image's own)
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    # the files outside the volumes are read only; the entry point starts as root to own its folders, then drops to postgres
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    pids_limit: 1024
     ports:
-      - 127.0.0.1:5432:5432/tcp
+      - "127.0.0.1:${PG_PORT:-5432}:5432/tcp"
     volumes:
-      - /opt/pb/data/pg:/var/lib/postgresql/data
-      - /opt/pb/data/pg-conf:/etc/pb:ro
-      - /opt/pb/run/pg-socket:/var/run/postgresql
-      # the image keeps generated settings (and the vault's root key) here: keep this volume with the data
-      - pg-config:/etc/postgresql-custom
+      - ${PB_HOME:-/opt/pb}/data/pg:/var/lib/postgresql/data
+      - ${PB_HOME:-/opt/pb}/data/pg-conf:/etc/pb:ro
+      - ${PB_HOME:-/opt/pb}/run/pg-socket:/var/run/postgresql
       # WAL archiving: archive_command copies each finished WAL file to the spool; the host pushes it with wal-g
       # (pb-wal-push.timer). A no-op until `pb backup configure` sets the flag.
-      - /opt/pb/backup/wal-spool:/wal-spool
-      - /opt/pb/backup/flag:/etc/pb-backup:ro
+      - ${PB_HOME:-/opt/pb}/backup/wal-spool:/wal-spool
+      - ${PB_HOME:-/opt/pb}/backup/flag:/etc/pb-backup:ro
       - ./wal-archive.sh:/usr/local/bin/wal-archive:ro
     healthcheck:
-      test: ["CMD", "pg_isready", "-h", "/var/run/postgresql", "-U", "postgres"]
+      # the first start is a helper server that must not count as ready: the real one is process 1
+      test: ["CMD-SHELL", "pg_isready -q -h /var/run/postgresql -U postgres && [ \"$$(head -n 1 /var/lib/postgresql/data/postmaster.pid)\" = 1 ]"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -49,12 +54,9 @@ services:
     command:
       - postgres
       - -c
-      - config_file=/etc/postgresql/postgresql.conf
-      # the first start uses the image's own file while its init scripts run (`pb up pg`), then ours
+      - hba_file=/etc/pb/pg_hba.conf
       - -c
-      - hba_file=${PG_HBA_FILE:-/etc/pb/pg_hba.conf}
-      - -c
-      - ident_file=/etc/pb/pg_ident.conf
+      - shared_preload_libraries=pg_stat_statements
       - -c
       - listen_addresses=*
       - -c
@@ -74,7 +76,7 @@ services:
       - -c
       - wal_compression=lz4
       - -c
-      - max_wal_size=4GB
+      - max_wal_size=${PG_MAX_WAL_SIZE}
       - -c
       - archive_mode=on
       - -c
@@ -89,12 +91,14 @@ services:
       - password_encryption=scram-sha-256
       - -c
       - pg_stat_statements.track=top
+      # a statement that sets a password is never kept
+      - -c
+      - pg_stat_statements.track_utility=off
     networks:
       net-piggybank: {}
+      net-staging: {}
 
-volumes:
-  pg-config:
-
-# made by `pb net` with fixed subnets (spec 2.2)
+# made by `pb net` with fixed subnets, one per line of businesses.conf (spec 2.2)
 networks:
   net-piggybank: {external: true}
+  net-staging: {external: true}

@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # The PiggyBank server helper (spec 2.3). Installed to /opt/pb/bin/pb by infra/bootstrap.sh; runs as root.
 #
-#   pb up <pg|edge|slug>                     docker compose up -d for one project, waits for healthy
+#   pb up <pg|edge|slug> [--domain <host>]   docker compose up -d for one project, waits for healthy; --domain (first time)
+#                                                writes the app's address, stage and server-made keys
 #   pb net                                   creates the per-business Docker networks (spec 2.2)
 #   pb secret new <file>/<NAME> [--bytes N] [--rotate]
 #                                                makes a random secret in env/<file>.env, never prints it
 #   pb secret set|unset <file>/<NAME>        stores (from a hidden prompt or stdin) or removes an issued key
+#   pb env [slug]                            which settings the app has, by name only (never a value)
+#   pb admin create <slug> <email> "<name>"  the first account, once; shows its first password once
+#   pb deploy-key <slug> [--host <address>]  a new deploy key: prints the three GitHub secrets once
 #   pb db create <slug>                      database, roles, grants, pg_hba (spec 3), idempotent
 #   pb db psql <slug> [psql args]            psql as <code>_migrator, as the owner, read only
 #   pb db hba                                regenerates pg_hba.conf from businesses.conf and reloads
@@ -13,7 +17,8 @@
 #   pb migrate <slug> <dir>                  applies numbered migrations (spec 4)
 #   pb backup run [slug] [--spread]          dump, manifest, restore test, encrypt, upload (spec 5)
 #   pb backup restore-test <slug> [--keep] [--file F --manifest M]
-#   pb backup restore <slug> <stamp> --identity <file>
+#   pb backup restore <slug> <stamp> --identity <file> | --local [--yes]
+#   pb backup restore-files <slug> --yes [--day YYYY-MM-DD] [--local <stamp>]
 #   pb backup configure | files | config | wal-push | base | pitr-test | report
 #   pb deploy <slug> <image.tar.zst> [--bundle <dir>]  (spec 8.2)
 #   pb rollback <slug>
@@ -37,6 +42,9 @@ case "$cmd" in
   up) cmd_up "$@" ;;
   net) cmd_net ;;
   secret) cmd_secret "$@" ;;
+  env) cmd_env "$@" ;;
+  admin) cmd_admin "$@" ;;
+  deploy-key) cmd_deploy_key "$@" ;;
   db) cmd_db "$@" ;;
   migrate) cmd_migrate "$@" > /dev/null ;;
   backup) cmd_backup "$@" ;;

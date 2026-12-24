@@ -1,5 +1,5 @@
 // The chat reply adapter: interface and the plain-code answerer (fakeLlm).
-// ported in shape from carmacars i/llm (types, fake, index). The fake answers only with a sentence it was given (a
+// The fake answers only with a sentence it was given (a
 // question from the FAQ or a published fact), so tests and a first trial need no outside service.
 // There is no live client (REQ-086): plain code answers, a person takes the rest.
 export interface LlmTurn { role: 'user' | 'assistant'; content: string }

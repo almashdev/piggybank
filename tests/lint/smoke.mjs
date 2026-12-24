@@ -160,15 +160,15 @@ try {
     ok('a country hub answers and is indexable, a city hub is not', (await get('/in/canada')).status === 200 && !/noindex/.test((await get('/in/canada')).body) && /noindex/.test((await get('/in/canada-ontario-toronto')).body)); }
   ok('programmatic pages are cacheable at the edge', (gated.headers.get('cache-control') ?? '').includes('s-maxage=86400'));
 
-  // no SEO text runs off the side of the screen (kit almash-seo-overflow, owner Dec 6): the sitemap pages at 375 and 1440, kit board included
+  // no SEO text runs off the side of the screen (kit seo-overflow, owner Dec 6): the sitemap pages at 375 and 1440, kit board included
   // (async: the server's output pipe must keep draining while the check runs, or the server blocks on a full pipe)
   { const r = await new Promise((done) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/seo-overflow.mjs', '--per-shape', '2', '--max-pages', '40', '--max-files', '4', '--scope', '.page'], { cwd: ROOT, env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (status) => done({ status, out })); });
     if (r.status !== 0) console.log(r.out.split('\n').slice(-25).join('\n'));
-    ok('no SEO page runs off the side of the screen (almash-seo-overflow prints 0 problems)', r.status === 0); }
+    ok('no SEO page runs off the side of the screen', r.status === 0); }
   { const o = await new Promise((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/float-overlap.mjs', '--wait', '4'], { cwd: ROOT, env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
-    ok('floating parts never overlap: game popup, chat, help (almash-float-overlap, REQ-087)', o.code === 0, o.out.slice(0, 2500)); }
+    ok('floating parts never overlap: game popup, chat, help', o.code === 0, o.out.slice(0, 2500)); }
   { const o = await new Promise((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/page-width.mjs', '--max', '40'], { cwd: ROOT, env: { ...process.env, BASE_URL: BASE } }); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
-    ok('no page scrolls sideways at 375 or 1440 (almash-page-width, REQ-089)', o.code === 0, o.out.slice(0, 2500)); }
+    ok('no page scrolls sideways at 375 or 1440', o.code === 0, o.out.slice(0, 2500)); }
 
   // ---------------------------------------------------------------- 4. Telegram
   await get('/api/consent', { method: 'POST', body: JSON.stringify({ choice: 'yes' }), headers: { 'content-type': 'application/json', origin: BASE } });

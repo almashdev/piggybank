@@ -11,7 +11,7 @@ import { planReply, safeReply, SYSTEM } from '@/features/chat/guardrails';
 import { ownFacts, visitorId } from './public';
 
 // The website chat. The browser keeps a random key in an httpOnly cookie; the database knows only its hash, so a chat
-// can be read by the browser that started it and by the team, nobody else. ported in shape from carmacars s/chat.ts.
+// can be read by the browser that started it and by the team, nobody else.
 export const CHAT_COOKIE = 'pb_chat';
 export interface ChatMsg { id: number; at: string; sender: 'visitor' | 'staff' | 'ai' | 'system'; body: string }
 

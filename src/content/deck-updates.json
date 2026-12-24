@@ -114,7 +114,7 @@
     "id": "r1",
     "title": "R1: marketing site and Telegram-first leads",
     "date": "2026-11-13",
-    "summary": "Built 2026-11-13. Not deployed: there is no code home, server or domain access yet (docs/handoff/OWNER_STEPS.md).",
+    "summary": "Built 2026-11-13. Not deployed: there is no code home, server or domain access yet (docs/handoff/GO_LIVE.md).",
     "points": [
       "Hosting (2026-11-13): no Vercel and no Cloudflare Workers. Next.js standalone in a container behind Caddy on the brand's own server; Cloudflare is DNS and proxy only. Email: SES for transactional...",
       "Every email is in the PiggyBank theme (emails/, checked by emails/check.mjs).",

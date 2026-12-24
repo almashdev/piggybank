@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Test of lib/crawl.sh (REQ-074, CarmaCars REQ-785) on made-up Caddy log lines and a pretend getent: only verified crawlers of the site's own host
+# Test of lib/crawl.sh (REQ-070 to 074) on made-up Caddy log lines and a pretend getent: only verified crawlers of the site's own host
 # are counted, the minute counts and the failing pages are right, a path cannot carry a character that breaks SQL.
 #   infra/tests/crawl.test.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-W=$(mktemp -d /tmp/almash-crawl.XXXXXX); trap 'rm -rf "$W"' EXIT
+W=$(mktemp -d /tmp/pb-crawl.XXXXXX); trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/bin" "$W/state"
 # a pretend getent: 203.0.113.7 is Googlebot (name resolves back), 203.0.113.9 claims to be (name does not resolve back)
 cat > "$W/bin/getent" <<'SH'
