@@ -8,5 +8,5 @@ export const metadata = { title: 'Academy setup' };
 export default async function AcademySetupPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
   const staff = await requireAdmin(LEARN.setup);
   const sp = await searchParams;
-  return <AcademySetup data={await learn.admin(staff.staff_id)} action={learnSetup} error={sp.error} saved={sp.saved === '1'} home={LEARN.academy} />;
+  return <AcademySetup data={await learn.admin(staff.sid)} action={learnSetup} error={sp.error} saved={sp.saved === '1'} home={LEARN.academy} />;
 }

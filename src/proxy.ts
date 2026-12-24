@@ -14,7 +14,7 @@ const CORE = process.env.SEARCH_SCOPE !== 'full';
 const STAGING = stageOf() === 'staging';
 // Cardholder pages that open without a session (sign-in and the links that make one). Everything else under /account
 // needs the session cookie: no cookie answers a real 307 here, before any page code runs (the page checks the session again).
-const ACCOUNT_OPEN = /^\/account\/(sign-in|verify|email|tg|recover)(\/|$)/;
+const ACCOUNT_OPEN = /^\/account\/(sign-in|verify|email|tg|recover|security\/pin)(\/|$)/;
 const hasAccountCookie = (req: NextRequest) => !!(req.cookies.get('__Host-pb_acct')?.value || req.cookies.get('pb_acct_dev')?.value);
 
 export function proxy(req: NextRequest) {

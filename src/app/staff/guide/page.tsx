@@ -7,5 +7,5 @@ export const metadata = { title: 'Guide' };
 export default async function GuidePage({ searchParams }: { searchParams: Promise<{ portal?: string }> }) {
   const staff = await requireStaff(LEARN.guide);
   const { portal } = await searchParams;
-  return <GuideBook guides={await learn.guides(staff.staff_id)} portal={portal} base={LEARN.guide} />;
+  return <GuideBook guides={await learn.guides(staff.sid)} portal={portal} base={LEARN.guide} />;
 }

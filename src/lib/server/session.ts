@@ -6,6 +6,7 @@ import { clearSharedReads } from '@almash/kit/src/db/index.ts';
 import { call } from '../db/repo.ts';
 import { readSid, signSid, cookieOptions } from '../auth/cookie.ts';
 import { sha256hex } from '../crypto/enc.ts';
+import { ipNetwork } from '../device.ts';
 import { env } from './env.ts';
 
 export type Role = 'super_admin' | 'admin' | 'support';
@@ -56,11 +57,11 @@ export async function clearSessionCookie() {
   (await cookies()).set(env.cookieName(), '', { ...cookieOptions, secure: env.secureCookie(), maxAge: 0 });
 }
 
-/** A salted hash of the caller's address: keys never hold the address itself. */
+/** A salted hash of the caller's network (an IPv6 line is one network): keys never hold the address itself. */
 export async function ipHash(): Promise<string> {
   const h = await headers();
   const ip = h.get('cf-connecting-ip') || 'unknown';
-  return sha256hex(`${env.ipSalt()}:${ip}`).slice(0, 32);
+  return sha256hex(`${env.ipSalt()}:${ipNetwork(ip)}`).slice(0, 32);
 }
 export async function userAgent(): Promise<string> {
   return ((await headers()).get('user-agent') ?? '').slice(0, 300);

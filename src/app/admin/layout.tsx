@@ -1,3 +1,4 @@
+import '@/styles/access.css';
 import { PortalShell } from '@/features/portal/ui';
 import { requireAdmin } from '@/lib/server/session';
 

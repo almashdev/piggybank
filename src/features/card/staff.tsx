@@ -8,7 +8,7 @@ import type { CardJson, TxJson } from './ui';
 interface H { id: string; email: string | null; telegram: string | null; tier: string; tier_source: string; paid_until: string | null; grace_until: string | null; balance_cents: number; pending_cents: number;
   points_available: number; points_pending: number; points_hold: string | null; restricted_case: string | null; pause_until: string | null; spend_90d_cents: number; referral_code: string;
   cards: CardJson[]; txs: TxJson[]; cases: Array<{ id: string; number: string; type: string; status: string; reason: string }>; disputes: Array<{ id: string; status: string; merchant: string; amount_cents: number }>;
-  deposits: Array<{ id: string; asset: string; amount: string; status: string; screening: string; net_cents: number | null; at: string }>; ledger: Array<{ at: string; kind: string; memo: string; cents: number }> }
+  deposits: Array<{ id: string; asset: string; amount: string; status: string; screening: string; net_cents: number | null; at: string; waiting: boolean }>; ledger: Array<{ at: string; kind: string; memo: string; cents: number }> }
 const REASONS = ['unusual_activity', 'funds_source', 'issuer_request', 'legal_order', 'chargeback_abuse', 'other'];
 export async function CardMirror({ id, admin, path }: { id: string; admin: boolean; path: string }) {
   const h = await read<H>('staff', 'card_holder', { id }).catch(() => null);
@@ -23,7 +23,7 @@ export async function CardMirror({ id, admin, path }: { id: string; admin: boole
     <Table rows={h.txs.slice(0, 15)} rowKey={(t) => t.id} empty="No payments." cols={[{ label: 'When', cell: (t) => when(t.at) }, { label: 'Where', cell: (t) => `${t.merchant} (${t.mcc ?? '?'})` }, { label: 'Amount', cell: (t) => usd(t.amount_cents) }, { label: 'Status', cell: (t) => t.decline_code ? `declined: ${t.decline_code}` : t.status }]} />
     <h3>Top-ups</h3>
     <Table rows={h.deposits} rowKey={(d) => d.id} empty="No top-ups." cols={[{ label: 'When', cell: (d) => when(d.at) }, { label: 'Sent', cell: (d) => `${d.amount} ${d.asset}` }, { label: 'Status', cell: (d) => `${d.status} · ${d.screening}` },
-      { label: '', cell: (d) => (admin && d.status === 'held' ? <Do tier="admin" name="card_deposit_release" path={path} set={{ id: d.id }} submit="Release (second Admin)" done="Waiting for a second Admin." /> : d.net_cents ? usd(d.net_cents) : '') }]} />
+      { label: '', cell: (d) => (d.status === 'held' && d.waiting ? 'Waiting for a second Admin' : admin && d.status === 'held' ? <Do tier="admin" name="card_deposit_release" path={path} set={{ id: d.id }} submit="Release (second Admin)"><input className="input" name="rate" inputMode="decimal" size={10} aria-label="Rate in USD (empty: the market rate stored with it)" placeholder="Market rate" /></Do> : d.net_cents ? usd(d.net_cents) : '') }]} />
     <h3>Cases and disputes</h3>
     <ul>{h.cases.map((k) => <li key={k.id}><Link href={`/staff/cases?id=${k.id}`}>{k.number}</Link> {k.type} · {k.status} · {k.reason}</li>)}{h.disputes.map((x) => <li key={x.id}>Dispute {usd(x.amount_cents)} at {x.merchant}: {x.status}</li>)}</ul>
     {!h.restricted_case && <><h3>Freeze this account</h3><p className="hint">A safety action: every card freezes now and the person sees a case card with the reason category and the reply deadline.</p>
@@ -32,8 +32,8 @@ export async function CardMirror({ id, admin, path }: { id: string; admin: boole
         <label className="label" htmlFor="fr-needs">What we need from them (they see this)</label><input className="input" id="fr-needs" name="needs" maxLength={500} placeholder="Nothing yet. We will tell you here." /></Do></>}
     {admin && <><h3>Points review</h3><Do tier="admin" name="card_points_hold" path={path} set={{ holder: h.id }} submit={h.points_hold ? 'Save (empty releases)' : 'Hold points'} done="Saved." inline={false}>
       <label className="label" htmlFor="ph">Reason they see (empty to release)</label><input className="input" id="ph" name="reason" defaultValue={h.points_hold ?? ''} maxLength={300} /></Do>
-      <h3>Balance correction</h3><p className="hint">Above $250 a second Admin approves it. Always with a reason; always in the audit log.</p>
-      <Do tier="admin" name="card_adjust" path={path} set={{ holder: h.id }} submit="Correct the balance" done="Saved (or waiting for a second Admin)." inline={false}>
+      <h3>Balance correction</h3><p className="hint">Above the limit in Settings, added up over 24 hours, a second Admin approves it. Always with a reason; always in the audit log.</p>
+      <Do tier="admin" name="card_adjust" path={path} set={{ holder: h.id }} submit="Correct the balance" inline={false}>
         <label className="label" htmlFor="adj-usd">Amount in USD (negative takes money off)</label><input className="input" id="adj-usd" name="usd" inputMode="decimal" required pattern="-?[0-9]+(\.[0-9]{1,2})?" />
         <label className="label" htmlFor="adj-memo">Why</label><input className="input" id="adj-memo" name="memo" required minLength={5} maxLength={150} /></Do></>}
     <h3>Ledger (90 days)</h3>

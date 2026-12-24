@@ -235,8 +235,12 @@ select test.ok('and the cards wake up when it ends', (select bool_and(status = '
 -- ---------------------------------------------------------------- recovery
 select pg_temp.put('codes', app.ch_do(pg_temp.c('s1')::uuid, 'recovery_new', '{"pin": "482916"}') ->> 'codes');
 select test.eq('ten recovery codes, shown once', jsonb_array_length(pg_temp.c('codes')::jsonb), 10);
-select test.ok('a recovery code signs in', app.ch_recovery_sign_in(encode(digest(pg_temp.c('codes')::jsonb ->> 0, 'sha256'), 'hex'), 'ip1') is not null);
-select test.ok('once', app.ch_recovery_sign_in(encode(digest(pg_temp.c('codes')::jsonb ->> 0, 'sha256'), 'hex'), 'ip1') is null);
+select test.ok('a recovery code alone opens nothing', app.ch_recovery_sign_in(encode(digest(pg_temp.c('codes')::jsonb ->> 0, 'sha256'), 'hex'), 'ip1', 'nobody@example.test') is null);
+select pg_temp.put('s1', app.ch_recovery_sign_in(encode(digest(pg_temp.c('codes')::jsonb ->> 0, 'sha256'), 'hex'), 'ip1', (select referral_code from pb.cardholder where id = pg_temp.c('h1')::uuid))::text);
+select test.ok('and the right name signs in', pg_temp.c('s1') is not null);
+select test.ok('once', app.ch_recovery_sign_in(encode(digest(pg_temp.c('codes')::jsonb ->> 0, 'sha256'), 'hex'), 'ip1', (select referral_code from pb.cardholder where id = pg_temp.c('h1')::uuid)) is null);
+select test.ok('the lost Telegram account no longer opens the account', (select telegram_user_id is null from pb.cardholder where id = pg_temp.c('h1')::uuid));
+update pb.cardholder set telegram_user_id = 910001 where id = pg_temp.c('h1')::uuid;
 select test.ok('and holds money actions for 48 hours', (select money_out_hold_until > now() + interval '47 hours' from pb.cardholder where id = pg_temp.c('h1')::uuid));
 select test.ok('during the hold a money action waits', (app.ch_do(pg_temp.c('s1')::uuid, 'tier_buy', '{"tier": "vault", "pin": "482916"}') ->> 'error') like 'After a recovery sign-in%');
 

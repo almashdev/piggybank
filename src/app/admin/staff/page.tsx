@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/client';
-import { Badge, Do, Head, Table, when } from '@/features/portal/ui';
+import { Badge, Do, Head, when } from '@/features/portal/ui';
 import { getSession, read } from '@/lib/server/session';
 import { inviteStaff } from '@/server/actions/portal';
 
-interface S { id: string; name: string; email: string; role: string; status: string; enrolled: boolean; last_seen_at: string | null }
+interface S { id: string; name: string; email: string; role: string; status: string; enrolled: boolean; last_seen_at: string | null; engagement: 'employee' | 'contractor'; social_approver: boolean; compliance: boolean; locked: boolean }
 const P = '/admin/staff';
 export default async function Page() {
   const me = await getSession();
@@ -12,16 +12,21 @@ export default async function Page() {
   const rows = await read<S[]>('super', 'staff');
   return (<>
     <Head title="Team" purpose="Who can sign in. Suspending someone ends their access on their very next click. Only the super admin sees this page." />
+    <p className="hint">Works as decides which staff agreement a person signs. Compliance gives a person the compliance reviews.</p>
     <section className="panel"><h2>Invite</h2>
       <ActionForm action={inviteStaff} submit="Invite" className="inline" small>
         <input className="input" name="name" aria-label="Name" placeholder="Name" required maxLength={120} /><input className="input" name="email" type="email" aria-label="Email" placeholder="Email" required />
         <select className="input" name="role" aria-label="Role"><option value="support">Support</option><option value="admin">Admin</option></select>
       </ActionForm></section>
-    <Table rows={rows} rowKey={(s) => s.id} empty="" cols={[{ label: 'Name', cell: (s) => s.name }, { label: 'Email', cell: (s) => s.email }, { label: 'Role', cell: (s) => s.role.replace('_', ' ') }, { label: 'Status', cell: (s) => <Badge s={s.status} /> },
-      { label: 'Second step', cell: (s) => (s.enrolled ? 'Set up' : 'Not yet') }, { label: 'Last seen', cell: (s) => when(s.last_seen_at) },
-      { label: '', cell: (s) => (s.id === me.staff_id || s.role === 'super_admin' ? '' : <span className="row">
+    {rows.map((s) => <section className="panel" key={s.id}><h2>{s.name} <Badge s={s.status} />{s.locked && <> <span className="badge badge--hot">Locked for now</span></>}</h2>
+      <p className="muted">{s.email} · {s.role.replace('_', ' ')} · second step {s.enrolled ? 'set up' : 'not set up yet'} · {s.last_seen_at ? `last seen ${when(s.last_seen_at)}` : 'never signed in'}</p>
+      <div className="acc-controls">
+        <Do tier="super" name="staff_engagement_set" path={P} set={{ id: s.id }} submit="Save"><label className="label" htmlFor={`en-${s.id}`}>Works as</label><select className="input" id={`en-${s.id}`} name="engagement" defaultValue={s.engagement}><option value="employee">Employee</option><option value="contractor">Contractor</option></select></Do>
+        <Do tier="super" name="staff_flags_set" path={P} set={{ id: s.id }} submit="Save"><label className="label" htmlFor={`so-${s.id}`}>Approves social posts</label><select className="input" id={`so-${s.id}`} name="b:social_approver" defaultValue={String(s.social_approver)}><option value="true">Yes</option><option value="false">No</option></select></Do>
+        <Do tier="super" name="staff_flags_set" path={P} set={{ id: s.id }} submit="Save"><label className="label" htmlFor={`co-${s.id}`}>Compliance</label><select className="input" id={`co-${s.id}`} name="b:compliance" defaultValue={String(s.compliance)}><option value="true">Yes</option><option value="false">No</option></select></Do></div>
+      {s.id !== me.staff_id && s.role !== 'super_admin' && <div className="acc-controls">
         {s.status === 'suspended' ? <Do tier="super" name="staff_set_status" path={P} set={{ id: s.id, status: 'active' }} submit="Reactivate" /> : <Do tier="super" name="staff_set_status" path={P} set={{ id: s.id, status: 'suspended' }} submit="Suspend" />}
         <Do tier="super" name="staff_set_role" path={P} set={{ id: s.id, role: s.role === 'admin' ? 'support' : 'admin' }} submit={s.role === 'admin' ? 'Make support' : 'Make admin'} />
-        <Do tier="super" name="second_factor_reset" path={P} set={{ id: s.id }} submit="Reset second step" /></span>) }]} />
+        <Do tier="super" name="second_factor_reset" path={P} set={{ id: s.id }} submit="Reset second step" /></div>}</section>)}
   </>);
 }

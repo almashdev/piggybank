@@ -18,6 +18,9 @@ Source: this repo's email catalogue plus the kit investor emails. Reference: the
 | `cardholder_support_reply` | cardholder | transactional | Staff reply to a cardholder's support message | yes |
 | `cardholder_security_notice` | cardholder | transactional | A password is set, changed or removed, or a change of email is asked for or done | yes |
 | `cardholder_email_change` | cardholder (new address) | transactional | A cardholder asks to change their email | yes |
+| `cardholder_email_hold` | cardholder (old address) | transactional | A new email address was confirmed and the change waits: the old address can stop it | yes |
+| `cardholder_pin_reset` | cardholder (signed in) | transactional | A signed-in cardholder asks to reset a forgotten PIN | yes |
+| `concierge_payment_extra` | cardholder | transactional | A payment arrives for a concierge order that is closed or already paid | yes |
 | `concierge_quote_reminder` | cardholder | transactional | A quote is about to run out and no payment was seen | yes |
 | `business_request_waiting` | business admin | transactional | A concierge request has waited for a price | yes |
 | `review_request` | cardholder | transactional | Some days after a concierge order is paid, once, when it has no review | yes |

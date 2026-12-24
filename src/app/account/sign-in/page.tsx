@@ -1,6 +1,8 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { ActionForm } from '@/components/client';
+import { PasskeySignIn } from '@/features/account/Passkey';
 import { Guard } from '@/features/site/forms';
 import { TelegramButton } from '@/components/site';
 import { accountOptions, getHolder, issuerState } from '@/server/account';
@@ -14,6 +16,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
     <p className="kicker">Your account</p><h1>Sign in with a link</h1>
     <p className="lead">Enter your email and we send a sign-in link. There is no password to remember.</p>
     {sp.link === 'bad' && <p className="alert" role="alert">That link was already used or has expired. Ask for a new one.</p>}
+    {sp.email === 'waiting' && <p className="ok-note" role="status">Your new address is confirmed. The change waits for your safety. Until then, sign in with your old address.</p>}
+    {sp.email === 'stopped' && <p className="ok-note" role="status">The change was stopped and every browser was signed out. Sign in with your address as before, then change your PIN if somebody may know it.</p>}
     {sp.email === 'changed' && <p className="ok-note" role="status">Your email address was changed. Sign in with the new address.</p>}
     {sp.email === 'bad' && <p className="alert" role="alert">That link was already used, has expired, or the address belongs to another account. Nothing changed.</p>}
     {sp.tg === 'wait' && <p className="alert" role="alert">Telegram sign-in is not available right now. Use the email link.</p>}
@@ -28,7 +32,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ l
         <div className="field"><label className="label" htmlFor="pw-pass">Password</label><input className="input" id="pw-pass" name="password" type="password" autoComplete="current-password" required maxLength={200} /></div>
         <Guard />
       </ActionForm></details>}
+    <div className="card" style={{ marginTop: 16 }}><p>Saved a passkey on this device? Sign in with your finger, face or device PIN.</p><PasskeySignIn /></div>
     {o.telegram && <form action={tgLoginStartAction} className="card" style={{ marginTop: 16 }}><p>Connected Telegram on your account page? Sign in through our bot.</p>
       <button className="btn btn--sm" type="submit" data-testid="tg-login">Sign in with Telegram</button></form>}
+    <p style={{ marginTop: 16 }}><Link href="/account/recover">Lost your email or Telegram? Use a recovery code</Link></p>
   </>);
 }

@@ -1,3 +1,4 @@
+import '@/styles/access.css';
 import Link from 'next/link';
 import { getHolder } from '@/server/account';
 import { viewAsExitAction } from '@/server/actions/view-as';

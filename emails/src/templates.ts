@@ -41,8 +41,23 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
   }),
   cardholder_email_change: (x) => ({
     category: 'transactional', subject: 'Confirm your new email address', preheader: 'This link works once, for one hour.',
-    blocks: [{ h: 'Confirm this address for your PiggyBank account' }, { p: 'Use the button below to make this your account email. The link works once and for one hour. After it, you sign in with this address.' },
+    blocks: [{ h: 'Confirm this address for your PiggyBank account' }, { p: 'Use the button below to make this your account email. The link works once and for one hour. For your safety the change then waits a day, and your old address can stop it.' },
       { button: { label: 'Confirm this address', href: v(x, 'link') } }, { p: 'If you did not ask for this, ignore this email. Nothing changes without the link.' }]
+  }),
+  cardholder_email_hold: (x) => ({
+    category: 'transactional', subject: 'Your PiggyBank email address is about to change', preheader: 'If this was not you, stop it now.',
+    blocks: [{ h: 'Your email address is about to change' }, { p: `Your account moves to ${v(x, 'to')} on ${v(x, 'when')}. Money actions wait until then.` },
+      { p: 'If this was you, nothing more is needed. If it was not, stop the change now. Every browser is then signed out.' }, { button: { label: 'Stop the change', href: v(x, 'link') } }]
+  }),
+  cardholder_pin_reset: (x) => ({
+    category: 'transactional', subject: 'Reset your PiggyBank PIN', preheader: 'This link works once, for 30 minutes.',
+    blocks: [{ h: 'Choose a new PIN' }, { p: 'Use the button below in the browser where you are signed in. The link works once and for 30 minutes. After a new PIN, money actions wait for your safety.' },
+      { button: { label: 'Choose a new PIN', href: v(x, 'link') } }, { p: 'If you did not ask for this, ignore this email. Your PIN stays as it is.' }]
+  }),
+  concierge_payment_extra: (x) => ({
+    category: 'transactional', subject: 'We received a payment we did not expect', preheader: 'Our team will put it right with you.',
+    blocks: [{ h: 'We received a payment we did not expect' }, { p: `A payment for ${v(x, 'offer')} arrived, but ${v(x, 'why')}.` },
+      { p: 'Our team was told and will put it right with you. There is no need to send anything else.' }, { button: { label: 'Open your requests', href: `${BRAND.site}/account/concierge` } }]
   }),
   concierge_quote_reminder: (x) => ({
     category: 'transactional', subject: `Your price for ${v(x, 'offer')} runs out soon`, preheader: `About ${v(x, 'minutes')} minutes are left to pay.`,

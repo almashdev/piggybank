@@ -12,6 +12,7 @@ import { clearSessionCookie, getSession, ipHash, safeNext, setSessionCookie, use
 // ported from the platform hub sign-in: password, then the second step, always. Messages never say whether an email exists.
 export type FormState = { error?: string; setup?: { secret: string; qr: string }; codes?: string[]; next?: string } | null;
 const GENERIC = 'That email and password do not match, or the account is locked. Try again in 15 minutes if it keeps failing.';
+const LOCKED = 'Too many wrong codes. The second step is locked for a while. Try again later.';
 const sealTotp = (secret: string, staffId: string) => seal(env.keyEnc(), secret, `totp:${staffId}`).toString('base64');
 const openTotp = (sealedB64: string, staffId: string) => open(env.keyEnc(), Buffer.from(sealedB64, 'base64'), `totp:${staffId}`).toString();
 
@@ -60,7 +61,7 @@ export async function confirmEnrolAction(prev: FormState, fd: FormData): Promise
   }
   const codes = newRecoveryCodes();
   const r = await call<{ ok: boolean; error?: string }>('totp_pass', { p_sid: c.sid!, p_step: c.step!, p_recovery_hashes: codes.map(hashRecovery) });
-  if (!r.ok) return { ...prev, error: r.error === 'reused' ? 'That code was already used. Wait for the next one.' : 'Could not confirm. Try again.' };
+  if (!r.ok) return { ...prev, error: r.error === 'reused' ? 'That code was already used. Wait for the next one.' : r.error === 'locked' ? LOCKED : 'Could not confirm. Try again.' };
   return { codes, next: safeNext(String(fd.get('next') ?? ''), '/staff') };
 }
 
@@ -71,8 +72,8 @@ export async function verifyCodeAction(_: FormState, fd: FormData): Promise<Form
   const s = await getSession();
   if (!s) return { error: 'Your sign-in has ended. Start again.' };
   if (/[a-z]/i.test(raw)) {
-    const r = await call<{ ok: boolean }>('recovery_use', { p_sid: s.sid, p_code_hash: hashRecovery(raw) });
-    if (!r.ok) return { error: 'That recovery code is not valid or was already used.' };
+    const r = await call<{ ok: boolean; error?: string }>('recovery_use', { p_sid: s.sid, p_code_hash: hashRecovery(raw) });
+    if (!r.ok) return { error: r.error === 'locked' ? LOCKED : 'That recovery code is not valid or was already used.' };
     redirect(next);
   }
   const c = await checkCode(raw);
@@ -82,7 +83,7 @@ export async function verifyCodeAction(_: FormState, fd: FormData): Promise<Form
     return { error: c.error ?? 'That code is not right. Try the newest code from your app.' };
   }
   const r = await call<{ ok: boolean; error?: string }>('totp_pass', { p_sid: s.sid, p_step: c.step!, p_recovery_hashes: null });
-  if (!r.ok) return { error: r.error === 'reused' ? 'That code was already used. Wait for the next one.' : 'Could not confirm. Try again.' };
+  if (!r.ok) return { error: r.error === 'reused' ? 'That code was already used. Wait for the next one.' : r.error === 'locked' ? LOCKED : 'Could not confirm. Try again.' };
   redirect(next);
 }
 
