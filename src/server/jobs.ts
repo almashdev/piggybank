@@ -15,6 +15,7 @@ import { unsubscribeHeaders } from '@almash/kit/src/email/outbox.ts';
 import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest.ts';
 import { maskPersonal } from '@almash/kit/src/db/friendly.ts';
 import { processIssuerEvents, reconcile, runIssuerCommands, sendCardMail, statusProbe } from './card';
+import { makeSignedCopies } from './esign';
 import { channelHealth, publishDue, pullInbox, pullMetrics, socialTick } from './social';
 
 // The minute tick: the Node server runs it from its own timer (src/instrumentation.ts); /api/tick runs it on demand. Each
@@ -172,6 +173,7 @@ const JOBS: Job[] = [
   { name: 'reconcile', every: 1440, run: reconcile },
   { name: 'telegram', every: 1, run: () => sendTelegramQueue() },
   { name: 'email', every: 1, run: sendEmailQueue },
+  { name: 'signed_copies', every: 1, run: makeSignedCopies },
   { name: 'payments', every: 1, run: watchPayments },
   { name: 'leads_unassigned', every: 1, run: () => call('job_leads_unassigned') },
   { name: 'push', every: 1, run: sendPush },

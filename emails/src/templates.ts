@@ -74,6 +74,20 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     category: 'transactional', subject: `Payment received: ${v(x, 'offer')}`, preheader: 'Your order is paid.',
     blocks: [{ h: 'Your payment arrived' }, { p: `We matched your payment for ${v(x, 'offer')}. The business has your order.` }, { button: { label: 'Open your requests', href: `${BRAND.site}/account/concierge` } }]
   }),
+  interview_invite: (x) => ({
+    category: 'transactional', subject: `Your interview with PiggyBank: ${v(x, 'when')}`, preheader: 'The time, the place and what to do next.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}, we would like to meet you` }, { p: `Role: ${v(x, 'role')}. When: ${v(x, 'when')}. It takes about ${v(x, 'minutes')} minutes.` }, { p: `Where: ${v(x, 'place')}` },
+      { p: 'If the time does not work for you, answer this email with two times that do. If you got an earlier email with another time, this one replaces it.' }]
+  }),
+  interview_cancelled: (x) => ({
+    category: 'transactional', subject: 'Your interview with PiggyBank is cancelled', preheader: 'The interview does not take place.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}` }, { p: `The interview for ${v(x, 'role')} on ${v(x, 'when')} does not take place. If we plan a new time, you get a new email.` }, { p: 'Thank you for your interest in PiggyBank.' }]
+  }),
+  sign_request: (x) => ({
+    category: 'transactional', subject: `Please read and sign: ${v(x, 'title')}`, preheader: 'Read the document and sign it on our site.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}, a document is ready for you` }, { p: `${v(x, 'title')}. Read it in full, then type your name to sign. The link is yours alone and works for 14 days.` }, { button: { label: 'Read and sign', href: v(x, 'link') } },
+      { p: 'We never ask for a card number, a PIN or a recovery phrase in a document. If you did not expect this email, tell us before you open the link.' }]
+  }),
   staff_invite: (x) => ({
     category: 'staff', subject: 'Your PiggyBank team sign-in', preheader: 'Set up your sign-in and your authenticator app.',
     blocks: [{ h: `Welcome to the team, ${v(x, 'name', 'there')}.` }, { p: 'Your first password comes from the person who invited you, never by email. Sign in, then scan the code with an authenticator app and save your recovery codes.' },

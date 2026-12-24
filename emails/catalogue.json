@@ -1,6 +1,9 @@
 [
   {"code": "lead_welcome", "to": "visitor", "category": "transactional", "when": "A visitor leaves an email on a form instead of opening the bot", "vars": ["name", "bot_url"]},
   {"code": "game_prize", "to": "visitor", "category": "transactional", "when": "A visitor wins a prize in the game", "vars": ["prize", "detail", "code", "bot_url"]},
+  {"code": "interview_invite", "to": "applicant", "category": "transactional", "when": "An Admin plans or moves an interview", "vars": ["name", "role", "when", "minutes", "place"]},
+  {"code": "interview_cancelled", "to": "applicant", "category": "transactional", "when": "An Admin cancels a planned interview", "vars": ["name", "role", "when"]},
+  {"code": "sign_request", "to": "signer", "category": "transactional", "when": "An Admin sends a document to sign", "vars": ["name", "title", "link"]},
   {"code": "job_application_received", "to": "applicant", "category": "transactional", "when": "Someone applies on the careers page", "vars": ["name", "title"]},
   {"code": "cardholder_magic_link", "to": "cardholder", "category": "transactional", "when": "A cardholder asks to sign in", "vars": ["link"]},
   {"code": "cardholder_support_reply", "to": "cardholder", "category": "transactional", "when": "Staff reply to a cardholder's support message", "vars": ["body"]},
