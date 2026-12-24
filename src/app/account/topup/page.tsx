@@ -70,11 +70,13 @@ async function Body({ h, purpose }: { h: Holder; purpose: string }) {
       </ActionForm>
     </Section>}
     <Section title="Your top-ups">
+      {/* outside the table: a narrow cell has no room for the buttons and their answer */}
+      {f.deposits.filter((d) => d.status === 'needs_ok').map((d) => <div key={d.id} className="card stage"><p><strong>{d.amount} {d.symbol} needs your choice.</strong> The rate moved after your quote ran out. Credit it at the rate now, or have it sent back.</p>
+        {!h.view_as && <div className="row"><ActionForm action={cardAct} submit="Credit it" small><input type="hidden" name="_op" value="deposit_accept" /><input type="hidden" name="_path" value="/account/topup" /><input type="hidden" name="id" value={d.id} /></ActionForm>
+          <ActionForm action={cardAct} submit="Send it back" small><input type="hidden" name="_op" value="deposit_refund" /><input type="hidden" name="_path" value="/account/topup" /><input type="hidden" name="id" value={d.id} /></ActionForm></div>}</div>)}
       {f.deposits.length ? <div className="scroll"><table className="tbl"><thead><tr><th scope="col">Seen</th><th scope="col">Sent</th><th scope="col">Status</th><th scope="col">On card</th></tr></thead><tbody>
         {f.deposits.map((d) => <tr key={d.id}><td>{at(d.at)}</td><td className="num">{d.amount} {d.symbol}<small className="hint"> {d.network}</small></td>
-          <td>{d.status === 'confirming' || d.status === 'detected' ? `Confirming ${Math.min(d.confirmations, d.needed)}/${d.needed} · ${d.eta}` : d.status === 'held' ? 'On hold, safe. See Help and cases.' : d.status === 'dust' ? 'Below the minimum: waiting for more' : label(d.status)}
-            {d.status === 'needs_ok' && !h.view_as && <span className="row"><ActionForm action={cardAct} submit="Credit it" className="inline" small><input type="hidden" name="_op" value="deposit_accept" /><input type="hidden" name="_path" value="/account/topup" /><input type="hidden" name="id" value={d.id} /></ActionForm>
-              <ActionForm action={cardAct} submit="Send it back" className="inline" small><input type="hidden" name="_op" value="deposit_refund" /><input type="hidden" name="_path" value="/account/topup" /><input type="hidden" name="id" value={d.id} /></ActionForm></span>}</td>
+          <td>{d.status === 'confirming' || d.status === 'detected' ? `Confirming ${Math.min(d.confirmations, d.needed)}/${d.needed} · ${d.eta}` : d.status === 'held' ? 'On hold, safe. See Help and cases.' : d.status === 'dust' ? 'Below the minimum: waiting for more' : d.status === 'needs_ok' ? 'Your choice, above' : label(d.status)}</td>
           <td className="num">{d.net_cents ? `${usd(d.net_cents)} (fee ${usd(d.fee_cents)})` : ''}</td></tr>)}</tbody></table></div>
         : <Empty text="No top-ups yet. Pick a coin above: you see the exact amount that lands on your card before you send." />}
     </Section>
