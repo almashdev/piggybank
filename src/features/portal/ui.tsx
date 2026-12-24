@@ -24,10 +24,10 @@ export function PortalShell({ s, children }: { s: Session; children: ReactNode }
           {STAFF.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}
           {isAdmin(s) && <><strong>Admin</strong>{ADMIN.map(([h, n]) => <Link key={h} href={h}>{n}</Link>)}{s.role === 'super_admin' && <Link href="/admin/staff">Team</Link>}</>}
         </PortalMenu>
-        <p style={{ marginTop: 16 }}><StaffGuide role={s.role} admin={isAdmin(s)} /></p>
-        <p style={{ marginTop: 8 }}><WhatsNew /></p>
-        <p style={{ marginTop: 8 }}><StaffBugReport /></p>
-        <p style={{ marginTop: 8 }}><PortalSound /></p>
+        <div style={{ marginTop: 16 }}><StaffGuide role={s.role} admin={isAdmin(s)} /></div>
+        <div style={{ marginTop: 8 }}><WhatsNew /></div>
+        <div style={{ marginTop: 8 }}><StaffBugReport /></div>
+        <div style={{ marginTop: 8 }}><PortalSound /></div>
         <form action={signOutAction} style={{ marginTop: 16 }}><button className="btn btn--sm" type="submit">Sign out</button></form>
       </aside>
       <main className="main" id="main">{children}</main>

@@ -70,7 +70,7 @@ textarea.input { min-height: 96px; resize: vertical; }
 .facts th { color: var(--text-2); font-weight: 600; width: 40%; } .facts small { color: var(--text-2); display: block; }
 .faq details { border-bottom: 1px solid var(--line); padding: var(--s-4) 0; } .faq summary { cursor: pointer; font-weight: 650; font-size: 1.0625rem; } .faq details p { margin: var(--s-3) 0 0; color: var(--text-2); }
 .crumbs { font-size: 0.875rem; color: var(--text-2); padding-top: var(--s-5); } .crumbs ol { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: 0; } .crumbs li + li::before { content: '/'; margin-right: var(--s-2); }
-.page { padding: var(--s-6) 0 var(--section); }
+.page { padding-block: var(--s-6) var(--section); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--s-2); list-style: none; padding: 0; margin: 0; } .chips a { display: inline-block; padding: var(--s-2) var(--s-4); border: 1px solid var(--line-strong); border-radius: var(--r-pill); text-decoration: none; color: var(--text); }
 .site-foot { border-top: 1px solid var(--line); padding: var(--s-7) 0; color: var(--text-2); font-size: 0.9375rem; }
 .site-foot ul { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-2); } .site-foot a { color: var(--text-2); }
@@ -188,7 +188,7 @@ input, select, textarea { font-size: max(1rem, 16px); }
 .cardface__num { font: 600 1.15rem/1 var(--ff-mono, ui-monospace, monospace); letter-spacing: 0.12em; }
 .cardface__meta { display: flex; justify-content: space-between; gap: var(--s-2); font-size: 0.85rem; overflow-wrap: anywhere; }
 .cardface.is-frozen::after { content: 'Frozen'; position: absolute; inset: 0; display: grid; place-items: center; background: oklch(0.2 0.05 240 / 0.55); backdrop-filter: blur(3px); font-weight: 800; letter-spacing: 0.1em; }
-.quote { display: grid; grid-template-columns: 1fr auto; gap: var(--s-2) var(--s-4); margin: 0; padding: var(--r-pad); border: 1px solid var(--c-line-strong); border-radius: var(--r-outer); }
+.quote { display: grid; grid-template-columns: minmax(7rem, 1fr) minmax(0, auto); gap: var(--s-2) var(--s-4); margin: 0; padding: var(--r-pad); border: 1px solid var(--c-line-strong); border-radius: var(--r-outer); }
 .quote dt { color: var(--text-2); } .quote dd { margin: 0; text-align: right; font-weight: 650; } .quote .quote__total { font-size: 1.25rem; color: var(--text); border-top: 1px solid var(--c-line); padding-top: var(--s-2); }
 .stage { position: relative; z-index: 2; box-shadow: 0 0 0 100vmax oklch(0 0 0 / 0.55); border-radius: var(--r-outer); }
 .progress { height: 10px; border-radius: 999px; background: oklch(1 0 0 / 0.08); overflow: hidden; } .progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg in oklch, var(--c-pink), var(--coin)); transition: width var(--t-3) var(--ease-in-out); }
@@ -256,7 +256,7 @@ html:not([data-motion="reduced"]) .btn:not(.btn--primary)::before { background: 
 .vz-card a, .vz-faq a { color: #fff; }
 
 /* no text off the screen (owner Dec 6): a long unbroken word or web address in a data-driven page body wraps instead of widening the page */
-.page, .page :is(p, li, h1, h2, h3, td, th, dd, dt, a, small) { overflow-wrap: anywhere; }
+.page :is(p, li, h1, h2, h3, dd, a, small) { overflow-wrap: anywhere; } .page :is(td, th, dt) { overflow-wrap: break-word; }
 
 /* the kit cookie bar (REQ-096) takes the brand colours */
 :root { --ck-bg: var(--ink-2); --ck-fg: var(--text); --ck-accent: var(--pink); --ck-accent-fg: #0b0b10; --ck-border: var(--line); }

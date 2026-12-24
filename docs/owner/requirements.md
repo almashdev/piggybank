@@ -313,3 +313,92 @@ How to use this file:
 - Rule: the welcome prize is revealed by the cookie jar; the database still draws the prize from the prizes already set; no new discounts.
 - Done when: deployed (blocked on the server) and /play shows the jar.
 
+### REQ-075 Money in and card settlement: no payment is lost, doubled or priced wrong
+- Status: in progress
+- Proof: db/migrations/0065 and db/tests/65
+- Test: added with the work; the full suite and screenshots at phone and desktop width
+- Asked: Dec 24 2026
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+- Rule: one chain transaction may pay several people; a short tier payment is kept as balance; parts of a clearing, a forced clearing, a hold that settles lower, a refund with a chargeback, another currency and an old rate are each settled right; points follow the settled amount.
+- Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
+
+### REQ-076 Approvals, account access and concierge money
+- Status: in progress
+- Proof: db/migrations/0066 and db/tests/66
+- Test: added with the work; the full suite and screenshots at phone and desktop width
+- Asked: Dec 24 2026
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+- Rule: two-person limits cannot be split or switched off by one Admin; an approver sees old and new values; settings have ranges; closing an account never strands money; sign-in links need a tap in the browser that asked; a person proves the PIN before changing email, password or Telegram.
+- Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
+
+### REQ-077 Its own server can be set up from an empty machine
+- Status: in progress
+- Proof: infra/, .github/workflows/ci.yml
+- Test: added with the work; the full suite and screenshots at phone and desktop width
+- Asked: Dec 24 2026
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+- Rule: bootstrap, database, migrations, backup, restore, staging and deploy run as written in docs/handoff/GO_LIVE.md; CI proves the real commands; the server login has only the listed database functions; no link to any other company system.
+- Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
+
+### REQ-078 Cardholder web account: no overlapping text, every button answers
+- Status: in progress
+- Proof: src/app/account, db/migrations/0067, 0068
+- Test: added with the work; the full suite and screenshots at phone and desktop width
+- Asked: Dec 24 2026
+- Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."
+- Rule: every page reads well at 320, 375, 768 and 1440; every action shows its result; support cases, lost card, quotes, statements, subscriptions, security centre and first steps work end to end.
+- Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
+
+### REQ-079 Telegram bot and Mini App
+- Status: in progress
+- Proof: src/features/card/bot.ts, db/migrations/0069, 0070
+- Test: added with the work; the full suite and screenshots at phone and desktop width
+- Asked: Dec 24 2026
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+- Rule: every command answers, bad input gets a clear reply, card numbers sent by people are masked, money actions have two steps, buttons open the right page signed in, and the account opens inside Telegram.
+- Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
+
+### REQ-080 Team portals: one work list, one inbox, no broken pages
+- Status: in progress
+- Proof: src/app/staff, src/app/admin, db/migrations/0071, 0072
+- Test: added with the work; the full suite and screenshots at phone and desktop width
+- Asked: Dec 24 2026
+- Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."
+- Rule: Today is one ordered list; one inbox for every channel; every page works for its role on a phone; approvals show what changes; accidental money actions ask first.
+- Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
+
+### REQ-081 Growth desk, books and profit
+- Status: in progress
+- Proof: src/app/staff/growth, db/migrations/0073, 0074
+- Test: added with the work; the full suite and screenshots at phone and desktop width
+- Asked: Dec 24 2026
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+- Rule: a growth role; backlinks and listings tracker; holiday campaigns planned ahead; weekly profile check; the books include the card business in the right currency; profit for each cardholder; licensing screens; visitor countries.
+- Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
+
+### REQ-082 Public website: better hero, real fees, tiers and calculators
+- Status: in progress
+- Proof: src/app/(site), db/migrations/0075
+- Test: added with the work; the full suite and screenshots at phone and desktop width
+- Asked: Dec 24 2026
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+- Rule: the fee, tiers, points and concierge offer are shown on the pages people read first; menu, search, chat, comparison and coin pages lead somewhere useful; nothing is hidden on a phone. Pages for places under full sanctions do not offer the card.
+- Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
+
+### REQ-083 Emails, status, terms and transparency
+- Status: in progress
+- Proof: emails/, src/app/(site)/status, db/migrations/0076, 0077
+- Test: added with the work; the full suite and screenshots at phone and desktop width
+- Asked: Dec 24 2026
+- Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
+- Rule: every event that matters to a person has an email or a notice in this brand; cardholder terms, points terms, freeze policy, support promise and account deletion are public; status and transparency show only true, measured facts.
+- Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
+
+### REQ-084 Phone app: fixed, native and ready for the stores
+- Status: in progress
+- Proof: apps/piggybank-native, src/server/mobile*.ts, db/migrations/0078
+- Test: added with the work; the full suite and screenshots at phone and desktop width
+- Asked: Dec 24 2026
+- Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."
+- Rule: every link, tab, alert, sheet and sign-in works; safe areas and keyboard are respected; it works offline; every website page has its screen; the store folder is complete up to the accounts.
+- Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.

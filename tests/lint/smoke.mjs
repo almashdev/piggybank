@@ -8,7 +8,7 @@
 //      every portal page renders for the role, and a suspended person is out on the next request
 // Needs: `next build` done, PB_PGURL (a superuser URL on a Postgres you run), PORT (default 3109).
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
@@ -20,7 +20,7 @@ const ROOT = new URL('../..', import.meta.url).pathname;
 const ADMIN = process.env.PB_PGURL ?? 'postgresql://postgres@127.0.0.1:55409/postgres';
 const PORT = process.env.PORT ?? '3109';
 const BASE = `http://127.0.0.1:${PORT}`;
-const DB = 'pb_smoke';
+const DB = process.env.PB_SMOKE_DB ?? 'pb_smoke';   // its own name per run, so two runs can share one Postgres
 const DB_ADMIN = `${ADMIN.replace(/\/[^/]*$/, '')}/${DB}`;
 const u = new URL(ADMIN);
 const DB_APP = `postgresql://pb_server@${u.host}/${DB}`;
@@ -60,7 +60,8 @@ sql(`update pb.setting set value = '"PiggySmokeBot"' where key = 'telegram_bot';
 if (!existsSync(`${ROOT}.next/standalone/server.js`)) { console.error('run `next build` first'); process.exit(2); }
 cpSync(`${ROOT}.next/static`, `${ROOT}.next/standalone/.next/static`, { recursive: true });
 cpSync(`${ROOT}public`, `${ROOT}.next/standalone/public`, { recursive: true });
-const server = spawn('node', ['server.js'], { cwd: `${ROOT}.next/standalone`, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_ENV: 'production', PORT, HOSTNAME: '127.0.0.1',
+const OFFLINE = process.env.PB_OFFLINE_TURNSTILE === '1' ? ['--import', `${ROOT}tests/lint/offline-turnstile.mjs`] : [];
+const server = spawn('node', [...OFFLINE, 'server.js'], { cwd: `${ROOT}.next/standalone`, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_ENV: 'production', PORT, HOSTNAME: '127.0.0.1',
   APP_URL: BASE, DATABASE_URL: DB_APP, DATA_BACKEND: 'postgres', PB_FAKE_INTEGRATIONS: '1', PB_DEV_INSECURE_COOKIE: '1', SEARCH_SCOPE: 'full',
   PB_COOKIE_SECRET: COOKIE_SECRET, PB_IP_SALT: randomBytes(32).toString('base64'), PB_KEY_ENC: randomBytes(32).toString('base64'),
   TELEGRAM_WEBHOOK_SECRET: WEBHOOK_SECRET, TICK_SECRET, ISSUER_WEBHOOK_SECRET: ISSUER_SECRET,
@@ -693,6 +694,12 @@ try {
       await ctx.close();
     }
     await browser.close();
+  }
+  // PB_SMOKE_HOLD=<file>: write the signed-in sessions there and keep the seeded server up for a person or a browser, until the file is removed
+  if (process.env.PB_SMOKE_HOLD) {
+    writeFileSync(process.env.PB_SMOKE_HOLD, JSON.stringify({ base: BASE, db: DB_ADMIN, tickSecret: TICK_SECRET, cardholder: amyNow, cardholderWithMoney: benJar, business: bizJar, staff: Object.fromEntries([...jar].filter(([k]) => k !== 'pb_acct_dev')) }, null, 1));
+    console.log(`holding on ${BASE}; remove ${process.env.PB_SMOKE_HOLD} to go on (${passed} passed, ${failed} failed so far)`);
+    while (existsSync(process.env.PB_SMOKE_HOLD)) await new Promise((r) => setTimeout(r, 1000));
   }
   // view as: an Admin sees the cardholder's pages read only, with no card data, and the database refuses every write
   page = await get(`/staff/cardholders/${amyId}`);
