@@ -93,7 +93,7 @@ export async function botLife({ BASE, get, submit, jar, sql, ok, hook, signed, t
   r = await get(pinPage); r = await get(path(r.headers.get('location') ?? '/missing').replace(/^https?:\/\/[^/]+/, ''));
   ok('bot life: a higher limit opens the PIN page signed in, with what it does', r.status === 200 && r.body.includes('Confirm with your PIN') && !r.body.includes('This link has run out'), `${r.status} ${pinPage.slice(0, 60)}`);
   await submit(`/account/confirm?t=${/name="t" value="([0-9a-f]{36})"/.exec(r.body)?.[1]}`, r.body, (f) => f.includes('name="pin"'), { pin: PIN });
-  ok('bot life: the PIN on the website sets it', sql(`select per_tx_limit_cents from pb.card where issuer_card_id = '${card}'`).startsWith('50000') || sql(`select to_jsonb(c)::text from pb.card c where issuer_card_id = '${card}'`).includes('500'));
+  ok('bot life: the PIN on the website sets it', sql(`select per_tx_cents from pb.card where issuer_card_id = '${card}'`) === '50000');
   a = await say('/freeze');
   ok('bot life: one card freezes with one word, and no second message says so', /🧊/.test(words(a)) && a.filter((x) => x.text).length === 1, words(a));
   a = await say('/cards'); a = await tap(a, /Groceries/);

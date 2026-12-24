@@ -341,3 +341,8 @@ test('groups: a known group stays, the guard deletes and warns, admins are left 
   await h.bot.handle(g({ text: '/mute@piggybankcardsbot 60', reply_to_message: { from: { id: 12, first_name: 'Bad' } } }));
   assert.deepEqual(h.tg.muted, [{ chatId: -100, user: 12, minutes: 60 }]);
 });
+test('waiting for the terms comes with the button that opens them', async () => {
+  const h = harness({ bot_get: reads({}), bot_do: () => { throw Object.assign(new Error('Accept the terms first.'), { code: '42501' }); } });
+  await h.bot.handle(msg('/pause 3'));
+  assert.match(keys(h), /Set up my account.*account\/tg/);
+});

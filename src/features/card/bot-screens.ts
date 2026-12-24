@@ -450,5 +450,6 @@ export function makeScreens(d: BotDeps) {
       default: return out('I did not get that. Here is the menu.', homeMenu());
     }
   }
-  return { say, command, typed, finish, quick };
+  const setUp = async (tg: number): Promise<TgButton[][]> => [[(await web(tg))('Set up my account', '/account')]];
+  return { say, command, typed, finish, quick, setUp };
 }

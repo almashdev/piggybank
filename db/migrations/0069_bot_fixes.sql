@@ -34,7 +34,7 @@ do $$ begin
     revoke all on function app._safety_op(text) from public, anon, authenticated, service_role;
   end if;
   if position('_safety_op' in pg_get_functiondef('app.bot_do(bigint,text,jsonb)'::regprocedure)) = 0 then
-    perform pg_temp.patch_fn('app.bot_do(bigint,text,jsonb)'::regprocedure, 'p_op not in (''login_approve'', ''login_deny'')', 'not app._safety_op(p_op)');
+    perform pg_temp.patch_fn('app.bot_do(bigint,text,jsonb)'::regprocedure, '''login_approve'', ''login_deny'')', '''login_approve'', ''login_deny'') and not app._safety_op(p_op)');
   end if;
 end $$;
 

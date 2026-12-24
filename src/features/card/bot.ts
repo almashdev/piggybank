@@ -24,15 +24,15 @@ export function makeBot(d: BotDeps) {
     await d.db('site_error_log', { p: { kind: 'server', path: '/api/webhooks/telegram', message: `Bot ${ref}: ${x.code ?? (e as Error)?.name ?? 'error'}` } }).catch(() => undefined);
     return `Something went wrong on our side (reference ${ref}). Try again in a minute, or write here with that reference.`;
   }
-  async function safe(chat: number, fn: () => Promise<unknown>) { try { await fn(); } catch (e) { await ui.say(chat, await sorry(e)); } }
+  async function safe(chat: number, tg: number, fn: () => Promise<unknown>) { try { await fn(); } catch (e) { const t = await sorry(e); await ui.say(chat, t, /\bterms\b/i.test(t) ? await ui.setUp(tg) : undefined); } }
 
   /** A message for a person: kept for the team, then the bot says when someone answers. */
   async function support(msg: TgInbound, text: string, hidden: boolean) {
     const file = msg.media && msg.media !== 'other' ? msg.media : null;
     const caseNo = /\bPB-\d{6}\b/.exec(msg.reply_text ?? '')?.[0], body = file ? `📎 ${file.name === 'photo' ? 'Photo' : file.name}${text ? `\n${text}` : ''}` : text;
     if (caseNo) {
-      const r = await d.db<Row>('bot_case_reply', { p_tg: msg.user_id, p_no: caseNo, p_body: file ? `${text || 'A photo or file.'} (Sent with a file in the Telegram chat.)` : text });
-      if (!file) return void await ui.say(msg.chat_id, `🛟 Added to case ${caseNo}. ${String(r.say ?? 'A person replies here.')}`);
+      await d.db('bot_case_reply', { p_tg: msg.user_id, p_no: caseNo, p_body: file ? `${text || 'A photo or file.'} (Sent with a file in the Telegram chat.)` : text });
+      if (!file) return void await ui.say(msg.chat_id, `🛟 Added to case ${caseNo}. A person replies here.`);
     }
     const kept = await d.db<{ ignored?: boolean } | null>('tg_inbound', { p: { ...msg, media: undefined, reply_text: undefined, text: body, receipt: true } });
     if (kept?.ignored) return;
@@ -53,7 +53,7 @@ export function makeBot(d: BotDeps) {
         const g = await d.db<{ dup: boolean; limited?: boolean }>('bot_gate', { p_update_id: q.update_id, p_tg: q.user_id });
         if (g.dup) return 'dup';
         if (g.limited) { await d.tg.answerCallback(q.callback_id, 'Slow down a little and try again in a minute.'); return 'limited'; }
-        if (q.data.startsWith('c:')) { await d.tg.answerCallback(q.callback_id); await safe(q.chat_id, () => ui.command(q.chat_id, q.user_id, q.data.slice(2), { username: q.username }, q.message_id)); return 'ok'; }
+        if (q.data.startsWith('c:')) { await d.tg.answerCallback(q.callback_id); await safe(q.chat_id, q.user_id, () => ui.command(q.chat_id, q.user_id, q.data.slice(2), { username: q.username }, q.message_id)); return 'ok'; }
         const m = /^n:([0-9a-f]{32})$/.exec(q.data);
         if (!m) { await d.tg.answerCallback(q.callback_id); return 'ignored'; }
         let r: Row;
@@ -68,7 +68,7 @@ export function makeBot(d: BotDeps) {
         // a second tap leaves the result of the first one in place
         await d.tg.answerCallback(q.callback_id, r.stale ? (r.used ? 'Already done.' : 'This button has expired.') : undefined);
         // the message becomes its final state and its buttons go, so an old one cannot be tapped
-        if (!r.stale) await safe(q.chat_id, () => ui.finish(q.chat_id, q.user_id, r, q.message_id));
+        if (!r.stale) await safe(q.chat_id, q.user_id, () => ui.finish(q.chat_id, q.user_id, r, q.message_id));
         return 'ok';
       }
       const msg = parseUpdate(raw);
@@ -84,7 +84,7 @@ export function makeBot(d: BotDeps) {
       }
       if (/^\/a_[a-z_]+/.test(asked)) {
         const [c, ...a] = asked.split(/\s+/);
-        await safe(msg.chat_id, async () => {
+        await safe(msg.chat_id, msg.user_id, async () => {
           const r = await d.db<{ say: string; confirm?: string; cancel?: string }>('bot_admin', { p_tg: msg.user_id, p_cmd: c!.slice(1).replace(/@.*$/, ''), p_args: a.join(' ') });
           await ui.say(msg.chat_id, r.say, r.confirm && r.cancel ? [[nb('Confirm', r.confirm), nb('Cancel', r.cancel)]] : undefined);
         });
@@ -96,12 +96,12 @@ export function makeBot(d: BotDeps) {
         const gone = msg.message_id ? await d.tg.deleteMessage(msg.chat_id, msg.message_id) : false;
         await ui.say(msg.chat_id, `⛔ ${gone ? 'I removed your message from this chat' : 'Please delete your message'}: it had card details in it. PiggyBank never needs your card number, CVV or PIN, here or anywhere.`);
       }
-      if (text.startsWith('/') && !msg.media) { if (!hidden) await safe(msg.chat_id, () => ui.command(msg.chat_id, msg.user_id, text, { username: msg.username, first: msg.first_name, raw: msg })); return 'ok'; }
+      if (text.startsWith('/') && !msg.media) { if (!hidden) await safe(msg.chat_id, msg.user_id, () => ui.command(msg.chat_id, msg.user_id, text, { username: msg.username, first: msg.first_name, raw: msg })); return 'ok'; }
       if (msg.media === 'other') { await ui.say(msg.chat_id, 'I can take text, photos and PDF files. Send it as one of those and a person looks at it.'); return 'ok'; }
-      if (g.expected?.expects && !msg.media) { await safe(msg.chat_id, () => ui.typed(msg.chat_id, msg.user_id, g.expected!, text)); return 'ok'; }
+      if (g.expected?.expects && !msg.media) { await safe(msg.chat_id, msg.user_id, () => ui.typed(msg.chat_id, msg.user_id, g.expected!, text)); return 'ok'; }
       // a 6-digit sign-in code from the older flow, then anything else: the support inbox, where a person answers
       if (/^[0-9]{6}$/.test(text) && (await d.db<{ handled: boolean }>('tg_account_code', { p_tg_user: msg.user_id, p_code: text })).handled) return 'ok';
-      await safe(msg.chat_id, () => support(msg, text, hidden));
+      await safe(msg.chat_id, msg.user_id, () => support(msg, text, hidden));
       return 'inbox';
     }
   };

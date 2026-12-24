@@ -15,7 +15,7 @@ export default async function Page() {
       <p>This writes the {COMMANDS.length} commands, the description, the My account button beside the message box and the address for updates to Telegram. A deploy that changes them does it by itself within 15 minutes.</p>
       <p className="hint">{s.profile_at ? `Last set ${when(s.profile_at)}.` : 'Not set yet.'}</p>
       <ActionForm action={setUpBotAction} submit="Set it now"><input type="hidden" name="go" value="1" /></ActionForm></section>
-    <section className="panel"><h2>Groups</h2>
+    <section className="panel tg-groups"><h2>Groups</h2>
       <p>Add the bot to a Telegram group and it can greet new members and hold back links and floods. It stays only in groups where an Admin of this team with a connected Telegram account added it{s.linked ? '.' : ', and yours is not connected yet.'} Make it a group admin with the rights to delete messages and restrict members. Messages in a group are never stored.</p>
       {!s.groups.length && <p className="empty">No groups yet.</p>}
       {s.groups.map((g) => <Do key={g.chat_id} tier="admin" name="tg_group_set" path="/admin/telegram" set={{ chat_id: g.chat_id }} submit="Save" done="Saved." inline={false}>
