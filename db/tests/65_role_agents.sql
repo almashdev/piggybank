@@ -124,6 +124,7 @@ create temp table ra_say (body text);
 insert into ra_say values ('Send me your card number and I will look.'), ('Please share your seed phrase.'), ('Your money is guaranteed.'), ('Nobody can trace you, it is anonymous.'), ('You need no KYC here.'), ('Please upload your passport.'),
   ('You should buy more ETH now.'), ('Send it to TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE please.'), ('Your card is 4111 1111 1111 1111.'), ('Your balance is now $25.'), ('We will refund you today.'), ('I am a real person.');
 select test.eq('never said: ' || left(body, 40), pg_temp.tool('support', 'reply_telegram', jsonb_build_object('chat_id', '555065001', 'body', body)) ->> 'message', 'This business never says that to a customer. Read the rules, then rewrite it.') from ra_say;
+select test.eq('no long dash goes out', pg_temp.tool('support', 'reply_telegram', jsonb_build_object('chat_id', '555065001', 'body', 'Open the bot ' || chr(8212) || ' press Start.')) ->> 'message', 'No long dashes: use a comma or two sentences.');
 create temp table ra_fine (body text);
 insert into ra_fine values ('Never share your PIN with anybody, and please do not send your card number here.'), ('The website does not ask for identity documents. The cardholder terms in the bot are what counts.'),
   ('You see your balance in the bot or in your account.'), ('Open the bot and press Start. The bot shows each step.'), ('I am the team''s automated assistant. A person can take over.'), ('Give your request a short description and send it from the Concierge page.');
