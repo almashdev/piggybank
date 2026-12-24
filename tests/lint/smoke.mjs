@@ -501,6 +501,11 @@ try {
   await beacon({ kind: 'client_error', path: 'https://x.example.test/y', message: 'TypeError: y is undefined' });
   ok('a browser crash is kept with the address and number masked', sql(`select count(*) from pb.site_error where path = '/fees' and kind = 'crash' and message like '%[email]%' and message like '%[number]%' and message not like '%example.test%'`) === '1');
   ok('a crash from a path that is not a site path is dropped', sql(`select count(*) from pb.site_error where path like 'http%'`) === '0');
+  // our Android app reports its errors with its web library's name, which the bot list holds; any other call of that library is dropped
+  const appBeacon = (b) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'okhttp/4.12.0' }, body: JSON.stringify(b) });
+  await appBeacon({ kind: 'client_error', path: '/app/fees', message: 'App 1.0.0 android: TypeError: z is not a function' });
+  await appBeacon({ kind: 'client_error', path: '/app/other', message: 'TypeError: z is not a function' });
+  ok('an error of the phone app is kept, the same library without the app is dropped', sql(`select string_agg(path, ',') from pb.site_error where path like '/app/%'`) === '/app/fees');
   // R6 social: generate, approve the exact text, publish through the channel adapters (test accounts), pull results
   const ownerId = sql(`select id from pb.staff where email = 'owner@example.test'`);
   // next month: its first day is at most 31 days away, inside the queue's 45-day window on any day (two months out fell outside it from Dec 1)
