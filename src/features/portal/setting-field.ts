@@ -8,4 +8,4 @@ export function limitText(r: Setting): string {
     n(r.min) && n(r.max) ? `From ${r.min} to ${r.max}` : n(r.min) ? `At least ${r.min}` : n(r.max) ? `At most ${r.max}` : '', r.hint ?? '', r.money ? 'A second Admin approves a change' : ''].filter(Boolean);
   return parts.length ? `${parts.join('. ').replace(/\.\./g, '.').replace(/\.$/, '')}.` : '';
 }
-export const title = (g: string) => (g.length <= 3 ? g.toUpperCase() : g.charAt(0).toUpperCase() + g.slice(1).replace(/_/g, ' '));
+export const title = (g: string) => (g === 'seo' ? g.toUpperCase() : g.charAt(0).toUpperCase() + g.slice(1).replace(/_/g, ' '));

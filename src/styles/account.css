@@ -21,7 +21,7 @@
 .acct .cardface + :is(.btn, .row, .ask, form, p), .acct .panel > .cols + * { margin-top: 16px; } .acct form.stage { padding: 20px; }
 .acct :is(.card, .panel, .reveal-view, form.stage) + p { margin-top: 20px; }
 .acct .gm-lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; clip-path: none; } /* the guide button says what it is on a phone too */
-.acct:not(.acct--in) summary { min-height: 44px; display: list-item; align-content: center; }
+.acct :where(summary:not(.btn)) { min-height: 44px; display: list-item; align-content: center; }
 .acct form.stack > .btn:last-child { margin-top: var(--s-4); }
 .acct .panel { padding: 20px; margin: 0 0 20px; }
 .acct .kv { grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr); margin: 0 0 var(--s-4); }

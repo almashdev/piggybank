@@ -122,7 +122,7 @@ For a super admin: open **Team**.
 Staff emails to an Admin come in one daily email at 07:00, except the kinds you set to come at once (at most 3 an hour). Set each kind under **Settings**, **Emails to you**: at once, daily email or off. Security codes, legal notices, pay and receipts always come at once.
 
 ## Close or open an account {#close}
-1. Open the cardholder, then **Actions**. **Close this account** says what is still open, such as a balance or a dispute. It is refused until that is settled.
+1. Open the cardholder, then **Account actions**. **Close this account** says what is still open, such as a balance or a dispute. It is refused until that is settled.
 2. A closed account is erased 30 days later. Until then you can stop it with **Open this account again**.
 
 ## If something goes wrong {#problems}

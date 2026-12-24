@@ -80,11 +80,11 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 2. **Money** lists top-ups, payments and the balance history. **Cards** shows each card and its state. **Cases** lists cases and disputes.
 3. **Notes** is for the team only. The person never sees them.
 4. Answer the messages in the **Inbox**.
-5. An Admin finds the account actions under **Actions**. Each one says what will happen before it asks you to confirm.
+5. An Admin finds the account actions under **Account actions**. Each one says what will happen before it asks you to confirm.
 6. A person who deletes the account does it alone: the account closes after 30 days and everything personal is erased. You get a to-do only when money or an open case is in the way.
 
 ## See the account as the person sees it {#account-view}
-1. An Admin opens the account, then **Actions**, and presses **View account (read only)**.
+1. An Admin opens the account, then **Account actions**, and presses **View account (read only)**.
 2. You see the pages of the person. Nothing can be changed and card data is hidden. The view ends by itself, and each one is in the audit log.
 3. Press **Leave this view** to go back.
 
@@ -129,7 +129,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 2. Write your reply and press **Send reply**. The bot delivers it with your first name.
 3. If you need something, open **Say what we need from them** before you send, and say whether the next step is theirs.
 4. An Admin decides: restored, balance returned, legal hold or resolved. The person sees the decision at once.
-5. To protect an account, an Admin opens the cardholder, then **Actions**. Every card freezes and the person gets a case.
+5. To protect an account, an Admin opens the cardholder, then **Account actions**. Every card freezes and the person gets a case.
 
 > Important: never promise an outcome or a date the case does not show, and never ask for identity documents.
 

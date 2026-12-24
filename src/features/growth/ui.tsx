@@ -92,7 +92,7 @@ async function Profile({ kind }: { kind: 'business' | 'chatgpt' }) {
         <F id="gp-n" label="What changed or what is wrong" wide><textarea className="input" name="note" rows={2} maxLength={1000} /></F></div></Do></section>
     <h2>Log</h2>
     <Table rows={rows} rowKey={(r) => r.id} empty="No checks yet." cols={[{ label: 'Day', cell: (r) => <span className="num">{day(r.on_day)}</span> }, { label: 'Result', cell: (r) => b(R[r.result]?.[0] ?? 'off', R[r.result]?.[1] ?? r.result) },
-      { label: 'Right', cell: (r) => `${Object.values(r.checks).filter(Boolean).length} of ${CHECKS[kind].length}` }, { label: 'Note', cell: (r) => <span className="cell">{r.note}</span> }, { label: 'Link', cell: (r) => (r.url ? <Ext href={r.url}>Open</Ext> : '') }, { label: 'By', cell: (r) => r.by }]} />
+      { label: 'Right', cell: (r) => `${Object.values(r.checks).filter(Boolean).length} of ${CHECKS[kind].length}` }, { label: 'Note', cell: (r) => <span className="cell-text">{r.note}</span> }, { label: 'Link', cell: (r) => (r.url ? <Ext href={r.url}>Open</Ext> : '') }, { label: 'By', cell: (r) => r.by }]} />
   </>);
 }
 
@@ -112,8 +112,8 @@ async function Ai() {
       <Do name="growth_question_save" path={path} set={{ id: q.id, active: !q.active }} submit={q.active ? 'Stop asking' : 'Ask again'} done="Saved." /></li>)}</ul> : <p className="empty">No questions yet.</p>}
       <details><summary>Add a question</summary><Do name="growth_question_save" path={path} submit="Add the question" done="Added." inline={false}><F id="gq-n" label="Question, in the words a person would use"><input className="input" name="question" required minLength={5} maxLength={300} /></F></Do></details></section>
     <h2>Answers over time</h2>
-    <Table rows={d.rows} rowKey={(r) => r.id} empty="No answers logged yet." cols={[{ label: 'Day', cell: (r) => <span className="num">{day(r.on_day)}</span> }, { label: 'Assistant', cell: (r) => r.engine }, { label: 'Question', cell: (r) => <span className="cell">{r.question}</span> },
-      { label: 'Named', cell: (r) => (r.appears ? b('ok', r.place ? `Yes, place ${r.place}` : 'Yes') : b('off', 'No')) }, { label: 'Cites', cell: (r) => (r.cited_url ? <Ext href={r.cited_url}>Open</Ext> : '') }, { label: 'Note', cell: (r) => <span className="cell">{r.note}</span> }, { label: 'By', cell: (r) => r.by }]} />
+    <Table rows={d.rows} rowKey={(r) => r.id} empty="No answers logged yet." cols={[{ label: 'Day', cell: (r) => <span className="num">{day(r.on_day)}</span> }, { label: 'Assistant', cell: (r) => r.engine }, { label: 'Question', cell: (r) => <span className="cell-text">{r.question}</span> },
+      { label: 'Named', cell: (r) => (r.appears ? b('ok', r.place ? `Yes, place ${r.place}` : 'Yes') : b('off', 'No')) }, { label: 'Cites', cell: (r) => (r.cited_url ? <Ext href={r.cited_url}>Open</Ext> : '') }, { label: 'Note', cell: (r) => <span className="cell-text">{r.note}</span> }, { label: 'By', cell: (r) => r.by }]} />
   </>);
 }
 
@@ -150,7 +150,7 @@ async function Channels({ days }: { days: string }) {
   return (<>
     <nav className="tabs" aria-label="Time">{([['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['all', 'All time']] as const).map(([v, l]) => <Link key={v} href={`${P}?view=channels&days=${v}`} aria-current={v === dv ? 'page' : undefined}>{l}</Link>)}</nav>
     <p>{sum ? `${sum} ${sum === 1 ? 'sign-up' : 'sign-ups'} in this time, by where they came from.` : 'No sign-ups in this time yet.'}</p>
-    <Table rows={d.rows} rowKey={(r) => r.label} empty="Nothing measured yet." cols={[{ label: 'Channel', cell: (r) => <span className="cell">{r.label}</span> }, { label: 'Link clicks', cell: (r) => num(r.clicks) }, { label: 'Visitors', cell: (r) => num(r.visitors) }, { label: 'Leads', cell: (r) => num(r.leads) },
+    <Table rows={d.rows} rowKey={(r) => r.label} empty="Nothing measured yet." cols={[{ label: 'Channel', cell: (r) => <span className="cell-text">{r.label}</span> }, { label: 'Link clicks', cell: (r) => num(r.clicks) }, { label: 'Visitors', cell: (r) => num(r.visitors) }, { label: 'Leads', cell: (r) => num(r.leads) },
       { label: 'Telegram sign-ups', cell: (r) => num(r.tg_signups) }, { label: 'Email sign-ups', cell: (r) => num(r.email_signups) }, { label: 'Topped up', cell: (r) => num(r.topped_up) }]} />
     <p className="hint">The first channel of a person counts. &quot;Direct or not known&quot; is everybody who came without a channel link, a tagged link or another website.</p>
     <section className="panel"><h2>Channel links</h2><p className="hint">Use the site link where people read, the bot link where they already use Telegram.</p>
@@ -168,7 +168,7 @@ async function Search({ admin }: { admin: boolean }) {
     <Tiles items={[{ k: 'Clicks', v: l.clicks ?? 0 }, { k: 'Times shown', v: l.impressions ?? 0 }, { k: 'Average place', v: at(l.position) }, { k: 'Pages in the index', v: d.coverage.indexed ?? 0 }, { k: 'Pages to rewrite', v: d.rewrite.length }]} />
     <p className="hint">{l.window_start ? `${longDay(day(l.window_start))} to ${longDay(day(l.window_end))}. ` : ''}Last read {when(l.last_sync_at) || 'not yet'}.{l.last_error ? ` Last problem: ${l.last_error}` : ''}</p>
     <h2>What people searched for</h2>
-    <Table rows={d.queries.slice(0, 25)} rowKey={(q) => `${q.query}${q.page}`} empty="No searches yet." cols={[{ label: 'Search', cell: (q) => <span className="cell">{q.query}</span> }, { label: 'Page', cell: (q) => q.page }, { label: 'Clicks', cell: (q) => num(q.clicks) }, { label: 'Shown', cell: (q) => num(q.impressions) }, { label: 'Place', cell: (q) => <span className="num">{at(q.position)}</span> }]} />
+    <Table rows={d.queries.slice(0, 25)} rowKey={(q) => `${q.query}${q.page}`} empty="No searches yet." cols={[{ label: 'Search', cell: (q) => <span className="cell-text">{q.query}</span> }, { label: 'Page', cell: (q) => q.page }, { label: 'Clicks', cell: (q) => num(q.clicks) }, { label: 'Shown', cell: (q) => num(q.impressions) }, { label: 'Place', cell: (q) => <span className="num">{at(q.position)}</span> }]} />
     <h2>Pages</h2>
     <Table rows={d.pages.slice(0, 25)} rowKey={(p) => p.path} empty="No pages yet." cols={[{ label: 'Page', cell: (p) => p.path }, { label: 'Clicks', cell: (p) => num(p.clicks) }, { label: 'Shown', cell: (p) => num(p.impressions) }, { label: 'Place', cell: (p) => <span className="num">{at(p.position)}</span> }]} />
     <h2>Pages that are not in the index</h2>

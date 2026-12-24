@@ -17,7 +17,7 @@ type Bc = { id: string; body: string; audience: string; status: string; recipien
 type Red = { id: string; holder: string; kind: string; points: number; value_cents: number; status: string; item: string | null; at: string };
 type Ship = { id: string; at: string; tier: string; vault_number: number | null; country: string | null; status: string; tracking: string | null; fee_cents: number; has_address: boolean };
 interface Tiers { tiers: Array<Record<string, unknown>>; exclusions: Array<{ mcc: number; reason: string; active: boolean }>; declines: Array<{ code: string; reason: string; fix: string }>; vault: Array<{ number: number; status: string; holder: string | null }> }
-const VIEWS: Array<[string, string]> = [['overview', 'Overview'], ['approvals', 'Second Admin'], ['referrals', 'Referral payouts'], ['leaderboard', 'Leaderboard'], ['broadcasts', 'Broadcasts'], ['shipments', 'Physical cards'], ['redemptions', 'Redemptions'], ['rules', 'Tiers and rules']];
+const VIEWS: Array<[string, string]> = [['overview', 'Overview'], ['approvals', 'Approvals'], ['referrals', 'Referral payouts'], ['leaderboard', 'Leaderboard'], ['broadcasts', 'Broadcasts'], ['shipments', 'Physical cards'], ['redemptions', 'Redemptions'], ['rules', 'Tiers and rules']];
 const AUDIENCES: Array<[string, string]> = [['all', 'Everyone who switched news on'], ['active_30d', 'Paid with the card in the last 30 days'], ['piglet', 'Piglet'], ['truffle', 'Truffle'], ['vault', 'Vault']];
 const future = (iso: string) => Date.parse(iso) > Date.now();
 type Fl = { title: string; options: Array<[string, string]>; value: string; onChange: (v: string) => void };

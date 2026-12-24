@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   return (<>
     <Head title="Cards" purpose="The card program: balances, approvals, declines, cases, referral payouts, tiers and rules. Rules that move money or change tiers need a second Admin." topics={['cases', 'settings']}>
       <p><Link href="/admin/cards/simulator">Issuer simulator</Link> · <Link href="/admin/status">Status page</Link> · <Link href="/staff/cases">Cases</Link> · <Link href="/staff/disputes">Disputes</Link></p></Head>
-    <Tabs base={path} name="view" value={view} options={[['overview', 'Overview'], ['approvals', 'Second Admin'], ['referrals', 'Referral payouts'], ['leaderboard', 'Leaderboard'], ['broadcasts', 'Broadcasts'], ['shipments', 'Physical cards'], ['redemptions', 'Redemptions'], ['rules', 'Tiers and rules']]} />
+    <Tabs base={path} name="view" value={view} options={[['overview', 'Overview'], ['approvals', 'Approvals'], ['referrals', 'Referral payouts'], ['leaderboard', 'Leaderboard'], ['broadcasts', 'Broadcasts'], ['shipments', 'Physical cards'], ['redemptions', 'Redemptions'], ['rules', 'Tiers and rules']]} />
     {view === 'overview' && <Overview q={sp.q ?? ''} />}
     {view === 'approvals' && <Approvals path={`${path}?view=approvals`} />}
     {view === 'referrals' && <Referrals path={`${path}?view=referrals`} />}

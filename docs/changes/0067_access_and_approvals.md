@@ -18,7 +18,7 @@
 - Test: db/tests/67_access.sql. Schema marker 0067.
 
 ## For staff
-- **Settings** show the allowed values. Settings about money wait for a second Admin under Cards, **Second Admin**, with old and new side by side.
+- **Settings** show the allowed values. Settings about money wait for a second Admin under Cards, **Approvals**, with old and new side by side.
 - **Close this account** says what is still open. A closed account can be opened again.
 - **My passkeys**: use your finger, face or device PIN in place of the authenticator code.
 - **Concierge**: remove an admin, pause a business, refund an order paid from a card balance.

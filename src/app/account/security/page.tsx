@@ -7,7 +7,7 @@ import { call } from '@/lib/db/repo';
 import { ProofField } from '@/features/account/ProofField';
 import { PasskeyAdd, PasskeyRemove, type PasskeyRow } from '@/features/account/Passkey';
 import { cardAct, recoveryCodesAction } from '@/server/actions/card';
-import { Footer, Section } from '@/features/card/ui';
+import { Fold, Footer, Section } from '@/features/card/ui';
 import { at, future } from '@/features/card/format';
 
 export const metadata = { title: 'Security' };
@@ -32,7 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
         {s.pin_set && <div className="field"><label className="label" htmlFor="old">Current PIN</label><input className="input" id="old" name="pin" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="off" required /></div>}
         <div className="field"><label className="label" htmlFor="new">New 6-digit PIN</label><input className="input" id="new" name="new_pin" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="new-password" required /></div>
         <p className="hint">Not all the same digit, not in a row and not a repeat.</p></ActionForm>}
-      {!ro && s.pin_set && <p><Link href="/account/security/pin">Forgot your PIN?</Link></p>}
+      {!ro && s.pin_set && <p style={{ marginTop: 12 }}><Link href="/account/security/pin">Forgot your PIN?</Link></p>}
     </Section>
     <Section title="Recovery codes">
       <p className="muted">If you lose your Telegram account or your email, one recovery code signs you in; money actions then wait 48 hours. Keep the codes together with your account name: <strong className="mono">{s.code_name}</strong>. {s.recovery_left} codes left.</p>
@@ -45,8 +45,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
     {n && <Section title="Passkeys">
       <p className="muted">Sign in with your finger, your face or your device PIN instead of a link. The passkey stays on your device.</p>
       {keys.length > 0 && <ul className="acc-list">{keys.map((k) => <li key={k.id} className="acc-row"><span><strong>{k.name}</strong><br /><span className="hint">Added {at(k.created_at)}{k.last_used_at ? `, last used ${at(k.last_used_at)}` : ''}</span></span></li>)}</ul>}
-      <details><summary>Add a passkey for this device</summary><PasskeyAdd><ProofField n={n} id="pk-proof" /></PasskeyAdd></details>
-      {keys.length > 0 && <details><summary>Remove a passkey</summary><PasskeyRemove keys={keys}><ProofField n={n} id="pkx-proof" /></PasskeyRemove></details>}
+      <Fold title="Add a passkey for this device"><PasskeyAdd><ProofField n={n} id="pk-proof" /></PasskeyAdd></Fold>
+      {keys.length > 0 && <Fold title="Remove a passkey"><PasskeyRemove keys={keys}><ProofField n={n} id="pkx-proof" /></PasskeyRemove></Fold>}
     </Section>}
     <Section title="Where you are signed in">
       <ul className="acc-list">{sess.map((x) => <li key={x.id} className="acc-row"><span><strong>{x.device}</strong>{x.current ? ' (this one)' : ''}<br /><span className="hint">{x.place ? `${x.place}. ` : ''}Signed in {at(x.created_at)}, last seen {at(x.last_seen_at)}</span></span>

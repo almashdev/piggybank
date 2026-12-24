@@ -132,8 +132,9 @@ export async function accountFlows({ ok, get, submit, sql, jar, signed, tick, se
   p = await get('/account/settings');
   await submit('/account/settings', p.body, (f) => f.includes('id="new-email"'), { email: 'from.telegram@example.test' });
   const mail = sql(`select html from pb.notification_outbox where code = 'cardholder_email_change' and to_address = 'from.telegram@example.test'`);
-  x = await get(/href="[^"]*(\/account\/email\?t=[A-Za-z0-9_-]+)"/.exec(mail)?.[1] ?? '/account/email?t=missing');
-  ok('a Telegram account adds its first email address (B8)', (x.headers.get('location') ?? '').includes('email=changed') && sql(`select email from pb.cardholder where telegram_user_id = 555010099`) === 'from.telegram@example.test', `${x.status} ${x.headers.get('location')}`);
+  const link = /href="[^"]*(\/account\/email\?t=[A-Za-z0-9_-]+)"/.exec(mail)?.[1] ?? '/account/email?t=missing', ask = await get(link);
+  x = await submit(link, ask.body, (f) => f.includes('name="t"'), {});   // opening the link changes nothing: the button does
+  ok('a Telegram account adds its first email address (B8)', (x.headers.get('location') ?? '').endsWith('/account/security') && sql(`select email from pb.cardholder where telegram_user_id = 555010099`) === 'from.telegram@example.test', `${x.status} ${x.headers.get('location')}`);
   jar.set('pb_acct_dev', mine);
   // delete the account: Settings points to the one page for it (REQ-083); the smoke walks through that page
   ok('Settings links to deleting the account (B46)', (await get('/account/settings')).body.includes('href="/account/delete"'));

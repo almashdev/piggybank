@@ -29,6 +29,8 @@ export async function botLife({ BASE, get, submit, jar, sql, ok, hook, signed, t
   ok('bot life: money waits for the terms, in plain words', /terms/i.test(words(a)) || !!find(a, /USDT/), words(a));
   jar.delete('pb_acct_dev');
   let r = await get(setup);
+  ok('bot life: opening the link signs nobody in, and names the account', r.status === 200 && r.body.includes('Open my account') && !jar.has('pb_acct_dev'), String(r.status));
+  r = await submit(setup, r.body, (f) => f.includes('name="t"'), {});
   ok('bot life: the button signs the browser in on its page', r.status === 303 && (r.headers.get('location') ?? '').endsWith('/account') && jar.has('pb_acct_dev'), `${r.status} ${r.headers.get('location')}`);
   ok('bot life: the same link in the signed-in browser goes straight on', ((await get(setup)).headers.get('location') ?? '').endsWith('/account'));
   const mine = jar.get('pb_acct_dev'); jar.delete('pb_acct_dev');

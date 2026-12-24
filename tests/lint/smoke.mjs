@@ -843,10 +843,11 @@ try {
   ok('a published review of a real account shows as written', x.body.includes('Smoke review: quick answer and a fair price.') && x.body.includes('1 review') && !x.body.includes('ref@example.test') && !/<meta name="robots" content="noindex/.test(x.body));
   sql(`update pb.cardholder set is_test = true where email = 'ref@example.test'`);
   // REQ-076: a setting about money waits for a second Admin, who sees the old and the new value
-  page = await get('/admin/settings');
-  x = await submit('/admin/settings', page.body, (f) => f.includes('value="card_two_person_usd"'), { 'n:value': '9000' });
-  ok('a money setting waits for a second Admin', x.body.includes('Waiting for a second Admin') && sql(`select value from pb.setting where key = 'card_two_person_usd'`) === '250');
-  x = await submit('/admin/settings', page.body, (f) => f.includes('value="view_as_minutes"'), { 'n:value': '100000' });
+  page = await get('/admin/settings?q=card_two_person_usd');
+  x = await submit('/admin/settings?q=card_two_person_usd', page.body, (f) => f.includes('was:card_two_person_usd'), { 's:number:card_two_person_usd': '9000' });
+  ok('a money setting waits for a second Admin', x.body.includes('1 waits for a second Admin') && sql(`select value from pb.setting where key = 'card_two_person_usd'`) === '250');
+  page = await get('/admin/settings?q=view_as_minutes');
+  x = await submit('/admin/settings?q=view_as_minutes', page.body, (f) => f.includes('was:view_as_minutes'), { 's:number:view_as_minutes': '100000' });
   ok('a value outside the limits is refused in plain words', /from 1 to 240/.test(x.body), x.body.match(/role="alert">[^<]*/)?.[0] ?? '');
   page = await get('/admin/cards?view=approvals');
   ok('the approval shows old and new, and the Admin who asked cannot decide', /<del>[^<]*250/.test(page.body) && page.body.includes('9000') && page.body.includes('Another Admin decides'));

@@ -21,4 +21,4 @@ What arrives is always credited or on a to-do list, and nothing is credited, ear
 
 ## For staff
 - New to-dos say what to check when the issuer or a processor reports something that does not fit.
-- Sending back a larger balance needs a second Admin, under **Second Admin** on the Cards page.
+- Sending back a larger balance needs a second Admin, under **Approvals** on the Cards page.

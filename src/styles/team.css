@@ -65,13 +65,14 @@
   .scroll--rows .tbl thead { display: none; }   /* every cell says its column's name instead */
   .scroll--rows .tbl tr { display: block; border: 1px solid var(--line); border-radius: var(--ui-r-tile); background: var(--surface); padding: var(--s-3) var(--s-4); margin-bottom: var(--s-3); position: relative; }
   .scroll--rows .tbl td { display: grid; grid-template-columns: 6.25rem minmax(0, 1fr); gap: var(--s-3); padding: 6px 0; border: 0; min-width: 0; width: auto; }
+  .scroll--rows .tbl :is(td:first-child:not(.pick), td.pick + td) { grid-template-columns: minmax(0, 1fr); gap: 0; }   /* who or what the row is about takes the width, so an address stays on one line */
   .main :is(.card, .panel) .scroll--rows .tbl tr { padding: var(--s-2) 0; border-width: 0 0 1px; border-radius: 0; }
   .scroll--rows .tbl td::before { content: attr(data-label); color: var(--text-2); font-size: 0.875rem; overflow-wrap: break-word; }
   .scroll--rows .tbl td[data-label='']::before { content: ''; } .scroll--rows .tbl td:has(> .cell:empty) { display: none; }
   .scroll--rows .tbl td.pick { display: block; position: absolute; right: 4px; top: 4px; padding: 0; } .scroll--rows .tbl td.pick::before { content: none; } .scroll--rows .tbl td.pick + td { padding-right: 40px; }
   .main .btn, .main .btn--sm, .pick label, label.pick, .tabs a, .setnav a { min-height: 44px; }
   .portal .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .portal .tiles > :last-child:nth-child(3n+1) { grid-column: auto; } .portal .tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .portal .tile span { font-size: 0.8125rem; overflow-wrap: break-word; } .portal .tile b { overflow-wrap: anywhere; }
+  .portal .tile span { font-size: 0.8125rem; overflow-wrap: break-word; } .portal .tile b { font-size: 1.375rem; letter-spacing: 0; overflow-wrap: anywhere; }
 }
 .dl__bar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-3); margin: var(--s-4) 0 var(--s-3); } .dl__bar label { display: grid; gap: 4px; min-width: 0; } .dl__bar .label { font-size: 0.8125rem; color: var(--text-2); } .dl__q { flex: 1 1 14rem; max-width: 26rem; } .dl__bar .btn { min-height: 44px; }
 @media (max-width: 39.99rem) { .dl__bar label { flex: 1 1 8rem; } .dl__bar .dl__q { flex: 1 1 10rem; max-width: none; } .main .dl__bar select.input { width: 100%; } }
@@ -128,7 +129,7 @@
 .main .panel details:not(.confirm, .fold) > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 .main select:not(.input) { min-height: 44px; max-width: 100%; border-radius: 10px; border: 1.5px solid var(--line-strong); background: var(--ink-2); color: var(--text); padding: 0 var(--s-2); }
 
-.row--form { align-items: flex-end; margin-bottom: var(--s-5); } .main section + section > h2:first-child, .main .scroll + h2 { margin-top: var(--s-5); }
+.row--form { align-items: flex-end; margin-bottom: var(--s-5); } .main section + section:not(.panel, .card) > h2:first-child, .main .scroll + h2 { margin-top: var(--s-5); }
 @media (max-width: 22rem) {   /* the smallest phones: the column's name goes above its value, so an email address keeps its line */
   .scroll--rows .tbl td { grid-template-columns: minmax(0, 1fr); gap: 0; } .work li { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'kind' 'when' 'who' 'line' 'do'; } .work__when { text-align: left; } .main .scroll--rows .tbl .btn { max-width: 100%; } .portal .tiles b { font-size: 1.125rem; } .portal .tiles > * { padding-inline: var(--s-3); } .main :is(.card, .panel) { padding: var(--s-4); }
 }

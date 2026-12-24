@@ -11,6 +11,6 @@
 
 /* Admin: the bot's groups, and files in a chat */
 .tg-group { overflow-wrap: anywhere; } .tg-groups h3 { font-size: 1.125rem; margin: var(--s-6) 0 var(--s-2); }
-.tg-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--s-3) var(--s-4); align-items: end; margin-bottom: var(--s-4); }
+.tg-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--s-3) var(--s-4); align-items: end; margin-bottom: var(--s-4); } .tg-fields .input { width: 100%; }
 .bubble-files { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
 .bubble-files a { overflow-wrap: anywhere; }
