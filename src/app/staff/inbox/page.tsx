@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { SavedReply } from '@/features/portal/Composer';
 import { CHANNELS, inboxHref, parseOpen, type Channel } from '@/features/portal/inbox';
 import { PersonPane, Thread, type Person } from '@/features/portal/Thread';
+import { future } from '@/features/card/format';
 import { Badge, Head, waited, when } from '@/features/portal/ui';
 import { getSession, isAdmin, read } from '@/lib/server/session';
 import { settle } from '@/lib/settle';
@@ -26,8 +27,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       <section className="desk__list" aria-label="Conversations" data-guide="inbox-list">
         {!rows.length && <p className="empty">{show === 'waiting' ? 'Nobody is waiting. Every message is answered.' : show === 'mine' ? 'You have no conversations yet. A chat becomes yours when you answer it.' : 'No conversations yet.'}</p>}
         <ul>{rows.map((r) => <li key={r.channel + r.ref} data-row><Link href={inboxHref({ show, channel, open: `${r.channel}:${r.ref}` })} aria-current={at && r.channel === at.channel && r.ref === at.ref ? 'true' : undefined}>
-          <span className="desk__who">{r.who}</span><span className="desk__time">{r.due && Date.parse(r.due) < Date.now() ? <Badge s="late" /> : r.since ? waited(r.since) : when(r.last_at)}</span>
-          <span className="desk__line">{r.line ?? 'No text'}</span><span className="desk__meta">{CHANNELS[r.channel]}{r.since ? '' : ' · answered'}{r.owner ? ` · ${r.owner}` : ''}</span></Link></li>)}</ul>
+          <span className="desk__who" data-layout-ok>{r.who}</span><span className="desk__time">{r.due && !future(r.due) ? <Badge s="late" /> : r.since ? waited(r.since) : when(r.last_at)}</span>
+          <span className="desk__line" data-layout-ok>{r.line ?? 'No text'}</span><span className="desk__meta">{CHANNELS[r.channel]}{r.since ? '' : ' · answered'}{r.owner ? ` · ${r.owner}` : ''}</span></Link></li>)}</ul>
       </section>
       <section className="desk__thread" aria-label="Conversation">
         {at ? <><Link className="btn btn--sm desk__back" href={inboxHref({ show, channel })}>Back to the list</Link>

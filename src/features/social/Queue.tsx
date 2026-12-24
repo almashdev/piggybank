@@ -39,7 +39,7 @@ export async function Queue({ base, status, id, week, approver }: { base: string
           {day.map((v) => <article key={v.id} className="week__post" data-row>
             <p className="week__top">{can(v) && <label className="pick"><span className="sr">Choose {v.channel_name}, {v.title}</span><input type="checkbox" name="row" form="bulk-social" value={JSON.stringify({ id: v.id, hash: v.hash })} autoComplete="off" /></label>}<strong>{v.channel_name}</strong> <span className="hint">{iso(v.at).slice(11, 16)} UTC</span></p>
             <p className="tags"><Badge s={v.status} />{v.second_needed && <Badge s="needs two" />}{v.lint.errors.length > 0 && <Badge s="fix first" />}</p>
-            <p className="week__text">{v.final_text}</p>
+            <p className="week__text" data-layout-ok>{v.final_text}</p>
             <Link href={href({ id: v.id })}>Open<span className="sr"> {v.channel_name}, {v.title}</span></Link></article>)}</li>); })}</ol></>}
   </>);
 }

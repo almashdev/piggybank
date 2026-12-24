@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Badge, Do, Head, Tabs, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
-import { label, usd } from '@/features/card/format';
+import { future, label, usd } from '@/features/card/format';
 
 export const metadata = { title: 'Disputes' };
 interface D { id: string; number: number; holder: string; reason: string; details: string; status: string; amount_cents: number; merchant: string; deadline_at: string | null; created_at: string; events: Array<{ status: string; note: string; at: string }> | null; files: Array<{ id: string; label: string; type: string; bytes: number; at: string }> | null }
@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
     {!rows.length && <p className="empty">{sp.id ? 'There is no dispute at this address. Choose Open to see every open dispute.' : 'No disputes here.'}</p>}
     {rows.map((d) => <article key={d.id} className="panel case">
       <h2><Link href={`/staff/disputes?id=${d.id}`}>Dispute {d.number}</Link> · {usd(d.amount_cents)} at {d.merchant}</h2>
-      <p className="tags"><Badge s={d.status} />{d.status === 'submitted' && d.deadline_at && Date.parse(d.deadline_at) < Date.now() && <Badge s="late" />}</p>
+      <p className="tags"><Badge s={d.status} />{d.status === 'submitted' && d.deadline_at && !future(d.deadline_at) && <Badge s="late" />}</p>
       <p className="hint">{label(d.reason)} · opened {when(d.created_at)}{d.deadline_at ? ` · deadline ${when(d.deadline_at)}` : ''} · <Link href={`/staff/cardholders/${d.holder}`}>open the cardholder</Link></p>
       {d.details && <p>{d.details}</p>}
       <ol className="steps">{(d.events ?? []).map((e, i) => <li key={i}><strong>{label(e.status)}</strong> {e.note} <small className="hint">{when(e.at)}</small></li>)}</ol>

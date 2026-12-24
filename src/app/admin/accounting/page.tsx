@@ -23,7 +23,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
   return (<>
     <Head title="Accounting" purpose={`PiggyBank keeps its own books. Every concierge invoice, referral commission and commission payment is posted as a balanced entry within a minute, once. Amounts are in ${String(d?.currency ?? 'CAD')}. Dates are Toronto dates.`} />
     <nav className="tabs" aria-label="Accounting views">{Object.entries(VIEWS).map(([k, label]) => <Link key={k} href={`${P}?${qs(k)}`} aria-current={k === view ? 'page' : undefined}>{label}</Link>)}</nav>
-    <form className="row" method="get" action={P}>
+    <form className="row row--form" method="get" action={P}>
       <input type="hidden" name="view" value={view} />
       {view === 'tb' || view === 'bs' ? null : <label className="field"><span>From</span><input className="input" type="date" name="from" defaultValue={String(d?.from ?? '')} /></label>}
       <label className="field"><span>{view === 'tb' || view === 'bs' ? 'As of' : 'To'}</span><input className="input" type="date" name="to" defaultValue={String(d?.to ?? '')} /></label>
@@ -47,10 +47,10 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
           <label className="field"><span>Debit {i}</span><input className="input" name={`debit_${i}`} inputMode="decimal" /></label><label className="field"><span>Credit {i}</span><input className="input" name={`credit_${i}`} inputMode="decimal" /></label></div>)}
       </Do>
       <h2>Reverse a manual entry</h2>
-      <Do tier="admin" name="ledger_entry" path={`${P}?view=journal`} set={{ action: 'reverse' }} submit="Reverse it" done="Reversed with a new entry."><label className="field"><span>Entry number</span><input className="input" name="id" inputMode="numeric" required /></label></Do>
+      <Do tier="admin" name="ledger_entry" path={`${P}?view=journal`} set={{ action: 'reverse' }} submit="Reverse it" done="Reversed with a new entry." confirm="A new entry cancels this one out. Both stay in the books."><label className="field"><span>Entry number</span><input className="input" name="id" inputMode="numeric" required /></label></Do>
       <h2>Close a month</h2>
       <p className="hint">A closed month takes no manual entries; anything the site posts for it lands on the first open day after. Close a month once the wallet and bank records match.</p>
-      <Do tier="admin" name="ledger_period" path={`${P}?view=journal`} submit="Close the month" done="Closed."><label className="field"><span>Month (any day in it)</span><input className="input" type="date" name="month" required /></label></Do>
+      <Do tier="admin" name="ledger_period" path={`${P}?view=journal`} submit="Close the month" done="Closed." confirm="Entries dated in a closed month are refused until an Admin opens it again."><label className="field"><span>Month (any day in it)</span><input className="input" type="date" name="month" required /></label></Do>
       <Table rows={periods} rowKey={(p) => p.month} empty="No month is closed yet." cols={[{ label: 'Month', cell: (p) => String(p.month).slice(0, 7) }, { label: 'Closed', cell: (p) => String(p.closed_at).slice(0, 10) }, { label: 'By', cell: (p) => p.by ?? '' }]} />
       {periods.length ? <Do tier="admin" name="ledger_period" path={`${P}?view=journal`} set={{ action: 'reopen' }} submit="Reopen">
         <label className="field"><span>Month</span><select className="input" name="month">{periods.map((p) => <option key={p.month} value={p.month}>{String(p.month).slice(0, 7)}</option>)}</select></label></Do> : null}

@@ -19,8 +19,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
     {w.ok && !rows.length && <p className="empty">{show ? 'Nothing here.' : 'Nothing is waiting. Every message is answered and every task is done.'}</p>}
     {rows.length > 0 && <ol className="work" data-guide="work-list">{rows.map((x) => <li key={x.kind + x.ref} data-row className={x.late ? 'is-late' : undefined}>
       <span className="work__kind">{KIND[x.kind] ?? x.kind}{x.late && <Badge s="late" />}{x.hot && <Badge s="hot" />}</span>
-      <span className="work__who"><Link href={x.href}>{x.who}</Link></span>
-      <span className="work__line">{x.line}</span>
+      <span className="work__who"><Link href={x.href}>{x.kind === 'todo' ? x.line : x.who}</Link></span>
+      <span className="work__line" data-layout-ok>{x.kind === 'todo' ? '' : x.line}</span>
       <span className="work__when" title={when(x.since)}>{x.due ? (x.late ? `due ${when(x.due)}` : `due ${when(x.due)}, waiting ${waited(x.since)}`) : `waiting ${waited(x.since)}`}</span>
       <span className="work__do">{x.action === 'Claim' ? <Do name="lead_claim" path="/staff" set={{ id: x.ref }} submit="Claim" done="Yours." /> : x.action === 'Done' ? <><span data-done><Do name="todo_done" path="/staff" set={{ id: x.ref }} submit="Done" done="Done." /></span>{x.href !== '/staff/todos' && <Link className="btn btn--sm" href={x.href}>Open</Link>}</>
         : <Link className="btn btn--sm btn--primary" href={x.href}>{x.action}</Link>}</span></li>)}</ol>}

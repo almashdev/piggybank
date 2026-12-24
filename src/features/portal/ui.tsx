@@ -43,7 +43,7 @@ export function Table<T>({ rows, cols, empty, rowKey }: { rows: T[]; cols: Array
   if (!rows.length) return <div className="scroll"><p className="empty">{empty}</p></div>;
   // on a phone each row is a card: every cell carries its column's name (team.css)
   return (<div className="scroll scroll--rows" tabIndex={0} role="group" aria-label={`Table: ${cols.map((c) => c.label).filter(Boolean).join(', ')}`}><table className="tbl"><thead><tr>{cols.map((c) => <th key={c.label} scope="col">{c.label}</th>)}</tr></thead>
-    <tbody>{rows.map((r) => <tr key={rowKey(r)} data-row>{cols.map((c) => <td key={c.label} data-label={c.label}>{c.cell(r)}</td>)}</tr>)}</tbody></table></div>);
+    <tbody>{rows.map((r) => <tr key={rowKey(r)} data-row>{cols.map((c) => <td key={c.label} data-label={c.label}><div className="cell">{c.cell(r)}</div></td>)}</tr>)}</tbody></table></div>);
 }
 export function Tabs({ base, name, value, options }: { base: string; name: string; value: string; options: Array<[string, string]> }) {
   return <nav className="tabs" aria-label="Filter">{options.map(([v, l]) => <Link key={v} href={`${base}?${name}=${v}`} aria-current={v === value ? 'page' : undefined}>{l}</Link>)}</nav>;
