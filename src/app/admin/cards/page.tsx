@@ -57,7 +57,7 @@ async function Approvals({ path }: { path: string }) {
   const rows = await read<Appr[]>('admin', 'card_approvals');
   return (<section className="panel"><h2>Waiting for a second Admin</h2><p className="hint">Balance corrections above the threshold, releasing a held deposit, and tier rule changes. The Admin who asked cannot approve.</p>
     <Table rows={rows} rowKey={(a) => a.id} empty="Nothing is waiting." cols={[{ label: 'What', cell: (a) => a.summary }, { label: 'Asked', cell: (a) => `${a.by}, ${when(a.at)}` },
-      { label: 'Decision', cell: (a) => (a.decided_at ? `${a.approved ? 'Approved' : 'Refused'} by ${a.decider}` : a.mine ? 'Another Admin decides' : <span className="row">
+      { label: 'Decision', cell: (a) => (a.decided_at ? `${a.approved ? 'Approved' : 'Refused'} by ${a.decider}` : a.mine ? 'Another Admin decides' : <span className="row" style={{ whiteSpace: 'nowrap', flexWrap: 'nowrap' }}>
         <Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: true }} submit="Approve" done="Approved and applied." /><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: false }} submit="Refuse" done="Refused." /></span>) }]} /></section>);
 }
 async function Referrals({ path }: { path: string }) {
@@ -108,7 +108,7 @@ async function Leaderboard({ path }: { path: string }) {
     <section className="panel"><h2>Prizes</h2><p className="hint">Made on the first of each month for the month before. Nothing is paid until you approve it here; then it lands on the card balance within a minute. The amounts are the setting &quot;Leaderboard prizes&quot;.</p>
       <Table rows={z.rows} rowKey={(r) => r.id} empty="No prizes yet. The first list is made after a month with someone on the board." cols={[{ label: 'Month', cell: (r) => r.month }, { label: 'Place', cell: (r) => r.place }, { label: 'Name', cell: (r) => <Link href={`/staff/cardholders/${r.holder}`}>{r.name}</Link> },
         { label: 'Friends', cell: (r) => r.active }, { label: 'Prize', cell: (r) => usd(r.cents) }, { label: 'Check', cell: (r) => r.flag ?? 'Clear' },
-        { label: 'Status', cell: (r) => (r.status === 'waiting' ? <span className="row"><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: true }} submit="Approve" done="Approved. It is paid within a minute." /><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: false }} submit="Decline" done="Declined." /></span>
+        { label: 'Status', cell: (r) => (r.status === 'waiting' ? <span className="row" style={{ whiteSpace: 'nowrap', flexWrap: 'nowrap' }}><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: true }} submit="Approve" done="Approved. It is paid within a minute." /><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: false }} submit="Decline" done="Declined." /></span>
           : `${label(r.status)}${r.by ? ` by ${r.by}` : ''}${r.paid_at ? `, ${when(r.paid_at)}` : ''}`) }]} /></section></>);
 }
 async function Broadcasts({ path }: { path: string }) {

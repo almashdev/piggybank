@@ -214,8 +214,9 @@ try {
   acct = await get('/account');
   const amy4 = /•••• (\d{4})/.exec(acct.body)?.[1];
   ok('the cardholder sees a masked card and the balance', !!amy4 && acct.body.includes('Available') && acct.body.includes('data-testid="balance"'), acct.body.slice(0, 200));
+  // digits inside a longer id or hash (a record id, a script hash) are not a card number; a real one stands alone
   // the anti-phishing footer names the CVV and the PIN in words; no field or value of them may be on the page
-  ok('no full card number or security code reaches the browser', !/\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}/.test(acct.body) && !/name="cvv"|"cvv"\s*:|"pin"\s*:/i.test(acct.body));
+  ok('no full card number or security code reaches the browser', !/(?<![0-9a-f-])\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}(?![0-9a-f-])/.test(acct.body) && !/name="cvv"|"cvv"\s*:|"pin"\s*:/i.test(acct.body));
   await submit('/account', acct.body, (x) => x.includes('value="card_freeze"'), {});
   ok('freezing the card shows at once', (await get('/account/cards')).body.includes('Unfreeze'));
   ok('the freeze is sent to the issuer', sql(`select count(*) from pb.issuer_cmd where op = 'freeze'`) !== '0');
@@ -648,7 +649,7 @@ try {
 
   // the account pages with content, then every one of them at four widths (REQ-078; account-smoke.mjs)
   const rich = await accountFlows({ ok, get, submit, sql, jar, signed, session: (sid) => signSid(COOKIE_SECRET, sid), BASE, strangerJar: amyNow, tick: () => get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } }) });
-  if (!process.env.PB_SMOKE_HOLD) await accountLayout({ ok, BASE, UA, who: rich });
+  if (!process.env.PB_SMOKE_HOLD) await accountLayout({ ok, sql, BASE, UA, who: rich, shots: process.env.PB_ACCOUNT_SHOTS });
 
   // screenshots at 375 and 1440 of the new card, rewards, social and broadcast screens (CI only: SCREENS=1 with the PR label full or e2e)
   if (process.env.SCREENS === '1') {

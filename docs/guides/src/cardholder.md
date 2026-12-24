@@ -26,10 +26,12 @@ sort: 12
 ## Card controls {#controls}
 1. Open **Cards**. Press **Freeze** on a card to stop payments at once; no PIN is needed. Unfreezing asks for your PIN.
 2. Under Limits set what one payment, a day and a month may be, within your tier.
-3. Under Where the card works switch online, in store, contactless, ATM and shops outside the US on or off, and block kinds of shop such as gambling.
-4. Make a new virtual card under New card. From Truffle you can make single-use cards that end after their first payment.
-5. Press **Show card details** and enter your PIN to see the number for 60 seconds.
-6. Going away? Pause every card for 1 to 90 days under Holiday pause.
+3. Under **Where it works** switch online, shops, contactless, cash machines and shops outside the US on or off. Under **Blocked shops** block any kind of shop.
+4. Under **Lock to one shop** the next shop that takes a payment becomes the only one that works. It suits a subscription.
+5. **Will it work?** checks a price before you pay. Nothing is charged.
+6. Make a new virtual card under **Make a new card**. From Truffle you can make single-use cards that end after their first payment.
+7. Press **Show details**, enter your PIN and press **Show card details** to see the number for 60 seconds.
+8. Going away? Pause every card for 1 to 90 days under **Holiday pause**. Subscriptions you allow keep working.
 
 ## A lost or stolen card {#lost}
 1. In the bot tap /lost, or open the card and press **Freeze now**.
@@ -37,29 +39,31 @@ sort: 12
 3. Asking about a lost card, fraud or a refund in the website chat gets these steps at once, and a person replies.
 
 ## Payments, statements and disputes {#payments}
-1. **Payments** lists every payment with search and filters, this month by category and the repeat payments we noticed.
-2. Download a month as a CSV file or a PDF statement.
-3. Open a payment to see why it was declined and the fix, to block the merchant, or to start a dispute. Disputes are free. The money comes back only if the dispute is won; there is no credit while it is open.
+1. **Payments** lists every payment with search and filters. **Spending** shows any month by kind of shop and the fees you paid this year. **Subscriptions** shows what repeats and when a price went up.
+2. Download any month, or a whole year, with **Download PDF** or **Download CSV**. Top-ups and fees are included.
+3. Open a payment to see why it was declined and the fix. **Allow it once** lets one payment through for 10 minutes without changing your settings. You can also block the shop or start a dispute. Disputes are free. The money comes back only if the dispute is won; there is no credit while it is open.
 
 ## Rewards and tiers {#rewards}
 1. You earn points on settled card spend: Piglet 1, Truffle 2, Vault 4 points per dollar. One point is worth half a cent on your card balance.
-2. Points become usable 7 days after a purchase settles, and unlock once you have 2,000. Use them as card balance, at the concierge at 1.25 times their value, or for merch. They are never paid out as crypto or cash.
+2. Points become usable 7 days after a purchase settles, and each use is at least 2,000 points. Use them as card balance, at the concierge at 1.25 times their value, or for merch. They are never paid out as crypto or cash.
 3. A refunded purchase takes its points back. A lower tier never takes points away.
 4. Your tier follows your settled spend over 90 days, or you can buy Truffle or Vault under **Tier**. Vault is a numbered metal card, 100 made.
 
 ## Refer a friend {#refer}
-1. Open **Refer** and share your link. You earn a share of what your friends spend, for life, paid into your card balance within 2 weeks of each purchase.
+1. Open **Refer a friend** and share your link, or the picture with **Share the picture**. You earn a share of what your friends spend, for life, paid into your card balance within 2 weeks of each purchase.
 
 ## Physical card {#physical}
 1. In Cards press **Order a physical card**. You get your tier's numberless card; Vault cards are black metal with your engraved number.
 2. Enter the address and press **Order my card**. We seal the address at once and delete it 90 days after delivery. You hear from us at each step.
+3. When it arrives, open **Cards**, switch on **I hold the card**, enter your PIN and press **Activate my card**.
 
 ## The referral leaderboard {#leaderboard}
-1. In Refer, choose a display name and tick **Show me on the leaderboard**. Untick it and save to hide again.
+1. In **Refer a friend**, choose a name and switch on **Show me on the leaderboard**. Switch it off and save to hide again.
 2. Only the name you chose shows, with your friends who became active this month and your earnings as a range.
+3. After each month a person checks the winners, then the prize goes to the card balance.
 
 ## Cases and account actions {#cases}
-1. If PiggyBank or the card issuer ever restricts your account, **Help and cases** shows it at once: what is restricted, why, what we need and when you hear back.
+1. If PiggyBank or the card issuer ever restricts your account, **Help** shows it at once: what is restricted, why, what we need and when you hear back.
 2. A person replies within 24 hours and decides within 5 business days. Your remaining balance goes back to you unless a legal order stops it.
 
 ## Security {#security}
@@ -67,7 +71,8 @@ sort: 12
 2. Lost your Telegram account? Sign in with a recovery code; money actions then wait 48 hours while you connect a new Telegram account.
 
 ## Get help {#support}
-1. Write your question under Support and press **Send to support**. A person from our team answers.
+1. Open **Help**, write your message and press **Send to support**. A person from our team answers in the same thread, and you see by when.
+2. To show us something, open **Send a photo**. Leave out card numbers, codes and PINs.
 
 ## Your updates {#updates}
 1. Every email we send you about your card, the concierge or support is also saved in your account. Press **Updates** on the first page to read them, newest first.
@@ -81,7 +86,7 @@ sort: 12
 ## Choose how we reach you {#notifications}
 1. Open the settings page and find **Notifications**. For each kind of update (your card, concierge orders, support replies, your account) tick email, push or Telegram.
 2. Under **How often**, pick **Straight away**, **One email a day** or **One email a week**. The held updates are still in your account under **Updates**.
-3. Pick **Quiet from** and **Quiet until** to hold push and Telegram messages overnight. Press **Save notification settings**.
+3. Pick **Quiet from** and **Quiet until** to hold push and Telegram messages overnight. Press **Save notifications**.
 
 > Important: security notices, prices and payments always reach you at once, whatever you choose.
 
@@ -90,15 +95,15 @@ sort: 12
 2. The **Card**, **Updates**, **Support** and **Settings** tabs match the website. Turn on Face ID or fingerprint unlock in **Settings**.
 
 ## Delete your account {#delete}
-1. Press **Request deletion**. A person confirms by email once the card is closed.
+1. In **Settings**, press **Delete my account**, type delete and press **Ask for deletion**. A person confirms by email once the card is closed. Changed your mind? Press **Keep my account**.
 
 ## The concierge {#concierge}
 1. Open the concierge page to see offers for cardholders.
-2. Press **Ask for this offer** and add a note. You get a quote; pay it as the request shows.
+2. Press **Ask for this offer** and add the kind of service, dates, budget and a note. You get a quote; pay it as the request shows.
 3. Changed your mind? Press **Cancel request**. After the service, leave a review with **Send review**.
 
 ## Add evidence to a dispute {#evidence}
-1. In Help and cases, under Disputes, choose a JPEG, PNG or PDF and press **Upload the file**. Up to 5 files of 10 MB each.
+1. Open **Help**, find the dispute, open **Add evidence**, choose a JPEG, PNG or PDF and press **Add the file**. Up to 5 files of 10 MB each.
 
 ## News in the bot {#news}
 1. News from PiggyBank comes only if you switch it on in Settings, under how we reach you. Switch it off any time with /alerts.
@@ -110,5 +115,5 @@ sort: 12
 | --- | --- |
 | Your card does not show | Get your card through the Telegram bot with the same email address. |
 | The page says the card service is not answering | Try again later. If it lasts, write to support. |
-| You sent a top-up on the wrong network | Write to support with **Send to support** at once. |
+| You sent a top-up on the wrong network | Open **Top up**, then **I sent it on the wrong network**, and press **Open a case**. |
 | The sign-in link has run out | Press **Email me a link** again. |

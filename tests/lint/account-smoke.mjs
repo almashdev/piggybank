@@ -161,7 +161,7 @@ const chromiumOf = () => {
   return null;
 };
 /** Every account page at four widths, folds closed and open: no sideways scroll, no broken word, no clipped or overlapping text, 44 px buttons on phones. */
-export async function accountLayout({ ok, BASE, UA, who, shots, only }) {
+export async function accountLayout({ ok, sql, BASE, UA, who, shots, only }) {
   const chromium = chromiumOf();
   if (!chromium) { ok('a browser for the account layout check', !process.env.CI, 'playwright is not installed'); console.log('account layout check skipped: no browser here'); return; }
   const exe = process.env.PB_CHROMIUM ?? process.env.CHROME_PATH ?? (existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : '');
@@ -192,8 +192,33 @@ export async function accountLayout({ ok, BASE, UA, who, shots, only }) {
       }
       await signedIn.close(); await out.close();
     }
-    if (!only) await toastStays({ ok, browser, BASE, UA, who });
+    if (!only) { await toastStays({ ok, browser, BASE, UA, who }); await states({ ok, sql, browser, BASE, UA, who, shots }); }
   } finally { await browser.close(); }
+}
+/** The same pages in the states a person meets them in: a quote, the address, a transfer on its way, frozen, paused, to activate, terms to accept, deletion asked. */
+async function states({ ok, sql, browser, BASE, UA, who, shots }) {
+  const mine = `cardholder_id = '${who.id}'`;
+  const STATES = [
+    ['a quote to confirm', '/account/topup', `insert into pb.fund_quote select (jsonb_populate_record(q, jsonb_build_object('id', gen_random_uuid(), 'status', 'open', 'created_at', now(), 'expires_at', now() + interval '30 minutes'))).* from pb.fund_quote q where ${mine} limit 1`],
+    ['the address and a transfer on its way', '/account/topup', `update pb.fund_quote set status = 'confirmed', expires_at = now() + interval '30 minutes' where ${mine};
+      insert into pb.fund_deposit (cardholder_id, asset_id, tx_hash, amount, confirmations, status, screening) values ('${who.id}', 'usdt-trc20', 'richinflight', 50, 6, 'confirming', 'clear')`],
+    ['frozen and paused', '/account/cards', `update pb.card set status = 'frozen', frozen_by = 'user' where ${mine}; update pb.cardholder set pause_until = now() + interval '5 days', deletion_requested_at = now() where id = '${who.id}'`],
+    ['frozen and paused, home', '/account', ''], ['deletion asked', '/account/settings', ''],
+    ['a card to activate', '/account/cards', `update pb.card set status = 'shipped', frozen_by = null where ${mine} and kind = 'physical'; update pb.card_shipment set status = 'shipped' where card_id in (select id from pb.card where ${mine})`],
+    ['new terms to accept', '/account', `update pb.cardholder set terms_accepted = null where id = '${who.id}'`]];
+  for (const [what, path, set] of STATES) {
+    if (set) sql(set);
+    for (const w of [320, 375, 768, 1440]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: 812 }, userAgent: UA, bypassCSP: true, reducedMotion: 'reduce' });
+      await ctx.addCookies([{ name: 'pb_acct_dev', value: who.jar, url: BASE }]);
+      const pg = await ctx.newPage(), r = await pg.goto(BASE + path, { waitUntil: 'load' });
+      await pg.waitForTimeout(500);
+      const f = await auditLayout(pg);
+      if (shots) await pg.screenshot({ path: `${shots}/state-${what.replace(/[^a-z]+/g, '-')}-${w}.png`, fullPage: true });
+      ok(`${path}, ${what}, at ${w} px has no layout fault`, r?.status() === 200 && f.length === 0, f.slice(0, 8).join(' | '));
+      await ctx.close();
+    }
+  }
 }
 /** B12, B22: the form goes away because of what it did, and the message still shows and is read out. */
 async function toastStays({ ok, browser, BASE, UA, who }) {

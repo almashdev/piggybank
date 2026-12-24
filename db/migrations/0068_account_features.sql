@@ -515,6 +515,9 @@ begin
 end $$;
 grant execute on function app.ch_support_photo(uuid, uuid) to service_role;
 
+-- "About about 2 minutes": the time already says "about"
+update pb.notice_kind set body = replace(body, 'About {eta}.', 'It usually takes {eta}.'), tg_body = replace(tg_body, ', about {eta}', '. It usually takes {eta}') where code = 'fund_detected';
+
 select app._lock_tables();
 select app.attach_audit();
 update app.schema_marker set version = 68, applied_at = now();

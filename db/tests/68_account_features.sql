@@ -33,6 +33,7 @@ create function pg_temp.auth(p_card uuid, p_id text, p_cents bigint, p_more json
 update pb.setting set value = '"fake"' where key = 'issuer_mode';
 select pg_temp.mk('pig', 'piglet', 50000), pg_temp.mk('tru', 'truffle', 50000), pg_temp.mk('vau', 'vault', 200000);
 
+select test.ok('a top-up notice says the time once', (select body || tg_body !~* 'about \{eta\}' from pb.notice_kind where code = 'fund_detected'));
 
 -- physical card activation, against the issuer's answer
 select app.ch_do(pg_temp.sid('pig'), 'physical_order', '{"country": "CA", "address": "v1.aaaa.bbbb.cccc"}');

@@ -10,7 +10,7 @@
 .acct :is(.btn, .card, .hint, .muted, .bubble, .facts td, p, li, dd, dt, td, th) { overflow-wrap: break-word; }
 .acct .code { font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; word-break: break-all; }
 .acct .btn--sm { min-height: 44px; }
-.acct .inline .input { min-height: 44px; flex: 1 1 9rem; min-width: 0; max-width: 100%; } .acct .inline > .field { min-width: 0; max-width: 100%; }
+.acct form.inline { max-width: 100%; } .acct .inline .input { min-height: 44px; flex: 1 1 9rem; min-width: 0; max-width: 100%; } .acct .inline > .field { min-width: 0; max-width: 100%; }
 .acct .btn { line-height: 1.2; padding-block: 8px; text-align: center; }
 .acct .lead { font-size: 1.0625rem; }
 .acct .card { padding: 20px; }
@@ -27,7 +27,7 @@
 .acct .kv { grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr); margin: 0 0 var(--s-4); }
 .acct .cols { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
 .acct .two { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
-.acct .scroll { scrollbar-width: thin; }
+.acct .scroll { scrollbar-width: thin; } .acct .tbl :is(td, th) { white-space: nowrap; } .acct .stage + .fold { margin-top: 16px; }
 .acct .stage { box-shadow: 0 0 0 1px var(--pink), 0 18px 50px oklch(0 0 0 / 0.35); } /* the one thing to do on the page: an outline, nothing else is dimmed */
 .acct summary { cursor: pointer; }
 
@@ -93,8 +93,8 @@ a.tx__row:hover { background: var(--ink-2); color: var(--text); }
 /* first steps, top-up tracker */
 .todo { list-style: none; margin: 0; padding: 0; } .todo li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--line); } .todo li:first-child { border-top: 0; }
 .todo .tick { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line-strong); font: 800 0.75rem/1 var(--ff); } .todo .is-done { color: var(--text-2); } .todo .is-done .tick { background: var(--ok); border-color: var(--ok); color: #06210f; }
-.track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 12px 0 8px; padding: 0; } .track li { padding-top: 10px; border-top: 4px solid var(--line-strong); color: var(--text-2); font-size: 0.875rem; font-weight: 600; } .track .is-on { border-color: var(--ok); color: var(--text); } .track .is-now { border-color: var(--coin); color: var(--text); }
-.acct .quote { grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr); margin-bottom: var(--s-4); } .acct .quote dd { white-space: normal; overflow-wrap: break-word; } .acct .quote small { display: block; font-weight: 400; margin: 0; }
+.track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 12px 0 8px; padding: 0; } .track { font-size: 0.875rem; } @media (max-width: 22rem) { .track { font-size: 0.75rem; gap: 6px; } } .track li { padding-top: 10px; border-top: 4px solid var(--line-strong); color: var(--text-2); font-weight: 600; } .track .is-on { border-color: var(--ok); color: var(--text); } .track .is-now { border-color: var(--coin); color: var(--text); }
+.acct .quote { grid-template-columns: minmax(min-content, 1fr) auto; margin-bottom: var(--s-4); } @media (max-width: 30rem) { .acct .quote { padding: 4px 0 0; border: 0; } } .acct .quote dd { white-space: normal; overflow-wrap: break-word; } .acct .quote small { display: block; font-weight: 400; margin: 0; }
 .acct .quote .quote__total { font-size: 1.1875rem; }
 
 /* spending */

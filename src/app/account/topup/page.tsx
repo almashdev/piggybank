@@ -49,7 +49,7 @@ function Tracker({ d, ro }: { d: Dep; ro: boolean }) {
     {d.status === 'held' ? <p>It is on hold and safe. A person checks it. <Link href="/account/cases">See your case</Link></p>
       : d.status === 'needs_ok' ? <><p>The rate moved while it was on its way. Do you still want it on your card?</p>{!ro && <div className="row"><ActionForm action={cardAct} submit="Yes, credit it" className="inline"><Op op="deposit_accept" path={P} set={{ id: d.id }} /></ActionForm><ActionForm action={cardAct} submit="Send it back" className="inline" quiet><Op op="deposit_refund" path={P} set={{ id: d.id }} /></ActionForm></div>}</>
       : d.status === 'dust' ? <p>This is below the minimum for {d.symbol}. It is kept for you: send more to the same address and it is added up.</p>
-      : <Progress value={seen} max={d.needed} text={`${seen} of ${d.needed} confirmations. ${d.eta} is usual. This page updates by itself.`} />}
+      : <Progress value={seen} max={d.needed} text={`${seen} of ${d.needed} confirmations. It usually takes ${d.eta}. This page updates by itself.`} />}
   </section>);
 }
 
@@ -74,7 +74,7 @@ async function Body({ h, want }: { h: Holder; want: string }) {
       <div className="cols"><Qr text={q.address!} />
         <div><p className="code" translate="no">{q.address}</p>
           <p className="row"><CopyButton text={q.address!} label="Copy address" /><CopyButton text={q.send} label="Copy amount" /></p></div></div>
-      <p className="hint" style={{ margin: '12px 0' }}>We message you when it is seen and again when it lands. {f.assets.find((a) => a.id === q.asset)?.eta ?? ''} is usual. If it arrives after the time ran out, it gets the rate of that moment, and we ask you first when the rate moved against you by more than 2%.</p>
+      <p className="hint" style={{ margin: '12px 0' }}>We message you when it is seen and again when it lands. It usually takes {f.assets.find((a) => a.id === q.asset)?.eta ?? 'a few minutes'}. If it arrives after the time ran out, it gets the rate of that moment, and we ask you first when the rate moved against you by more than 2%.</p>
       {!h.view_as && <ActionForm action={cardAct} submit="Cancel, I have not sent it" className="inline" quiet><Op op="quote_cancel" path={P} set={{ id: q.id }} /></ActionForm>}
     </section>)}
     {open.map((q, i) => <section key={q.id} className={`panel${confirmed.length || i ? '' : ' stage'}`} aria-label="Quote">
