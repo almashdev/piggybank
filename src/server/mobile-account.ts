@@ -16,7 +16,7 @@ import { fileStore } from './files';
 import { queueEmail } from './mail';
 import { publicSettings } from './public';
 import { ApiRefusal, bad, holder, obj, str } from './mobile-core';
-import { ACT_OPS, MONTH, READ_OPS, UUID, prims, statementName } from './mobile-account-lib';
+import { referralStart, ACT_OPS, MONTH, READ_OPS, UUID, prims, statementName } from './mobile-account-lib';
 import type { Ext } from './mobile-ext';
 
 // The customer portal in the app (apps/piggybank-native). Every route here does what the matching page or server action
@@ -138,8 +138,9 @@ export const accountRoutes: Ext = async (req, path, body) => {
     // ------------------------------------------------------------------ support, deletion
     case 'referral': {
       const h = await holder(req);
-      const [d, b, pub] = await Promise.all([hGet<{ code: string }>(h, 'refer'), hGet(h, 'leaderboard'), publicSettings()]);
-      return { d, b, link: pub.telegram_bot ? botLink(pub.telegram_bot, `ref_${d.code}`) : '' };
+      const [d, b, pub] = await Promise.all([hGet<{ code: string | null }>(h, 'refer'), hGet(h, 'leaderboard'), publicSettings()]);
+      const start = referralStart(d.code);
+      return { d: { ...d, code: d.code ?? '' }, b, link: pub.telegram_bot && start ? botLink(pub.telegram_bot, start) : '' };
     }
     case 'support/log': { const h = await holder(req); return call('ch_support', { p_sid: h.sid }); }
     case 'delete': { const h = await writer(req); await call('ch_delete_request', { p_sid: h.sid }); return { say: 'We have your request to delete this account.' }; }
@@ -238,6 +239,14 @@ async function authRoutes(route: string, body: Record<string, unknown>): Promise
       const sid = await call<string | null>('ch_pw_finish', { p_id: r.id, p_ok: await verifyPassword(pw, r.password_hash) });
       if (!sid) throw new ApiRefusal('refused', SENT_NO, 401);
       return token(sid);
+    }
+    case 'email': {
+      // the link sent to a new email address (the site's /account/email): used once, it moves the account and ends every session
+      const t = str(body.token, 80);
+      const r = /^[A-Za-z0-9_-]{20,80}$/.test(t) ? await call<{ ok: boolean; old?: string }>('ch_email_change_finish', { p_token_hash: sha256hex(t) }) : { ok: false };
+      if (!r.ok || !('old' in r) || !r.old) throw new ApiRefusal('refused', 'That link has run out or was used already. Ask for a new one in Settings.', 400);
+      await queueEmail('cardholder_security_notice', r.old, { what: 'The email address of your account was changed. This address no longer signs in.' });
+      return { say: 'Your new address is confirmed. Sign in again with it.' };
     }
     case 'recover': {
       const code = str(body.code, 20).trim().toLowerCase().replace(/\s+/g, '');
