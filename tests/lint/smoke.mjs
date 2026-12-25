@@ -20,7 +20,7 @@ import { hashPassword } from '../../src/lib/auth/password.ts';
 import { accountFlows, accountLayout } from './account-smoke.mjs';
 import { signSid } from '../../src/lib/auth/cookie.ts';
 import { botLife } from './bot-life.mjs';
-import { ADMIN_PAGES, GROWTH_PAGES, STAFF_PAGES, crawl, openBrowser } from './portal-crawl.mjs';
+import { ADMIN_PAGES, GROWTH_PAGES, STAFF_PAGES, STAFF_POPUPS, crawl, openBrowser, popups } from './portal-crawl.mjs';
 import { signMediaToken } from '../../src/integrations/social/media.ts';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
@@ -977,7 +977,7 @@ try {
     await browser.close();
   }
   // REQ-079: one person's whole life with the bot, through the webhook
-  const life = await botLife({ BASE, get, submit, jar, sql, ok, hook: (b) => hook(b, WEBHOOK_SECRET), signed, secret: WEBHOOK_SECRET, logFile: TG_LOG, tick: () => get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } }) });
+  const life = await botLife({ BASE, get, submit, jar, sql, ok, hook: (b) => hook(b, WEBHOOK_SECRET), signed, secret: WEBHOOK_SECRET, logFile: TG_LOG, biz: bizJar, tick: () => get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } }) });
   page = await get('/admin/telegram');
   ok('the Admin page of the bot shows its groups', page.status === 200 && page.body.includes('Test group'), String(page.status));
   r = await submit('/admin/telegram', page.body, (f) => f.includes('Set it now'), {});
@@ -1029,6 +1029,21 @@ try {
   ok('an investor reads the deck and the updates without our file names or build notes', await (async () => { const read = async (p) => { const b = await (await fetch(`${BASE}${p}`, { headers: { cookie: `piggybank-investor=${investorKey}` } })).text(); return b.slice(b.indexOf('<main'), b.indexOf('</main>') + 7).replace(/<script[\s\S]*?<\/script>/g, ''); };
     const deck = await read('/investor/read/pitch-deck'), news = await read('/investor/updates'); return deck.includes('Where we are today') && !/docs\/|release notes|migration/i.test(deck) && news.includes('Guides, training and investor pages') && !/docs\/|migration|schema/i.test(news); })());
   ok('the investor home opens on the documents, not on a note that they are being prepared', await (async () => { const b = await (await fetch(`${BASE}/investor`, { headers: { cookie: `piggybank-investor=${investorKey}` } })).text(); return b.includes('/investor/read/business-plan') && !/being prepared/i.test(b); })());
+  // one page for each main search, the "What you get" bar on every family, and the list of facts that are missing (REQ-070)
+  { const seo = await get('/sitemaps/pages.xml', { headers: { cookie: '' } }), home = (await outside('/')).body;
+    for (const [p, word] of [['/non-kyc-crypto-card', 'email'], ['/virtual-crypto-card', 'virtual'], ['/crypto-debit-card', 'debit'], ['/physical-card', 'physical'], ['/licensing', 'brand']]) {
+      const r = await outside(p); ok(`${p} answers its search: one h1, questions, in the sitemap and linked from home`, r.status === 200 && (r.body.match(/<h1/g) ?? []).length === 1 && r.body.includes('"FAQPage"') && r.body.toLowerCase().includes(word) && seo.body.includes(`${p}</loc>`) && home.includes(`href="${p}"`) && !/anonym/i.test(r.body), String(r.status)); }
+    for (const p of ['/spend', '/spend/usdt/trc20', '/crypto', '/crypto/bitcoin', '/compare', '/compare/networks/usdt/erc20-vs-trc20', '/in', '/in/portugal', '/guides', '/guides/which-network-to-use']) { const r = await outside(p); ok(`${p} shows what you get, with a page for each offer`, r.body.includes('What you get') && ['/virtual-crypto-card', '/physical-card', '/tiers', '/refer'].every((h) => r.body.split('What you get')[1].includes(`href="${h}"`))); }
+    const list = await get('/admin/seo'); ok('Admin sees which facts are missing, with a link that fills in the form', list.body.includes('Facts still missing') && /subject=own&amp;label=[^"]+#fact/.test(list.body));
+    const filled = await get('/admin/seo?subject=own&label=Card%20network'); ok('the form opens with the fact already named', /name="label"[^>]*value="Card network"/.test(filled.body));
+    ok('one To-do points to the missing facts', sql(`select count(*) from pb.todo where dedupe = 'seo_facts' and url = '/admin/seo#missing' and done_at is null`) === '1');
+    const inv = await (await fetch(`${BASE}/investor/read/pitch-deck`, { headers: { cookie: `piggybank-investor=${investorKey}` } })).text(), ups = await (await fetch(`${BASE}/investor/updates`, { headers: { cookie: `piggybank-investor=${investorKey}` } })).text();
+    ok('the pitch deck and the updates of an investor hold no working notes', !/docs\/(product|handoff|changes)|OPEN_QUESTIONS|concierge_on|Built 20/.test(inv + ups) && inv.includes('Revenue model')); }
+  {   // an order paid from the balance has no buyer email and no transaction: its invoice used to answer 500
+    const ids = sql(`select i.id from pb.invoice i join pb.business_member m on m.business_id = i.business_id join pb.cardholder c on c.id = m.cardholder_id where c.email = 'biz@example.test'`).split('\n').filter(Boolean), bad = [];
+    for (const id of ids) { const r = await fetch(`${BASE}/account/business/invoice/${id}`, { headers: { cookie: `pb_acct_dev=${bizJar}`, 'user-agent': UA } }); if (r.status !== 200 || !/pdf/.test(r.headers.get('content-type') ?? '')) bad.push(`${id} ${r.status}`); }
+    ok('a business downloads every invoice, also one paid from the card balance', ids.length > 1 && !bad.length && sql(`select count(*) from pb.invoice where network = 'card balance'`) !== '0', bad.join(', ') || `${ids.length} invoices`);
+  }
   // PB_SMOKE_HOLD=<file>: write the signed-in sessions there and keep the seeded server up for a person or a browser, until the file is removed
   if (process.env.PB_SMOKE_HOLD) {
     writeFileSync(process.env.PB_SMOKE_HOLD, JSON.stringify({ base: BASE, db: DB_ADMIN, tickSecret: TICK_SECRET, cardholder: amyNow, botLife: life, telegramSecret: WEBHOOK_SECRET, telegramLog: TG_LOG, cardholderWithMoney: rich.jar, rich, business: bizJar, outsiders, staff: Object.fromEntries([...jar].filter(([k]) => k !== 'pb_acct_dev')) }, null, 1));
@@ -1048,6 +1063,10 @@ try {
     sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
     const small = await crawl({ browser, base: BASE, cookies, widths: [320], paths: ['/staff', '/staff/leads', '/staff/cardholders', '/staff/shipments', '/staff/cases', '/admin', '/admin/cards', '/admin/settings', '/admin/social', '/admin/accounting', '/admin/emails', ...desk] });
     ok('the dense pages fit the smallest phone, 320 wide', small.length === 0, `${small.length} faults\n    ${small.slice(0, 40).join('\n    ')}`);
+    sql(`update pb.cardholder set terms_accepted = (select value #>> '{}' from pb.setting where key = 'terms_version'), deletion_requested_at = null, delete_due_at = null where id = '${rich.id}'`);   // the layout check leaves this person at the terms
+    const pops = [...await popups({ browser, base: BASE, cookies, path: '/staff', open: STAFF_POPUPS }), ...await popups({ browser, base: BASE, cookies: [['pb_acct_dev', rich.jar]], path: '/account', open: STAFF_POPUPS.slice(2) }),
+      ...await popups({ browser, base: BASE, cookies, path: `/staff/cardholders/${sql("select id from pb.cardholder where telegram_user_id = 555010200")}`, open: [[null, '.akdc']] })];
+    ok('Report a bug, What is new, Guide me and Please check open inside the window in words that can be read', pops.length === 0, `${pops.length} faults\n    ${pops.slice(0, 20).join('\n    ')}`);
     // the search pop-up: Report a bug is part of the box, never a pill over the results or the menu
     for (const width of [375, 1440]) {
       const c = await browser.newContext({ viewport: { width, height: 812 } }); await c.addCookies(cookies.map(([name, value]) => ({ name, value, url: BASE })));

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { Image } from 'react-native';
 import { Button, Note, P, Row } from '../../ui/ui';
@@ -166,7 +166,9 @@ function ReportView({ filter }: { filter: Fl }) {
 }
 
 function PaidView({ filter }: { filter: Fl }) {
-  const ask: FieldDef[] = [{ key: 'variant', label: 'Approved post (its id from the queue)', required: true }, { key: 'kind', label: 'Kind', kind: 'select', options: [['boost', 'Boost'], ['ad', 'Ad'], ['influencer', 'Paid partnership']], init: 'boost' },
+  const [posts, setPosts] = useState<Array<[string, string]>>([]);
+  useEffect(() => { void Promise.all(['scheduled', 'published'].map((status) => rd<V[]>('social_queue', { status }, 'staff'))).then((all) => setPosts(all.flatMap((r) => (r.ok ? r.data : [])).filter((v) => v.channel_name !== 'Telegram channel').map((v) => [v.id, `${when(v.at)}, ${v.channel_name}: ${v.title}`]))); }, []);
+  const ask: FieldDef[] = [{ key: 'variant', label: 'Approved post', kind: 'select', options: posts, required: true }, { key: 'kind', label: 'Kind', kind: 'select', options: [['boost', 'Boost'], ['ad', 'Ad'], ['influencer', 'Paid partnership']], init: 'boost' },
     { key: 'budget_usd', label: 'Budget (USD)', kind: 'digits', as: 'n', required: true }, { key: 'days', label: 'Days', kind: 'digits', as: 'n', init: '7' }, { key: 'geo', label: 'Countries (two-letter codes, comma separated)', required: true, init: 'US,CA' }];
   return <Page filter={filter} load={() => rd<Paid[]>('social_paid')} empty={{ title: 'No paid requests yet.' }}
     create={{ title: 'Request a boost or an ad', render: (close) => <><P quiet>Paid posts are records for the team: a second Admin approves, a person runs it in the platform and records the spend. Never the UK, EU or Australia; Meta waits for its written permission.</P><Form fields={ask} name="social_paid_new" submit="Request" done="Requested. A second Admin decides." onDone={close} /></> }}

@@ -54,11 +54,13 @@ export function Tiles({ items }: { items: Array<{ k: string; v: ReactNode; href?
   return <div className="tiles">{items.map((t) => t.href ? <Link key={t.k} className={`tile${t.warn ? ' tile--warn' : ''}`} href={t.href}><b>{t.v}</b><span>{t.k}</span></Link> : <div key={t.k} className={`tile${t.warn ? ' tile--warn' : ''}`}><b>{t.v}</b><span>{t.k}</span></div>)}</div>;
 }
 
+/** Pink is for the main action of a card. What stops, hides, removes or puts off is a plain button. */
+export const SECONDARY = /^(switch off|stop|pause|hide|remove|discard|decline|refuse|remind me|do not|close|cancel|withdraw|undo|reopen|release|tomorrow|take |post by hand|not done|exclude|let it earn|new private|send a test|suspend|reset)/i;
 /** A door write as a form. Hidden values go in `set`; visible fields are the children. The database decides.
  *  `confirm`: a first press opens what will happen, with the fields and the final button inside it. */
-export function Do({ tier = 'staff', name, path, set = {}, submit, done, children, inline = true, guide, confirm }: { tier?: 'staff' | 'admin' | 'super'; name: string; path: string; set?: Record<string, string | number | boolean>; submit: string; done?: string; children?: ReactNode; inline?: boolean; guide?: string; confirm?: string }) {
+export function Do({ tier = 'staff', name, path, set = {}, submit, done, children, inline = true, guide, confirm, quiet = SECONDARY.test(submit) }: { /** a plain button; by itself for the words that stop, hide or undo something */ quiet?: boolean; tier?: 'staff' | 'admin' | 'super'; name: string; path: string; set?: Record<string, string | number | boolean>; submit: string; done?: string; children?: ReactNode; inline?: boolean; guide?: string; confirm?: string }) {
   const form = (
-    <ActionForm action={act} submit={confirm ? `Yes, ${submit.charAt(0).toLowerCase()}${submit.slice(1)}` : submit} className={inline && !confirm ? 'inline' : 'stack'} small={inline} guide={guide}>
+    <ActionForm action={act} submit={confirm ? `Yes, ${submit.charAt(0).toLowerCase()}${submit.slice(1)}` : submit} className={inline && !confirm ? 'inline' : 'stack'} small={inline} guide={guide} quiet={quiet && !confirm}>
       <input type="hidden" name="_tier" value={tier} /><input type="hidden" name="_name" value={name} /><input type="hidden" name="_path" value={path} />{done && <input type="hidden" name="_done" value={done} />}
       {Object.entries(set).map(([k, v]) => <input key={k} type="hidden" name={typeof v === 'number' ? `n:${k}` : typeof v === 'boolean' ? `b:${k}` : k} value={String(v)} />)}
       {children}

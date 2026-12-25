@@ -218,6 +218,7 @@ const JOBS: Job[] = [
   { name: 'usage', every: 5, run: () => call('job_usage') },
   { name: 'indexnow', every: 5, run: sendIndexNow },
   { name: 'gsc', every: 30, run: syncSearchConsole },
+  { name: 'seo_missing', every: 1440, run: () => call('job_seo_missing') },
   { name: 'health', every: 5, run: health },
   { name: 'crash_sweep', every: 60, run: () => call('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: sendAdminDigests },

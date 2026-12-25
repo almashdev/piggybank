@@ -52,7 +52,7 @@ function Request({ r, routes, reload }: { r: Business['home']['requests'][number
   return (
     <Card>
       <H2>{r.offer}</H2>
-      <Hint>{`${r.who} · ${r.status}${r.pay_amount ? ` · ${Number(r.pay_amount).toFixed(6)} ${r.token} on ${r.network}` : ''}`}</Hint>
+      <Hint>{`${r.who ?? 'A cardholder'} · ${r.status}${r.pay_amount ? ` · ${Number(r.pay_amount).toFixed(6)} ${r.token} on ${r.network}` : ''}`}</Hint>
       {r.note ? <P>{r.note}</P> : null}
       {r.status === 'requested' && r.promo_code ? <Hint>{`Promo code ${r.promo_code} is on this request: its discount comes off the price you enter.`}</Hint> : null}
       {r.status === 'requested' ? (routes.length ? <View style={{ gap: space.s }}>

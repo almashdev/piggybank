@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { longDate } from '@/lib/dates';
 import { label, usd } from '@/features/card/format';
 import type { Ship } from '@/features/card/types';
 import { one, type Params } from './list-query';
@@ -45,8 +46,8 @@ export const todos: DataListDef<Todo> = {
   list: 'todos', cap: 2000, rowKey: (t) => t.id,
   cols: [
     { label: 'What', text: (t) => t.title, sort: 'what', cell: (t) => (t.url ? <Link href={t.url}>{t.title}</Link> : t.title) }, { label: 'From', text: (t) => label(t.source), sort: 'from' },
-    { label: 'Due', text: (t) => t.due, sort: 'due', cell: (t) => (t.due ? <>{t.due} {isLate(t) && <Badge s="late" />}</> : '') }, { label: 'Added', text: (t) => t.created_at, sort: 'added', cell: (t) => when(t.created_at) },
-    { label: 'Done', text: (t) => t.done_at, cell: (t) => (t.done_at ? when(t.done_at) : <span className="acts">{t.held ? <span className="hint">{t.held}</span> : <span data-done><Do name="todo_done" path="/staff/todos" set={{ id: t.id }} submit="Done" done="Done." /></span>}<Do name="todo_snooze" path="/staff/todos" set={{ id: t.id }} submit="Tomorrow" done="Back tomorrow." /></span>) }],
+    { label: 'Due', text: (t) => t.due, sort: 'due', cell: (t) => (t.due ? <>{longDate(t.due)} {isLate(t) && <Badge s="late" />}</> : '') }, { label: 'Added', text: (t) => t.created_at, sort: 'added', cell: (t) => when(t.created_at) },
+    { label: 'Action', text: (t) => t.done_at, cell: (t) => (t.done_at ? when(t.done_at) : <span className="acts">{t.held ? <span className="hint">{t.held}</span> : <span data-done><Do name="todo_done" path="/staff/todos" set={{ id: t.id }} submit="Done" done="Done." /></span>}<Do name="todo_snooze" path="/staff/todos" set={{ id: t.id }} submit="Tomorrow" done="Back tomorrow." /></span>) }],
   filters: [{ name: 'when', label: 'Due', options: [['late', 'Late'], ['today', 'Today'], ['later', 'Later'], ['none', 'No date']], test: (t, v) => (v === 'late' ? isLate(t) : v === 'today' ? t.due === today() : v === 'later' ? !!t.due && t.due > today() : !t.due) }]
 };
 /** Late first, then by the day they are due, then the newest. */
@@ -63,9 +64,9 @@ export interface Visit { id: string; country: string | null; last_seen_at: strin
 export const visitors: DataListDef<Visit> = {
   list: 'visitors', rowKey: (r) => r.id,
   cols: [
-    { label: 'Visitor', text: (r) => r.id.slice(0, 8), cell: (r) => <>{r.live && <Badge s="active" />} <span className="mono">{r.id.slice(0, 8)}</span></> }, { label: 'Country', text: (r) => (r.country ? countryName(r.country) : ''), sort: 'country' }, { label: 'Last page', text: (r) => r.last_path, sort: 'page' }, { label: 'Landed on', text: (r) => r.first_path, sort: 'landed' },
+    { label: 'Visitor', text: (r) => r.id.slice(0, 8), cell: (r) => <>{r.live && <Badge s="active" />} <span className="mono whole">{r.id.slice(0, 8)}</span></> }, { label: 'Country', text: (r) => (r.country ? countryName(r.country) : ''), sort: 'country' }, { label: 'Last page', text: (r) => r.last_path, sort: 'page' }, { label: 'Landed on', text: (r) => r.first_path, sort: 'landed' },
     { label: 'Came from', text: (r) => r.referrer || 'Direct', sort: 'came' }, { label: 'Device', text: (r) => r.device }, { label: 'Views', text: (r) => r.views, sort: 'views' }, { label: 'Bot clicks', text: (r) => r.bot_clicks, sort: 'clicks' },
-    { label: 'Lead', cell: (r) => (r.lead_id ? <Link href={`/staff/leads/${r.lead_id}`}>Open the lead</Link> : '') }, { label: 'Last seen', text: (r) => r.last_seen_at, sort: 'seen', cell: (r) => when(r.last_seen_at) }],
+    { label: 'Lead', cell: (r) => (r.lead_id ? <Link href={`/staff/leads/${r.lead_id}`}>See lead</Link> : '') }, { label: 'Last seen', text: (r) => r.last_seen_at, sort: 'seen', cell: (r) => when(r.last_seen_at) }],
   filters: [{ name: 'now', label: 'On the site', options: [['yes', 'Right now']], test: (r) => r.live }, { name: 'lead', label: 'Lead', options: [['yes', 'Became a lead'], ['no', 'Not yet']], test: (r, v) => (v === 'yes') === !!r.lead_id }]
 };
 

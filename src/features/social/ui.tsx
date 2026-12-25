@@ -42,13 +42,13 @@ async function PlanView({ base, month, approver }: { base: string; month?: strin
   const plan = await read<Omit<SocialPlan, 'rows'> & { rows: Array<SocialPlan['rows'][number] & { by_hand: boolean }> }>('staff', 'social_plan', month ? { month } : {});
   const path = `${base}?view=plan&month=${plan.month}`;
   const byHand = new Set(plan.rows.filter((r) => r.by_hand).map((r) => r.id));
-  const Form = ({ label, hidden, children }: SocialFormProps) => (!approver || (hidden.do === 'posted' && !byHand.has(hidden.id)) ? null
-    : <Do name="social_plan_decide" path={path} set={hidden} submit={label} done="Saved." inline={!children}>{children}</Do>);
+  const Form = ({ label, hidden, quiet, children }: SocialFormProps) => (!approver || (hidden.do === 'posted' && !byHand.has(hidden.id)) ? null
+    : <Do name="social_plan_decide" path={path} set={hidden} submit={label} quiet={quiet} done="Saved." inline={!children}>{children}</Do>);
   return (<>
     <section className="panel"><h2>Calendar</h2><p className="hint">{PLAN_INTRO}</p>
       {!approver && <p className="alert">You can read the plan here. Admins and social approvers approve, edit and set posts aside.</p>}
       {approver && <Do name="social_generate" path={`${base}?view=plan`} submit="Make next month's calendar" done="Made. The posts wait for review below." />}</section>
-    <SocialPlanView plan={plan} origin={SITE.origin} monthHref={(m) => `${base}?view=plan&month=${m}`} Form={Form} />
+    <SocialPlanView plan={{ ...plan, rows: plan.rows.map((r) => ({ ...r, channel: r.channel === 'telegram' ? 'Telegram' : r.channel })) }} origin={SITE.origin} monthHref={(m) => `${base}?view=plan&month=${m}`} Form={Form} />
   </>);
 }
 
@@ -85,15 +85,16 @@ async function Channels({ base, admin }: { base: string; admin: boolean }) {
 
 async function PaidView({ base }: { base: string }) {
   const rows = await read<Paid[]>('admin', 'social_paid');
+  const posts = (await Promise.all(['scheduled', 'published'].map((status) => read<Array<{ id: string; title: string; channel: string; channel_name: string; at: string }>>('staff', 'social_queue', { status })))).flat().filter((v) => v.channel !== 'telegram_channel');
   const path = `${base}?view=paid`;
   return (<>
     <section className="panel"><h2>Request a boost or an ad</h2><p className="hint">Paid posts are records for the team: a second Admin approves, a person runs it in the platform and records the spend. Never the UK, EU or Australia; Meta waits for its written permission.</p>
-      <Do tier="admin" name="social_paid_new" path={path} submit="Request" done="Requested. A second Admin decides." inline={false}>
-        <label className="label" htmlFor="pd-v">Approved post (its id from the queue)</label><input className="input" id="pd-v" name="variant" required pattern="[0-9a-f-]{36}" />
+      {!posts.length ? <p className="empty">Approve a post first. Then it can be promoted here.</p> : <Do tier="admin" name="social_paid_new" path={path} submit="Request" done="Requested. A second Admin decides." inline={false}>
+        <label className="label" htmlFor="pd-v">Approved post</label><select className="input" id="pd-v" name="variant" required defaultValue=""><option value="" disabled>Choose a post</option>{posts.map((v) => <option key={v.id} value={v.id}>{`${when(v.at)}, ${v.channel_name}: ${v.title}`}</option>)}</select>
         <label className="label" htmlFor="pd-k">Kind</label><select className="input" id="pd-k" name="kind" defaultValue="boost"><option value="boost">Boost</option><option value="ad">Ad</option><option value="influencer">Paid partnership</option></select>
         <label className="label" htmlFor="pd-b">Budget (USD)</label><input className="input" id="pd-b" name="n:budget_usd" inputMode="decimal" required />
         <label className="label" htmlFor="pd-d">Days</label><input className="input" id="pd-d" name="n:days" inputMode="numeric" defaultValue="7" />
-        <label className="label" htmlFor="pd-g">Countries (two-letter codes, comma separated)</label><input className="input" id="pd-g" name="geo" placeholder="US,CA" required /></Do></section>
+        <label className="label" htmlFor="pd-g">Countries (two-letter codes, comma separated)</label><input className="input" id="pd-g" name="geo" placeholder="US,CA" required /></Do>}</section>
     <section className="panel"><h2>Paid requests</h2>
       <Table rows={rows} rowKey={(r) => r.id} empty="No paid requests yet." cols={[{ label: 'Post', cell: (r) => `${r.title} (${r.channel})` }, { label: 'Budget', cell: (r) => `${usd(r.budget_cents)} over ${r.days} days` }, { label: 'Where', cell: (r) => r.geo },
         { label: 'Status', cell: (r) => `${label(r.status)}${r.spent_cents ? `, spent ${usd(r.spent_cents)}` : ''}` }, { label: 'Asked by', cell: (r) => r.by },

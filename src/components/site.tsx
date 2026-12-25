@@ -1,12 +1,14 @@
 import '@/styles/public.css';
 import { SiteMenu } from '@almash/kit/site-menu';
-import { COMPANY, LEGAL_LINKS, MENU } from './menu';
+import { CARD_KINDS, COMPANY, LEGAL_LINKS, MENU } from './menu';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { graph, jsonLdScript, organization, website, breadcrumbs, faq as faqLd, type Node, type Trail } from '@almash/kit/src/seo/jsonld.ts';
 import { SITE } from '@/lib/site';
 import { GROUPS } from '@/features/search/dialog-items';
 import { pct } from '@/features/site/figures';
+import { OFFER_FAMILIES, keyPageOpen } from '@/features/site/key-pages';
+import { OfferBar } from '@/features/site/OfferBar';
 import { publicSettings } from '@/server/public';
 import { siteData } from '@/server/site-data';
 import { ChatDock, CookieChoices, SearchButton, SiteScripts } from './site-client';
@@ -40,7 +42,7 @@ export function Faq({ items }: { items: ReadonlyArray<{ question: string; answer
 
 const Logo = () => <Link className="logo" href="/" aria-label="PiggyBank home"><PigMark size={30} /><span><b>Piggy</b>Bank</span></Link>;
 
-export async function Shell({ children, path, trail, ld = [], faq, wide }: { children: React.ReactNode; path: string; trail?: Trail; ld?: Array<Node | null>; faq?: ReadonlyArray<{ question: string; answer: string }>; /** the page draws its own full-width sections */ wide?: boolean }) {
+export async function Shell({ children, path, trail, ld = [], faq, wide, offers = true }: { children: React.ReactNode; path: string; trail?: Trail; ld?: Array<Node | null>; faq?: ReadonlyArray<{ question: string; answer: string }>; /** the page draws its own full-width sections */ wide?: boolean; /** false on a page that offers no card */ offers?: boolean }) {
   const [s, d] = await Promise.all([publicSettings(), siteData()]);
   const nodes = [...ld, trail ? breadcrumbs(SITE, trail, path) : null, faq?.length ? faqLd(faq) : null];
   const groups = MENU.filter((m) => m.children), single = MENU.filter((m) => !m.children);
@@ -59,12 +61,12 @@ export async function Shell({ children, path, trail, ld = [], faq, wide }: { chi
         </div>
       </div></header>
       {trail && <Crumbs trail={trail} />}
-      <main id="main">{children}</main>
+      <main id="main">{children}{offers && d && OFFER_FAMILIES.test(path) && <OfferBar d={d} />}</main>
       <footer className="site-foot"><div className="wrap">
         <div className="foot-top">
           <div className="foot-brand"><Logo /><p>A crypto card you get and manage in Telegram.</p><TelegramButton from={path} label="Open the bot" /></div>
-          {groups.map((g) => <nav key={g.label} aria-label={g.label}><h2>{g.label}</h2><ul>{g.children!.map((c) => <li key={c.href}><Link href={c.href}>{c.label}</Link></li>)}{single.filter((c) => c.href === (g.label === 'Card' ? '/fees' : g.label === 'Coins' ? '/compare' : '')).map((c) => <li key={c.href}><Link href={c.href}>{c.label === 'Compare' ? 'Compare cards' : c.label}</Link></li>)}</ul></nav>)}
-          <nav aria-label="Company"><h2>Company</h2><ul>{COMPANY.map((c) => <li key={c.href}><Link href={c.href}>{c.label}</Link></li>)}<li><Link href="/play">Games</Link></li></ul></nav>
+          {groups.map((g) => <nav key={g.label} aria-label={g.label}><h2>{g.label}</h2><ul>{[...g.children!, ...(g.label === 'Card' ? CARD_KINDS : [])].map((c) => <li key={c.href}><Link href={c.href}>{c.label}</Link></li>)}{single.filter((c) => c.href === (g.label === 'Card' ? '/fees' : g.label === 'Coins' ? '/compare' : '')).map((c) => <li key={c.href}><Link href={c.href}>{c.label === 'Compare' ? 'Compare cards' : c.label}</Link></li>)}</ul></nav>)}
+          <nav aria-label="Company"><h2>Company</h2><ul>{COMPANY.filter((c) => keyPageOpen(c.href, d)).map((c) => <li key={c.href}><Link href={c.href}>{c.label}</Link></li>)}<li><Link href="/play">Games</Link></li></ul></nav>
         </div>
         <div className="foot-legal">
           <ul>{LEGAL_LINKS.map((c) => <li key={c.href}><Link href={c.href}>{c.label}</Link></li>)}<li><CookieChoices /></li></ul>

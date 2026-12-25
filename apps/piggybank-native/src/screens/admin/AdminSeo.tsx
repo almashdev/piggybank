@@ -3,6 +3,7 @@ import { when, type FieldDef } from '../../admin-form';
 import { Act, Form, Page, Section, Status, Tiles, rd } from './kit';
 
 interface Seo {
+  /** absent while an older website answers */ missing?: Array<{ key: string; title: string; note: string; subject?: string; labels?: string[] }>;
   coins: Array<{ slug: string; symbol: string; name: string; accepted: boolean }>; pairs: Array<{ coin: string; network: string; accepted: boolean }>;
   wallets: Array<{ slug: string; name: string; kind: string; listed: boolean }>; cards: Array<{ slug: string; name: string; listed: boolean }>;
   facts: Array<{ id: number; subject: string; label: string; value: string; source: string; as_of: string }>; redirects: Array<{ from_path: string; to_path: string; code: number }>;
@@ -25,6 +26,8 @@ export function AdminSeo() {
     blocks={({ s, g, t }, reload) => [
       { id: 'intro', node: <Section title="SEO and facts" hint="Which coins, networks, wallets and cards have pages, and the facts shown on them. A page is public once its terms are on, and indexable once it has enough facts. Enter only numbers the card issuer has confirmed. Wording about legality, identity checks or guarantees is refused." /> },
       { id: 'tiles', node: <Tiles items={[{ k: 'Pages in the sitemap', v: s.indexable }, { k: 'Pages passing the fact count', v: s.pages.length }, { k: 'Facts', v: s.facts.length }, { k: 'Waiting for IndexNow', v: s.indexnow_waiting }]} /> },
+      ...((s.missing ?? []).length ? [{ id: 'miss-h', node: <Section title={`Facts still missing (${s.missing!.length})`} hint="Each page waits for these. Add a fact with the button of this screen, using the subject shown." /> }] : []),
+      ...(s.missing ?? []).map((m) => ({ id: `m-${m.key}`, find: `${m.title} ${m.subject ?? ''}`, node: <Row title={m.title} detail={`${m.note}${m.subject ? ` Subject: ${m.subject}. Ask for: ${(m.labels ?? []).join(', ')}.` : ''}`} /> })),
       ...s.facts.map((f) => ({ id: `f-${f.id}`, find: `${f.subject} ${f.label} ${f.value}`, node: <Section title={`${f.label}: ${f.value}`} hint={`${f.subject}. ${f.source}, ${f.as_of}`}><Act title="Remove" name="seo_fact_delete" p={{ id: f.id }} confirm="Remove this fact?" onDone={reload} /></Section> })),
       ...s.coins.map((c) => ({ id: `c-${c.slug}`, find: `${c.symbol} ${c.name}`, node: <Section title={`${c.symbol} (${c.name})`} hint="Accepted by the card"><Status s={c.accepted ? 'active' : 'off'} /><Act title={c.accepted ? 'Switch off' : 'Switch on'} name="seo_term_set" p={{ kind: 'coin', slug: c.slug, on: !c.accepted }} onDone={reload} /></Section> })),
       ...s.pairs.map((x) => ({ id: `p-${x.coin}/${x.network}`, find: `${x.coin} ${x.network}`, node: <Section title={`${x.coin.toUpperCase()} on ${x.network}`} hint="Coin and network route"><Status s={x.accepted ? 'active' : 'off'} /><Act title={x.accepted ? 'Switch off' : 'Switch on'} name="seo_term_set" p={{ kind: 'pair', slug: x.coin, network: x.network, on: !x.accepted }} onDone={reload} /></Section> })),

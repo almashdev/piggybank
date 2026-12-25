@@ -9,7 +9,7 @@ export const ABOUT = {
   title: 'About PiggyBank, the crypto card',
   description: 'Who runs PiggyBank, what the card does and does not do, how support works in Telegram and how we keep this website free of trackers.',
   h1: 'Spend the crypto you already hold',
-  lead: 'PiggyBank is a crypto card you top up with crypto and use wherever cards are accepted, run from one Telegram chat.',
+  lead: 'PiggyBank is a crypto card you top up with crypto and use wherever cards are accepted: virtual or physical, run from one Telegram chat.',
   sections: [
     { h2: 'What the card does', paras: [['You choose a coin and a network in the bot, send to the address it shows, and the balance lands on your card once the network confirms. Then you pay like any card. Your balance and your recent payments are in the bot whenever you want them. See ', L('how it works', '/how-it-works'), ', the ', L('three tiers', '/tiers'), ' and the ', L('coins and networks', '/spend'), ' it takes.']] },
     { h2: 'What it does not do', paras: [['PiggyBank is not an exchange, a wallet for holding savings or an investment product, and nothing here tells you what to buy, sell or hold. The card is provided by our card issuer, which keeps the card details; this website never sees a card number.']] },

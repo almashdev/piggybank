@@ -5,3 +5,5 @@
   .iv-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .iv-table :is(table, tbody, tr, th, td) { display: block; } .iv-table tr { border-bottom: 1px solid var(--line); padding: 8px 0; } .iv-table tbody :is(th, td) { border: 0; padding: 2px 0; }
   .iv-table td::before { content: attr(data-label) ': '; color: var(--text-2); font-size: 0.875rem; }
 }
+/* the deck ends with the updates; the kit's line about where the text files live is for the team, not for an investor */
+.iv #updates > .lr-small:not(article *) { display: none; }

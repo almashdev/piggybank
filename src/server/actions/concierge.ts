@@ -30,8 +30,9 @@ export const bizQuoteAction = async (_: FormState, fd: FormData) => run(B, 'Quot
   const [token, network] = String(fd.get('route') ?? '/').split('/');
   const amount = Number(fd.get('amount'));
   if (!Number.isFinite(amount)) throw Object.assign(new Error('Enter an amount above zero.'), { code: '22023' });
-  const q = await call<{ email: string; pay_amount: string; token: string; network: string; offer: string; business_id?: string }>('biz_quote', { p_sid: sid, p_request: String(fd.get('request')), p_amount: amount, p_token: token, p_network: network });
-  await queueEmail('concierge_quote', q.email, { offer: q.offer, amount: `${q.pay_amount} ${q.token}`, network: q.network }, undefined, q.business_id);
+  const q = await call<{ email: string | null; pay_amount: string; token: string; network: string; offer: string; business_id?: string }>('biz_quote', { p_sid: sid, p_request: String(fd.get('request')), p_amount: amount, p_token: token, p_network: network });
+  // a person who joined in Telegram has no email address: the database sends the price to the chat
+  if (q.email) await queueEmail('concierge_quote', q.email, { offer: q.offer, amount: `${q.pay_amount} ${q.token}`, network: q.network }, undefined, q.business_id);
 });
 export const promoAction = async (_: FormState, fd: FormData) => run(C, 'Code added. The discount is taken off when the business sends its price.', (sid) => call('cg_promo_apply', { p_sid: sid, p_request: String(fd.get('request')), p_code: String(fd.get('code') ?? '') }));
 export const reviewAction = async (_: FormState, fd: FormData) => run(C, 'Thank you. A person reads every review before it is shown.', (sid) => call('ch_review_save', { p_sid: sid, p_request: String(fd.get('request')), p_rating: Number(fd.get('rating')), p_body: String(fd.get('body') ?? '') }));

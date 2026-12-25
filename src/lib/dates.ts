@@ -15,5 +15,5 @@ type In = string | number | Date | null | undefined;
 export const whenUtc = (iso: In): string => { const p = iso == null || iso === '' ? null : parts(iso); return p ? `${p.d} ${SHORT[p.m - 1]}, ${p.h}:${p.min} UTC` : ''; };
 /** "14 November 2026" */
 export const longDate = (iso: In): string => { const p = iso == null || iso === '' ? null : parts(iso); return p ? `${p.d} ${MONTHS[p.m - 1]} ${p.y}` : ''; };
-/** "14/11/2026" */
+/** "14/11/2026", for a file or a narrow table */
 export const numDate = (iso: In): string => { const p = iso == null || iso === '' ? null : parts(iso); return p ? `${String(p.d).padStart(2, '0')}/${String(p.m).padStart(2, '0')}/${p.y}` : ''; };

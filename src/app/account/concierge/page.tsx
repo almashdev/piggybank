@@ -7,7 +7,7 @@ import { publicSettings } from '@/server/public';
 import { cancelRequestAction, fakePayAction, promoAction, requestOfferAction, reviewAction } from '@/server/actions/concierge';
 import { ConciergePay, CopyButton } from '@/features/card/client';
 import { Ask, Empty, Fold, Footer, Section } from '@/features/card/ui';
-import { at, label, usd } from '@/features/card/format';
+import { at, label, usd, networkName, routeName } from '@/features/card/format';
 import { CATS, details, STABLE, type Req } from '@/features/concierge/request';
 
 export const metadata = { title: 'Concierge' };
@@ -39,7 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
         {!ro && r.confirmations === null && STABLE.includes(r.token ?? '') && <ConciergePay id={r.id} totalCents={Math.round(Number(r.amount) * 100)} balance={home.balance_cents} points={pts.hold ? 0 : pts.available} min={pts.min} pointCents={pts.point_cents} x={pts.concierge_x} />}
         <div style={{ marginTop: 16 }}><Fold title="Pay in crypto instead" open={!STABLE.includes(r.token ?? '')}><dl className="kv" translate="no">
           <dt>Send exactly</dt><dd><strong>{`${Number(r.pay_amount).toFixed(6)} ${r.token}`}</strong><small className="hint" style={{ display: 'block' }}>The exact amount is how we match your payment. Do not round it.</small></dd>
-          <dt>Network</dt><dd>{r.network}<small className="hint" style={{ display: 'block' }}>{`Only ${r.token} on ${r.network}. Another network does not arrive.`}</small></dd>
+          <dt>Network</dt><dd>{networkName(r.network ?? '')}<small className="hint" style={{ display: 'block' }}>{`Only ${routeName(r.token ?? '', r.network ?? '')}. Another network does not arrive.`}</small></dd>
           <dt>To this address</dt><dd className="code">{r.address}</dd></dl>
           <div className="row"><CopyButton text={r.address ?? ''} label="Copy address" /><CopyButton text={Number(r.pay_amount).toFixed(6)} label="Copy amount" /></div>
           {st.mode === 'fake' && <div style={{ marginTop: 12 }}><ActionForm action={fakePayAction} submit="Send a test payment" className="inline" quiet><input type="hidden" name="request" value={r.id} /><span className="hint">Test chain: no real money moves.</span></ActionForm></div>}</Fold></div>

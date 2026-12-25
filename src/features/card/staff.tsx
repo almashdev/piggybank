@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Badge, Do, Table, Tiles, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
 import { settle } from '@/lib/settle';
-import { label, pts, usd } from './format';
+import { label, pts, usd, declineWord } from './format';
 import type { CardJson, TxJson } from './ui';
 
 // The team's mirror of one cardholder's card side (staff see it; Admins also act). No card number exists here to show.
@@ -31,7 +31,7 @@ export function CardMoney({ h, admin, path }: { h: H; admin: boolean; path: stri
     <Table rows={h.deposits} rowKey={(d) => d.id} empty="No top-ups." cols={[{ label: 'When', cell: (d) => when(d.at) }, { label: 'Sent', cell: (d) => `${d.amount} ${d.asset}` }, { label: 'Status', cell: (d) => <Badge s={d.status} /> }, { label: 'Check', cell: (d) => label(d.screening) },
       { label: 'Added', cell: (d) => (d.status === 'held' && d.waiting ? 'Waiting for a second Admin' : admin && d.status === 'held' ? <Do tier="admin" name="card_deposit_release" path={path} set={{ id: d.id }} submit="Ask to release it" done="Waiting for a second Admin." confirm="A second Admin confirms the release. The money is added to the balance only then."><label className="label" htmlFor={`rate-${d.id}`}>Rate in USD (empty: the market rate stored with it)</label><input className="input" id={`rate-${d.id}`} name="rate" inputMode="decimal" placeholder="Market rate" /></Do> : d.net_cents ? usd(d.net_cents) : '') }]} />
     <h2>Recent payments</h2>
-    <Table rows={h.txs.slice(0, 30)} rowKey={(t) => t.id} empty="No payments." cols={[{ label: 'When', cell: (t) => when(t.at) }, { label: 'Where', cell: (t) => `${t.merchant}${t.mcc ? ` (${t.mcc})` : ''}` }, { label: 'Amount', cell: (t) => usd(t.amount_cents) }, { label: 'Status', cell: (t) => (t.decline_code ? <>{<Badge s="declined" />} {label(t.decline_code)}</> : <Badge s={t.status} />) }]} />
+    <Table rows={h.txs.slice(0, 30)} rowKey={(t) => t.id} empty="No payments." cols={[{ label: 'When', cell: (t) => when(t.at) }, { label: 'Where', cell: (t) => `${t.merchant}${t.mcc ? ` (${t.mcc})` : ''}` }, { label: 'Amount', cell: (t) => usd(t.amount_cents) }, { label: 'Status', cell: (t) => (t.decline_code ? <>{<Badge s="declined" />} {declineWord(t.decline_code)}</> : <Badge s={t.status} />) }]} />
     <h2>Balance movements, 90 days</h2>
     <Table rows={h.ledger.slice(0, 100)} rowKey={(l) => l.at + l.memo + l.cents} empty="No movements." cols={[{ label: 'When', cell: (l) => when(l.at) }, { label: 'What', cell: (l) => l.memo }, { label: 'Amount', cell: (l) => usd(l.cents) }]} />
   </>);
