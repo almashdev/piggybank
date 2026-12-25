@@ -159,3 +159,8 @@
 .main .akag button { border-radius: var(--r-pill); font-weight: 650; } .main .akag details > summary::before { border: 0; transform: none; }
 .factform > .field:has([name='perks']) { grid-column: span 2; } @media (max-width: 39.99rem) { .factform > .field:has([name='perks']) { grid-column: auto; } }
 @media (min-width: 40rem) and (max-width: 74.99rem) { .tbl td { min-width: 3.25rem; } .tbl :is(td, th) { padding-inline: 10px; } }
+
+/* a field in a one-line form carries its name above it, so it can still be read once it is filled in */
+.fl { display: inline-grid; gap: 4px; min-width: 0; max-width: 100%; } .fl > span { font-size: .875rem; color: var(--text-2); }
+.inline:has(> .fl) { align-items: flex-end; }
+@media (max-width: 39.99rem) { .main .inline > .fl { flex: 1 1 100%; } .main .inline > .fl > .input { width: 100%; } }

@@ -15,8 +15,8 @@ export default async function Page() {
     <p className="hint">Works as decides which staff agreement a person signs. Compliance gives a person the compliance reviews.</p>
     <section className="panel"><h2>Invite</h2>
       <ActionForm action={inviteStaff} submit="Invite" className="inline" small>
-        <input className="input" name="name" aria-label="Name" placeholder="Name" required maxLength={120} /><input className="input" name="email" type="email" aria-label="Email" placeholder="Email" required />
-        <select className="input" name="role" aria-label="Role"><option value="support">Support</option><option value="growth">Growth</option><option value="admin">Admin</option></select>
+        <label className="fl"><span>Name</span><input className="input" name="name" required maxLength={120} /></label><label className="fl"><span>Email</span><input className="input" name="email" type="email" required /></label>
+        <label className="fl"><span>Role</span><select className="input" name="role"><option value="support">Support</option><option value="growth">Growth</option><option value="admin">Admin</option></select></label>
       </ActionForm></section>
     {rows.map((s) => <section className="panel" key={s.id}><h2>{s.name} <Badge s={s.status} />{s.locked && <> <span className="badge badge--hot">Locked for now</span></>}</h2>
       <p className="muted">{s.email} · {s.role.replace('_', ' ')} · second step {s.enrolled ? 'set up' : 'not set up yet'} · {s.last_seen_at ? `last seen ${when(s.last_seen_at)}` : 'never signed in'}</p>

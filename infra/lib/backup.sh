@@ -439,7 +439,7 @@ backup_restore() {
   pg_super_tool pg_restore "${db}_restored" < "$w/dump.pgc" > "$w/restore-live.log" 2>&1 || die "pg_restore into ${db}_restored failed: $(tail -n 3 "$w/restore-live.log")"
   # stop the business, swap names in one transaction, re-apply settings and grants, start again
   color=$(web_color "$s"); [ -z "$color" ] || compose_project "$s" stop "web-$color" || true
-  old="${db}_before_$(date -u +%Y%m%d%H%M)"
+  old="${db}_before_$(date -u +%Y%m%d%H%M%S)"
   pg_super postgres -Atc "select pg_terminate_backend(pid) from pg_stat_activity where datname in ('$db', '${db}_restored') and pid <> pg_backend_pid()" > /dev/null
   printf 'begin;\nalter database %s rename to %s;\nalter database %s_restored rename to %s;\ncommit;\n' "$db" "$old" "$db" "$db" | pg_super postgres > /dev/null
   cmd_db_create "$s"

@@ -271,3 +271,5 @@ form:has([data-testid="play-reveal"]) > :not([data-testid="play-reveal"]):not(:h
 .site details.panel > summary::after { content: ''; flex: none; width: 10px; height: 10px; border: solid var(--pink); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -3px; } .site details.panel[open] > summary::after { rotate: 225deg; translate: 0 3px; } .site details.panel[open] { padding-bottom: var(--s-4); }
 .site .facts :is(th, td) { overflow-wrap: break-word; hyphens: manual; } @media (max-width: 30rem) { .site .facts th { width: 46%; } }
 .site .ticks + .hint { margin-top: var(--s-4); } .site main:not(.crumbs + main) > .page { padding-top: var(--s-7); }
+/* on a tablet or an open folding phone the label would lie over the text: the button is its picture only, in the side margin */
+@media (min-width: 48rem) and (max-width: 71.99rem) { html .site .btn.chat-open { font-size: 0; gap: 0; width: 52px; height: 52px; padding: 0; justify-content: center; } }
