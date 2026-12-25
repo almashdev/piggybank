@@ -59,7 +59,7 @@ Each line starts when the owner step in brackets is done. Commands run on the se
 | G | (8) `pb env piggybank` | "0 needed settings missing" |
 | H | (9) `pb deploy-key piggybank --host <address>` prints the three GitHub values. In the repository's variables set `SERVER_READY` to `true`, then run the `ci` workflow on `main` with target `production` | The `deploy` job is green; its last step reads `https://piggybank.cards/api/health` |
 | I | `pb admin create piggybank <owner's email> "<name>"` in the owner's console, so that only the owner sees the password | It refuses to run a second time |
-| J | Switch the two DNS records to proxied, SSL mode Full (strict), "Always Use HTTPS" off | `curl -I https://piggybank.cards` shows `server: cloudflare` and 200; `https://www.piggybank.cards` goes to the bare name |
+| J | Switch the two DNS records to proxied, SSL mode Full (strict), "Always Use HTTPS" off. Under Rules, Settings, Managed Transforms, turn on "Add visitor location headers": the live map needs it to place a visitor | `curl -I https://piggybank.cards` shows `server: cloudflare` and 200; `https://www.piggybank.cards` goes to the bare name |
 | K | (10) Bot: nothing to run. Within 15 minutes the site sets the bot's commands and address by itself | Send `/start` to the bot: a lead appears at https://piggybank.cards/staff/leads |
 | L | `pb backup run`, `pb backup files`, `pb health`; then the GitHub workflow `restore-test` | `pb health` ends without a FAULT; the workflow restores every database from the bucket |
 | M | (12) Submit the sitemap in Search Console and Bing | Search Console shows the sitemap as read |
