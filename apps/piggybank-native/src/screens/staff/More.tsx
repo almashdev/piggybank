@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { Button, H1, Row, Screen, H2 } from '../../ui/ui';
 import { space } from '../../ui/theme';
 import { useAuth } from '../../auth';
+import { mayOpen } from '../../growthRole';
 import { useNav } from '../../nav';
 
 // Every team page the site's side menu lists, in the same order, and the sign-out.
@@ -21,7 +22,7 @@ export function More() {
     <Screen>
       <H1>More</H1>
       {staff ? <H2>{`${staff.name} · ${staff.role.replace('_', ' ')}`}</H2> : null}
-      {MENU.map(([name, title, detail]) => <Row key={name} title={title} detail={detail} onPress={() => push(name)} />)}
+      {MENU.filter(([name]) => mayOpen(staff?.role, name)).map(([name, title, detail]) => <Row key={name} title={title} detail={detail} onPress={() => push(name)} />)}
       <View style={{ paddingTop: space.l }}><Button title="Sign out" kind="quiet" confirm={{ title: 'Sign out?', body: 'This ends your team session on this phone.', yes: 'Sign out' }} onPress={signOutStaff} /></View>
     </Screen>
   );

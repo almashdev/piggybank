@@ -9,6 +9,8 @@ export const ACT_OPS = new Set(['card_freeze', 'card_unfreeze', 'card_rename', '
   'pause_set', 'pause_end', 'low_balance', 'pin_set', 'sessions_end', 'session_end', 'email_change_cancel', 'quote_cancel', 'deposit_accept', 'deposit_refund', 'redeem', 'redeem_undo', 'redeem_merch', 'tier_buy',
   'concierge_pay', 'dispute_open', 'dispute_withdraw', 'case_reply', 'support_open', 'not_me', 'leaderboard_set', 'fraud_ok', 'threeds', 'card_activate', 'allow_once', 'card_lock', 'card_category', 'sub_allow',
   'support_send', 'recovery_open', 'vault_pref', 'vault_wait', 'tier_renew', 'wallet_notify', 'concierge_request']);
+/** What the card issuer hears at once, so the page and the app show the result and not "in a minute" (the tick stays the safety net). */
+export const ISSUER_OPS = new Set(['card_freeze', 'card_unfreeze', 'card_new', 'card_delete', 'card_activate', 'lost_freeze', 'lost_found', 'lost_gone', 'pause_set', 'pause_end', 'not_me', 'fraud_ok', 'threeds', 'allow_once', 'card_controls', 'card_category', 'card_limits', 'merchant_block']);
 
 export type Prim = string | number | boolean;
 /** Only flat text, number and true/false values with plain names reach the database, like the site's form fields. */

@@ -29,6 +29,7 @@ test('every link into the app opens its own place (audit 1, 2, 35)', () => {
   assert.equal(placeOf(`https://evil.test/account/verify?t=${T}`), null);
   assert.equal(placeOf('https://piggybank.cards.evil.test/fees'), null);
   assert.deepEqual(placeOf(`https://piggybank.cards/account/email?t=${T}`), { k: 'email', t: T });
+  assert.deepEqual(placeOf(`https://piggybank.cards/account/email?stop=${T}`), { k: 'email', t: T, stop: true });
   assert.deepEqual(placeOf(`https://piggybank.cards/account/confirm?t=${T}`), { k: 'go', portal: 'card', tab: 'card', name: 'AccountConfirm', params: { t: T } });
   assert.equal(placeOf(`https://piggybank.cards/investor/in/${T}`)?.k, 'investor');
   assert.deepEqual(placeOf('/account/transactions'), { k: 'go', portal: 'card', tab: 'activity' });

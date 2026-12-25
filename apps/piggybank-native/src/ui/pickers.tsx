@@ -38,8 +38,8 @@ const HOURS: Array<[string, string]> = Array.from({ length: 24 }, (_, h) => [Str
 export const HourField = (p: { label: string; value: string; onChange: (v: string) => void; none?: string }) => <PickField label={p.label} value={p.value} onChange={p.onChange} options={[['', p.none ?? 'None'], ...HOURS]} />;
 const TIMES: Array<[string, string]> = Array.from({ length: 48 }, (_, i) => { const t = `${String(i >> 1).padStart(2, '0')}:${i % 2 ? '30' : '00'}`; return [t, t]; });
 
-/** A day (2026-12-24), or a day and a time (2026-12-24T09:30) with `time`. An empty value is allowed: Clear puts it back. */
-export function DateField({ label, value, onChange, time }: { label: string; value: string; onChange: (v: string) => void; time?: boolean }) {
+/** `min`: the first day that can be chosen. A day (2026-12-24), or a day and a time (2026-12-24T09:30) with `time`. An empty value is allowed: Clear puts it back. */
+export function DateField({ label, value, onChange, time, min }: { label: string; value: string; onChange: (v: string) => void; time?: boolean; min?: string }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
   const { day, clock } = splitStamp(value);
@@ -62,8 +62,8 @@ export function DateField({ label, value, onChange, time }: { label: string; val
         {grid.map((w, i) => (
           <View key={i} style={{ flexDirection: 'row' }}>
             {w.map((d, j) => d ? (
-              <Pressy key={d} style={{ flex: 1 }} label={niceDate(d)} selected={d === day} onPress={() => { set(d, clock); if (!time) setOpen(false); }}>
-                <View style={{ alignSelf: 'center', width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: d === day ? c.ink : 'transparent', borderWidth: d === today ? 1 : 0, borderColor: c.ink }}><Text allowFontScaling={false} style={{ color: d === day ? c.onInk : c.text, fontSize: 16, fontWeight: d === day ? '800' : '500' }}>{Number(d.slice(8))}</Text></View>
+              <Pressy key={d} style={{ flex: 1 }} label={niceDate(d)} selected={d === day} disabled={!!min && d < min} onPress={() => { set(d, clock); if (!time) setOpen(false); }}>
+                <View style={{ alignSelf: 'center', width: 40, height: 40, borderRadius: 20, opacity: min && d < min ? 0.35 : 1, alignItems: 'center', justifyContent: 'center', backgroundColor: d === day ? c.ink : 'transparent', borderWidth: d === today ? 1 : 0, borderColor: c.ink }}><Text allowFontScaling={false} style={{ color: d === day ? c.onInk : c.text, fontSize: 16, fontWeight: d === day ? '800' : '500' }}>{Number(d.slice(8))}</Text></View>
               </Pressy>) : <View key={j} style={{ flex: 1 }} />)}
           </View>))}
         {time ? <PickField label="Time" value={clock || '09:00'} options={TIMES} onChange={(t) => set(day || today, t)} /> : null}

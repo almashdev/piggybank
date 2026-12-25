@@ -2,6 +2,7 @@
 // names only. It refuses any database that is not on this machine.
 import { execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 export async function fixtures(s) {
   if (!/@(127\.0\.0\.1|localhost)[:/]/.test(s.db)) throw new Error('Only a local sample database.');
@@ -17,6 +18,12 @@ export async function fixtures(s) {
     select ${ben}, (select id from pb.card where cardholder_id = ${ben} order by created_at limit 1), 'auth_render_${i}', 'tx_render_${i}', 'purchase', '${st}', ${c}, ${st === 'settled' ? c : 'null'}, '${m}', 'm_render_${m.replace(/\W/g, '')}', ${mcc}, 'US', '${ch}', ${st === 'declined' ? `'limit_exceeded'` : 'null'}, now() - interval '${h} hours', ${st === 'settled' ? `now() - interval '${h - 1} hours'` : 'null'} on conflict do nothing`));
   sql(`update pb.card_tx set merchant_name = 'Cedar Cafe' where merchant_name = 'SMOKE CAFE'; update pb.card_tx set merchant_name = 'Bright Electronics' where merchant_name = 'BIG SHOP';`);
   [['card_auth_ok', 'Payment at Corner Grocer', '$36.45 at Corner Grocer. You earned 36 points.', '/account/transactions'], ['fund_credited', 'Your top-up is on your card', 'It took 2 minutes and one fee. Your balance is ready to spend.', '/account/topup']].forEach(([code, t, b, l], i) => sql(`insert into pb.holder_notice (cardholder_id, code, title, body, link, dedupe) values (${ben}, '${code}', '${t}', '${b}', '${l}', 'render_${i}') on conflict do nothing`));
+  // a card in the post, points to use, a payment to approve, a price from a business, so those parts of the screens show
+  sql(`update pb.card_shipment set status = 'shipped', tracking = 'SAMPLE123', shipped_at = now() where card_id in (select id from pb.card where cardholder_id = ${ben} and status = 'pending_ship');
+    insert into pb.points_lot (cardholder_id, source, pts, state, available_at, note) select ${ben}, 'spend', 30000, 'available', now() - interval '1 day', 'render' where not exists (select 1 from pb.points_lot where note = 'render');
+    insert into pb.threeds (challenge_id, card_id, cardholder_id, amount_cents, merchant_name, expires_at) select 'render_3ds', id, ${ben}, 12950, 'Harbour Books', now() + interval '3 hours' from pb.card where cardholder_id = ${ben} and kind = 'virtual' limit 1 on conflict do nothing;
+    insert into pb.concierge_request (cardholder_id, offer_id, business_id, note, status, amount, price, token, network, address, pay_amount, quoted_at, expires_at, category, date_from, date_to, budget_usd)
+      select ${ben}, id, business_id, 'Two people, near the station', 'quoted', 120, 120, 'USDT', 'trc20', 'TSampleAddressForTheRenderOnly0000', 120.004321, now(), now() + interval '20 hours', 'stay', current_date + 20, current_date + 22, 500 from pb.offer where not exists (select 1 from pb.concierge_request where note = 'Two people, near the station' and cardholder_id = ${ben}) limit 1;`);
   const post = async (path, body, token) => (await fetch(`${s.base}/api/m/v1${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-pb-build': '1', 'cf-connecting-ip': '192.0.2.78', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) })).json();
   const use = await post('/investor/use-link', { link: `https://piggybank.cards/investor/in/${inv}` });
   if (!use.ok) throw new Error(`investor sign-in: ${JSON.stringify(use)}`);
@@ -26,6 +33,11 @@ export async function fixtures(s) {
     const r = await post('/auth/exchange', { token: t }); if (!r.ok) throw new Error(`sign-in: ${JSON.stringify(r)}`); return r.data.token;
   };
   const card = await signIn('ben2@example.test'), biz = await signIn('biz@example.test');
+  const act = (op, p) => post('/account/act', { op, p }, card);
+  await act('pin_set', { new_pin: '284917' });
+  const made = await act('card_new', { kind: 'virtual', nickname: 'Subscriptions', lock: true, monthly_usd: '40' });
+  if (made.ok) sql(`update pb.card set status = 'active', last4 = '4417', lock_merchant_id = 'm_render_Streamwell', lock_merchant_name = 'Streamwell' where cardholder_id = ${ben} and nickname = 'Subscriptions' and status <> 'terminated'`);
+  if (sql(`select count(*) from pb.support_photo where cardholder_id = ${ben}`) === '0') await post('/account/support/photo', { data: readFileSync(new URL('../../assets/icon.png', import.meta.url)).toString('base64'), body: 'This is the page I see.' }, card);
   const one = (q) => sql(q).split('\n')[0] || null;
   const id = {
     tx: one(`select id from pb.card_tx where cardholder_id = ${ben} and merchant_name = 'Corner Grocer'`), txBad: one(`select id from pb.card_tx where cardholder_id = ${ben} and status = 'declined' limit 1`), card: one(`select id from pb.card where cardholder_id = ${ben} and kind = 'virtual' and status = 'active' limit 1`) ?? one(`select id from pb.card where cardholder_id = ${ben} limit 1`),

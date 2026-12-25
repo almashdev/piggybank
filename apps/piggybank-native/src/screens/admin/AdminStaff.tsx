@@ -7,7 +7,7 @@ import { useAuth } from '../../auth';
 import { Act, Form, Page, Section, Status, rd } from './kit';
 
 interface S { id: string; name: string; email: string; role: string; status: string; enrolled: boolean; last_seen_at: string | null }
-const invite: FieldDef[] = [{ key: 'name', label: 'Name', required: true }, { key: 'email', label: 'Email', kind: 'email', required: true }, { key: 'role', label: 'Role', kind: 'select', options: [['support', 'Support'], ['admin', 'Admin']], init: 'support' }];
+const invite: FieldDef[] = [{ key: 'name', label: 'Name', required: true }, { key: 'email', label: 'Email', kind: 'email', required: true }, { key: 'role', label: 'Role', kind: 'select', options: [['support', 'Support'], ['growth', 'Growth'], ['admin', 'Admin']], init: 'support' }];
 // Team (super admin only): who can sign in. Suspending someone ends their access on their very next click.
 export function AdminStaff() {
   const { staff } = useAuth();
@@ -24,6 +24,7 @@ export function AdminStaff() {
           {s.id === staff.staff_id || s.role === 'super_admin' ? null : <>
             {s.status === 'suspended' ? <Act title="Reactivate" tier="super" name="staff_set_status" p={{ id: s.id, status: 'active' }} onDone={reload} /> : <Act title="Suspend" tier="super" name="staff_set_status" p={{ id: s.id, status: 'suspended' }} confirm={`Suspend ${s.name}?`} onDone={reload} />}
             <Act title={s.role === 'admin' ? 'Make support' : 'Make admin'} tier="super" name="staff_set_role" p={{ id: s.id, role: s.role === 'admin' ? 'support' : 'admin' }} confirm={`Change the role of ${s.name}?`} onDone={reload} />
+            {s.role === 'growth' ? null : <Act title="Make growth" tier="super" name="staff_set_role" p={{ id: s.id, role: 'growth' }} confirm={`${s.name} opens only the growth desk, social and visitors.`} onDone={reload} />}
             <Act title="Reset second step" tier="super" name="second_factor_reset" p={{ id: s.id }} confirm={`Reset the second step of ${s.name}?`} onDone={reload} /></>}
         </Section>) }))]} />;
 }

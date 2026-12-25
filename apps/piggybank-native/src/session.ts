@@ -5,7 +5,8 @@ import { Platform } from 'react-native';
 import * as Application from 'expo-application';
 import { createClient } from '@almash/kit/native-app/api-core';
 import { createApi } from './api';
-import { timed } from './net';
+import * as Crypto from 'expo-crypto';
+import { timed, withHeader } from './net';
 import { demo } from './demo';
 
 // The tokens live in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked. The
@@ -39,7 +40,18 @@ export const rememberStaff = (me: StaffMe): Promise<void> => staffWho.set(JSON.s
 type Who = 'customer' | 'staff' | 'investor';
 let tell: (who: Who) => void = () => {};
 export const onEnded = (f: (who: Who) => void): void => { tell = f; };
-const raw = (sample ?? fetch) as unknown as Parameters<typeof timed>[0];
+// A random name for this install, made once and kept in the Keychain or Keystore. The server knows a phone again by it, so a sign-in
+// on the same phone raises no alert. It says nothing about the phone or the person.
+const INSTALL = 'piggybank.install';
+let install: Promise<string | null> | null = null;
+const installId = () => (install ??= (async () => {
+  const had = await SecureStore.getItemAsync(INSTALL, opts).catch(() => null);
+  if (had) return had;
+  const id = `${Crypto.randomUUID()}${Crypto.randomUUID()}`.replace(/-/g, '');
+  await SecureStore.setItemAsync(INSTALL, id, opts).catch(() => {});
+  return id;
+})());
+const raw = (sample ?? withHeader(fetch as unknown as Parameters<typeof withHeader>[0], 'x-pb-install', installId)) as unknown as Parameters<typeof timed>[0];
 const client = (who: Who | null, token: () => Promise<string | null>) => createClient(apiBase, build, 'x-pb-build', token, timed(raw, who ? () => tell(who) : undefined));
 
 export const api = createApi(apiBase, build, getToken, timed(raw, () => tell('customer')));
@@ -81,4 +93,4 @@ export const door = {
   pushRegister: (token: string, platform: 'ios' | 'android', device: string) => staffHttp.post<Record<string, never>>('/staff/push', { token, platform, device }),
   pushRemove: (token: string | null) => staffHttp.post<Record<string, never>>('/staff/push/remove', { token })
 };
-export interface StaffMe { staff_id: string; email: string; name: string; role: 'super_admin' | 'admin' | 'support'; aal: 'aal1' | 'aal2'; enrolled: boolean; expires_at: string }
+export interface StaffMe { staff_id: string; email: string; name: string; role: 'super_admin' | 'admin' | 'support' | 'growth'; aal: 'aal1' | 'aal2'; enrolled: boolean; expires_at: string }

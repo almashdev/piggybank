@@ -11,6 +11,7 @@ import { addressFrom, sealAddress } from '@/features/card/address';
 import { env } from '@/lib/server/env';
 import { proveFirst, Refusal } from '../account-security';
 import { formGuard } from '../form-guard';
+import { ISSUER_OPS } from '../mobile-account-lib';
 import type { FormState } from '@/components/client';
 
 // Every cardholder card action. The database decides (limits, tiers, the PIN, rate limits); these only carry the form.
@@ -22,8 +23,6 @@ const OPS = new Set(['card_freeze', 'card_unfreeze', 'card_rename', 'card_limits
   'concierge_pay', 'dispute_open', 'dispute_withdraw', 'case_reply', 'support_open', 'not_me', 'leaderboard_set', 'fraud_ok', 'threeds', 'card_activate', 'allow_once', 'card_lock', 'card_category', 'sub_allow',
   'support_send', 'recovery_open', 'vault_pref', 'vault_wait', 'tier_renew', 'wallet_notify', 'concierge_request']);
 
-/** What the card issuer hears at once, so the page shows the result and not "in a minute" (the tick stays the safety net). */
-const ISSUER_OPS = new Set(['card_freeze', 'card_unfreeze', 'card_new', 'card_delete', 'card_activate', 'lost_freeze', 'lost_found', 'lost_gone', 'pause_set', 'pause_end', 'not_me', 'fraud_ok', 'threeds', 'allow_once', 'card_controls', 'card_category', 'card_limits', 'merchant_block']);
 
 /** Hidden fields _op, _path, _done; n:x is a number, b:x a boolean; the rest are text. */
 function params(fd: FormData): Record<string, unknown> {

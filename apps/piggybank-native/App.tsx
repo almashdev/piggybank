@@ -33,7 +33,8 @@ import { StaffSignIn } from './src/screens/StaffSignIn';
 import { investorSignedIn, useInvestorToken } from './src/screens/investor/state';
 import { publicPortal } from './src/portals/public';
 import { accountPortal } from './src/portals/account';
-import { staffPortal } from './src/portals/staff';
+import { growthPlace } from './src/growthRole';
+import { growthPortal, staffPortal } from './src/portals/staff';
 import { adminPortal } from './src/portals/admin';
 import { investorPortal } from './src/portals/investor';
 
@@ -76,9 +77,9 @@ function Main() {
       const r = await api.exchange(p.t);
       if (r.ok) await signedIn(r.data.token); else { setSay({ title: 'That link did not sign you in', text: r.error }); if (!now.current.customer) askSignIn('customer'); }
     } else if (p.k === 'email') {
-      const r = await api.emailChange(p.t);
-      if (r.ok) { await signedOut(false); askSignIn('customer'); }
-      setSay({ title: r.ok ? 'Email address changed' : 'That link did not work', text: r.ok ? r.data.say : r.error });
+      const r = await api.emailChange(p.stop ? { stop: p.t } : { token: p.t });
+      if (r.ok && !p.stop && !r.data.waiting) { await signedOut(false); askSignIn('customer'); }
+      setSay({ title: !r.ok ? 'That link did not work' : p.stop ? 'The change is stopped' : r.data.waiting ? 'Address confirmed' : 'Email address changed', text: r.ok ? r.data.say : r.error });
     } else if (p.k === 'investor') {
       const r = await investorApi.post<{ token: string }>('/investor/use-link', { link: p.link });
       if (r.ok) { await investorSignedIn(r.data.token); open({ portal: 'investor', tab: 'home' }); } else setSay({ title: 'That link did not sign you in', text: r.error });
@@ -92,8 +93,9 @@ function Main() {
     } else {
       if (p.portal === 'card' && !now.current.customer) { after.current = p; return askSignIn('customer'); }
       if ((p.portal === 'team' || p.portal === 'admin') && !now.current.staff) { after.current = p; return askSignIn('staff'); }
-      if (p.portal === 'admin' && now.current.staff?.role === 'support') return open({ portal: 'team', tab: 'today' });
-      open({ portal: p.portal, tab: p.tab, name: p.name, params: p.params });
+      if (p.portal === 'admin' && now.current.staff?.role !== 'admin' && now.current.staff?.role !== 'super_admin') return void go({ k: 'go', portal: 'team', tab: 'today' });
+      const to = now.current.staff?.role === 'growth' ? growthPlace(p) : p;
+      open({ portal: to.portal, tab: to.tab, name: to.name, params: to.params });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askSignIn, signedOut]);
@@ -175,15 +177,15 @@ function Main() {
     if (locked || !front) return;
     const ask = () => {
       if (customer) void api.updates().then((r) => { if (r.ok) setBadges({ 'card.updates': r.data?.unread ?? 0 }); });
-      if (staffId) void door.read<{ unanswered?: number; leads_unowned?: number; alerts_unseen?: number }>('staff', 'dashboard').then((r) => { if (r.ok) setBadges({ 'team.inbox': r.data?.unanswered ?? 0, 'team.leads': r.data?.leads_unowned ?? 0, 'team.today': r.data?.alerts_unseen ?? 0 }); });
+      if (staffId && staff?.role !== 'growth') void door.read<{ unanswered?: number; leads_unowned?: number; alerts_unseen?: number }>('staff', 'dashboard').then((r) => { if (r.ok) setBadges({ 'team.inbox': r.data?.unanswered ?? 0, 'team.leads': r.data?.leads_unowned ?? 0, 'team.today': r.data?.alerts_unseen ?? 0 }); });
     };
     ask();
     const t = setInterval(ask, 60_000);
     return () => clearInterval(t);
-  }, [customer, staffId, locked, front]);
+  }, [customer, staffId, staff?.role, locked, front]);
 
   const isAdmin = staff?.role === 'admin' || staff?.role === 'super_admin';
-  const portals = useMemo<PortalDef[]>(() => [...(customer ? [accountPortal] : []), ...(staff ? [staffPortal] : []), ...(isAdmin ? [adminPortal] : []), ...(investor || pid === 'investor' ? [investorPortal] : []), publicPortal], [customer, staff, isAdmin, investor, pid]);
+  const portals = useMemo<PortalDef[]>(() => [...(customer ? [accountPortal] : []), ...(staff ? [staff.role === 'growth' ? growthPortal : staffPortal] : []), ...(isAdmin ? [adminPortal] : []), ...(investor || pid === 'investor' ? [investorPortal] : []), publicPortal], [customer, staff, isAdmin, investor, pid]);
   const auth = useMemo<Auth>(() => ({ staff, customer, test: !!meta?.test, signOutCustomer: () => signedOut(true), signOutStaff: () => staffOut(true), askSignIn, signedIn, staffIn, go: (p) => { void go(p); } }), [staff, customer, meta, signedOut, staffOut, askSignIn, signedIn, staffIn, go]);
   const cover = useMemo(() => ({ on: !front && (customer || !!staff || !!investor), locked, unlock: () => { void doUnlock(); }, out: async () => { await setBiometric(false); await signedOut(true); if (now.current.staff) await staffOut(true); await investorSignedIn(null); setLocked(false); } }), [front, customer, staff, investor, locked, doUnlock, signedOut, staffOut]);
 

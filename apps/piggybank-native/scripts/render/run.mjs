@@ -19,7 +19,7 @@ const srv = http.createServer(async (q, r) => {
   const p = q.url.split('?')[0];
   if (p.startsWith('/api/')) {
     const body = await new Promise((ok) => { const b = []; q.on('data', (d) => b.push(d)); q.on('end', () => ok(Buffer.concat(b))); });
-    const h = { 'content-type': 'application/json', 'cf-connecting-ip': `192.0.2.${10 + Math.floor(Math.random() * 200)}` }; for (const k of ['authorization', 'x-pb-build', 'x-pb-visitor']) if (q.headers[k]) h[k] = q.headers[k];
+    const h = { 'content-type': 'application/json', 'cf-connecting-ip': `192.0.2.${10 + Math.floor(Math.random() * 200)}` }; for (const k of ['authorization', 'x-pb-build', 'x-pb-visitor', 'x-pb-install']) if (q.headers[k]) h[k] = q.headers[k];
     try { const a = await fetch(S.base + q.url, { method: q.method, headers: h, body: q.method === 'GET' ? undefined : body }); r.writeHead(a.status, { 'content-type': a.headers.get('content-type') ?? 'application/json' }); r.end(Buffer.from(await a.arrayBuffer())); } catch (e) { r.writeHead(502); r.end(String(e)); }
     return;
   }
@@ -233,7 +233,7 @@ if (mode === 'record') {
   }
   for (const [n, who] of Object.entries(WHO)) { const g = await open('phone', 'card', { route, who }); await page(g, 'card', n); await g.context().close(); }
   let text = JSON.stringify(all, null, 1);
-  text = text.replaceAll(S.base, 'https://piggybank.cards').replaceAll(S.base.replace(/^https?:\/\//, ''), 'piggybank.cards').replaceAll(F.partner.secret, 'A'.repeat(43)).replace(/\b(\w+ )?Blowfish\b/g, (_, w) => (w === 'own ' ? 'own' : `${w ?? ''}issuer`)).replace(/faketx_[0-9a-f]+/g, 'sample_transaction').replace(/\b[0-9a-f]{64}\b/g, 'sample');
+  text = text.replaceAll('@mail.example.test', '@example.test').replaceAll(S.base, 'https://piggybank.cards').replaceAll(S.base.replace(/^https?:\/\//, ''), 'piggybank.cards').replaceAll(F.partner.secret, 'A'.repeat(43)).replace(/\b(\w+ )?Blowfish\b/g, (_, w) => (w === 'own ' ? 'own' : `${w ?? ''}issuer`)).replace(/faketx_[0-9a-f]+/g, 'sample_transaction').replace(/\b[0-9a-f]{64}\b/g, 'sample');
   for (const [k, v] of Object.entries({ card: F.card, biz: F.biz, amy: F.amy, investor: F.investor, staff: S.staff.pb_staff_dev })) if (text.includes(v)) throw new Error(`the ${k} token is in the recording`);
   fs.writeFileSync(path.join(APP, 'src/demo/answers.json'), text + '\n');
   const site = JSON.parse(fs.readFileSync(path.join(APP, 'parity.json'))), fill = { AccountCardsItemReveal: id.card, AccountInvoicesItem: id.invoice, AccountTransactionsItem: id.tx, StaffCardholdersItem: id.holder, StaffChatItem: id.chat, StaffInboxItem: id.tg, StaffLeadsItem: id.lead, StaffAcademyItem: F.lesson };

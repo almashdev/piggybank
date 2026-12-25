@@ -8,7 +8,7 @@ import { TITLES } from './titles.ts';
 // icon, the widget. One address gives one place (pure). App.tsx holds the place until the app is ready and unlocked, asks for
 // the sign-in it needs, and then opens it.
 export type Place =
-  | { k: 'verify'; t: string } | { k: 'email'; t: string }
+  | { k: 'verify'; t: string } | { k: 'email'; t: string; stop?: true }
   | { k: 'go'; portal: 'explore' | 'card' | 'team' | 'admin' | 'investor'; tab: string; name?: string; params?: Record<string, unknown> }
   | { k: 'investor'; link: string } | { k: 'freeze' } | { k: 'sign-in' };
 const T = /^[A-Za-z0-9_-]{20,80}$/;
@@ -26,6 +26,7 @@ export function placeOf(url: string | null | undefined): Place | null {
   if (p === null) return null;
   const path = p.split('?')[0]!.replace(/\/+$/, '') || '/', q = new URLSearchParams(p.split('?')[1] ?? ''), t = q.get('t') ?? '';
   if (path === '/account/verify' || path === '/verify') return T.test(t) ? { k: 'verify', t } : { k: 'sign-in' };
+  if (path === '/account/email' && T.test(q.get('stop') ?? '')) return { k: 'email', t: q.get('stop')!, stop: true };
   if (path === '/account/email') return T.test(t) ? { k: 'email', t } : { k: 'go', portal: 'card', tab: 'more', name: 'Settings' };
   if (path === '/account/confirm') return T.test(t) ? { k: 'go', portal: 'card', tab: 'card', name: 'AccountConfirm', params: { t } } : null;
   if (path === '/shortcut/freeze') return { k: 'freeze' };

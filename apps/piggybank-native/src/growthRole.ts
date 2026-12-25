@@ -1,0 +1,10 @@
+import type { Place } from './links.ts';
+// What a growth person sees of the Team portal. The database refuses the rest (app.role_door); this only keeps doors that stay shut off the screen.
+export const GROWTH_SCREENS = ['StaffSocial', 'StaffVisitors', 'StaffAgents', 'StaffAcademy', 'StaffAcademyItem', 'StaffGuide', 'StaffAgreement', 'StaffNotifications', 'StaffBug', 'StaffBugReports'];
+export const mayOpen = (role: string | undefined, screen: string): boolean => role !== 'growth' || GROWTH_SCREENS.includes(screen);
+/** A Team link for a growth person lands on one of their own tabs, and on the page only when it is theirs. */
+export function growthPlace(p: Extract<Place, { k: 'go' }>): Extract<Place, { k: 'go' }> {
+  if (p.portal !== 'team') return p;
+  if (!p.name || !mayOpen('growth', p.name)) return { k: 'go', portal: 'team', tab: 'social' };
+  return p.name === 'StaffVisitors' ? { k: 'go', portal: 'team', tab: 'visitors' } : { ...p, tab: p.name === 'StaffSocial' ? 'social' : 'more' };
+}

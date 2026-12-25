@@ -572,12 +572,20 @@ try {
     while (createHash('sha256').update(`${ch.nonce}:${n}`).digest().readUIntBE(0, 3) >= 1 << (24 - ch.bits)) n++;
     await new Promise((r) => setTimeout(r, 100)); // the count above kept this process busy: let closed connections be noticed
     const good = { email: 'app@example.test', nonce: ch.nonce, solution: String(n) };
-    ok('the app gets a sign-in link after the bot check', ch.bits === 20 && (await api('auth/link', good)).status === 200 && sql(`select count(*) from pb.notification_outbox where to_address = 'app@example.test'`) === '1');
+    ok('the app gets a sign-in link after the bot check', ch.bits === 16 && (await api('auth/link', good)).status === 200 && sql(`select count(*) from pb.notification_outbox where to_address = 'app@example.test'`) === '1');
     ok('the same answer does not work twice, a wrong one not at all', (await api('auth/link', good)).status === 400 && (await api('auth/link', { ...good, solution: 'x' })).status === 400);
     sql(`update pb.setting set value = '0' where key = 'signin_links_old_app_per_hour'`);
     const old = await api('auth/link', { email: 'app@example.test' });
     ok('an app without the check is asked to update once the small shared limit is used up', old.status === 426 && JSON.parse(old.body).code === 'update_app', old.body);
-    sql(`update pb.setting set value = '60' where key = 'signin_links_old_app_per_hour'`); }
+    sql(`update pb.setting set value = '60' where key = 'signin_links_old_app_per_hour'`);
+    // the two links of an address change, opened in the app: a wait is not told as a change, and the old address stops it
+    const link = randomBytes(24).toString('base64url');
+    sql(`insert into pb.cardholder_email_change (token_hash, cardholder_id, new_email, expires_at) select '${createHash('sha256').update(link).digest('hex')}', id, 'ben3@example.test', now() + interval '1 hour' from pb.cardholder where email = 'ben2@example.test'`);
+    const conf = await api('auth/email', { token: link }), stop = /stop=([A-Za-z0-9_-]+)/.exec(sql(`select html from pb.notification_outbox where code = 'cardholder_email_hold' and to_address = 'ben2@example.test' order by created_at desc limit 1`))?.[1];
+    ok('an address change confirmed in the app waits too, and the old address gets its stop link', conf.status === 200 && JSON.parse(conf.body).data.waiting === true && !!stop, conf.body);
+    const halt = await api('auth/email', { stop });
+    ok('the stop link works in the app, once', halt.status === 200 && (await api('auth/email', { stop })).status === 400 && sql(`select count(*) from pb.cardholder_email_change where new_email = 'ben3@example.test' and cancelled_at is null`) === '0', halt.body);
+    sql(`update pb.cardholder set money_out_hold_until = null where email = 'ben2@example.test'`); }
 
   // ---------------------------------------------------------------- 4e. referral link, promo code, tax, invoice, review, partner page
   const post = (path, body, o = {}) => get(path, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', origin: BASE, ...(o.headers ?? {}) } });

@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
-import { AppState, Linking, Switch, Text, View } from 'react-native';
+import { AppState, Linking, Text, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import type { NotifyPrefs } from '../../api';
-import { label } from '../../account';
+import { at, label, type SignInSettings } from '../../account';
 import { api, biometricOn, setBiometric } from '../../session';
 import { alertsState, turnOffAlerts, turnOnAlerts } from '../../push';
 import { Button, Card, Field, H2, Note, P, Screen, Skeleton } from '../../ui/ui';
 import { Chip } from '../../ui/PullActions';
 import { HourField } from '../../ui/pickers';
 import { acct } from '../../account-api';
-import { Choice, DataBox, Hint, useRun } from './parts';
+import { useAuth } from '../../auth';
+import { useNav } from '../../nav';
+import { Choice, Hint, SwitchLine, useProof, useRun } from './parts';
 import { WIDGET_BALANCE } from './Card';
 import { hasWidget, telegramSignIn } from '../../flags';
 import { useLoad } from '../../load';
@@ -21,7 +23,6 @@ const LABEL: Record<string, string> = { card: 'Your cards (frozen, new, shipped,
 const CHANNEL = { email: 'Email', push: 'Alert', telegram: 'Telegram' } as const;
 type Msg = { kind: 'ok' | 'bad'; text: string } | null;
 export function Settings() {
-  const me = useLoad(() => api.me());
   return (
     <Screen>
       <AlertsBox />
@@ -29,13 +30,24 @@ export function Settings() {
       {hasWidget ? <WidgetBox /> : null}
       <TopicsBox />
       <SignInBox />
-      {me.data || me.error ? <DataBox onAsked={me.reload} /> : null}
+      <DataBox />
     </Screen>
   );
 }
-function Line({ title, on, set }: { title: string; on: boolean; set: (v: boolean) => void }) {
-  const { c } = useTheme();
-  return <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.m }}><Text style={{ flex: 1, fontSize: 16, lineHeight: 22, color: c.text }}>{title}</Text><Switch value={on} onValueChange={set} accessibilityLabel={title} trackColor={{ true: c.ink, false: c.line }} thumbColor="#FFFFFF" /></View>;
+/** The way to the account's own data, and out. */
+function DataBox() {
+  const nav = useNav();
+  const { signOutCustomer } = useAuth();
+  const [leaving, setLeaving] = useState(false);
+  const { data: d } = useLoad(() => acct.deleteState());
+  return (
+    <Card>
+      <H2>Your data</H2>
+      {d?.due_at ? <Note kind="warn">{`This account will be deleted on ${at(d.due_at)}.`}</Note> : <Hint>{`Delete this account and what we hold about you. It is erased ${d?.days ?? 30} days after you ask, and you can stop it until then.`}</Hint>}
+      <Button title={d?.due_at ? 'See it, or stop it' : 'Delete account'} kind="quiet" onPress={() => nav.push('AccountDelete')} />
+      <Button title="Sign out" kind="quiet" busy={leaving} onPress={async () => { setLeaving(true); await signOutCustomer(); }} />
+    </Card>
+  );
 }
 /** Alerts on this phone: what is true now, and the one button that changes it. */
 function AlertsBox() {
@@ -63,12 +75,12 @@ function AlertsBox() {
 function LockBox() {
   const [on, setOn] = useState(false), [err, setErr] = useState('');
   useEffect(() => { void biometricOn().then(setOn); }, []);
-  return <Card><Line title="Unlock with Face ID or fingerprint" on={on} set={async (v) => { const bad = await setBiometric(v); setErr(bad ?? ''); if (!bad) setOn(v); }} />{err ? <Note kind="bad">{err}</Note> : null}</Card>;
+  return <Card><SwitchLine title="Unlock with Face ID or fingerprint" on={on} set={async (v) => { const bad = await setBiometric(v); setErr(bad ?? ''); if (!bad) setOn(v); }} />{err ? <Note kind="bad">{err}</Note> : null}</Card>;
 }
 function WidgetBox() {
   const [on, setOn] = useState(false);
   useEffect(() => { void SecureStore.getItemAsync(WIDGET_BALANCE).then((v) => setOn(v === '1')).catch(() => {}); }, []);
-  return <Card><Line title="Show my balance on the home screen widget" on={on} set={async (v) => { setOn(v); await SecureStore.setItemAsync(WIDGET_BALANCE, v ? '1' : '0').catch(() => {}); const r = await acct.home(); if (r.ok && r.data) updateWidget(r.data, v); }} /></Card>;
+  return <Card><SwitchLine title="Show my balance on the home screen widget" on={on} set={async (v) => { setOn(v); await SecureStore.setItemAsync(WIDGET_BALANCE, v ? '1' : '0').catch(() => {}); const r = await acct.home(); if (r.ok && r.data) updateWidget(r.data, v); }} /></Card>;
 }
 function TopicsBox() {
   const { c } = useTheme();
@@ -109,11 +121,21 @@ function TopicsBox() {
 // Sign-in settings, as the site's settings page: email address, password, Telegram.
 function SignInBox() {
   const { data: st, error, busy: asking, reload: load } = useLoad(() => acct.settings());
+  if (!st) return error || !asking ? <Card><Note kind="bad">{error ?? 'Something went wrong. Try again.'}</Note><Button title="Try again" kind="quiet" onPress={load} /></Card> : <Skeleton lines={3} />;
+  return <SignInForms key={st.proof} st={st} load={load} />;
+}
+function SignInForms({ st, load }: { st: SignInSettings; load: () => Promise<void> }) {
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [again, setAgain] = useState('');
+  // one proof for each card: what is typed for one change is never sent with another
+  const emProof = useProof(st.proof), pwProof = useProof(st.proof), tgProof = useProof(st.proof);
   const em = useRun(() => setEmail('')); const pass = useRun(async () => { setPw(''); setAgain(''); await load(); }); const tg = useRun(load);
-  if (!st) return error || !asking ? <Card><Note kind="bad">{error ?? 'Something went wrong. Try again.'}</Note><Button title="Try again" kind="quiet" onPress={load} /></Card> : <Skeleton lines={3} />;
+  const linkBot = async () => {
+    const r = await acct.settingsAct({ action: 'tg_link', ...tgProof.send });
+    tgProof.clear();
+    if (r.ok && r.data.url) await Linking.openURL(r.data.url).catch(() => tg.setMsg({ kind: 'bad', text: 'Telegram did not open. Install it, then try again.' })); else if (!r.ok) tg.setMsg({ kind: 'bad', text: r.error });
+  };
   return (
     <>
       <Card>
@@ -121,8 +143,9 @@ function SignInBox() {
         {st.email ? <P>{st.email}</P> : null}
         <Field label="New email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
         {isAppleRelay(email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
-        <Hint>We send a link to the new address. Nothing changes until you open it. Your card stays on this account.</Hint>
-        <Button title="Send the confirmation link" busy={em.busy} onPress={() => em.run(() => acct.settingsAct({ action: 'email', email }))} />
+        {emProof.field}
+        <Hint>We send a link to the new address. After you confirm it, the change waits a day and your old address can stop it. Money actions wait too. Your cards stay on this account.</Hint>
+        <Button title="Send the confirmation link" busy={em.busy} disabled={!email.trim() || !emProof.ready} onPress={() => em.run(() => acct.settingsAct({ action: 'email', email: email.trim(), ...emProof.send }).finally(emProof.clear))} />
         {em.note}
       </Card>
       {st.options.password ? (
@@ -131,17 +154,19 @@ function SignInBox() {
           <Hint>{st.has_password ? 'A password is set. The email link keeps working too.' : 'Optional. The email link always signs you in, and it is how you get back in if you forget the password.'}</Hint>
           <Field label="New password (12 characters or more)" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete="new-password" maxLength={200} />
           <Field label="The same password again" value={again} onChangeText={setAgain} secureTextEntry autoCapitalize="none" autoComplete="new-password" maxLength={200} />
-          <Button title={st.has_password ? 'Change password' : 'Set password'} busy={pass.busy} onPress={() => pass.run(() => acct.settingsAct({ action: 'password', password: pw, confirm: again }))} />
-          {st.has_password ? <Button title="Remove password" kind="quiet" busy={pass.busy} confirm={{ title: 'Remove your password?', body: 'You keep signing in with the email link.', yes: 'Remove' }} onPress={() => pass.run(() => acct.settingsAct({ action: 'password_remove' }))} /> : null}
+          {pwProof.field}
+          <Button title={st.has_password ? 'Change password' : 'Set password'} busy={pass.busy} disabled={!pwProof.ready} onPress={() => pass.run(() => acct.settingsAct({ action: 'password', password: pw, confirm: again, ...pwProof.send }).finally(pwProof.clear))} />
+          {st.has_password ? <Button title="Remove password" kind="quiet" busy={pass.busy} disabled={!pwProof.ready} confirm={{ title: 'Remove your password?', body: 'You keep signing in with the email link.', yes: 'Remove' }} onPress={() => pass.run(() => acct.settingsAct({ action: 'password_remove', ...pwProof.send }).finally(pwProof.clear))} /> : null}
           {pass.note}
         </Card>
       ) : null}
       {st.options.telegram && telegramSignIn ? (
         <Card>
           <H2>Telegram</H2>
-          {st.telegram ? <><Note kind="ok">Telegram is connected. You can sign in through the bot.</Note><Button title="Disconnect Telegram" kind="quiet" busy={tg.busy} confirm={{ title: 'Disconnect Telegram?', body: 'The bot stops answering about this card.', yes: 'Disconnect' }} onPress={() => tg.run(() => acct.settingsAct({ action: 'tg_unlink' }))} /></>
+          {st.telegram ? <><Note kind="ok">Telegram is connected. You can sign in through the bot.</Note>{!st.email ? <Hint>Add an email address first if you want to disconnect it. Telegram is your only way to sign in now.</Hint> : <>{tgProof.field}<Button title="Disconnect Telegram" kind="quiet" busy={tg.busy} disabled={!tgProof.ready} confirm={{ title: 'Disconnect Telegram?', body: 'The bot stops answering about this card.', yes: 'Disconnect' }} onPress={() => tg.run(() => acct.settingsAct({ action: 'tg_unlink', ...tgProof.send }).finally(tgProof.clear))} /></>}</>
             : <><Hint>Connect your Telegram account to sign in through our bot. The bot opens: press Start there, then come back.</Hint>
-              <Button title="Connect Telegram" busy={tg.busy} onPress={async () => { const r = await acct.settingsAct({ action: 'tg_link' }); if (r.ok && r.data.url) await Linking.openURL(r.data.url); else if (!r.ok) tg.setMsg({ kind: 'bad', text: r.error }); }} /></>}
+              {tgProof.field}
+              <Button title="Connect Telegram" disabled={!tgProof.ready} onPress={linkBot} /></>}
           {tg.note}
         </Card>
       ) : null}

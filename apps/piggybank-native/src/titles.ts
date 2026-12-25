@@ -1,6 +1,6 @@
 // The name in the bar at the top of every screen (pure; a test checks that every registered screen has one). Public pages set their own from the page itself.
 export const TITLES: Record<string, string> = {
-  Card: 'My card', AccountBusiness: 'Business', AccountCards: 'Cards', AccountCardsItemReveal: 'Card details', AccountCardsPhysical: 'Physical card', AccountCases: 'Help and cases', AccountConcierge: 'Concierge', AccountConfirm: 'Confirm with your PIN',
+  Card: 'My card', AccountBusiness: 'Business', AccountCards: 'Cards', AccountCardsItemReveal: 'Card details', AccountCardsPhysical: 'Physical card', AccountCases: 'Help and cases', AccountConcierge: 'Concierge', AccountConfirm: 'Confirm with your PIN', AccountDelete: 'Delete account', AccountPinReset: 'Reset your PIN', AccountSpending: 'Spending', AccountSubscriptions: 'Subscriptions',
   AccountInvoicesItem: 'Invoice', AccountReferral: 'Refer a friend', AccountRewards: 'Rewards', AccountSecurity: 'Security', AccountTier: 'Your tier', AccountTopup: 'Top up', AccountTransactions: 'Activity', AccountTransactionsItem: 'Payment', Settings: 'Settings',
   Support: 'Support', Updates: 'Updates', UpdatesItem: 'Update', Doors: 'Partner and team', PartnerDoor: 'Partner page',
   Admin: 'Admin', AdminAcademy: 'Academy setup', AdminAccounting: 'Accounting', AdminAgreements: 'Staff agreements', AdminAlerts: 'Staff alerts', AdminAudit: 'Audit log', AdminCampaigns: 'Campaigns', AdminCards: 'Cards', AdminCardsSimulator: 'Issuer simulator', AdminCareers: 'Careers',

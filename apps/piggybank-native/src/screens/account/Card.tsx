@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { Button, Card as Box, Dot, Empty, Field, Note, P, Pressy, Reveal, Row, Screen } from '../../ui/ui';
+import { Button, Card as Box, Dot, Empty, Field, H2, Note, P, Pressy, Reveal, Row, Screen } from '../../ui/ui';
 import { FIXED_TEXT, space, type, useLayout, useTheme } from '../../ui/theme';
 import { Icon, type IconName } from '../../icons';
 import { api } from '../../session';
 import { acct } from '../../account-api';
 import { useNav } from '../../nav';
 import { useAuth } from '../../auth';
-import { byDay, checkLines, day, future, made, pts, txState, usd, type CardJson, type DataChecks, type Home, type TxJson } from '../../account';
+import { byDay, checkLines, day, future, left, made, pts, txState, usd, type CardJson, type DataChecks, type Home, type TxJson } from '../../account';
 import { updateWidget } from '../../widget';
-import { Bar, CardFace, Hint, Page, Safety, Section, firm, useRun } from './parts';
+import { Bar, CardFace, Hint, Page, Safety, Section, firm, useNow, useRun } from './parts';
 import type { Me } from '../../api';
 
 // The account home: the card first, the balance under it, four actions, then the latest payments by day. Card numbers, CVV and
@@ -116,6 +116,8 @@ function Body({ d, reload }: { d: Home; reload: () => Promise<void> }) {
   );
   return (
     <View style={{ gap: space.l }}>
+      {(d.threeds ?? []).map((x) => <Approve key={x.id} x={x} reload={reload} />)}
+      {d.deposit ? <Row title={`${d.deposit.amount} is on its way`} lead={<Dot icon="coin" />} detail={d.deposit.status === 'held' ? 'It is on hold and safe. A person checks it.' : d.deposit.status === 'needs_ok' ? 'It needs your answer.' : `${d.deposit.confirmations} of ${d.deposit.needed} confirmations`} onPress={() => nav.push('AccountTopup')} /> : null}
       <Banners d={d} />
       <View style={{ flexDirection: columns ? 'row' : 'column', gap: columns ? space.xl : space.l }}>{left}{right}</View>
       <Help open={d.open_cases} />
@@ -130,6 +132,14 @@ export function Payments({ rows }: { rows: TxJson[] }) {
   const nav = useNav();
   const { c } = useTheme();
   return <View>{byDay(rows).map((g) => <View key={g.day}><Text accessibilityRole="header" style={{ color: c.text2, fontSize: type.small, fontWeight: '700', paddingTop: space.m }}>{g.day}</Text>{g.rows.map((t) => { const s = txState(t); return <Row key={t.id} title={t.merchant} lead={<Dot letter={t.merchant} tone={s.tone === 'bad' ? c.bad : undefined} />} detail={t.decline?.reason ?? t.category} trailing={usd(t.amount_cents)} state={s.text} tone={s.tone} onPress={() => nav.push('AccountTransactionsItem', { id: t.id })} />; })}</View>)}</View>;
+}
+
+/** A shop asks whether this payment is really theirs. It closes by itself when the time is up. */
+function Approve({ x, reload }: { x: Home['threeds'][number]; reload: () => Promise<void> }) {
+  const now = useNow(), t = left(x.expires_at, now);
+  const { busy, run, note } = useRun(reload);
+  if (!t) return null;
+  return <Box><H2>Is this you?</H2><P>{`${usd(x.cents)} at ${x.merchant}. This check closes in ${t}.`}</P><Button title="Yes, approve" busy={busy} onPress={() => run(() => acct.act('threeds', { id: x.id, approve: true }))} /><Button title="No, decline" kind="quiet" busy={busy} onPress={() => run(() => acct.act('threeds', { id: x.id, approve: false }))} />{note}</Box>;
 }
 
 // What needs the person, one line each: a case, a pause, the PIN, details to check (REQ-029), the test issuer.

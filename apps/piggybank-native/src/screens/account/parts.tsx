@@ -4,18 +4,16 @@ import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Switch, Text, View } from 'react-native';
 import { PullActionsList } from '../../ui/PullActions';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import type { Answer } from '@almash/kit/native-app/api-core';
-import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Pressy, Reveal, Screen, Sheet, Skeleton, success } from '../../ui/ui';
+import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Pressy, Reveal, Screen, Skeleton, success } from '../../ui/ui';
 import { FIXED_TEXT, radius, space, type, useTheme } from '../../ui/theme';
 import { Saved, useFocused, useLoad } from '../../load';
 import { Chip, ActionBar } from '../../ui/PullActions';
 import { Icon } from '../../icons';
-import { useAuth } from '../../auth';
-import { acct } from '../../account-api';
-import { at, share, label, type CardJson } from '../../account';
+import { share, label, pinOk, type CardJson, type ProofNeed } from '../../account';
 
 /** A screen that loads one answer: skeleton, the error with a retry, and pull down to refresh or open the action tray. */
 export function Page<T>({ title, load, deps, actions, onAction, keep, stamp, none, children }: { none?: ReactNode; title: string; load: () => Promise<Answer<T>>; deps?: unknown[]; actions?: PullAction[]; onAction?: (id: string) => void; keep?: string; stamp?: boolean; children: (d: T, reload: () => Promise<void>) => ReactNode }) {
@@ -46,7 +44,7 @@ export function Bar({ value, max, text }: { value: number; max: number; text: st
     <Text style={{ color: c.text2, fontSize: type.small }}>{text}</Text></View>;
 }
 /** The card as the site draws it: the gold chip, the masked number only, and a frost that sweeps over it when it is frozen. */
-export function CardFace({ c: k, width }: { c: Pick<CardJson, 'design' | 'colour' | 'nickname' | 'last4' | 'exp' | 'status' | 'kind' | 'vault_number'>; width?: number }) {
+export function CardFace({ c: k, width }: { c: Pick<CardJson, 'design' | 'colour' | 'nickname' | 'last4' | 'exp' | 'status' | 'kind' | 'vault_number'> & Partial<Pick<CardJson, 'lock_on' | 'lock_merchant'>>; width?: number }) {
   // the site's .cardface gradients (src/app/globals.css), as hex: 135 degrees, from the top left to the bottom right
   const stops: [string, string, ...string[]] = k.design === 'vault' ? ['#303338', '#13161B', '#303338'] : ({ pink: ['#F85AB0', '#AD36A7'], black: ['#111116', '#25222C'], grey: ['#85858C', '#54555B'], white: ['#F5F5F8', '#F5F5F8'] } as Record<string, [string, string]>)[k.colour] ?? ['#111116', '#25222C'];
   const fg = k.colour === 'white' && k.design !== 'vault' ? '#111116' : '#FFFFFF';
@@ -57,7 +55,7 @@ export function CardFace({ c: k, width }: { c: Pick<CardJson, 'design' | 'colour
   const t = { color: fg, fontSize: 14 } as const, fix = { maxFontSizeMultiplier: FIXED_TEXT, numberOfLines: 1 };
   return (
     <LinearGradient colors={stops} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} accessible accessibilityLabel={`${k.nickname}, ${k.kind} card ending ${k.last4 ?? 'not made yet'}, ${veil ?? label(k.status)}`} style={{ width: width ?? '100%', maxWidth: 380, alignSelf: 'center', aspectRatio: 1.586, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, padding: space.l, justifyContent: 'space-between', overflow: 'hidden' }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}><Text {...fix} style={{ ...t, fontWeight: '800', fontSize: 17 }}>PiggyBank</Text><Text {...fix} style={t}>{k.vault_number ? `No. ${String(k.vault_number).padStart(3, '0')}` : label(k.kind)}</Text></View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}><Text {...fix} style={{ ...t, fontWeight: '800', fontSize: 17 }}>PiggyBank</Text><Text {...fix} style={t}>{k.vault_number ? `No. ${String(k.vault_number).padStart(3, '0')}` : k.lock_on ? (k.lock_merchant ? 'One shop' : 'Locks to first shop') : label(k.kind)}</Text></View>
       <LinearGradient colors={['#E8CD7A', '#BE9640']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 40, height: 30, borderRadius: 7 }} />
       <Text {...fix} adjustsFontSizeToFit style={{ color: fg, fontSize: 20, letterSpacing: 2, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{`•••• •••• •••• ${k.last4 ?? '••••'}`}</Text>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}><Text {...fix} style={{ ...t, flexShrink: 1 }}>{k.nickname}</Text><Text {...fix} style={t}>{k.exp ?? ''}</Text></View>
@@ -76,9 +74,9 @@ export const PinField = (p: { value: string; onChange: (v: string) => void; labe
 export function Status({ s }: { s: string }) {
   return <Badge kind={s === 'declined' || s === 'failed' ? 'bad' : s === 'settled' || s === 'active' || s === 'paid' || s === 'done' ? 'ok' : s === 'pending' || s === 'frozen' ? 'warn' : 'accent'}>{label(s)}</Badge>;
 }
-export function Bubble({ out, body, meta }: { out: boolean; body: string; meta: string }) {
+export function Bubble({ out, body, meta, children }: { out: boolean; body: string; meta: string; children?: ReactNode }) {
   const { c } = useTheme();
-  return <Reveal><View style={{ alignSelf: out ? 'flex-start' : 'flex-end', maxWidth: '88%', backgroundColor: out ? c.surface : c.card, borderColor: c.line, borderWidth: 1, borderRadius: 14, padding: space.m, gap: 2 }}><Text style={{ color: c.text, fontSize: type.body }}>{body}</Text><Text style={{ color: c.text2, fontSize: type.small }}>{meta}</Text></View></Reveal>;
+  return <Reveal><View style={{ alignSelf: out ? 'flex-start' : 'flex-end', maxWidth: '88%', backgroundColor: out ? c.surface : c.card, borderColor: c.line, borderWidth: 1, borderRadius: 14, padding: space.m, gap: 2 }}><Text style={{ color: c.text, fontSize: type.body }}>{body}</Text>{children}<Text style={{ color: c.text2, fontSize: type.small }}>{meta}</Text></View></Reveal>;
 }
 export const Safety = () => <Hint>PiggyBank will never ask for your PIN, CVV or Telegram code. Support never messages you first.</Hint>;
 
@@ -102,32 +100,21 @@ export function Form({ title, children, submit, onSubmit, busy, note }: { title?
   return <Card>{title ? <H2>{title}</H2> : null}{children}<Button title={submit} onPress={onSubmit} busy={busy} />{note}</Card>;
 }
 
-/** "Your data": delete the account (typed confirm), see the day and what is in the way, stop it, and sign out (the site's /account/delete). */
-export function DataBox({ onAsked }: { onAsked?: () => void }) {
-  const { signOutCustomer } = useAuth();
-  const [sure, setSure] = useState(false);
-  const [word, setWord] = useState('');
-  const [leaving, setLeaving] = useState(false);
-  const { data: d, reload } = useLoad(() => acct.deleteState());
-  const { busy, run, note } = useRun(async () => { await reload(); onAsked?.(); });
-  const blockers = d?.blockers.length ? <><Hint>{d.due_at ? 'Settle this before the day. Nothing is erased while one is open:' : 'In the way today:'}</Hint>{d.blockers.map((b) => <P key={b}>{b}</P>)}</> : null;
-  return (
-    <Section title="Your data">
-      {d?.due_at ? <>
-        <Note kind="warn">{`This account will be deleted on ${at(d.due_at)}. Until then everything works as before.`}</Note>{blockers}
-        <Button title="Stop the deletion" busy={busy} onPress={() => run(() => acct.deleteCancel())} /></> : <>
-        <Hint>{`Delete this account and what we hold about you. It is erased ${d?.days ?? 30} days after you ask, and you can stop it until then.`}</Hint>
-        <Button title="Delete account" kind="quiet" onPress={() => setSure(true)} /></>}
-      {note}
-      <Button title="Sign out" kind="quiet" busy={leaving} onPress={async () => { setLeaving(true); await signOutCustomer(); }} />
-      <Sheet open={sure} onClose={() => setSure(false)} title="Delete this account?">
-        <P>Your cards end, your points are lost and everything personal is erased. Money records stay, without your name.</P>
-        {blockers}
-        <Field label="Type DELETE to confirm" value={word} onChangeText={setWord} autoCapitalize="characters" autoComplete="off" maxLength={10} />
-        <Button title="Delete my account" busy={busy} disabled={word.trim().toUpperCase() !== 'DELETE'} onPress={async () => { await run(() => acct.deleteAccount()); setWord(''); setSure(false); }} />
-      </Sheet>
-    </Section>
-  );
+/** A setting that is on or off: the words, and the phone's own switch. */
+export function SwitchLine({ title, detail, on, set }: { title: string; detail?: string; on: boolean; set: (v: boolean) => void }) {
+  const { c } = useTheme();
+  return <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.m }}><View style={{ flex: 1, minWidth: 0 }}><Text style={{ fontSize: 16, lineHeight: 22, color: c.text }}>{title}</Text>{detail ? <Text style={{ fontSize: type.small, lineHeight: 18, color: c.text2 }}>{detail}</Text> : null}</View><Switch value={on} onValueChange={set} accessibilityLabel={title} trackColor={{ true: c.ink, false: c.line }} thumbColor="#FFFFFF" /></View>;
+}
+/** What the person proves before a change of the sign-in settings: the field, the value to send, and whether it is filled in. */
+export function useProof(need: ProofNeed) {
+  const [v, setV] = useState('');
+  return {
+    field: need === 'pin' ? <PinField value={v} onChange={setV} /> : need === 'password' ? <Field label="Your current password" value={v} onChangeText={setV} secureTextEntry autoCapitalize="none" autoComplete="current-password" textContentType="password" maxLength={200} />
+      : need === 'fresh' ? <Hint>If you signed in more than a few minutes ago, we ask you to sign in again first.</Hint> : null,
+    send: (need === 'pin' ? { pin: v } : need === 'password' ? { current: v } : {}) as Record<string, string>,
+    ready: need === 'pin' ? pinOk(v) : need === 'password' ? v.length > 0 : true,
+    clear: () => setV('')
+  };
 }
 
 /** The current time, ticking each second while the screen is open (for countdowns). */

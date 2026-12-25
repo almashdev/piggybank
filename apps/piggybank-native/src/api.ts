@@ -1,6 +1,8 @@
 // The PiggyBank API client (server contract: src/server/mobile.ts in the site, /api/m/v1). Pure TypeScript: no React Native
 // import, so it runs under node --test. The token is passed in; storage is session.ts's job.
 
+import type { Challenge, Solved } from './pow.ts';
+
 export const API_VERSION = 1;
 export type ApiError = { ok: false; error: string; code: 'auth' | 'not_found' | 'refused' | 'rate' | 'bad_request' | 'update_app' | 'offline' };
 export type Answer<T> = { ok: true; data: T } | ApiError;
@@ -31,10 +33,12 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
   }
   return {
     meta: () => call<Meta>('GET', '/meta'),
-    sendLink: (email: string) => call<{ sent: boolean }>('POST', '/auth/link', { email }),
+    challenge: () => call<Challenge>('GET', '/auth/challenge'),
+    sendLink: (email: string, check?: Solved | null) => call<{ sent: boolean }>('POST', '/auth/link', { email, ...check }),
     exchange: (token: string) => call<{ token: string; expires_in_days: number }>('POST', '/auth/exchange', { token }),
     signOut: (pushToken?: string | null) => call<Record<string, never>>('POST', '/auth/sign-out', pushToken ? { push_token: pushToken } : {}),
-    emailChange: (token: string) => call<{ say: string }>('POST', '/auth/email', { token }),
+    /** The links of an address change: the new address confirms (token), the old one stops it (stop). */
+    emailChange: (b: { token: string } | { stop: string }) => call<{ say: string; waiting?: boolean }>('POST', '/auth/email', b),
     me: () => call<Me>('GET', '/me'),
     card: () => call<CardView>('GET', '/card'),
     updates: (markRead = false) => call<{ unread: number; rows: Update[] }>('GET', `/updates${markRead ? '?mark_read=1' : ''}`),

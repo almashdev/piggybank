@@ -56,3 +56,16 @@ test('a tapped alert lands on the matching tab', async () => {
   assert.equal(tapTab('/staff/leads/7'), 'leads'); assert.equal(tapTab('/staff/inbox/9'), 'inbox'); assert.equal(tapTab('/staff/chat'), 'chat');
   assert.equal(tapTab('/staff/todos'), 'today'); assert.equal(tapTab('/staff/cases'), 'more'); assert.equal(tapTab('/admin/usage'), 'today');
 });
+test('a growth person sees and opens only the pages of the role', async () => {
+  const { growthPlace, mayOpen, GROWTH_SCREENS } = await import('./growthRole.ts'), { placeOf } = await import('./links.ts');
+  const web = (await import('node:fs')).readFileSync(new URL('../../../src/features/growth/role.ts', import.meta.url), 'utf8');
+  const { default: parity } = await import('../parity.json', { with: { type: 'json' } }) as unknown as { default: { pages?: Record<string, string> } & Record<string, unknown> };
+  const pages = (parity.pages ?? parity) as Record<string, string>;
+  for (const [, page] of web.matchAll(/\['(\/staff\/[a-z-]+)'/g)) { const s = pages[page!]; assert.ok(!s || s.startsWith('none') || GROWTH_SCREENS.includes(s), `${page} ${s}`); }
+  assert.equal(mayOpen('growth', 'StaffCardholders'), false); assert.equal(mayOpen('support', 'StaffCardholders'), true);
+  const at = (u: string) => { const p = placeOf(u); assert.ok(p?.k === 'go'); return growthPlace(p); };
+  assert.deepEqual(at('/staff'), { k: 'go', portal: 'team', tab: 'social' });
+  assert.deepEqual(at('/staff/leads'), { k: 'go', portal: 'team', tab: 'social' });
+  assert.deepEqual(at('/staff/visitors'), { k: 'go', portal: 'team', tab: 'visitors' });
+  assert.equal(at('/staff/social?view=inbox').tab, 'social'); assert.equal(at('/staff/guide').tab, 'more');
+});

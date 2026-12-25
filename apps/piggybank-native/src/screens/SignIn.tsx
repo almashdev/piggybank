@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { Button, Field, H1, Note, P, Screen, success } from '../ui/ui';
 import { api } from '../session';
 import { acct } from '../account-api';
+import { linkCheck } from '../pow';
 import { useAuth } from '../auth';
 import { telegramSignIn } from '../flags';
 import { AccountRecover } from './account/AccountRecover';
@@ -20,6 +21,9 @@ export function SignIn() {
   const [usePw, setUsePw] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
   useEffect(() => { let on = true; acct.authOptions().then((r) => { if (on && r.ok) setOpt(r.data); }); return () => { on = false; }; }, []);
+  // the bot check is worked out while the person types, so the button answers at once
+  const check = useRef<ReturnType<typeof linkCheck> | null>(null);
+  useEffect(() => { const k = check.current = linkCheck(() => api.challenge()); return () => k.stop(); }, []);
   const good = () => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
   const withPassword = async () => {
     if (!good() || !pw) return setMsg({ kind: 'bad', text: 'Enter your email address and your password.' });
@@ -31,7 +35,7 @@ export function SignIn() {
   const send = async () => {
     if (!good()) return setMsg({ kind: 'bad', text: 'Enter your email address.' });
     setBusy(true); setMsg(null);
-    const r = await api.sendLink(email.trim());
+    const r = await api.sendLink(email.trim(), await check.current?.take());
     setBusy(false);
     setMsg(r.ok ? { kind: 'ok', text: 'If that address can sign in, a link is on its way. Open it on this phone. It works once, for 20 minutes.' } : { kind: 'bad', text: r.error });
   };
@@ -42,7 +46,7 @@ export function SignIn() {
     <Screen>
       <H1>Welcome to PiggyBank</H1>
       <P quiet>Sign in with the link we email you. No password to remember.</P>
-      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="username" returnKeyType="send" onSubmitEditing={usePw ? undefined : send} />
+      <Field label="Email" value={email} onFocus={() => { void check.current?.warm(); }} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="username" returnKeyType="send" onSubmitEditing={usePw ? undefined : send} />
       {usePw ? <>
         <Field label="Password" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete="current-password" textContentType="password" returnKeyType="go" onSubmitEditing={withPassword} />
         <Button title="Sign in" onPress={withPassword} busy={busy} />

@@ -11,16 +11,16 @@ import { ipHash } from '@/lib/server/session';
 import { botLink } from '@/integrations/telegram';
 import { addressFrom, sealAddress } from '@/features/card/address';
 import { statementCsv, statementPdf, type Statement } from '@/features/card/statement';
-import { finishPinReset, prove, proofNeed, proveFirst, Refusal, removePassword, setPassword, startEmailChange, startPinReset } from './account-security';
+import { finishEmailChange, finishPinReset, prove, proofNeed, proveFirst, Refusal, removePassword, setPassword, startEmailChange, startPinReset } from './account-security';
 import { accountOptions, clientSeen, hDo, hGet, issuerState, tgCode, type Holder } from './account';
-import { cardIssuer, ensureAddress, liveRate } from './card';
+import { cardIssuer, ensureAddress, liveRate, pushIssuer } from './card';
 import type { DeleteState } from './deletion';
 import { fileStore } from './files';
 import { saveSupportPhoto, supportPhoto } from './support-photo';
 import { queueEmail } from './mail';
 import { publicSettings } from './public';
 import { ApiRefusal, appSeen, bad, holder, obj, str } from './mobile-core';
-import { ACT_OPS, MONTH, READ_OPS, UUID, YEAR, prims, referralStart, statementName } from './mobile-account-lib';
+import { ACT_OPS, ISSUER_OPS, MONTH, READ_OPS, UUID, YEAR, prims, referralStart, statementName } from './mobile-account-lib';
 import type { Ext } from './mobile-ext';
 
 // The customer portal in the app (apps/piggybank-native). Every route here does what the matching page or server action
@@ -60,7 +60,9 @@ export const accountRoutes: Ext = async (req, path, body) => {
       try {
         const { current, ...p } = prims(body.p);
         if (op === 'pin_set') await proveFirst(h, { password: str(current, 200) });
-        return said(await hDo<Said>(h, op, p));
+        const r = said(await hDo<Said>(h, op, p));
+        if (ISSUER_OPS.has(op)) await pushIssuer();
+        return r;
       } catch (e) { return pinRefusal(e); }
     }
     case 'quote': {
@@ -71,6 +73,8 @@ export const accountRoutes: Ext = async (req, path, body) => {
       if (!rate) throw new ApiRefusal('refused', 'We cannot get a rate for that coin right now. Try again in a minute, or pick another coin.', 503);
       try {
         if (!(await ensureAddress(h.id, asset))) throw new ApiRefusal('refused', 'Your account is being set up at the card issuer. This takes about a minute. Then ask for the quote again.', 503);
+        // paying for Vault with crypto: the number the person picked is kept for them until the payment lands
+        if (/^\d{1,3}$/.test(str(body.number, 3))) await hDo(h, 'vault_pref', { number: str(body.number, 3) });
         await hDo(h, 'quote_new', { asset, mode: str(body.mode, 20) || 'target_usd', amount: str(String(body.amount ?? ''), 40), purpose: str(body.purpose, 20) || 'topup', rate: String(rate.usd), rate_source: rate.source });
       } catch (e) { return pinRefusal(e); }
       return { say: 'Here is your quote. The rate is locked for 15 minutes.' };
@@ -252,12 +256,17 @@ async function authRoutes(req: Request, route: string, body: Record<string, unkn
       return token(req, sid);
     }
     case 'email': {
-      // the link sent to a new email address (the site's /account/email): used once, it moves the account and ends every session
-      const t = str(body.token, 80);
-      const r = /^[A-Za-z0-9_-]{20,80}$/.test(t) ? await call<{ ok: boolean; old?: string }>('ch_email_change_finish', { p_token_hash: sha256hex(t) }) : { ok: false };
-      if (!r.ok || !('old' in r) || !r.old) throw new ApiRefusal('refused', 'That link has run out or was used already. Ask for a new one in Settings.', 400);
-      await queueEmail('cardholder_security_notice', r.old, { what: 'The email address of your account was changed. This address no longer signs in.' });
-      return { say: 'Your new address is confirmed. Sign in again with it.' };
+      // the two links of an address change (the site's /account/email): the one that confirms the new address, and the one
+      // the old address got to stop it. No sign-in: each is used once.
+      const good = (v: string) => /^[A-Za-z0-9_-]{20,80}$/.test(v), stop = str(body.stop, 80), t = str(body.token, 80);
+      if (good(stop)) {
+        const r = await call<{ ok: boolean }>('ch_email_change_stop', { p_cancel_hash: sha256hex(stop) }).catch(() => ({ ok: false }));
+        if (!r.ok) throw new ApiRefusal('refused', 'That link has run out or was used already.', 400);
+        return { say: 'Stopped. Your email address stays as it is.' };
+      }
+      const r = good(t) ? await finishEmailChange(t).catch(() => ({ ok: false, waiting: false })) : { ok: false, waiting: false };
+      if (!r.ok) throw new ApiRefusal('refused', 'That link has run out or was used already. Ask for a new one in Settings.', 400);
+      return { say: r.waiting ? 'Your new address is confirmed. The change starts after a waiting time, and your old address can stop it until then.' : 'Your new address is confirmed. Sign in again with it.', waiting: !!r.waiting };
     }
     case 'recover': {
       // who: the email, Telegram name or account name the codes were saved with

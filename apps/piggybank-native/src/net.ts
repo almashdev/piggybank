@@ -4,9 +4,9 @@ export type Reply = { status: number; json: () => Promise<unknown> };
 export type Fetch = (url: string, init: Init) => Promise<Reply>;
 type Raw = (url: string, init: Init & { signal: AbortSignal }) => Promise<Reply>;
 
-const UPLOAD = /\/(account\/evidence\/add|staff\/social\/media|admin\/[a-z-]*upload[a-z-]*)$/;
-const FILE = /\/(account\/(statement|evidence\/file)|staff\/file)$/;
-const WRITE = /\/(account\/(act|quote|quote\/confirm|confirm\/run|reveal|recovery|physical|delete|concierge\/act|business\/act|settings\/act)|staff\/(do|act)|terms\/ack|support|notifications)$/;
+const UPLOAD = /\/(account\/evidence\/add|account\/support\/photo|staff\/social\/media|admin\/[a-z-]*upload[a-z-]*)$/;
+const FILE = /\/(account\/(statement|evidence\/file|support\/file)|staff\/file)$/;
+const WRITE = /\/(account\/(act|quote|quote\/confirm|confirm\/run|reveal|recovery|pin-reset\/start|pin-reset\/finish|physical|delete|delete\/cancel|concierge\/act|business\/act|settings\/act)|staff\/(do|act)|terms\/ack|support|notifications)$/;
 export function limitFor(url: string, method: string): { ms: number; write: boolean } {
   const p = url.split('?')[0]!;
   if (method === 'GET') return { ms: 9_000, write: false };
@@ -36,6 +36,8 @@ export function timed(raw: Raw, ended?: (url: string) => void, limit: typeof lim
     } finally { clearTimeout(timer); }
   };
 }
+/** Adds one header to every call, read when the call is made. */
+export const withHeader = (raw: Raw, name: string, value: () => Promise<string | null>): Raw => async (url, init) => { const v = await value(); return raw(url, v ? { ...init, headers: { ...init.headers, [name]: v } } : init); };
 /** The answer says the session ended (never for the sign-in calls themselves, where "auth" means a wrong code). */
 export function isEnded(url: string, body: unknown): boolean {
   if (/\/(auth\/|staff\/(sign-in|second-factor|enrol)|investor\/(sign-in|use-link))/.test(url)) return false;

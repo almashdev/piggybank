@@ -28,11 +28,11 @@ function Steps({ at: n }: { at: 1 | 2 | 3 }) {
 }
 const moving = (d: Dep) => d.status === 'confirming' || d.status === 'detected';
 
-export function AccountTopup({ purpose = 'topup' }: { purpose?: string }) {
+export function AccountTopup({ purpose = 'topup', number }: { purpose?: string; number?: string }) {
   const p = canBuyTier && (purpose === 'tier_truffle' || purpose === 'tier_vault') ? purpose : 'topup';
-  return <Page title="Top up" keep="funding" load={() => acct.funding()}>{(f, reload) => <Body f={f} reload={reload} purpose={p} />}</Page>;
+  return <Page title="Top up" keep="funding" load={() => acct.funding()}>{(f, reload) => <Body f={f} reload={reload} purpose={p} number={number} />}</Page>;
 }
-function Body({ f, reload, purpose }: { f: Funding; reload: () => Promise<void>; purpose: string }) {
+function Body({ f, reload, purpose, number }: { f: Funding; reload: () => Promise<void>; purpose: string; number?: string }) {
   const on = useFocused();
   const { busy, run, note } = useRun(reload);
   const open = f.quotes.find((q) => q.status === 'open'), confirmed = f.quotes.find((q) => q.status === 'confirmed');
@@ -47,7 +47,7 @@ function Body({ f, reload, purpose }: { f: Funding; reload: () => Promise<void>;
         : open ? <Reveal><Card><Steps at={2} /><H2>Your quote</H2><QuoteBox q={open} /><Hint>Nothing is sent yet. Confirm to see the address.</Hint>
           <Button title={`Confirm, ${usd(open.net_cents)} to card`} busy={busy} onPress={() => run(() => acct.quoteConfirm(open.id), 'Confirmed. The address is below.')} />
           <Button title="Change the coin or the amount" kind="quiet" busy={busy} onPress={() => run(() => acct.act('quote_cancel', { id: open.id }), 'Choose again.')} />{note}</Card></Reveal>
-        : <Ask f={f} purpose={purpose} reload={reload} />}
+        : <Ask f={f} purpose={purpose} number={number} reload={reload} />}
       <Section title="Your top-ups">
         {f.deposits.filter((d) => !moving(d)).map((d) => (
           <View key={d.id}>
@@ -62,7 +62,7 @@ function Body({ f, reload, purpose }: { f: Funding; reload: () => Promise<void>;
   );
 }
 
-function Ask({ f, purpose, reload }: { f: Funding; purpose: string; reload: () => Promise<void> }) {
+function Ask({ f, purpose, number, reload }: { f: Funding; purpose: string; number?: string; reload: () => Promise<void> }) {
   const { c } = useTheme();
   const last = f.deposits[0];
   // one row per coin, the one used last first; the networks of a coin open under it
@@ -95,7 +95,7 @@ function Ask({ f, purpose, reload }: { f: Funding; purpose: string; reload: () =
       if (!Number.isFinite(n) || n <= 0) { setMsg({ kind: 'bad', text: 'Enter an amount.' }); return; }
       if (mode === 'send_amount' && n < Number(asset.min)) { setMsg({ kind: 'bad', text: `The smallest top-up is ${asset.min} ${asset.symbol} on ${asset.network_label}.` }); return; }
     }
-    return run(() => acct.quote({ asset: asset.id, mode: tier ? 'target_usd' : mode, amount: tier ? '' : String(n), purpose }), 'Here is your quote.');
+    return run(() => acct.quote({ asset: asset.id, mode: tier ? 'target_usd' : mode, amount: tier ? '' : String(n), purpose, ...(number ? { number } : {}) }), 'Here is your quote.');
   };
   const est = tier || !(n > 0) ? null : mode === 'target_usd' ? `You send about ${usd(grossFor(n, f.fee_bps))} in ${asset.symbol}. ${usd(Math.round(n * 100))} lands on your card, and the ${f.fee_bps / 100}% fee is about ${usd(grossFor(n, f.fee_bps) - Math.round(n * 100))}.` : ['USDT', 'USDC', 'DAI'].includes(asset.symbol) ? `About ${usd(afterFee(n, f.fee_bps))} lands on your card after the ${f.fee_bps / 100}% fee.` : `The quote shows the dollars at the locked rate, after the ${f.fee_bps / 100}% fee.`;
   return (
