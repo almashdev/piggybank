@@ -45,7 +45,7 @@ export async function CryptoView({ slug, rest }: { slug: string; rest: string[] 
   const around = place ? nearby(x.row!, 16).filter((q) => !isRestricted(q, set)) : [], near = around.filter((q) => inGrid(q)).slice(0, 6), alsoNear = around.filter((q) => !inGrid(q)).slice(0, 8), intro = blocks.find((b) => b.id === 'intro');
   return (
     <Shell path={x.path} trail={crumbs as never} faq={t.faq}>
-      <article className="wrap narrow page">
+      <article className="wrap page bpage">
         <h1>{cryptoH1(coin, x, place)}</h1>
         {ans && <p className={`ans${ans.yes ? ' ans--yes' : ''}`}><CoinDot symbol={coin.symbol} /><b>{ans.head}</b></p>}
         {intro?.paragraphs.map((p, i) => <p className={i === 0 ? 'lead' : undefined} key={i}>{p}</p>)}

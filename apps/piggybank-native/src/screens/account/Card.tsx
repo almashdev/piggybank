@@ -83,8 +83,9 @@ function Body({ d, reload }: { d: Home; reload: () => Promise<void> }) {
   const toNext = d.next_tier_cents ? Math.max(d.next_tier_cents - d.spend_90d_cents, 0) : 0;
   const cards = d.cards ?? [], recent = d.recent ?? [];
   const k = cards[Math.min(at, cards.length - 1)];
+  // widths, not flex: a phone that opens or folds while this page is up keeps the first flex it was given (React Native 0.88)
   const left = (
-    <View style={{ gap: space.l, flex: columns ? 1 : undefined }}>
+    <View style={{ gap: space.l, width: columns ? '50%' : '100%', flexShrink: 1 }}>
       {cards.length ? <Pager cards={cards} at={Math.min(at, cards.length - 1)} setAt={setAt} /> : <Box><Empty title="Your first card is being made" body="It shows up here in a few seconds." /></Box>}
       <View accessible accessibilityLabel={`Available ${usd(d.balance_cents)}, pending ${usd(d.pending_cents)}`} style={{ alignItems: 'center', gap: 2 }}>
         <Text style={{ color: c.text2, fontSize: type.small }}>Available</Text>
@@ -104,7 +105,7 @@ function Body({ d, reload }: { d: Home; reload: () => Promise<void> }) {
     </View>
   );
   const right = (
-    <View style={{ gap: space.m, flex: columns ? 1 : undefined }}>
+    <View style={{ gap: space.m, width: columns ? '50%' : '100%', flexShrink: 1 }}>
       <Section title="Recent payments">
         {recent.length ? <><Payments rows={recent} /><Button title="All payments" kind="quiet" onPress={() => nav.push('AccountTransactions')} /></>
           : <Empty title="No payments yet" body="Top up, then your first payment shows up here in seconds." />}

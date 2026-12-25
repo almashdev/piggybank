@@ -77,7 +77,7 @@ export async function SeoPage({ family, a, b, c, mods = NO_MODS }: { family: Fam
   ];
   return (
     <Shell path={g.path} trail={trail as never} faq={p.faqHasData ? faq : undefined}>
-      <article className="wrap narrow page">
+      <article className="wrap page bpage">
         <h1>{g.h1}</h1>
         {p.paragraphs.slice(0, 1).map((x) => <p className="lead" key={x}>{x}</p>)}
         <TelegramButton from={g.path} label="Get the card" />

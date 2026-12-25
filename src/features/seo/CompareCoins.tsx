@@ -50,7 +50,7 @@ export async function CompareCoins({ segs }: { segs: string[] }) {
   const { text, place, use } = b; const set = await restrictedPlaces(), near = place ? nearby(placeBySlug(place.slug)!, 24).filter((q) => inGrid(q) && !isRestricted(q, set)).slice(0, 6) : [];
   return (
     <Shell path={b.path} trail={[['Home', '/'], ['Compare', '/compare'], [text.h1]] as never}>
-      <article className="wrap narrow page">
+      <article className="wrap page bpage">
         <h1>{text.h1}</h1>
         {text.blocks.filter((x) => !x.heading).map((x) => x.paragraphs.map((t) => <p className="lead" key={t}>{t}</p>))}
         <TelegramButton from={b.path} label="Get the card" />

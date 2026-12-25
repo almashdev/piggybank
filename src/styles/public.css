@@ -233,6 +233,8 @@ html:is([data-motion="reduced"], [data-motion="off"]) :is(.pc-body, .dock, .pc-i
 .leave { position: fixed; z-index: 24; left: var(--s-4); bottom: var(--s-4); width: min(23rem, calc(100vw - 32px)); padding: var(--s-5); border: 1px solid var(--edge-2); border-radius: 20px; background: var(--ink-3); box-shadow: var(--shadow-float); } .leave p { margin: 0 0 var(--s-4); color: var(--text-2); } .site .leave .leave-h { font: 800 1.375rem/1.15 var(--ff-head), var(--ff); letter-spacing: -0.02em; color: var(--text); padding-right: 32px; margin-bottom: var(--s-2); } .leave .row { gap: var(--s-2); } .leave .btn { padding: 0 var(--s-4); }
 @media (max-width: 63.99rem) { .leave { display: none; } }
 .site .site-foot a.btn--primary { color: #14060d; }
+/* a page with a board: text keeps a readable line, the board and the calculator take the width of the header */
+.site .bpage > :is(h1, h2, p, .vz-faq) { max-width: 46rem; }
 /* the board's own headings stay small, so a word is never broken inside a narrow card */
 .site .vz :is(h2, h3) { font: 700 1.125rem/1.25 var(--ff); letter-spacing: -0.01em; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .site .vz-faq > h2 { font: 800 1.625rem/1.1 var(--ff-head), var(--ff); }
