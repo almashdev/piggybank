@@ -376,6 +376,31 @@
             {
               "scheme": "https",
               "host": "piggybank.cards",
+              "path": "/non-kyc-crypto-card"
+            },
+            {
+              "scheme": "https",
+              "host": "piggybank.cards",
+              "path": "/virtual-crypto-card"
+            },
+            {
+              "scheme": "https",
+              "host": "piggybank.cards",
+              "path": "/crypto-debit-card"
+            },
+            {
+              "scheme": "https",
+              "host": "piggybank.cards",
+              "path": "/physical-card"
+            },
+            {
+              "scheme": "https",
+              "host": "piggybank.cards",
+              "path": "/licensing"
+            },
+            {
+              "scheme": "https",
+              "host": "piggybank.cards",
               "path": "/concierge"
             },
             {

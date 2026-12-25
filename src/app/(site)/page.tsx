@@ -14,7 +14,7 @@ import { siteData } from '@/server/site-data';
 
 export async function generateMetadata() {
   const d = await siteData();
-  return meta({ title: 'PiggyBank: the crypto card in Telegram', rawTitle: true, path: '/', description: `A crypto card you get and manage in a Telegram chat. ${d ? `${pct(d.fee_bps)} when you top up, and nothing when you pay. ` : ''}Three tiers, points when you spend, and a person who replies.`, image: '/og?v=home' });
+  return meta({ title: 'PiggyBank: the crypto card in Telegram', rawTitle: true, path: '/', description: `A virtual or physical crypto card you get and manage in Telegram. ${d ? `${pct(d.fee_bps)} when you top up, and nothing when you pay. ` : ''}Points when you spend, and a person who replies.`, image: '/og?v=home' });
 }
 const STATUS = ['Everything is working', 'Something is slower than normal', 'Part of the service is down', 'Part of the service is down'];
 
@@ -39,6 +39,7 @@ export default async function Home() {
       {d && <section className="band"><div className="wrap">
         <div className="sec-head"><h2>See the whole cost before you send</h2><p>One fee, taken when you add money. After that, paying, a declined payment, a refund and a dispute are all $0. <Link href="/fees">Every fee on one page</Link></p></div>
         <TopUpCalc feeBps={d.fee_bps} lockMin={d.lock_min} assets={d.assets} />
+        <p className="after">Hold another coin? <Link href="/crypto">Find your coin</Link> and see how to use it.</p>
       </div></section>}
 
       <section className="band"><div className="wrap">
@@ -53,6 +54,7 @@ export default async function Home() {
           <h3>{t.name}</h3><p className="tier3-get">{howToGet(t)}</p>
           <ul className="ticks"><li><b>{num(t.rate)}</b> {t.rate === 1 ? 'point' : 'points'} per $1. {cap(t)}</li><li>Up to <b>{usd(t.day_cents)}</b> a day</li><li><b>{t.virtual_max}</b> virtual cards{t.disposable ? ', and single-use ones' : ''}</li><li>First reply within <b>{hours(t.support_hours)}</b></li></ul>
         </article>)}</div>
+        <p className="after">Every account opens <Link href="/virtual-crypto-card">virtual cards</Link> for $0 and can order a <Link href="/physical-card">physical card</Link>. New to this? Read <Link href="/crypto-debit-card">how a crypto debit card works</Link> and <Link href="/non-kyc-crypto-card">what we ask for at sign-up</Link>.</p>
       </div></section>}
 
       <section className="band"><div className="wrap split">

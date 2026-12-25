@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SearchItem } from '@/features/search/index-items';
 import { faqGroups } from '@/features/site/faq';
+import { keyPageOpen } from '@/features/site/key-pages';
 import { FIXED_PAGES } from '@/lib/site';
 import { MAJOR, coinBySlug } from '@/lib/seo-grid/crypto';
 import { countries } from '@/lib/seo-grid/places';
@@ -12,7 +13,7 @@ export async function searchList(): Promise<SearchItem[]> {
   const [d, guides, hub, jobs, cut] = await Promise.all([siteData(), siteGuides(), seoHub(), careers(), restrictedPlaces()]);
   const card = (f: string) => f === 'compare' || f === 'alternatives';
   return [
-    ...FIXED_PAGES.map((p) => ({ path: p.path, title: p.name, text: p.note, words: p.words, kind: 'Page' as const })),
+    ...FIXED_PAGES.filter((p) => keyPageOpen(p.path, d)).map((p) => ({ path: p.path, title: p.name, text: p.note, words: p.words, kind: 'Page' as const })),
     { path: '/account/sign-in', title: 'Sign in', text: 'Your balance, cards and payments on this site', words: 'login log in account password', kind: 'Page' as const },
     ...(d?.tiers ?? []).map((t) => ({ path: t.key === 'vault' ? '/vault' : '/tiers', title: `${t.name} tier`, text: t.design, words: 'tiers level card points limits', kind: 'Page' as const })),
     ...faqGroups(d).flatMap((g) => g.items.map((f) => ({ path: g.id === 'basics' ? '/faq' : `/faq#${g.id}`, title: f.question, text: f.answer, words: g.id === 'cost' ? 'fees price charge' : g.title.toLowerCase(), kind: 'Question' as const }))),

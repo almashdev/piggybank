@@ -18,6 +18,8 @@ export function faqGroups(d: SiteData | null): Group[] {
   const g = (id: string, title: string, items: Array<[string, string]>): Group => ({ id, title, items: items.map(([question, answer]) => ({ question, answer })) });
   return [
     { id: 'start', title: 'Getting the card', items: [base('What is PiggyBank?'), base('How do I get a card?'), ...g('', '', [
+      ['What do you ask for at sign-up?', 'An email address or your Telegram, and your yes to the cardholder terms. We do not ask for or store identity documents. The card issuer may ask for more in a few cases, listed on the Non-KYC card page.'],
+      ['Is it a debit card?', 'It works like one: you pay with money that is already on the card. The exact word is prepaid. There is no credit, no interest and no bill later.'],
       ['Which countries is the card offered in?', `Worldwide${d.restricted.length ? `, with these exceptions: ${placeNames(d.restricted)}` : ''}. The rules on crypto and cards differ from place to place, so check the ones where you live. A physical card ships to ${num(shipsTo(d.physical_countries).length)} countries; a virtual card needs no post.`],
       ['Does it work with Apple Pay or Google Pay?', 'Not yet. You can use the card online and in shops today, and we will say so in the bot when phone wallets are added.'],
       ['Virtual or physical?', `Both. A virtual card is ready in the chat${d.physical_first_usd ? '' : ', and your first physical card is free'}. A replacement physical card costs ${usd(d.physical_usd * 100)}.`]]).items] },

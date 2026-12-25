@@ -63,7 +63,7 @@ const SITE: Record<string, Tuple> = {
     sections: [
       ['Cookies we set', ['pb_c: remembers whether you accepted or declined the visit counter. 13 months.', 'pb_v: a random first-party id that lets us count a return visit. Set only if you accept. 13 months.', 'pb_chat: keeps your chat thread in this browser. Set only when you send a chat message. 30 days.', 'pb_ref: remembers that you came through a partner link. Set only when you open such a link. 30 days.', 'pb_ch: remembers which of our own links you came through, for example from a post. Set only when you open such a link. 30 days.', 'A sign-in cookie on the account pages and one for our own team, set only when someone signs in.', 'pb_dev: a random device id, set when a cardholder signs in. We keep only a scrambled copy and use it for the referral check. Two years.']],
       ['What we never set', ['No advertising cookies, no third-party analytics, no cross-site tracking.']],
-      ['Changing your mind', ['Clear this site\'s cookies in your browser and the notice appears again.']]
+      ['Changing your mind', ['Open Cookie choices at the foot of any page and choose again. Clearing this site\'s cookies in your browser also brings the notice back.']]
     ] }
 };
 

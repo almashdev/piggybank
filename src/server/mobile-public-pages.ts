@@ -8,6 +8,7 @@ import { ABOUT, FEES, HOW, paraMd } from '@/features/site/page-text';
 import { faqGroups, faqHome, placeNames } from '@/features/site/faq';
 import { conciergeExample, conciergePct, feeRows, fillTokens, hours, howToGet, num, pct, tierRows, topUp, usd, type SiteData } from '@/features/site/figures';
 import { CONCIERGE, REFER, TIERS, TITLES, VAULT, askAnyCard, conciergeFaq, feeFaq, referFaq, tierFaq, vaultGet } from '@/features/site/product';
+import { KEY_PAGES, OFFER_FAMILIES, keyPageOpen, offerItems, type KeyPage, type KeyPath } from '@/features/site/key-pages';
 import { coinAnswer } from '@/features/seo/answer';
 import { render } from '@almash/kit/src/guides/markdown.ts';
 import { buildPage, linkLabel, type Family, type SeoRow } from '@/features/seo/page';
@@ -177,7 +178,13 @@ async function cryptoPage(slug: string, rest: string[]): Promise<PageOut> {
 const letterLabel = (l: string) => (l === '0' ? '0 to 9' : l.toUpperCase());
 const chips = (items: Array<{ label: string; path: string }>, title?: string): Block => ({ t: 'links', ...(title ? { title } : {}), items });
 
+/** A public page for the app, with "What you get" at its end on the same page families as the site. */
 export async function publicPage(segs: string[], query: URLSearchParams): Promise<PageOut> {
+  const [p, d] = await Promise.all([sitePage(segs, query), siteData()]);
+  if (p.status !== 'ok' || !d || !OFFER_FAMILIES.test(p.path) || p.title.startsWith('PiggyBank and ')) return p;
+  return { ...p, blocks: [...p.blocks, h2('What you get'), { t: 'cards', items: offerItems(d).map((o) => ({ title: o.label, body: o.value, path: o.href })) }] };
+}
+async function sitePage(segs: string[], query: URLSearchParams): Promise<PageOut> {
   const path = `/${segs.join('/')}`.toLowerCase().replace(/\/+$/, '') || '/';
   const [a, b, c, d, ...rest] = segs;
   // no address for a place where the card is not offered can promise the card: the place is asked first (the site does the same)
@@ -209,6 +216,14 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
       if (key === '/vault') return page(path, title, [HOME, ['Tiers', '/tiers'], ['Vault']], [...head('', VAULT.h1, VAULT.lead), tgAs('Ask for a number'), ...(x ? [{ t: 'facts', rows: [{ label: 'Numbers open today', value: `${num(x.vault.left)} of ${num(x.vault.total)}` }] } as Block, h2('What comes with it'), { t: 'cards', items: VAULT.points(x).map(([k, v]) => ({ title: k, body: v })) } as Block, h2('Two ways to get one'), ...texts([vaultGet(x)])] : []), go('Compare the tiers', '/tiers')]);
       if (key === '/concierge') { const ex = x ? conciergeExample(x) : null; return page(path, title, [HOME, ['Concierge']], [...head('', CONCIERGE.h1, CONCIERGE.lead), tgAs('Ask in the bot'), ...(ex ? [{ t: 'facts', rows: [{ label: 'Example: public price, hotel, 3 nights', value: usd(ex.retail) }, { label: 'Your price', value: usd(ex.price), note: 'Nothing is charged until you accept.' }] } as Block] : []), h2('What you can ask for'), { t: 'list', items: [...CONCIERGE.covers] }, ...(x ? [h2('How a request goes'), steps(CONCIERGE.steps(x)), ...(x.offers.length ? [h2('Open offers today'), { t: 'cards', items: x.offers.map((o) => ({ title: o.title, body: o.summary, meta: o.business })) } as Block] : []), h2('Before you ask'), { t: 'faq', items: conciergeFaq(x) } as Block] : [])]); }
       return page(path, title, [HOME, ['Refer a friend']], [...head('', REFER.h1, REFER.lead), tgAs('Get your link'), ...(x ? [{ t: 'facts', rows: x.tiers.map((t) => ({ label: t.name, value: pct(t.referral_bps) })) } as Block, h2('How it runs'), steps(REFER.steps(x)), h2('Plain answers'), { t: 'faq', items: referFaq(x) } as Block] : [])]);
+    }
+    case 'non-kyc-crypto-card': case 'virtual-crypto-card': case 'crypto-debit-card': case 'physical-card': case 'licensing': {
+      if (b) return NOT_FOUND(path);
+      const x = await siteData(), k: KeyPage = KEY_PAGES[path as KeyPath], doc = x ? k.doc(x) : null;
+      return page(path, k.title, [HOME, [k.name]], [...head('', doc?.h1 ?? k.empty.h1, doc?.lead ?? k.empty.lead), tgAs(doc?.cta ?? 'Open the Telegram bot'),
+        ...(doc?.sections ?? []).flatMap((y): Block[] => [h2(y.h), ...(y.text ? texts([y.text]) : []), ...(y.rows ? [{ t: 'facts', rows: y.rows } as Block] : []), ...(y.ticks ? [{ t: 'list', items: y.ticks } as Block] : []), ...(y.steps ? [steps(y.steps)] : []),
+          ...(y.table ? [{ t: 'table', head: y.table.head, rows: y.table.rows } as Block] : []), ...(y.link ? [go(y.link.label, y.link.href)] : [])]),
+        ...(doc ? [h2('Short answers'), { t: 'faq', items: doc.faq } as Block] : []), ...(a === 'licensing' ? [h2('Tell us about your business'), { t: 'form', form: 'contact' } as Block] : [])], !keyPageOpen(path, x));
     }
     case 'guides': {
       const [all, x] = await Promise.all([siteGuides(), siteData()]);
@@ -387,13 +402,13 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
 
 /** The menu and footer links of the site shell, with the settings the chrome needs (games, chat, address). */
 export async function publicShell() {
-  const s = await publicSettings();
-  const pages = FIXED_PAGES.filter((p) => p.path !== '/play' || s.games_on);
+  const [s, d] = await Promise.all([publicSettings(), siteData()]);
+  const pages = FIXED_PAGES.filter((p) => (p.path !== '/play' || s.games_on) && keyPageOpen(p.path, d));
   return {
     menu: MENU, pages: pages.map((p) => ({ path: p.path, name: p.name, note: p.note })),
     footer: [
-      { title: 'PiggyBank', links: ['/how-it-works', '/tiers', '/vault', '/concierge', '/refer', '/fees', '/spend', '/crypto', '/in', '/compare', '/faq', '/guides', '/guide'].map((p) => ({ path: p, label: FIXED_PAGES.find((f) => f.path === p)?.name ?? p })) },
-      { title: 'More', links: [{ path: '/about', label: 'About' }, { path: '/transparency', label: 'Transparency' }, { path: '/status', label: 'Service status' }, { path: '/reviews', label: 'Reviews' }, { path: '/search', label: 'Search' }, { path: '/contact', label: 'Contact' }, { path: '/support', label: 'Support' }, { path: '/careers', label: 'Careers' }, ...(s.games_on ? [{ path: '/play', label: 'Prize game' }] : []), { path: '/legal/privacy', label: 'Privacy' }, { path: '/legal/terms', label: 'Terms' }, { path: '/cardholder-terms', label: 'Cardholder terms' }, { path: '/rewards-terms', label: 'Points terms' }, { path: '/freeze-policy', label: 'Account actions' }, { path: '/delete-account', label: 'Delete your account' }, { path: '/legal/cancellation', label: 'Cancellation' }, { path: '/legal/cookies', label: 'Cookies' }] }
+      { title: 'PiggyBank', links: ['/how-it-works', '/virtual-crypto-card', '/physical-card', '/crypto-debit-card', '/non-kyc-crypto-card', '/tiers', '/vault', '/concierge', '/refer', '/fees', '/spend', '/crypto', '/in', '/compare', '/faq', '/guides', '/guide'].map((p) => ({ path: p, label: FIXED_PAGES.find((f) => f.path === p)?.name ?? p })) },
+      { title: 'More', links: [{ path: '/about', label: 'About' }, { path: '/transparency', label: 'Transparency' }, { path: '/status', label: 'Service status' }, { path: '/reviews', label: 'Reviews' }, ...(keyPageOpen('/licensing', d) ? [{ path: '/licensing', label: 'For business' }] : []), { path: '/search', label: 'Search' }, { path: '/contact', label: 'Contact' }, { path: '/support', label: 'Support' }, { path: '/careers', label: 'Careers' }, ...(s.games_on ? [{ path: '/play', label: 'Prize game' }] : []), { path: '/legal/privacy', label: 'Privacy' }, { path: '/legal/terms', label: 'Terms' }, { path: '/cardholder-terms', label: 'Cardholder terms' }, { path: '/rewards-terms', label: 'Points terms' }, { path: '/freeze-policy', label: 'Account actions' }, { path: '/delete-account', label: 'Delete your account' }, { path: '/legal/cancellation', label: 'Cancellation' }, { path: '/legal/cookies', label: 'Cookies' }] }
     ],
     games_on: !!s.games_on, game_title: s.game_title ?? '', chat_on: !!s.chat_on, chat_greeting: s.chat_greeting || 'Hi. Ask us anything about the card.',
     support_email: s.support_email ?? '', legal_line: `${s.legal_entity || 'PiggyBank'}${s.postal_address ? `, ${s.postal_address}` : ''}.`, disclaimer: 'Crypto prices move. Nothing on this site is investment advice.'

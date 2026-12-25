@@ -1,5 +1,6 @@
 import { urlset } from '@almash/kit/src/seo/sitemap.ts';
 import { FIXED_PAGES } from '@/lib/site';
+import { keyPageOpen } from '@/features/site/key-pages';
 import { careers, gameOn, reviewsPublic, seoSitemap } from '@/server/seo';
 import { FILE_SIZE, familyFiles, familyTotal, familyUrl, perBase } from '@/lib/seo-grid/grid';
 import { call } from '@/lib/db/repo';
@@ -22,7 +23,7 @@ export const GET = (_req: Request, { params }: { params: Promise<{ file: string 
     // a date is the day the page's own content changed, never the time of the request; where that day is unknown there is no date
     const at = (p: (typeof FIXED_PAGES)[number]) => (p.path === '/guides' ? guides.map((g) => g.updated_at).sort().at(-1) ?? p.changed : p.priced && d?.figures_at && d.figures_at.slice(0, 10) > p.changed ? d.figures_at : p.changed);
     // a hub with nothing to list is a thin page: it is noindex and stays out of the sitemap, like the closed game
-    const listed = (p: string) => (p === '/play' ? game : p === '/reviews' ? rev.count > 0 : p === '/compare' ? !!d : p === '/spend' ? !!d?.assets.length : p === '/guides' ? guides.length > 0 : true);
+    const listed = (p: string) => (p === '/play' ? game : p === '/reviews' ? rev.count > 0 : p === '/compare' ? !!d : p === '/spend' ? !!d?.assets.length : p === '/guides' ? guides.length > 0 : keyPageOpen(p, d));
     return new Response(urlset(ORIGIN, [...FIXED_PAGES.filter((p) => listed(p.path)).map((p) => ({ path: p.path, lastmod: at(p) })), ...guides.map((g) => ({ path: `/guides/${g.slug}`, lastmod: g.updated_at })), ...jobs.map((j) => ({ path: `/careers/${j.slug}`, lastmod: j.updated_at })), ...rows.map((r) => ({ path: r.path, lastmod: r.lastmod })), ...(await gridFamilies()).compare.bases.filter((b) => /^\/compare\/(coins|networks)\//.test(b)).map((b) => ({ path: b, lastmod: null })), ...LETTERS.map((l) => ({ path: `/crypto-list/${l}`, lastmod: null }))]), { headers });
   }
   if (name === 'places.xml') return new Response(urlset(ORIGIN, reviewedPlaces(await restrictedPlaces()).map((s) => ({ path: `/in/${s}`, lastmod: null }))), { headers });

@@ -1,4 +1,5 @@
 import { longDate } from '../../lib/dates.ts';
+import { routeName } from '../card/format.ts';
 // The programmatic page builder. Pure: one database row in, the whole page out. Every number on the page is a fact row
 // (value, source, date); a missing fact drops its sentence, never a filler line. No sentence here states legality,
 // identity-check rules or a guarantee: those may only come from issuer-approved facts, and the fact writer refuses them.
@@ -22,8 +23,8 @@ const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const fit = (base: string, alt: string) => (base.length <= 48 ? base : alt.length <= 48 ? alt : alt.slice(0, 48));
 export const wordCount = (s: string) => s.split(/\s+/).filter(Boolean).length;
 export const linkLabel = (l: { family: string; a: string; b: string | null; c: string | null }) =>
-  l.family === 'spend_coin' ? `Spend ${l.a.toUpperCase()}` : l.family === 'spend_pair' ? `${l.a.toUpperCase()} on ${l.b!.toUpperCase()}`
-    : l.family === 'topup' ? `Top up ${l.a.toUpperCase()} on ${l.b!.toUpperCase()} from ${l.c}` : l.family === 'compare' ? `${l.a} compared` : `Alternatives to ${l.a}`;
+  l.family === 'spend_coin' ? `Spend ${l.a.toUpperCase()}` : l.family === 'spend_pair' ? `${routeName(l.a, l.b!)}`
+    : l.family === 'topup' ? `Top up ${routeName(l.a, l.b!)} from ${l.c}` : l.family === 'compare' ? `${l.a} compared` : `Alternatives to ${l.a}`;
 
 export function buildPage(family: Family, r: SeoRow): Built {
   const facts = r.facts;

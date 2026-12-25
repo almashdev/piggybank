@@ -78,6 +78,7 @@
  "/concierge": "SitePage",
  "/contact": "Contact",
  "/crypto": "Crypto",
+ "/crypto-debit-card": "SitePage",
  "/crypto-list/[letter]": "CryptoListItem",
  "/crypto/[coin]/[[...rest]]": "CryptoItemRest",
  "/delete-account": "SitePage",
@@ -97,7 +98,10 @@
  "/investor/sign-in": "InvestorSignIn",
  "/investor/updates": "InvestorUpdates",
  "/legal/[doc]": "LegalItem",
+ "/licensing": "SitePage",
+ "/non-kyc-crypto-card": "SitePage",
  "/partners/[code]/[key]": "PartnersItemItem",
+ "/physical-card": "SitePage",
  "/play": "Play",
  "/refer": "SitePage",
  "/reviews": "Reviews",
@@ -147,5 +151,6 @@
  "/top-up/[coin]/[network]/from/[wallet]": "TopUpItemItemFromItem",
  "/transparency": "Transparency",
  "/unsubscribe": "Unsubscribe",
- "/vault": "SitePage"
+ "/vault": "SitePage",
+ "/virtual-crypto-card": "SitePage"
 }

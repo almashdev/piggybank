@@ -14,7 +14,7 @@ export async function restrictedRow(slug: string | null | undefined): Promise<Wo
 export const notOfferedMeta = (row: WorldPlace, path: string): Metadata => meta({ title: `PiggyBank and ${row.name}`.slice(0, 46), path, noindex: true, description: `The PiggyBank card is not offered in ${row.name}. See the countries where it is offered, and how to reach a person if you have a question.` });
 export function NotOffered({ row, path }: { row: WorldPlace; path: string }) {
   return (
-    <Shell path={path} trail={[['Home', '/'], ['Countries', '/in'], [row.name]]}>
+    <Shell path={path} trail={[['Home', '/'], ['Countries', '/in'], [row.name]]} offers={false}>
       <div className="wrap narrow page" data-testid="not-offered">
         <h1>The card is not offered in {row.name}</h1>
         <p className="lead">We cannot open an account for someone who lives there, or send a card to an address there.</p>

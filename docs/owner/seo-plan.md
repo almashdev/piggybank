@@ -4,8 +4,8 @@ description: Full SEO plan for Non-KYC crypto card, online: keywords, page types
 ---
 # PiggyBank SEO plan (Dec 5, 2026)
 
-Owner ask (the owner, Dec 5): every platform build needs an extremely thorough SEO plan like the reference platform. This is PiggyBank (piggybank.cards), Non-KYC crypto card, online. platform REQ-070 and REQ-071.
-Method: copy the reference platform system (docs: the SEO gap matrix), real data only, no invented facts, no invented search volumes. Volumes come from Search Console after Connect; until then the order below uses page-type reach, not guesses.
+Owner ask (Dec 5): an extremely thorough SEO plan for PiggyBank (piggybank.cards), a non-KYC crypto card, online. REQ-070 and REQ-071.
+Method: real data only, no invented facts, no invented search volumes. Volumes come from Search Console after Connect; until then the order below uses page-type reach, not guesses.
 
 ## 1. Goal and measure
 - Goal: every indexable page type below live, indexed and linked, then growth by query data.
@@ -13,6 +13,9 @@ Method: copy the reference platform system (docs: the SEO gap matrix), real data
 - Weekly: rewrite candidates (impressions over 100, position 8 to 20) get a text and title rewrite.
 
 ## 2. Page families (current state)
+- non-kyc-crypto-card, virtual-crypto-card, crypto-debit-card, physical-card, licensing (one page for each main search; the map is docs/seo/keywords.md, section 0)
+- tiers, vault, refer, concierge, play
+- crypto/[coin], crypto-list/[letter], in/[place], guides/[slug]
 - spend/[coin]/[network]
 - compare/[slug]
 - alternatives/[slug]
@@ -31,6 +34,7 @@ Method: copy the reference platform system (docs: the SEO gap matrix), real data
 - spend [coin] with a card
 - [competitor] alternative
 - [competitor] vs piggybank
+- virtual crypto card, crypto debit card, physical crypto card
 Rules: one primary query per page, unique title (20 to 60 characters) and description (70 to 160), one h1, positive plain wording, copy-lint clean.
 
 ## 4. Structured data
@@ -38,7 +42,7 @@ Organization and WebSite on every page; Breadcrumb on every inner page; FAQPage 
 
 ## 5. Internal links
 - Related links (kit relatedLinks): each place page links to its place hub, 4 nearby places and its sibling terms; each hub links to its pages and back; guides link to the pages they explain.
-- Footer hub bands for each family, like the reference platform. Every page within 3 clicks of home; orphan audit in CI.
+- Footer hub bands for each family. Every page within 3 clicks of home; orphan audit in CI.
 
 ## 6. Content (depth, guides, comparisons)
 - Depth sections from real data per page (logistics, nearby places, requirements, costs, FAQ), written by the server's own model from facts only, then reviewed.
@@ -52,9 +56,9 @@ Organization and WebSite on every page; Breadcrumb on every inner page; FAQPage 
 - Week 4 and after: 5 new pages a week from query data; rewrite candidates every Monday; monthly orphan and coverage audit.
 
 ## 8. Backlinks
-- No links from or to other companies of the owner: PiggyBank stands alone.
+- PiggyBank stands alone: it links to no sister company and none links to it.
 - Real profiles: Google Business Profile where the business is local, industry directories, partner and supplier pages, press releases for real launches.
-- No bought links. Track in a backlink tracker like /mnt/project-files/seo/backlink-tracker.md.
+- No bought links. Track them on the Growth desk, Backlinks and listings.
 
 ## 9. Technical
 Sitemaps by family with honest lastmod, 50,000 URL split, IndexNow on change, robots closes portals and /api, llms.txt served, missing URL answers 404, Core Web Vitals budget LCP under 2.5 s, Lighthouse in CI.
@@ -65,7 +69,7 @@ Search Console connect (Admin presses Connect after the Google client is on the 
 ## 11. Full grid (the owner, Dec 5: billions of pages, every neighbourhood; REQ-071)
 
 Place dimension, shared: every Canadian neighbourhood and city from real sources (GeoNames, OpenStreetMap place=neighbourhood and suburb, census areas), every state and province in the world, marked coming soon (no invented service claims, no facts we do not have) where the brand does not serve it.
-Delivery, like the reference platform: pages render on demand from data, the sitemap is an index of files by family (50,000 URLs each), IndexNow on change, and the long-tail gate keeps only pages with real facts indexable. Count = product of the dimensions below; the page-count query and the audit write the real number into docs/knowledge-base.md.
+Delivery: pages render on demand from data, the sitemap is an index of files by family (50,000 URLs each), IndexNow on change, and the long-tail gate keeps only pages with real facts indexable. Count = product of the dimensions below; the page-count query and the audit write the real number into docs/knowledge-base.md.
 
 - Online product, so the place dimension is country and state of the cardholder (spend rules, availability marked coming soon where the issuer does not serve it).
 - Grid: coin x network x merchant category x country (every country and state) x use case (travel, online shopping, subscriptions, ATM, daily spend).

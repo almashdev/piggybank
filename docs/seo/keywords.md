@@ -1,5 +1,30 @@
 # PiggyBank keyword report and offer check (Dec 25, 2026)
 
+## 0. Which page answers which search
+
+One page per group. A new page needs a row here first, so that two pages never compete for one search. "Waits for facts" = the page works, and stays out of search until an Admin enters 8 sourced facts. Admin, SEO and facts, lists what is missing and links to the form; one To-do points there until the list is empty.
+
+| Keyword group | What the person wants | Page | State |
+|---|---|---|---|
+| non-KYC crypto card, no KYC crypto card | a card without an ID upload, and what is asked instead | `/non-kyc-crypto-card` | live |
+| crypto card, Telegram crypto card | a card | `/` | live |
+| virtual crypto card | a card number today | `/virtual-crypto-card` | live |
+| crypto debit card | pay in shops from a crypto balance | `/crypto-debit-card` | live |
+| physical crypto card, metal crypto card, virtual vs physical | a card in the hand | `/physical-card`, `/vault` | live |
+| crypto card fees, top-up fee, ATM fee and limit | the price | `/fees` | waits for facts beyond the settings (ATM) |
+| crypto card rewards, points | what a payment earns | `/tiers` | live |
+| crypto card referral | earn from friends | `/refer` | live |
+| crypto concierge, discount paid in crypto | cheaper bookings | `/concierge` | live once concierge is on |
+| white label crypto concierge, licensing | run it under an own brand | `/licensing` | live once concierge is on |
+| spend [coin], [coin] on [network] card, top up from [wallet] | top up with one coin | `/spend/<coin>`, `/spend/<coin>/<network>`, `/top-up/...` | waits for facts |
+| [coin] card, crypto card for subscriptions, online shopping | use one coin for one purpose | `/crypto/<coin>`, `/crypto/<coin>/<reason>` | live |
+| [card] alternative, [card] vs PiggyBank | choose between two cards | `/alternatives/<card>`, `/compare/<card>-vs-piggybank` | waits: an Admin lists the card |
+| [network] vs [network], [coin] vs [coin] | the cheaper way to send | `/compare/networks/...`, `/compare/coins/...` | live for accepted coins |
+| crypto card in [country] | does it work where I live | `/in/<country>` | live |
+| which network, sent on the wrong network, card declined | an answer | `/guides/<slug>`, `/faq` | live |
+| is my balance safe, what happens after a flagged top-up | trust | `/transparency`, `/freeze-policy`, `/status` | live |
+| Apple Pay, Google Pay crypto card | phone wallets | none | waits for the issuer's answer: no page before it |
+
 Read from the code on origin/main and from web search. The site is not live on our server, so nothing here was checked on a live page.
 
 **No search volumes.** Search Console is not connected. Volumes, clicks and positions come once it is. The order below is a judgement from search result pages, not from data.
@@ -13,10 +38,10 @@ Rule for every fix below: no promise of anonymity from the law, no investment ad
 
 | Keyword | Intent | Our page | State | Who ranks now |
 |---|---|---|---|---|
-| non-KYC crypto card, no KYC crypto card | find a card | none | missing | [ranked list](https://cryptoslate.com/crypto-cards/no-kyc-cards/), [list](https://coingape.com/crypto-cards/no-kyc/) |
+| non-KYC crypto card, no KYC crypto card | find a card | `/non-kyc-crypto-card` | has | [ranked list](https://cryptoslate.com/crypto-cards/no-kyc-cards/), [list](https://coingape.com/crypto-cards/no-kyc/) |
 | crypto card | find a card | `/` | has | [list hub](https://cryptoslate.com/crypto-cards/) |
-| crypto debit card | find a card | `/` | weak (words not in the title) | [list](https://cryptoslate.com/crypto-cards/debit/) |
-| virtual crypto card | find a card | none | missing | [list](https://cryptoslate.com/crypto-cards/virtual/) |
+| crypto debit card | find a card | `/crypto-debit-card` | has | [list](https://cryptoslate.com/crypto-cards/debit/) |
+| virtual crypto card | find a card | `/virtual-crypto-card` | has | [list](https://cryptoslate.com/crypto-cards/virtual/) |
 | Telegram crypto card | find a card | `/`, `/how-it-works` | has | [directory page](https://cardik.duckdns.org/en/telegram-crypto-card-bots/) |
 | crypto card with Apple Pay or Google Pay | feature | none | missing (support not stated anywhere) | [list](https://cryptoslate.com/crypto-cards/apple-pay-google-pay/) |
 
@@ -27,7 +52,7 @@ Rule for every fix below: no promise of anonymity from the law, no investment ad
 | crypto card fees | price | `/fees` | weak (empty until facts are entered) | [list](https://cryptoslate.com/crypto-cards/low-fee/), [explainer](https://azbigmedia.com/business/how-crypto-debit-cards-charge-you-fx-fees-spreads-and-top-up-costs-explained/) |
 | crypto card top-up fee | price | `/fees`, `/transparency` | weak | [explainer](https://financefeeds.com/crypto-card-top-up-fees-explained/) |
 | crypto card ATM fee and limit | price | `/spend/<coin>/<network>/for/atm` | weak (no figure) | [explainer](https://financefeeds.com/crypto-card-top-up-fees-explained/) |
-| crypto card rewards, metal crypto card | compare perks | `/transparency` (tier table only) | weak | [list](https://cryptoslate.com/crypto-cards/rewards-card/), [list](https://coingape.com/crypto-cards/cashback-rewards/) |
+| crypto card rewards, metal crypto card | compare perks | `/tiers`, `/vault` | has | [list](https://cryptoslate.com/crypto-cards/rewards-card/), [list](https://coingape.com/crypto-cards/cashback-rewards/) |
 
 ## 3. Comparison terms
 
@@ -36,7 +61,7 @@ Rule for every fix below: no promise of anonymity from the law, no investment ad
 | [card name] alternative | switch | `/alternatives/<card>` | weak (no card is listed until an Admin adds one) | [directory](https://alternativeto.net/software/cryptocardhub/about) |
 | [card name] vs PiggyBank | choose | `/compare/<card>-vs-piggybank` | weak (same) | [compare tool](https://coingape.com/crypto-cards/compare/) |
 | best crypto cards 2026 | shortlist | none (a list to be on) | missing | [compare tool](https://defillama.com/crypto-cards), [directory](https://www.spendnode.io/crypto-cards/directory/) |
-| virtual vs physical crypto card | choose | none | missing | a section inside [this list](https://cryptoslate.com/crypto-cards/no-kyc-cards/) |
+| virtual vs physical crypto card | choose | `/physical-card` | has | a section inside [this list](https://cryptoslate.com/crypto-cards/no-kyc-cards/) |
 | USDT or USDC for card top-ups | choose | `/compare/coins/usdc-vs-usdt` | weak (off until coins are accepted) | not checked |
 
 ## 4. Per coin and per network
@@ -51,31 +76,28 @@ In the code: USDT, USDC, BTC, ETH, SOL, TRX, BNB, LTC, DAI, TON over TRC20, ERC2
 | top up from [wallet or exchange] | `/top-up/<coin>/<network>/from/<wallet>` | weak (no wallet listed) | not checked |
 | crypto card for subscriptions, streaming, online shopping | `/crypto/<coin>/pay-for-subscriptions`, `/spend/.../for/subscriptions` | has for coin pages | [post](https://2themoon.substack.com/p/from-netflix-to-ryanair-what-a-crypto) |
 | crypto card in [country] | `/in/<country>` | has (thin: links and counts) | [list](https://cryptoslate.com/crypto-cards/apple-pay-google-pay/) covers regions |
-| crypto concierge, travel discount paid in crypto | none | missing (concierge is off by default) | [news](https://www.phocuswire.com/cryptocurrency-rise-travel) |
+| crypto concierge, travel discount paid in crypto | `/concierge` | has (hidden while concierge is off) | [news](https://www.phocuswire.com/cryptocurrency-rise-travel) |
 
 ## 5. Questions people ask, and where we answer
 
 | Question | Where we answer |
 |---|---|
-| Is it legal to use a crypto card without KYC? | missing. Do not claim legality. Say what we ask for, and that the reader must follow local law (`/legal/terms` has that line) |
-| Do true no-KYC crypto cards still exist? ([source](https://cryptoslate.com/crypto-cards/no-kyc-cards/)) | missing |
+| Is it legal to use a crypto card without KYC? | `/non-kyc-crypto-card`. Do not claim legality. Say what we ask for, and that the reader must follow local law (`/legal/terms` has that line) |
+| Do true no-KYC crypto cards still exist? ([source](https://cryptoslate.com/crypto-cards/no-kyc-cards/)) | `/non-kyc-crypto-card` says what we ask |
 | What makes a provider ask for ID later? (same source) | part: `/transparency`, "When we act on an account" (checks after a flagged deposit, chargeback abuse, an issuer request or a legal order) |
 | What happens to the balance if a check happens? (same source) | `/transparency` |
-| Can I get a physical card? (same source) | missing on public pages (only `/transparency` replacement price and `/legal/cancellation`) |
+| Can I get a physical card? (same source) | `/physical-card` |
 | Can I withdraw at an ATM? (same source) | `/spend/.../for/atm` says the issuer decides; no figure yet |
 | Can I get one in Europe? (same source) | `/in/<country>` says offered worldwide |
 | What are the spending limits? | `/fees` once facts are entered |
 | Can I use it for online shopping and subscriptions? | `/crypto/<coin>/shop-online`, `/crypto/<coin>/pay-for-subscriptions` |
 | Which coins and networks can I top up with? | `/faq`, `/spend` |
 
-## 6. Gaps, most important first
+## 6. Gaps that are left
 
-1. **The main search, "non-KYC crypto card", has no page, and no public page answers what ID is asked.** The FAQ is silent (`src/features/site/content.ts:13-21`). The privacy text says the website asks for no identity documents (`content.ts:27`), which is about the website, not the card. Write one plain page from issuer-confirmed facts: what we ask, when more checks happen, what happens to the balance. The copy checks block "no kyc" and "anonymous" (`src/features/seo/page.ts:107`, `tests/lint/copylint.mjs:11`). Keep that.
-2. **Money pages start empty.** Coins, pairs, wallets and compare cards are off (`db/migrations/0005_seo.sql:7-14`), and a page needs 8 sourced facts to be indexed (`0005_seo.sql:33`, `:88`). So `/fees`, `/spend`, `/compare` have little or nothing until an Admin enters the issuer's facts.
-3. **The coin pages have no way in.** `/crypto` is in the sitemap but not in the menu or footer (`src/components/site.tsx:54-55`, `src/components/menu.ts:4-13`).
-4. **Offers the card has are not sold on any page:** tiers, points, metal and physical card, referral, concierge, licensing (see section 8). Add a `/rewards` or `/card` page and put it in `components/site.tsx:54`.
-5. **"Virtual card" and "debit card" are not used** in titles, though the tiers give virtual cards (`db/migrations/0026_card_core.sql:103-113`). See `src/app/(site)/page.tsx:7`. Use only if the issuer agreement allows the wording.
-6. **Apple Pay, Google Pay and ATM support are not stated.** Get the answer from the issuer, then add a sourced fact. Do not write it before.
+1. **Facts from the issuer.** The fee page, the coin and network pages and the comparison pages need them. Admin, SEO and facts, "Facts still missing" is the list.
+2. **Apple Pay, Google Pay and cash machine support** are not stated anywhere. Get the issuer's answer, then add a sourced fact. Do not write it before.
+3. **Search Console** is not connected, so no volume, position or click is known.
 
 ## 7. Places to be listed (free and honest only, no paid links)
 
@@ -95,17 +117,13 @@ Offers in the code:
 - Concierge discounts, off by default (`db/migrations/0008_concierge.sql:52`)
 - Licensing the concierge to businesses (`src/content/deck.ts:28-32`)
 
-The header menu and footer are shared by the public pages through `Shell` (`src/components/site.tsx:37-64`). They link how it works, fees, coins, compare and countries, and the Telegram button. They link none of tiers, points, physical card, referral, concierge or licensing (`site.tsx:54-55`).
+Where a visitor meets them: the menu and the footer link every offer, and the "What you get" bar (`src/features/site/OfferBar.tsx`) shows them under every coin, place, network, compare and guide page. Concierge and licensing leave the bar, the menu and the sitemap while the concierge is switched off.
 
-| Page family | Card and Telegram | Coins | Tiers, points, physical | Referral, concierge, licensing |
-|---|---|---|---|---|
-| `/`, `/how-it-works`, `/about`, `/faq`, `/guide` | yes | footer link | no | no |
-| `/fees` | yes | footer link | only if entered as facts | no |
-| `/transparency` | yes | footer link | tiers, points, replacement price (`transparency/page.tsx:27-29`) | no |
-| `/reviews` | yes | footer link | no | concierge named (`reviews/page.tsx:13`) |
-| `/spend...`, `/top-up...` | yes | footer link | no | no |
-| `/compare...`, `/alternatives...` | yes | footer link | no | no |
-| `/crypto`, `/crypto/<coin>...`, `/crypto-list/<letter>` | yes | footer link | no | no |
-| `/in`, `/in/<place>` | yes | yes, `in/[place]/page.tsx` coin links once coins are on | no | no |
-
-**Result: no page family shows every offer.** `/transparency` comes closest. Before advertising a switched-off offer (concierge, licensing), switch it on and check the issuer agreement allows the words. One offer list in `src/components/site.tsx:52-57`, driven by those switches, would cover every family at once.
+| Offer | Page |
+|---|---|
+| Virtual card | `/virtual-crypto-card` |
+| Physical and metal card | `/physical-card`, `/vault` |
+| Tiers and points | `/tiers` |
+| Referral | `/refer` |
+| Concierge | `/concierge` |
+| Licensing | `/licensing` |
