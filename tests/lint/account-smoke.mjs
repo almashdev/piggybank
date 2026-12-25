@@ -228,7 +228,7 @@ async function filesCarryOn({ ok, sql, browser, BASE, UA, who, shots }) {
   await pg.getByTestId('evidence-input').setInputFiles(colours.map((b, i) => ({ name: `chat-${i + 1}.png`, mimeType: 'image/png', buffer: Buffer.from(b, 'base64') })));
   const shown = await pg.getByText('0 of 3 sent. You can carry on.').waitFor({ timeout: 10_000 }).then(() => true, () => false);
   const kept = await pg.evaluate(async () => (await indexedDB.databases()).some((d) => /piggybank-account/.test(d.name ?? '')) ? new Promise((res) => { const q = indexedDB.open('piggybank-account-uploads'); q.onsuccess = () => { const a = q.result.transaction('rows').objectStore('rows').getAll(); a.onsuccess = () => res(a.result.length); }; q.onerror = () => res(-1); }) : 0);
-  if (shots) await pg.screenshot({ path: `${shots}/evidence-sending-375.png`, fullPage: true });
+  if (shots) await pg.screenshot({ path: `${shots}/evidence-sending-375.png` });
   await pg.getByRole('navigation', { name: 'Main places' }).getByRole('link', { name: 'Home' }).click();
   await pg.waitForURL(`${BASE}/account`);
   const tray = await pg.getByTestId('upload-tray').getByText('Sending 3 files.').waitFor({ timeout: 10_000 }).then(() => true, () => false);

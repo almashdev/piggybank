@@ -446,7 +446,7 @@ try {
   const phone = { authorization: `Bearer ${jar.get('pb_acct_dev')}`, 'x-pb-build': '99', cookie: '' };
   const m1 = await once('/api/m/v1/account/evidence/add', k2, { id: dispId, label: 'From the phone' }, 'x.png', png, phone), m2 = await once('/api/m/v1/account/evidence/add', k2, { id: dispId, label: 'From the phone' }, 'x.png', png, phone);
   ok('the phone sends a file as a form, and twice is once', m1.status === 200 && m2.status === 200 && evCount() === '3', `${m1.status} ${m1.body.slice(0, 120)} ${evCount()}`);
-  const other = sql(`insert into pb.cardholder (email, is_test) values ('evidence-other@example.test', true) returning id`), oSid = sql(`insert into pb.cardholder_session (cardholder_id, expires_at) values ('${other}', now() + interval '1 day') returning id`);
+  const stranger = sql(`insert into pb.cardholder (email, is_test, terms_accepted) values ('evidence-other@example.test', true, (select value #>> '{}' from pb.setting where key = 'terms_version')) returning id`), oSid = sql(`insert into pb.cardholder_session (cardholder_id, expires_at) values ('${stranger}', now() + interval '1 day') returning id`);
   const bad = await once('/api/m/v1/account/evidence/add', k2, { id: dispId }, 'x.png', png, { ...phone, authorization: `Bearer ${signSid(COOKIE_SECRET, oSid)}` });
   ok('another person with the same key gets nothing and stores nothing', bad.status === 400 && /not found/.test(bad.body) && evCount() === '3', `${bad.status} ${bad.body.slice(0, 120)}`);
   ok('a form without a signed-in person is turned away', (await once('/api/m/v1/account/evidence/add', randomUUID(), { id: dispId }, 'x.png', png, { ...phone, authorization: '' })).status === 401 && evCount() === '3');
