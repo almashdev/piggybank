@@ -651,7 +651,7 @@ try {
   ok('site search finds a page and a question, and stays out of search engines', x.body.includes('href="/fees"') && x.body.includes('What does it cost?') && /<meta name="robots" content="noindex/.test(x.body));
   ok('site search finds a gated coin page', (await get('/search?q=usdt+trc20')).body.includes('href="/spend/usdt/trc20"'));
   ok('no result says so, and a script in the query is shown as text', (await get('/search?q=zzzzqq')).body.includes('Nothing found') && !(await get('/search?q=%3Cscript%3Ealert(1)%3C/script%3E')).body.includes('<script>alert(1)'));
-  ok('searches are counted by their words', sql(`select n from pb.search_query where q = 'fees'`) === '2');
+  ok('searches are counted by their words', sql(`select sum(n) from pb.search_query where q = 'fees'`) === '2');
   sql(`update pb.setting set value = 'true' where key = 'push_on'`);
   await new Promise((r) => setTimeout(r, 100));
   as(amyNow);
