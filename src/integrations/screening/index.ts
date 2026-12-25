@@ -19,6 +19,11 @@ export function verdictOf(categories: string[], score: number | null, reviewAbov
   return 'clear';
 }
 
+/** The hash a screener can look up. A hosted processor names a deposit by its own payment number until it says the transaction: that number is
+ *  on no chain, so there is nothing to screen yet, and the deposit waits. */
+export const chainHash = (n: { tx_hash: string; chain_hash?: string | null; provider_id?: string | null }): string | null =>
+  n.chain_hash || (n.provider_id && n.tx_hash === `nowpay${n.provider_id}` ? null : n.tx_hash);
+
 /** Tests and local work: a sender address that starts with TESTFLAG is a mixer, TESTSANCTION is sanctioned. */
 export const fakeScreener: Screener = {
   name: 'fake',

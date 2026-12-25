@@ -11,7 +11,7 @@ import { ipHash } from '@/lib/server/session';
 import { botLink } from '@/integrations/telegram';
 import { addressFrom, sealAddress } from '@/features/card/address';
 import { statementCsv, statementPdf, type Statement } from '@/features/card/statement';
-import { finishPinReset, prove, proofNeed, Refusal, removePassword, setPassword, startEmailChange, startPinReset } from './account-security';
+import { finishPinReset, prove, proofNeed, proveFirst, Refusal, removePassword, setPassword, startEmailChange, startPinReset } from './account-security';
 import { accountOptions, clientSeen, hDo, hGet, issuerState, tgCode, type Holder } from './account';
 import { cardIssuer, ensureAddress, liveRate } from './card';
 import type { DeleteState } from './deletion';
@@ -31,7 +31,7 @@ import type { Ext } from './mobile-ext';
 type Said = { ok?: boolean; error?: string; say?: string } | null | undefined;
 const said = (r: Said) => { if (r && r.ok === false) throw new ApiRefusal('refused', r.error ?? r.say ?? 'That did not work.', 422); return { say: r?.say ?? 'Done.' }; };
 /** The database asks for the PIN with code PB401; the app shows the same sentence the site does. */
-const pinRefusal = (e: unknown): never => { if ((e as { code?: string }).code === 'PB401') throw new ApiRefusal('refused', 'Enter your 6-digit PIN to continue.', 403); throw e; };
+const pinRefusal = (e: unknown): never => { if (e instanceof Refusal) throw new ApiRefusal('refused', e.message, e.need ? 403 : 400); if ((e as { code?: string }).code === 'PB401') throw new ApiRefusal('refused', 'Enter your 6-digit PIN to continue.', 403); throw e; };
 async function writer(req: Request): Promise<Holder> {
   const h = await holder(req);
   if (h.view_as) throw new ApiRefusal('refused', 'This is a read-only view. Nothing was changed.', 403);
@@ -39,7 +39,7 @@ async function writer(req: Request): Promise<Holder> {
 }
 const token = async (req: Request, sid: string) => { await appSeen(req, sid); return { token: signSid(env.cookieSecret(), sid), expires_in_days: 30 }; };
 /** Runs a shared sign-in setting; its refusal keeps its words (a missing or wrong PIN or password answers 403). */
-const secure = async (f: () => Promise<string>) => { try { return { say: await f() }; } catch (e) { if (e instanceof Refusal) throw new ApiRefusal('refused', e.message, e.need ? 403 : 400); throw pinRefusal(e); } };
+const secure = async (f: () => Promise<string>) => { try { return { say: await f() }; } catch (e) { return pinRefusal(e); } };
 const b64 = (b: Uint8Array | string) => Buffer.from(b).toString('base64');
 
 export const accountRoutes: Ext = async (req, path, body) => {
@@ -57,7 +57,11 @@ export const accountRoutes: Ext = async (req, path, body) => {
     case 'act': {
       const h = await writer(req), op = str(body.op, 40);
       if (!ACT_OPS.has(op)) throw bad('That action is not available.');
-      try { return said(await hDo<Said>(h, op, prims(body.p))); } catch (e) { return pinRefusal(e); }
+      try {
+        const { current, ...p } = prims(body.p);
+        if (op === 'pin_set') await proveFirst(h, { password: str(current, 200) });
+        return said(await hDo<Said>(h, op, p));
+      } catch (e) { return pinRefusal(e); }
     }
     case 'quote': {
       // the rate comes from the rate provider here, never from the app; the address is made first
@@ -87,7 +91,7 @@ export const accountRoutes: Ext = async (req, path, body) => {
     case 'recovery': {
       const h = await writer(req);
       let r: { ok: boolean; error?: string; codes?: string[]; name?: string };
-      try { r = await hDo(h, 'recovery_new', { pin: str(body.pin, 12) }); } catch (e) { return pinRefusal(e); }
+      try { await proveFirst(h, { password: str(body.current, 200) }); r = await hDo(h, 'recovery_new', { pin: str(body.pin, 12) }); } catch (e) { return pinRefusal(e); }
       if (!r.ok || !r.codes) throw new ApiRefusal('refused', r.error ?? 'That did not work.', 422);
       return { codes: r.codes, name: r.name ?? '' };
     }

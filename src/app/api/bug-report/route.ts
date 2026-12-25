@@ -2,6 +2,7 @@ import { readBugReport, bugShotKey } from '@almash/kit/src/bug-report/server.ts'
 import { call } from '@/lib/db/repo';
 import { getSession } from '@/lib/server/session';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
+import { readForm } from '@/lib/server/body';
 import { fileStore } from '@/server/files';
 
 // Report a bug (0054; kit bug-report): POST the form a BugReportButton sends (checked and cleaned
@@ -21,8 +22,10 @@ async function who(): Promise<string | null> {
 export async function POST(req: Request) {
   const by = await who();
   if (!by) return Response.json({ ok: false, message: 'Sign in again.' }, { status: 401, headers: H });
+  const fd = await readForm(req, 32 * 1048576);   // at most 6 pictures of 5 MB, and the words
+  if (fd === 'large') return Response.json({ ok: false, message: 'The pictures are too large together. Send fewer.' }, { status: 413, headers: H });
   const host = req.headers.get('host') ?? 'piggybank.cards';
-  const r = await readBugReport(await req.formData().catch(() => null), { origin: `https://${host}`, portals: ['staff'], schema: SCHEMA_MARKER, userAgent: req.headers.get('user-agent') });
+  const r = await readBugReport(fd, { origin: `https://${host}`, portals: ['staff'], schema: SCHEMA_MARKER, userAgent: req.headers.get('user-agent') });
   if (!r.ok) return Response.json({ ok: false, message: r.message }, { status: r.status, headers: H });
   const shots: Shot[] = [];
   try {

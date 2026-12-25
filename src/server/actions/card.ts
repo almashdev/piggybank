@@ -9,13 +9,14 @@ import { getHolder, hDo, hGet, setHolderCookie, type Holder } from '../account';
 import { cardIssuer, ensureAddress, liveRate, pushIssuer } from '../card';
 import { addressFrom, sealAddress } from '@/features/card/address';
 import { env } from '@/lib/server/env';
+import { proveFirst, Refusal } from '../account-security';
 import { formGuard } from '../form-guard';
 import type { FormState } from '@/components/client';
 
 // Every cardholder card action. The database decides (limits, tiers, the PIN, rate limits); these only carry the form.
 async function need(): Promise<Holder> { const h = await getHolder(); if (!h) redirect('/account/sign-in'); return h; }
 const PATH = /^\/account(\/[a-z0-9/_-]*)?$/;
-const refusal = (e: unknown): FormState => ((e as { code?: string }).code === 'PB401' ? { error: 'Enter your 6-digit PIN to continue.', code: 'pin' } : { error: dbMessage(e) });
+const refusal = (e: unknown): FormState => (e instanceof Refusal ? { error: e.message } : (e as { code?: string }).code === 'PB401' ? { error: 'Enter your 6-digit PIN to continue.', code: 'pin' } : { error: dbMessage(e) });
 const OPS = new Set(['card_freeze', 'card_unfreeze', 'card_rename', 'card_limits', 'card_controls', 'merchant_block', 'card_new', 'card_delete', 'lost_freeze', 'lost_found', 'lost_gone',
   'pause_set', 'pause_end', 'low_balance', 'pin_set', 'sessions_end', 'session_end', 'email_change_cancel', 'quote_cancel', 'deposit_accept', 'deposit_refund', 'redeem', 'redeem_undo', 'redeem_merch', 'tier_buy',
   'concierge_pay', 'dispute_open', 'dispute_withdraw', 'case_reply', 'support_open', 'not_me', 'leaderboard_set', 'fraud_ok', 'threeds', 'card_activate', 'allow_once', 'card_lock', 'card_category', 'sub_allow',
@@ -39,7 +40,9 @@ export async function cardAct(_: FormState, fd: FormData): Promise<FormState> {
   const h = await need(), op = String(fd.get('_op') ?? ''), path = String(fd.get('_path') ?? '/account');
   if (!OPS.has(op)) return { error: 'That action is not available.' };
   try {
-    const r = await hDo<{ ok?: boolean; error?: string; say?: string }>(h, op, params(fd));
+    const { current, ...p } = params(fd);
+    if (op === 'pin_set') await proveFirst(h, { password: String(current ?? '') });
+    const r = await hDo<{ ok?: boolean; error?: string; say?: string }>(h, op, p);
     if (r && r.ok === false) return { error: r.error ?? r.say ?? 'That did not work.' };
     if (ISSUER_OPS.has(op)) await pushIssuer();
     if (PATH.test(path)) revalidatePath(path);
@@ -89,6 +92,7 @@ export async function revealAction(_: RevealState, fd: FormData): Promise<Reveal
 export async function recoveryCodesAction(_: FormState, fd: FormData): Promise<FormState> {
   const h = await need();
   try {
+    await proveFirst(h, { password: String(fd.get('current') ?? '') });
     const r = await hDo<{ ok: boolean; error?: string; codes?: string[]; name?: string }>(h, 'recovery_new', { pin: String(fd.get('pin') ?? '') });
     if (!r.ok || !r.codes) return { error: r.error ?? 'That did not work.' };
     return { ok: `Your 10 recovery codes for the account ${r.name ?? 'you use here'}. Each works once. Save them with that name somewhere safe now; they are not shown again:`, secret: r.codes.join('\n') };

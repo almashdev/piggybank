@@ -5,7 +5,7 @@ import { issuerAdapter, fakeIssuer, IssuerDown, IssuerRefused, type Address, typ
 import { openAddress } from '@/features/card/address';
 import { chain, fallbackProviders, issuerFunding, type FundingProvider } from '@/integrations/funding';
 import { issuerState } from './account';
-import { queueEmail } from './mail';
+import { queueAsked } from './mail';
 import { simulatorAllowed, stageOf } from '@/lib/stage';
 
 // The card platform's server side: it runs what the database asks of the issuer (the command outbox), stores and
@@ -133,9 +133,7 @@ export async function handleIssuerWebhook(headers: Record<string, string>, raw: 
 
 /** The branded emails for card events (the database already made the portal update, the push and the bot message). */
 export async function sendCardMail(): Promise<number> {
-  const due = await call<Array<{ code: string; to: string; vars: Record<string, string>; dedupe: string }>>('card_mail_due', { p_limit: 20 });
-  for (const m of due) await queueEmail(m.code, m.to, m.vars, m.dedupe);
-  return due.length;
+  return queueAsked('card', 20);
 }
 
 /** The deposit address for a person and an asset, made by the funding provider the first time. A brand new account may

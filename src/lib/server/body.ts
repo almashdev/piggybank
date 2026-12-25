@@ -14,3 +14,12 @@ export async function readBody(req: Request, max: number): Promise<Buffer | null
   }
   return Buffer.concat(parts);
 }
+
+/** The form of an upload of at most `max` bytes. 'large' when it is longer (also when the caller does not say how long it is), null when it is no form. */
+export async function readForm(req: Request, max: number): Promise<FormData | 'large' | null> {
+  const body = await readBody(req, max).catch(() => undefined);
+  if (body === null) return 'large';
+  const type = req.headers.get('content-type') ?? '';
+  if (!body || !/^multipart\/form-data\b/i.test(type)) return null;
+  return new Response(new Uint8Array(body), { headers: { 'content-type': type } }).formData().catch(() => null);
+}

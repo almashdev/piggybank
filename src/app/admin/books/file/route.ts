@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { checkUpload, RULES, storageKey } from '@almash/kit/src/security/upload.ts';
 import { revalidatePath } from 'next/cache';
 import { dbMessage } from '@/lib/db/repo';
+import { readForm } from '@/lib/server/body';
 import { getSession, read, write } from '@/lib/server/session';
 import { fileResponse, fileStore } from '@/server/files';
 
@@ -13,9 +14,9 @@ const admin = async () => { const s = await getSession(); return s && s.aal === 
 const TEXT = ['supplier', 'bill_no', 'bill_on', 'currency', 'total', 'tax', 'account', 'note', 'paid_from', 'paid_on'] as const;
 export async function POST(req: Request) {
   if (!(await admin())) return err('Sign in first.', 401);
-  if (Number(req.headers.get('content-length') ?? 0) > RULES.document.maxBytes + 1048576) return err('The file is larger than 15 MB.', 413);
-  let fd: FormData;
-  try { fd = await req.formData(); } catch { return err('Choose the receipt or the bill.', 400); }
+  const fd = await readForm(req, RULES.document.maxBytes + 1048576);
+  if (fd === 'large') return err('The file is larger than 15 MB.', 413);
+  if (!fd) return err('Choose the receipt or the bill.', 400);
   const file = fd.get('file');
   if (!(file instanceof File) || !file.size) return err('Choose the receipt or the bill.', 400);
   const bytes = new Uint8Array(await file.arrayBuffer()), c = checkUpload(bytes, RULES.document);

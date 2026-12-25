@@ -30,6 +30,9 @@ export async function prove(h: Holder, p: Proof): Promise<void> {
   if (!r.ok) throw new Refusal(r.error ?? 'That did not work.', n.need);
 }
 
+/** The first PIN and the first recovery codes ask for the same proof: with a PIN the database checks it itself. */
+export async function proveFirst(h: Holder, p: Proof): Promise<void> { if ((await need(h)).need === 'password') await prove(h, p); }
+
 export async function setPassword(h: Holder, pw: string, again: string, p: Proof): Promise<string> {
   if (!passwordOk(pw)) throw new Refusal('Use 12 characters or more.');
   if (pw !== again) throw new Refusal('The two passwords are not the same.');

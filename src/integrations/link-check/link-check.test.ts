@@ -36,3 +36,11 @@ test('what a look at the page means', () => {
   assert.equal(p(503, ''), 'error');
   assert.match(readLink({ status: 200, body: '<a rel="nofollow" href="https://piggybank.cards/">x</a>', url: '' }, 'piggybank.cards').note, /not followed/);
 });
+test('a page made to keep the check busy is read in a moment', () => {
+  const page = (body: string) => ({ status: 200, url: 'https://list.example.test/', body });
+  const t = Date.now();
+  assert.equal(readLink(page('<a '.repeat(500_000)), 'our.example.test').state, 'no_link');
+  assert.equal(readLink(page('<a href="'.repeat(160_000)), 'our.example.test').state, 'no_link');
+  assert.ok(Date.now() - t < 5000, `took ${Date.now() - t} ms`);
+  assert.equal(readLink(page(`${'<a '.repeat(1000)}<a class="x" href="https://our.example.test/fees">us</a>`), 'our.example.test').state, 'ok');
+});

@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 import { chain, fallbackProviders, FundingDown, issuerFunding, webhookProvider, type FundingProvider } from './index.ts';
 import { sortedJson } from './hmac.ts';
 import { FakeBlowfish } from '../issuer/fake.ts';
-import { amlbot, fakeScreener, laterSlot, screenerFor, verdictOf } from '../screening/index.ts';
+import { amlbot, chainHash, fakeScreener, laterSlot, screenerFor, verdictOf } from '../screening/index.ts';
 
 const issuer = () => new FakeBlowfish({ secret: 'x'.repeat(32) });
 
@@ -69,4 +69,11 @@ test('screening holds sanctioned, stolen and mixer funds; a failed check is neve
   assert.match(sent, /token=[0-9a-f]{32}/);
   const bad = (async () => new Response('no', { status: 500 })) as unknown as typeof fetch;
   await assert.rejects(amlbot({ AMLBOT_ACCESS_ID: 'id', AMLBOT_ACCESS_KEY: 'key' }, bad)!.check({ asset: 'usdt-trc20', address: 'T', tx_hash: 'h', amount: '1' }));
+});
+test('a deposit is screened by the hash on the chain, never by the number of the processor', () => {
+  const p = webhookProvider('nowpayments', { FUNDING_FALLBACKS: 'nowpayments', NOWPAYMENTS_API_KEY: 'k', NOWPAYMENTS_IPN_SECRET: 's' })!;
+  const notice = (more: object) => p.parseWebhook!(Buffer.from(JSON.stringify({ pay_address: 'T'.repeat(34), pay_currency: 'usdttrc20', actually_paid: 10, payment_status: 'confirming', payment_id: 5550001, ...more })))!;
+  assert.equal(chainHash(notice({})), null, 'no hash yet: it waits');
+  assert.equal(chainHash(notice({ payin_hash: 'ab'.repeat(32) })), 'ab'.repeat(32));
+  assert.equal(chainHash({ tx_hash: 'cd'.repeat(32), provider_id: 'dep_1' }), 'cd'.repeat(32), 'the issuer gives the real hash beside its own id');
 });

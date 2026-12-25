@@ -4,6 +4,7 @@ import { call, dbMessage } from '@/lib/db/repo';
 import { readSid, signSid } from '@/lib/auth/cookie';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
+import { readBody } from '@/lib/server/body';
 import { ipHash } from '@/lib/server/session';
 import { deviceHash, hGet, issuerState } from './account';
 import { powChallenge, powOk } from '@/lib/auth/pow';
@@ -25,7 +26,12 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
     const limit = rateKey(route, bearerSid(req), await ipHash());
     const okRate = await call<boolean>('rate_check', { p_key: limit.key, p_limit: limit.max, p_window: '1 minute' }).catch(() => false);
     if (!okRate) throw new ApiRefusal('rate', 'Too many tries. Wait a minute.', 429);
-    const body = req.method === 'POST' ? obj(await req.json().catch(() => null)) : {};
+    // a photo or a document travels as text in the request: 45 MB covers the largest one a setting allows
+    const raw = req.method === 'POST' ? await readBody(req, 45 * 1048576).catch(() => Buffer.alloc(0)) : Buffer.alloc(0);
+    if (!raw) throw new ApiRefusal('refused', 'That file is too large.', 413);
+    let sent: unknown = null;
+    try { sent = JSON.parse(raw.toString('utf8')); } catch { sent = null; }
+    const body = obj(sent);
     const url = new URL(req.url);
     let data: unknown;
     switch (route) {

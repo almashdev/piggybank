@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const [s, sess, sp, n, keys] = await Promise.all([hGet<S>(h, 'security'), hGet<Sess[]>(h, 'sessions_list'), searchParams, ro ? null : proofNeed(h), ro ? [] : call<PasskeyRow[]>('ch_passkeys', { p_sid: h.sid })]);
   return (<>
     <h1>Security</h1>
-    {sp.recovered && <p className="alert" role="status">You signed in with a recovery code. Money actions wait until {at(s.money_out_hold_until)}. Connect your new Telegram account in <Link href="/account/settings">Settings</Link>, then make new codes.</p>}
+    {sp.recovered && <p className="alert" role="status">You signed in with a recovery code. Your old PIN, password and passkeys are removed: set a new PIN below. Money actions wait until {at(s.money_out_hold_until)}. Connect your new Telegram account in <Link href="/account/settings">Settings</Link>, then make new codes.</p>}
     {s.email_change && <div className="card" role="status"><p><strong>Your email address changes on {at(s.email_change.at)}</strong> to <span className="mono">{s.email_change.to}</span>. Money actions wait until then.</p>
       {!ro && <ActionForm action={cardAct} submit="Keep my old address" className="inline" small><Hidden op="email_change_cancel" /></ActionForm>}</div>}
     <p className="muted">Last sign-in {at(s.last_sign_in_at) || 'now'}. PiggyBank will never ask for your PIN, CVV or Telegram code, and support never messages you first.</p>
@@ -30,6 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
       <p className="muted">Your PIN is asked for to see card details, to unfreeze, to raise a limit and for money actions above $500. You type it only here, never in a chat.{future(s.pin_locked_until) ? ` It is locked until ${at(s.pin_locked_until)} after wrong tries.` : ''}</p>
       {!ro && <ActionForm action={cardAct} submit={s.pin_set ? 'Change PIN' : 'Set PIN'}><Hidden op="pin_set" />
         {s.pin_set && <div className="field"><label className="label" htmlFor="old">Current PIN</label><input className="input" id="old" name="pin" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="off" required /></div>}
+        {n && !s.pin_set && <ProofField n={n} id="pin-proof" first />}
         <div className="field"><label className="label" htmlFor="new">New 6-digit PIN</label><input className="input" id="new" name="new_pin" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="new-password" required /></div>
         <p className="hint">Not all the same digit, not in a row and not a repeat.</p></ActionForm>}
       {!ro && s.pin_set && <p style={{ marginTop: 12 }}><Link href="/account/security/pin">Forgot your PIN?</Link></p>}
@@ -37,7 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
     <Section title="Recovery codes">
       <p className="muted">If you lose your Telegram account or your email, one recovery code signs you in; money actions then wait 48 hours. Keep the codes together with your account name: <strong className="mono">{s.code_name}</strong>. {s.recovery_left} codes left.</p>
       {!ro && <ActionForm action={recoveryCodesAction} submit={s.recovery_left ? 'Make new codes (the old ones stop working)' : 'Make my recovery codes'}>
-        {s.pin_set && <div className="field"><label className="label" htmlFor="rcpin">PIN</label><input className="input" id="rcpin" name="pin" type="password" inputMode="numeric" maxLength={6} autoComplete="off" required /></div>}</ActionForm>}
+        {s.pin_set && <div className="field"><label className="label" htmlFor="rcpin">PIN</label><input className="input" id="rcpin" name="pin" type="password" inputMode="numeric" maxLength={6} autoComplete="off" required /></div>}{n && !s.pin_set && <ProofField n={n} id="rc-proof" first />}</ActionForm>}
     </Section>
     <Section title="Low balance alert">
       {!ro && <ActionForm action={cardAct} submit="Save"><Hidden op="low_balance" /><div className="field"><label className="label" htmlFor="lb">Tell me when my balance is under (USD, 0 for off)</label><input className="input" id="lb" name="usd" inputMode="decimal" defaultValue={s.low_balance_usd} required /></div></ActionForm>}

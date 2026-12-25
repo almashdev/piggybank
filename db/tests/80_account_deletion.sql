@@ -44,6 +44,11 @@ select app._post('zpost:1', 'adjust', pg_temp.z('h')::uuid, 'test', '1', 'Test m
 insert into pb.support_photo (cardholder_id, message_id, storage_key, content_type, bytes, sha256) select cardholder_id, id, 'support/2026/12/97700011-1977-0001-1197-700011100000.jpg', 'image/jpeg', 10, repeat('d', 64) from pb.support_message where cardholder_id = pg_temp.z('h')::uuid limit 1;
 insert into pb.tg_message (chat_id, direction, body) values (977000111, 'in', 'zqx sent a photo');
 insert into pb.tg_file (message_id, storage_key, name, content_type, bytes, sha256) select id, 'telegram/zqx-photo.jpg', 'zqx.jpg', 'image/jpeg', 10, repeat('e', 64) from pb.tg_message where body = 'zqx sent a photo';
+insert into app.agent_item (role, source, source_ref, title, detail, status, outcome) values ('support', 'inbox', 'tg:977000111@1700000000', 'Telegram: @zqx_user waits for an answer', 'Telegram chat 977000111. Open it.', 'done', 'Answered.'),
+  ('support', 'inbox', 'support:' || pg_temp.z('h') || '@1700000000', 'Cardholder support: a cardholder waits for an answer', null, 'done', 'zqx asked about a parcel.'), ('admin', 'staff', null, 'What happened with this account?', null, 'done', 'Read it.'),
+  ('support', 'staff', null, 'Somebody else', null, 'done', 'Kept.');
+insert into app.agent_call (item_id, tool, args, hash, state, answer) select id, 'cardholder_messages', jsonb_build_object('id', pg_temp.z('h')), 'x', 'read', '{"zqx": "words"}' from app.agent_item where title = 'What happened with this account?';
+insert into pb.todo (title, url, source, dedupe) values ('Reply in Telegram: @zqx_user', '/staff/inbox/977000111', 'inbox', 'tg:977000111') on conflict do nothing;
 insert into pb.bot_state (tg_user, expects, payload, expires_at) values (977000111, 'support', '{"t": "zqx"}', now() + interval '1 hour') on conflict (tg_user) do update set payload = excluded.payload;
 insert into pb.tg_app_open (hash, tg_user) values (repeat('e', 64), 977000111);
 insert into pb.tg_group (chat_id, title) values (-977000999, 'Community');
@@ -120,6 +125,7 @@ update pb.notification_outbox set status = 'sent' where dedupe = 'deldone:' || p
 select test.eq('and then it is ready', (select x ->> 'mailed' from jsonb_array_elements(app.deletion_due()) x where x ->> 'id' = pg_temp.z('h')), 'true');
 select test.ok('it erases', app.deletion_erase(pg_temp.z('h')::uuid));
 select test.eq('NO personal value is left in any table (the tables that still hold one)', pg_temp.scan(), null);
+select test.eq('what an agent read about somebody else stays', (select string_agg(title, ',') from app.agent_item where detail is null and source_ref is null and title in ('Somebody else', 'What happened with this account?')), 'Somebody else');
 select test.ok('the ended card keeps no digits and no name', (select last4 is null and nickname = 'Card' from pb.card where id = test.id('zcard')));
 select test.ok('the money records stay', (select count(*) = 2 from pb.money_txn where cardholder_id = pg_temp.z('h')::uuid) and exists (select 1 from pb.card_tx where id = test.id('ztx') and amount_cents = 1500));
 select test.eq('a paid prize stays as money, an unpaid one goes', (select string_agg(status || ':' || name, ' ') from pb.leaderboard_prize where cardholder_id = pg_temp.z('h')::uuid), 'paid:Deleted account');

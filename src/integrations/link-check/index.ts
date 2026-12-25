@@ -73,7 +73,9 @@ export function readLink(p: Page, host: string): { state: LinkState; note: strin
   if (p.status === 404 || p.status === 410) return { state: 'gone', note: 'The page is not there any more.' };
   if (p.status < 200 || p.status > 299) return { state: 'error', note: `The site answered ${p.status}. It is tried again next week.` };
   const h = host.replace(/^www\./, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const tag = new RegExp(`<a\\b[^>]*\\bhref\\s*=\\s*["']?https?://(?:www\\.)?${h}(?=[/"'?#\\s>])[^>]*>`, 'i').exec(p.body)?.[0];
+  // two bounded steps: the page is somebody else's, and one pattern over the whole of it can be made to run for minutes
+  const re = new RegExp(`\\bhref\\s*=\\s*["']?https?://(?:www\\.)?${h}(?=[/"'?#\\s>])`, 'i');
+  const tag = (p.body.match(/<a\b[^<>]{0,2000}>/gi) ?? []).find((t) => re.test(t));
   if (!tag) return { state: 'no_link', note: p.body.toLowerCase().includes(host.replace(/^www\./, '').toLowerCase()) ? 'The page names the site without a link.' : 'The page has no link to the site.' };
   return { state: 'ok', note: /\brel\s*=\s*["']?[^"'>]*(nofollow|sponsored|ugc)/i.test(tag) ? 'The link is there, marked as not followed.' : 'The link is there.' };
 }

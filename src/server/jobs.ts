@@ -6,7 +6,7 @@ import { FIXED_PAGES } from '@/lib/site';
 import { seoSitemap } from './seo';
 import { sendMail } from '@/integrations/mail';
 import { env } from '@/lib/server/env';
-import { queueAdmins, queueEmail } from './mail';
+import { queueAdmins, queueAsked, queueEmail } from './mail';
 import { licenseeFrom } from '../../emails/src/licensee.ts';
 import { checkLinks, fxSync, growthTick, licenceInvoices } from './growth';
 import { explorerFor } from '@/integrations/explorer';
@@ -56,18 +56,13 @@ async function sendEmailQueue(): Promise<number> {
 
 /** Staff alerts by email (the to-do, the push and the bot message are made by the database with it). */
 async function sendStaffMail(): Promise<number> {
-  const due = await call<Array<{ code: string; to: string; vars: Record<string, string>; dedupe: string }>>('staff_mail_due', { p_limit: 20 });
-  for (const m of due) await queueEmail(m.code, m.to, m.vars, m.dedupe);
-  return due.length;
+  return queueAsked('staff', 20);
 }
 
 /** Notices the database made for people without a card account, or by the calendar: licence invoices due, late or paid, applicants, incidents by email. */
 async function sendNotices(): Promise<number> {
   await call('comms_tick');
-  type Due = Array<{ code: string; to: string; vars: Record<string, string>; dedupe: string }>;
-  const due = await call<Due>('comms_mail_due', { p_limit: 100 });
-  for (const m of due) await queueEmail(m.code, m.to, m.code === 'status_incident' ? { ...m.vars, stop_link: statusSubUrl(m.to, 'stop') } : m.vars, m.dedupe);
-  return due.length;
+  return queueAsked('comms', 100, (m) => (m.code === 'status_incident' ? { ...m.vars, stop_link: statusSubUrl(m.to, 'stop') } : m.vars));
 }
 
 /** IndexNow: changed, gated pages only. 429 waits for Retry-After; other failures back off in the database. */

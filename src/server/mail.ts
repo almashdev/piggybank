@@ -3,9 +3,18 @@ import { call } from '@/lib/db/repo';
 import { renderEmail, type Vars } from '../../emails/src/templates.ts';
 import type { EmailBrand } from '../../emails/src/licensee.ts';
 import { botLink } from '@/integrations/telegram';
+import { forEachRow } from '@/lib/each';
 import { env } from '@/lib/server/env';
 import { publicSettings, unsubUrl } from './public';
 
+type Asked = { id: number; code: string; to: string; vars: Record<string, string>; dedupe: string };
+/** The emails the database asked for: each is marked as done after it is in the outbox. One that fails is offered again in ten minutes and never
+ *  stops the others. */
+export async function queueAsked(list: 'card' | 'comms' | 'staff', limit: number, vars: (m: Asked) => Record<string, string> = (m) => m.vars): Promise<number> {
+  const due = await call<Asked[]>(`${list}_mail_due`, { p_limit: limit });
+  await forEachRow(due, async (m) => { await queueEmail(m.code, m.to, vars(m), m.dedupe); await call('mail_queued', { p_list: list, p_id: m.id }); });
+  return due.length;
+}
 /** Render one catalogue email in the brand theme and queue it. The outbox job sends it within a minute. */
 export async function queueEmail(code: string, to: string, vars: Vars = {}, dedupe?: string, business?: string | null): Promise<void> {
   const s = await publicSettings();

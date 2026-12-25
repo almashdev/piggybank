@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { checkUpload, storageKey } from '@almash/kit/src/security/upload.ts';
 import { dbMessage } from '@/lib/db/repo';
+import { readForm } from '@/lib/server/body';
 import { getSession, isAdmin, write } from '@/lib/server/session';
 import { fileStore } from '@/server/files';
 
@@ -13,9 +14,9 @@ export async function POST(req: Request) {
   const s = await getSession();
   if (!s) return say({ error: 'Sign in first.' }, 401);
   if (!isAdmin(s)) return say({ error: 'This is for administrators.' }, 403);
-  if (Number(req.headers.get('content-length') ?? 0) > MAX + 1048576) return say({ error: 'The document is larger than 10 MB.' }, 413);
-  let fd: FormData;
-  try { fd = await req.formData(); } catch { return say({ error: 'The upload did not finish. Try again.' }, 400); }
+  const fd = await readForm(req, MAX + 1048576);
+  if (fd === 'large') return say({ error: 'The document is larger than 10 MB.' }, 413);
+  if (!fd) return say({ error: 'The upload did not finish. Try again.' }, 400);
   const p: Record<string, unknown> = Object.fromEntries(['month', 'balances_usd', 'points_usd', 'held_usd', 'attested_by', 'note'].map((k) => [k, String(fd.get(k) ?? '').trim()]));
   if (!['balances_usd', 'points_usd', 'held_usd'].every((k) => /^\d{1,12}(\.\d{1,2})?$/.test(String(p[k])))) return say({ error: 'Enter the three amounts in dollars, for example 1250.00.' }, 400);
   const file = fd.get('file'), store = fileStore();

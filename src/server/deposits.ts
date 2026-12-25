@@ -1,7 +1,8 @@
 import 'server-only';
 import { call } from '@/lib/db/repo';
+import { forEachRow } from '@/lib/each';
 import { symbolOf, type DepositNotice } from '@/integrations/funding';
-import { screenerFor, type Verdict } from '@/integrations/screening';
+import { chainHash, screenerFor, type Verdict } from '@/integrations/screening';
 import { issuerState } from './account';
 
 // One way in for every deposit notice (the issuer's deposit.seen, or a fallback processor's webhook): screen it, then
@@ -16,8 +17,10 @@ export async function depositSeen(n: Seen, provider: string, rate: (symbol: stri
   const second = await call<{ card_screening_second_layer?: boolean }>('public_settings').then((s) => s.card_screening_second_layer !== false).catch(() => true);
   let verdict: string = n.issuerScreening ?? 'pending';
   const s = second || !n.issuerScreening ? screenerFor(mode) : null;
-  if (s) {
-    try { const r = await s.check({ asset: n.asset, address: n.address, tx_hash: n.tx_hash, amount: n.amount, from: n.from }); verdict = n.issuerScreening ? worse(n.issuerScreening, r.verdict) : r.verdict; }
+  const hash = chainHash(n);
+  if (s && !hash) verdict = worse(verdict, 'pending');
+  else if (s && hash) {
+    try { const r = await s.check({ asset: n.asset, address: n.address, tx_hash: hash, amount: n.amount, from: n.from }); verdict = n.issuerScreening ? worse(n.issuerScreening, r.verdict) : r.verdict; }
     catch { verdict = 'pending'; }
   }
   const live = await rate(symbolOf(n.asset)).catch(() => null);
@@ -30,8 +33,6 @@ export async function depositSeen(n: Seen, provider: string, rate: (symbol: stri
 export async function fundWaiting(rate: (symbol: string) => Promise<{ usd: number } | null>): Promise<number> {
   const w = await call<{ again: Array<Seen & { output_index: number | null }>; symbols: string[] }>('fund_waiting');
   for (const s of w.symbols) { const r = await rate(s).catch(() => null); if (r) await call('fund_rate_put', { p_symbol: s, p_rate: r.usd }); }
-  let failed: unknown;
-  for (const d of w.again) { try { await depositSeen({ ...d, output_index: d.output_index ?? undefined }, 'again', rate); } catch (e) { failed = e; } }
-  if (failed) throw failed;
+  await forEachRow(w.again, async (d) => { await depositSeen({ ...d, output_index: d.output_index ?? undefined }, 'again', rate); });
   return w.again.length + w.symbols.length;
 }

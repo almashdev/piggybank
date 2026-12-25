@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { storageKey } from '@almash/kit/src/security/upload.ts';
 import { dbMessage } from '@/lib/db/repo';
+import { readForm } from '@/lib/server/body';
 import { getSession, read, write } from '@/lib/server/session';
 import { checkMedia } from '@/integrations/social/media';
 import { fileStore } from '@/server/files';
@@ -18,9 +19,9 @@ export async function POST(req: Request) {
   let rules: { image_mb: number; video_mb: number; video_secs: number };
   try { rules = await read('staff', 'social_media_rules'); } catch (e) { return err(dbMessage(e), 403); }
   const lim = { imageBytes: rules.image_mb * 1048576, videoBytes: rules.video_mb * 1048576, videoSecs: rules.video_secs };
-  if (Number(req.headers.get('content-length') ?? 0) > Math.max(lim.imageBytes, lim.videoBytes) + 1048576) return err(`The file is larger than ${rules.video_mb} MB.`, 413);
-  let fd: FormData;
-  try { fd = await req.formData(); } catch { return err('Choose a file to upload.', 400); }
+  const fd = await readForm(req, Math.max(lim.imageBytes, lim.videoBytes) + 1048576);
+  if (fd === 'large') return err(`The file is larger than ${rules.video_mb} MB.`, 413);
+  if (!fd) return err('Choose a file to upload.', 400);
   const file = fd.get('file'), id = String(fd.get('id') ?? ''), more = fd.get('more') === '1';
   if (!(file instanceof File) || !/^[0-9a-f-]{36}$/.test(id)) return err('Choose a file to upload.', 400);
   const bytes = new Uint8Array(await file.arrayBuffer()), c = checkMedia(bytes, lim);

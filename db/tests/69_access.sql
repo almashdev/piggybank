@@ -212,9 +212,9 @@ select test.ok('pressing the button makes the account', app.ch_login_finish(repe
 select test.eq('and the link is spent', app.ch_link_peek('login', repeat('b', 63) || '1'), null);
 select pg_temp.holder('pam');
 insert into pb.holder_signal (cardholder_id, kind, value_hash) values (pg_temp.c('pam')::uuid, 'device', repeat('c', 64));
-do $$ begin for i in 1..10 loop perform app.ch_login_start('ax-pam@example.test', encode(digest('ax-pam' || i, 'sha256'), 'hex'), 'axip' || (10 + i)); end loop; end $$;
-select test.throws('ten links an hour for one address', $$select app.ch_login_start('ax-pam@example.test', repeat('b', 63) || '2', 'axip30')$$, 'Too many tries');
-select test.eq('the owner''s own browser is never blocked by a stranger', app.ch_login_start('ax-pam@example.test', repeat('b', 63) || '3', 'axip31', 'web', repeat('c', 64)) ->> 'send', 'true');
+do $$ begin for i in 1..30 loop perform app.ch_login_start('ax-pam@example.test', encode(digest('ax-pam' || i, 'sha256'), 'hex'), 'axip' || (10 + i)); end loop; end $$;
+select test.throws('thirty links an hour for one address', $$select app.ch_login_start('ax-pam@example.test', repeat('b', 63) || '2', 'axip50')$$, 'Too many tries');
+select test.eq('the owner''s own browser is never blocked by a stranger', app.ch_login_start('ax-pam@example.test', repeat('b', 63) || '3', 'axip51', 'web', repeat('c', 64)) ->> 'send', 'true');
 update pb.setting set value = '0' where key = 'signin_links_old_app_per_hour';
 select test.eq('an old app version has its own small limit', app.ch_login_start('ax-q1@example.test', repeat('b', 63) || '4', 'axip32', 'app_old') ->> 'error', 'busy_old');
 select test.eq('the new app and the website keep working', app.ch_login_start('ax-q2@example.test', repeat('b', 63) || '5', 'axip33', 'app') ->> 'send', 'true');
