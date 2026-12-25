@@ -21,6 +21,7 @@ Never paste a password, key or token into chat, a commit or a document. "Paste o
 | 11 | https://piggybank.cards/admin/settings | Type the legal name, the postal address (emails must show one), the support email and the bot's username. Type your receiving wallet addresses yourself: Claude never handles wallet keys | Saved on that page |
 | 12 | https://piggybank.cards/admin/seo | Switch on the coins and networks the card issuer accepts and enter its fees, each with its source. Press Connect for Search Console | Saved on that page |
 | 13 | Your lawyer and accountant | Read the privacy, terms and cookie pages and the staff agreement. Ask how concierge sales are taxed and in which currency the books run | Tell Claude; tax rules go into https://piggybank.cards/admin/money |
+| 13b | https://piggybank.cards/admin/staff | Invite a second Admin. Large corrections, refunds, prizes and money settings need two people, so with one Admin they wait | Nothing to send |
 
 Can wait until after the site is up:
 
