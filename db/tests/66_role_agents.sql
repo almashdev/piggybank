@@ -116,9 +116,8 @@ update app.agent_item set priority = 1 where source_ref like 'tg:555065001@%';
 select test.eq('support takes the question', pg_temp.run('support'), 'Telegram: @tia_t waits for an answer');
 select test.ok('no answer before the conversation is read', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065001","body":"Hello."}') ->> 'message' like 'Check our records first%');
 select pg_temp.tool('support', 'telegram_chat', '{"chat_id":"555065001"}');
-select test.eq('reading this one does not open another', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065002","body":"Hello."}') ->> 'message', 'You have not read "555065002" in this run. Open that conversation first.');
-select pg_temp.tool('support', 'telegram_person', '{"chat_id":"555065002"}');
-select test.eq('nor does a record that only names the person', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065002","body":"Hello."}') ->> 'message', 'Open this same conversation first, then answer it.');
+select test.eq('reading this one does not open another', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065002","body":"Hello."}') ->> 'message', 'This item is not about "555065002", or you have not opened that record in this run. Open it first; in an answer to a customer write only to that customer.');
+select test.ok('nor does it open another person''s conversation', pg_temp.tool('support', 'telegram_chat', '{"chat_id":"555065002"}') ->> 'message' like 'That record belongs to another contact%');
 select test.ok('no fact before it is read', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065001","body":"USDT on TRON, from 10 USDT."}') ->> 'message' like '%site_facts%');
 select test.ok('the published facts name the coins', pg_temp.tool('support', 'site_facts', '{}') #> '{result,coins}' @> '[{"coin":"USDT"}]');
 select test.ok('it finds who a Telegram person is', pg_temp.tool('support', 'telegram_person', '{"chat_id":"555065001"}') #>> '{result,lead_id}' = test.id('ra:lt')::text);
@@ -187,7 +186,6 @@ update app.agent_item set priority = 1 where source_ref = 'todo:' || test.id('ra
 select test.eq('support takes the review', pg_temp.run('support'), 'A new review waits to be read');
 select test.eq('it reads only that review', pg_temp.tool('support', 'review', jsonb_build_object('id', test.id('ra:rev'))) #>> '{result,rating}', '2');
 select pg_temp.tool('support', 'todos', '{}');
-select test.ok('a money To do cannot be ticked off', pg_temp.tool('support', 'todo_done', jsonb_build_object('id', test.id('ra:t2'))) ->> 'message' like '%a person must do it%');
 select test.eq('it cannot publish one: the site promises that a person reads it first', pg_temp.tool('support', 'review_publish', jsonb_build_object('id', test.id('ra:rev'))) ->> 'message', 'That tool is not one of yours. Hand back if a person must do it.');
 select test.eq('nor any other way to touch one', (select count(*) from app.agent_tool where name = 'review_set'), 0::bigint);
 select test.eq('it hands the review back with its advice', pg_temp.done('support', 'hand_back', 'A real opinion. Publish it.'), 'handed_back');
@@ -228,7 +226,189 @@ select test.ok('but not the work of another role', not exists (select 1 from jso
 select test.eq('support asks its own agent', pg_temp.desk('ra_sup', 'ask', '{"role":"support","title":"Look at the oldest lead"}'), 'ok');
 select test.eq('and not another', pg_temp.desk('ra_sup', 'ask', '{"role":"admin","title":"Look at the oldest lead"}'), 'You can ask the agent of your own role.');
 select test.throws('an agent cannot run the agents', format($$select app.agent_desk_do(%L, 'ask', '{"role":"admin","title":"Do it"}')$$, pg_temp.agent('admin')), 'An agent cannot run the agents');
-select pg_temp.op('admin', 'spend', '{"level":"warn","period":"2026-12-01"}'); select pg_temp.op('admin', 'spend', '{"level":"warn","period":"2026-12-01"}');
+select pg_temp.op('admin', 'spend', jsonb_build_object('level', 'warn', 'period', p)) from (values (to_char(date_trunc('month', now()), 'YYYY-MM-DD')), (to_char(date_trunc('month', now()), 'YYYY-MM-DD')), ('2020-01-01')) x(p);
 select test.eq('the month''s budget warns once', (select count(*) from pb.audit_log where action = 'agent_spend') || ':' || (select count(*) from pb.todo where dedupe like 'agent:admin:agent_spend:warn:%'), '1:1');
+-- ---------------------------------------------------------------- stricter rules (0068): each one refused in the database, and the normal path of every write works
+create function pg_temp.item(p_role text, p_source text, p_ref text, p_title text, p_detail text) returns void language plpgsql as $$
+declare e app.agent_item;
+begin
+  insert into app.agent_item (role, source, source_ref, title, detail, status, claimed_at) values (p_role, p_source, p_ref, p_title, p_detail, 'running', now()) returning * into e;
+  delete from ra_run where role = p_role; insert into ra_run values (p_role, e.id::text, e.number, e.title, e.detail);
+end $$;
+create function pg_temp.no(p_role text, p_tool text, p_args jsonb, p_confirm boolean default false) returns text language sql as $$ select pg_temp.tool(p_role, p_tool, p_args, p_confirm) ->> 'message' $$;
+-- the normal path of a write: the preview, then the same call confirmed
+create function pg_temp.both(p_role text, p_tool text, p_args jsonb) returns text language plpgsql as $$
+declare v jsonb := pg_temp.tool(p_role, p_tool, p_args);
+begin
+  if not v ? 'preview' then return 'preview: ' || (v ->> 'message'); end if;
+  v := pg_temp.tool(p_role, p_tool, p_args, true);
+  return case when v ? 'result' then 'ok' else v ->> 'message' end;
+end $$;
+select test.eq('messages link only to our own site', (select sites from app.agent_setting), array['piggybank.cards']);
+select test.eq('the inner agent functions stay closed to the server role', (select string_agg(p.proname, ',') from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname like '\_agent%' and has_function_privilege('service_role', p.oid, 'execute')), null);
+insert into pb.lead (id, name, email, source, form, message, status) values (test.id('rg:l1'), 'Gil', 'rg-gil@example.test', 'form', 'contact', 'Buy followers', 'new'), (test.id('rg:l2'), 'Won', 'rg-won@example.test', 'form', 'contact', 'Hello', 'won');
+insert into pb.cardholder (id, email, telegram_user_id) values (test.id('rg:h1'), 'rg-one@example.test', 555068001), (test.id('rg:h2'), 'rg-two@example.test', null), (test.id('rg:h3'), 'rg-gil@example.test', null);
+insert into pb.support_message (cardholder_id, at, direction, body) values (test.id('rg:h1'), now() - interval '1 hour', 'in', 'What does it cost?'), (test.id('rg:h2'), now() - interval '1 hour', 'in', 'My reference is ' || repeat('ab12', 16));
+insert into pb.tg_chat (chat_id, first_name, last_in_at) select 555068000 + g, 'P' || g, now() from generate_series(1, 6) g;
+insert into pb.tg_chat (chat_id, first_name, last_in_at) values (5550680, 'Short', now());
+insert into pb.tg_message (chat_id, at, direction, body) select 555068000 + g, now() - interval '1 hour', 'in', 'How do I start?' from generate_series(1, 6) g union all select 5550680, now() - interval '1 hour', 'in', 'Hello?';
+insert into pb.chat (id, key_hash, ai, path, last_in_at) values (test.id('rg:c1'), repeat('7', 64), false, '/fees', now()), (test.id('rg:c2'), repeat('8', 64), false, '/fees', now());
+insert into pb.chat_message (chat_id, at, sender, body) values (test.id('rg:c1'), now() - interval '1 hour', 'visitor', 'How do I start?'), (test.id('rg:c2'), now() - interval '1 hour', 'visitor', 'thanks');
+insert into pb.card_case (id, cardholder_id, type, reason, first_reply_due, decision_due) values (test.id('rg:k1'), test.id('rg:h1'), 'support', 'support', now() + interval '1 day', now() + interval '5 days'), (test.id('rg:k2'), test.id('rg:h2'), 'support', 'support', now() + interval '1 day', now() + interval '5 days');
+
+-- C: a website visitor opens nobody's record
+select pg_temp.item('support', 'inbox', 'chat:' || test.id('rg:c1') || '@1', 'Website chat: a visitor waits for an answer', 'Website chat ' || test.id('rg:c1'));
+select test.ok('the visitor''s own chat opens', pg_temp.tool('support', 'website_chat', jsonb_build_object('id', test.id('rg:c1'))) ? 'result');
+select test.ok('a website visitor opens no record: ' || t, pg_temp.no('support', t, a) like 'That record belongs to another contact%') from (values
+  ('cardholder_messages', jsonb_build_object('id', test.id('rg:h1'))), ('cardholder_card', jsonb_build_object('id', test.id('rg:h1'))), ('cases', jsonb_build_object('holder', test.id('rg:h1'))),
+  ('cases', jsonb_build_object('id', test.id('rg:k1'))), ('physical_cards', jsonb_build_object('holder', test.id('rg:h1'))), ('lead', jsonb_build_object('id', test.id('rg:l1'))), ('review', jsonb_build_object('id', test.id('ra:rev'))),
+  ('telegram_chat', '{"chat_id":"555068001"}'), ('telegram_person', '{"chat_id":"555068001"}'), ('website_chat', jsonb_build_object('id', test.id('rg:c2')))) x(t, a);
+select test.ok('the answer is the same for an id that does not exist', pg_temp.no('support', 'cardholder_card', '{"id":"00000000-0000-4000-8000-000000000009"}') like 'That record belongs to another contact%');
+select test.ok('and the search is closed', pg_temp.no('support', 'find', '{"q":"example.test"}') like 'This looks through everybody%');
+-- links, names and amounts in a message
+select pg_temp.tool('support', 'site_facts', '{}');
+create temp table rg_bad (body text, why text);
+insert into rg_bad values ('Open t.me/somebot and press Start.', 'A message links only to our own site%'), ('Open https://t.me/' || 'piggybankcardsbot now.', 'A message links only to our own site%'), ('Read piggybank.cards.example.com first.', 'A message links only to our own site%'),
+  ('Open http://10.0.0.7/start now.', 'A message links only to our own site%'), ('Open tg://resolve now.', 'A message links only to our own site%'), ('Open https://piggybank.cards:x@10.0.0.7/ now.', 'A message links only to our own site%'),
+  ('Write to @piggybank_help_desk.', 'Name no account but our own bot%'), ('The fee is 73%.', 'Our published facts do not show this amount: 73%'), ('It costs $8,777 once.', 'Our published facts do not show this amount: 8,777%'), ('Send 7.77 USDT first.', 'Our published facts do not show this amount: 7.77%'),
+  ('Your page is piggybank.cards/x/' || repeat('ab12', 6), 'A message never carries a private key%'), ('Write to help (at) example.', 'A message never carries an email address%');
+select test.ok('not in a message: ' || left(body, 45), pg_temp.no('support', 'reply_chat', jsonb_build_object('id', test.id('rg:c1'), 'body', body)) like why) from rg_bad;
+create temp table rg_good (body text);
+insert into rg_good values ('Open the bot with https://piggybank.cards/go/telegram, then press Start.'), ('The fees are on piggybank.cards/fees.'), ('Our bot is @piggybankcardsbot.'), ('USDT on TRC20 USDT addresses only. The bot shows the address.'),
+  ('The top-up fee is ' || trim_scale(app._setting_num('card_fund_fee_bps', 400) / 100) || '%.');
+select test.eq('fine in a message: ' || left(body, 45), pg_temp.tool('support', 'reply_chat', jsonb_build_object('id', test.id('rg:c1'), 'body', body)) ? 'preview', true) from rg_good;
+-- only this conversation, and an id only in its usual spelling
+select test.ok('another chat gets no answer', pg_temp.tool('support', 'reply_chat', jsonb_build_object('id', test.id('rg:c2'), 'body', 'Hello.')) ? 'refused');
+select test.eq('an id in another spelling is refused', pg_temp.no('support', 'website_chat', jsonb_build_object('id', upper(test.id('rg:c1')::text))), case when upper(test.id('rg:c1')::text) = test.id('rg:c1')::text then null else 'Write the id exactly as the record shows it.' end);
+select test.eq('the visitor gets one answer', pg_temp.both('support', 'reply_chat', jsonb_build_object('id', test.id('rg:c1'), 'body', 'Open the bot with piggybank.cards/go/telegram, then press Start.')), 'ok');
+select test.ok('and no second', pg_temp.no('support', 'reply_chat', jsonb_build_object('id', test.id('rg:c1'), 'body', 'One more thing.')) like 'You already answered this person%');
+select pg_temp.done('support', 'done', 'Answered.');
+select pg_temp.item('support', 'inbox', 'chat:' || test.id('rg:c2') || '@1', 'Website chat: a visitor waits for an answer', 'Website chat ' || test.id('rg:c2'));
+select test.ok('a chat is not closed before it is read', pg_temp.no('support', 'close_chat', jsonb_build_object('id', test.id('rg:c2'))) like 'Check our records first%');
+select pg_temp.tool('support', 'website_chat', jsonb_build_object('id', test.id('rg:c2')));
+select test.eq('a chat that needs no answer is closed', pg_temp.both('support', 'close_chat', jsonb_build_object('id', test.id('rg:c2'))), 'ok');
+select test.eq('a chat that needs no answer is closed: its state', (select status from pb.chat where id = test.id('rg:c2')), 'closed');
+select pg_temp.done('support', 'done', 'Closed.');
+
+-- a Telegram person opens their own account and no other; a chat number inside another number is not the same chat
+select pg_temp.item('support', 'inbox', 'tg:555068001@1', 'Telegram: P1 waits for an answer', 'Telegram chat 555068001');
+select pg_temp.tool('support', 'telegram_chat', '{"chat_id":"555068001"}');
+select test.eq('a Telegram person''s own account opens', pg_temp.tool('support', t, a) ? 'result', true) from (values ('telegram_person', '{"chat_id":"555068001"}'::jsonb), ('cardholder_card', jsonb_build_object('id', test.id('rg:h1'))), ('cardholder_messages', jsonb_build_object('id', test.id('rg:h1'))),
+  ('physical_cards', jsonb_build_object('holder', test.id('rg:h1'))), ('cases', jsonb_build_object('holder', test.id('rg:h1')))) x(t, a);
+select test.ok('and their own case by its id', pg_temp.tool('support', 'cases', jsonb_build_object('id', test.id('rg:k1'))) ? 'result');
+select test.ok('another person''s does not', pg_temp.no('support', 'cardholder_card', jsonb_build_object('id', test.id('rg:h2'))) like 'That record belongs to another contact%');
+select test.ok('nor with their own id beside it', pg_temp.no('support', 'cases', jsonb_build_object('holder', test.id('rg:h1'), 'id', test.id('rg:k2'))) like 'That record belongs to another contact%');
+select test.ok('a number that is part of this one is another chat', pg_temp.no('support', 'telegram_chat', '{"chat_id":"5550680"}') like 'That record belongs to another contact%' and pg_temp.no('support', 'reply_telegram', '{"chat_id":"5550680","body":"Hello."}') = 'This item is about another conversation. Answer only that one.');
+select test.ok('a leading zero opens nothing else', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"0555068001","body":"Hello."}') ? 'refused');
+select test.eq('a chat that needs no answer is closed in Telegram', pg_temp.both('support', 'close_telegram', '{"chat_id":"555068001"}'), 'ok');
+select test.eq('a chat that needs no answer is closed in Telegram: its state', (select status from pb.tg_chat where chat_id = 555068001), 'closed');
+select pg_temp.done('support', 'done', 'Closed.');
+-- a blocked chat stays blocked
+update pb.tg_chat set status = 'blocked' where chat_id = 555068006;
+select pg_temp.item('support', 'staff', null, 'Tidy up the chats', null);
+select pg_temp.tool('support', 'telegram_chat', '{"chat_id":"555068006"}');
+select test.eq('closing never opens a blocked chat again', pg_temp.no('support', 'close_telegram', '{"chat_id":"555068006"}'), 'This conversation is not open.');
+select pg_temp.done('support', 'done', 'x');
+
+-- the cardholder's own item: a long reference is hidden to the agent, and nothing is lost in the record
+select pg_temp.item('support', 'inbox', 'support:' || test.id('rg:h2') || '@1', 'Cardholder support: a cardholder waits for an answer', 'Cardholder ' || test.id('rg:h2'));
+select test.eq('a long code shows as hidden, ids stay', (select (r #>> '{messages,0,body}') || ':' || (r #>> '{cardholder,id}') from (select pg_temp.tool('support', 'cardholder_messages', jsonb_build_object('id', test.id('rg:h2'))) -> 'result' as r) q), 'My reference is (hidden):' || test.id('rg:h2'));
+select test.eq('a person still reads the whole reference', app._cardholder_get(test.id('staff:ra_sup'), jsonb_build_object('id', test.id('rg:h2'))) #>> '{messages,0,body}', 'My reference is ' || repeat('ab12', 16));
+select test.eq('a coin, a network and a 0x reference stay readable, keys go', app._agent_clean(('{"coin":"USDT","network":"TRON","tx":"0x' || repeat('ab', 32) || '","access_token":"x","key_hash":"y"}')::jsonb), ('{"coin":"USDT","network":"TRON","tx":"0x' || repeat('ab', 32) || '"}')::jsonb);
+select test.eq('no read of an agent has a field that the cleaning would drop and an Admin needs', (select string_agg(distinct f.key, ',') from (select app._agent_own(null, 'site_facts', '{}') v union all select app._health(null, '{}') union all select app._adm_card_overview(null, '{}') union all select app._usage(null, '{}')
+  union all select app._d_kpis(null, '{}') union all select app._site_errors(null, '{"hours":720}')) q, lateral (select m[1] as key from regexp_matches(q.v::text, '"([a-z0-9_]+)": ', 'g') m) f where f.key ~* '(token|secret|password|_hash)$'), null);
+select pg_temp.done('support', 'done', 'x');
+
+-- a contact form opens the account with the same address only
+select pg_temp.item('support', 'inbox', 'lead:' || test.id('rg:l1') || '@1', 'New lead: a lead from the website form waits for an answer', 'Lead ' || test.id('rg:l1'));
+select test.ok('the lead opens', pg_temp.tool('support', 'lead', jsonb_build_object('id', test.id('rg:l1'))) ? 'result');
+select test.ok('the account with its address opens, another does not', pg_temp.tool('support', 'cardholder_messages', jsonb_build_object('id', test.id('rg:h3'))) ? 'result' and pg_temp.tool('support', 'cardholder_messages', jsonb_build_object('id', test.id('rg:h1'))) ? 'refused');
+select test.ok('another lead is not marked', pg_temp.tool('support', 'lead_spam', jsonb_build_object('id', test.id('rg:l2'))) ? 'refused');
+select test.eq('an advert is marked as spam', pg_temp.both('support', 'lead_spam', jsonb_build_object('id', test.id('rg:l1'))), 'ok');
+select test.eq('an advert is marked as spam: its state', (select status from pb.lead where id = test.id('rg:l1')), 'spam');
+select pg_temp.done('support', 'done', 'x');
+
+-- B: a request from staff writes to at most three people, and never to one who stopped our messages
+select pg_temp.item('support', 'staff', null, 'Answer the people who wait', null);
+select pg_temp.tool('support', 'lead', jsonb_build_object('id', test.id('rg:l2')));
+select test.ok('a decided lead never becomes spam', pg_temp.no('support', 'lead_spam', jsonb_build_object('id', test.id('rg:l2'))) like 'A person works on this lead%');
+select test.ok('a list of names opens nobody', pg_temp.tool('support', 'find', '{"q":"rg-one"}') ? 'result' and pg_temp.no('support', 'reply_cardholder', jsonb_build_object('id', test.id('rg:h1'), 'body', 'Hello.')) like 'This item is not about%');
+select pg_temp.tool('support', 'telegram_chat', jsonb_build_object('chat_id', (555068000 + g)::text)) from generate_series(1, 5) g;
+update pb.tg_chat set status = 'open' where chat_id = 555068001;
+insert into pb.email_suppression (address, reason) values ('rg-one@example.test', 'unsubscribe');
+select test.eq('no message to a person who unsubscribed', pg_temp.no('support', 'reply_telegram', '{"chat_id":"555068001","body":"Hello again."}'), 'This person stopped our messages. Do not write to them: hand back.');
+select pg_temp.tool('support', t, jsonb_build_object('id', test.id('rg:h1'))) from unnest(array['cardholder_messages', 'cardholder_card']) t;
+select test.eq('nor by email', pg_temp.no('support', 'reply_cardholder', jsonb_build_object('id', test.id('rg:h1'), 'body', 'Hello again.')), 'This person stopped our messages. Do not write to them: hand back.');
+insert into pb.notify_pref (cardholder_id, topic, channel, enabled) values (test.id('rg:h2'), 'support', 'email', false);
+select test.ok('a switched-off notice counts, and so does a bot that was blocked', app._agent_opted_out('cardholder_reply', test.id('rg:h2')::text) and not app._agent_opted_out('cardholder_reply', test.id('rg:h3')::text));
+insert into pb.tg_message (chat_id, direction, body, send_status, error) values (555068005, 'out', 'x', 'failed', 'blocked by the person');
+select test.eq('a person who blocked our bot', app._agent_opted_out('inbox_reply', '555068005') || ':' || app._agent_opted_out('inbox_reply', '555068002'), 'true:false');
+insert into pb.tg_chat (chat_id, first_name, last_in_at) values (555068009, 'P9', now());
+select pg_temp.tool('support', 'telegram_chat', '{"chat_id":"555068009"}');
+select test.eq('three people get a message', (select string_agg(pg_temp.both('support', 'reply_telegram', jsonb_build_object('chat_id', c, 'body', 'Open the bot and press Start.')), ',') from unnest(array['555068002', '555068003', '555068004']) c), 'ok,ok,ok');
+select test.eq('a fourth does not', pg_temp.no('support', 'reply_telegram', '{"chat_id":"555068009","body":"Open the bot and press Start."}'), 'That is enough people for one item. Hand back the rest.');
+select pg_temp.done('support', 'done', 'x');
+-- the person who waits still gets an answer after an unsubscribe: they wrote to us
+select pg_temp.item('support', 'inbox', 'support:' || test.id('rg:h1') || '@1', 'Cardholder support: a cardholder waits for an answer', 'Cardholder ' || test.id('rg:h1'));
+select pg_temp.tool('support', t, jsonb_build_object('id', test.id('rg:h1'))) from unnest(array['cardholder_messages', 'cardholder_card']) t;
+select test.eq('an answer to a person who waits goes out', pg_temp.both('support', 'reply_cardholder', jsonb_build_object('id', test.id('rg:h1'), 'body', 'The fees page has every cost.')), 'ok');
+select pg_temp.done('support', 'done', 'x');
+-- a round writes to nobody
+select pg_temp.item('support', 'routine', 'cases_due@test', 'Cases without a first reply', 'Cases of ' || test.id('rg:h2'));
+select pg_temp.tool('support', t, jsonb_build_object('id', test.id('rg:h2'))) from unnest(array['cardholder_messages', 'cardholder_card']) t;
+select test.ok('a round sends no message', pg_temp.no('support', 'reply_cardholder', jsonb_build_object('id', test.id('rg:h2'), 'body', 'Hello.')) like 'Nobody waits for this message%');
+
+-- D and E: To dos and bug reports have limits
+select test.eq('support has no way to close a To do', pg_temp.no('support', 'todo_done', jsonb_build_object('id', test.id('ra:t2'))), 'That tool is not one of yours. Hand back if a person must do it.');
+select test.eq('the list can be empty and still counts as read', jsonb_typeof(pg_temp.tool('support', 'todos', '{}') #> '{result,todos}'), 'array');
+select test.eq('a To do is added', pg_temp.both('support', 'todo_add', jsonb_build_object('title', 'Rg check 1', 'due', to_char(now() + interval '3 days', 'YYYY-MM-DD'))), 'ok');
+select test.eq('not twice', pg_temp.no('support', 'todo_add', '{"title":"rg check 1 "}'), 'That To do is already on the list.');
+select test.ok('not for next year, and with no name in it', pg_temp.no('support', 'todo_add', '{"title":"Rg check 2","due":"2099-01-01"}') like 'Give a day from today%' and pg_temp.no('support', 'todo_add', '{"title":"Call @tia_t"}') like 'Name nobody here%');
+select test.eq('three at most', pg_temp.both('support', 'todo_add', '{"title":"Rg check 2"}') || pg_temp.both('support', 'todo_add', '{"title":"Rg check 3"}') || ':' || pg_temp.no('support', 'todo_add', '{"title":"Rg check 4"}'), 'okok:That is the most for one item. Put the rest in your summary.');
+select test.eq('a bug report goes out, two at most', pg_temp.both('support', 'bug_report', '{"path":"/fees","what":"The table does not open."}') || pg_temp.both('support', 'bug_report', '{"path":"/faq","what":"The page is empty."}') || ':' || pg_temp.no('support', 'bug_report', '{"path":"/faq","what":"Again."}'), 'okok:That is the most for one item. Put the rest in your summary.');
+select pg_temp.done('support', 'done', 'x');
+
+-- admin: every write previews on its normal path, and the limits hold in the preview too
+insert into pb.todo (id, title, source, dedupe, url, created_at) values (test.id('rg:t1'), 'Website crash: old', 'crash', 'crash:rg1', '/admin/self-healing', now() - interval '3 days'), (test.id('rg:t2'), 'Website crash: new', 'crash', 'crash:rg2', '/admin/self-healing', now()),
+  (test.id('rg:t3'), 'Posts wait for review', 'social', 'socialcal:rg', '/admin/social', now()), (test.id('rg:t4'), 'Pay the partner', 'payout', 'payout:rg', '/admin/cards', now()), (test.id('rg:t5'), 'AG-1 needs a person: x', 'agent_handback', 'agent:rg', '/admin/agents', now()),
+  (test.id('rg:t6'), 'Second Admin needed: x', 'finance', 'appr:rg', '/admin/cards?view=approvals', now());
+insert into pb.crash_group (todo_id, signature, message, reports, pages, first_at, last_at) values (test.id('rg:t1'), 'rg-old', 'old', 1, '{/}', now() - interval '3 days', now() - interval '3 days'), (test.id('rg:t2'), 'rg-new', 'new', 1, '{/}', now(), now());
+insert into pb.bug_report (id, path, what, status) values (test.id('rg:b1'), '/fees', 'Broken table', 'open'), (test.id('rg:b2'), '/faq', 'Old', 'closed');
+insert into pb.heal_incident (id, fingerprint, source, key, title, state, money, status, escalated_at, last_seen) values (test.id('rg:i1'), 'rg-1', 'site_error', 'rg1', 'Old fault', 'x', false, 'escalated', now(), now() - interval '3 days'), (test.id('rg:i2'), 'rg-2', 'site_error', 'rg2', 'Money fault', 'x', true, 'escalated', now(), now() - interval '3 days'),
+  (test.id('rg:i3'), 'rg-3', 'site_error', 'rg3', 'New fault', 'x', false, 'escalated', now(), now());
+insert into pb.social_post (id, pillar, format, kind, title, scheduled_at) select test.id('rg:p'), pillar, format, kind, 'Rg post', now() + interval '2 days' from pb.social_post limit 1;
+insert into pb.social_variant (id, post_id, channel_id, caption, final_text, text_hash, status, scheduled_at) select test.id('rg:v'), test.id('rg:p'), 'x', 'A post about cards.', 'A post about cards.', 'x', 'review', now() + interval '2 days' where exists (select 1 from pb.social_post where id = test.id('rg:p'));
+insert into pb.social_inbox (id, channel_id, external_id, kind, author, body, route, why, status, received_at, due_at) values (test.id('rg:s1'), 'instagram', 'rg-1', 'comment', 'one', 'Nice', 'staff', 'x', 'open', now(), now() + interval '3 hours'), (test.id('rg:s2'), 'instagram', 'rg-2', 'comment', 'two', 'My money is gone', 'staff', 'x', 'open', now(), now() + interval '3 hours');
+select pg_temp.item('admin', 'inbox', 'social:' || test.id('rg:s1') || '@1', 'Instagram: a comment waits', 'Social message ' || test.id('rg:s1'));
+select pg_temp.tool('admin', 'social_message', jsonb_build_object('id', test.id('rg:s1')));
+select test.ok('a social message opens no account, no list and no other message', pg_temp.tool('admin', 'cardholder_messages', jsonb_build_object('id', test.id('rg:h1'))) ? 'refused' and pg_temp.tool('admin', 'open_leads', '{}') ? 'refused' and pg_temp.tool('admin', 'social_message', jsonb_build_object('id', test.id('rg:s2'))) ? 'refused');
+select test.ok('admin previews closing it', pg_temp.tool('admin', 'social_no_reply', jsonb_build_object('id', test.id('rg:s1'))) ? 'preview');
+select test.ok('and an answer without a foreign link', pg_temp.tool('admin', 'social_reply', jsonb_build_object('id', test.id('rg:s1'), 'body', 'Thank you.')) ? 'preview' and pg_temp.no('admin', 'social_reply', jsonb_build_object('id', test.id('rg:s1'), 'body', 'See example.org.')) like 'A message links only to our own site%');
+select pg_temp.done('admin', 'done', 'x');
+select pg_temp.item('admin', 'staff', null, 'Look at everything', null);
+select pg_temp.tool('admin', 'social_message', jsonb_build_object('id', test.id('rg:s2')));
+select test.ok('lost money is not closed or answered in public', pg_temp.no('admin', 'social_no_reply', jsonb_build_object('id', test.id('rg:s2'))) like '%hand back now%');
+select pg_temp.tool('admin', t, '{}') from unnest(array['todos', 'self_healing', 'staff_bugs', 'site_facts', 'social_posts']) t;
+select test.ok('admin previews closing a crash that did not come back', pg_temp.tool('admin', 'todo_done', jsonb_build_object('id', test.id('rg:t1'))) ? 'preview');
+select test.ok('no other To do: ' || k, pg_temp.tool('admin', 'todo_done', jsonb_build_object('id', test.id('rg:' || k))) ? 'refused') from unnest(array['t2', 't3', 't4', 't5', 't6']) k;
+select test.ok('a money To do is refused in capital letters too', pg_temp.tool('admin', 'todo_done', jsonb_build_object('id', '{' || upper(test.id('rg:t4')::text) || '}')) ->> 'message' = 'Write the id exactly as the record shows it.');
+select test.ok('admin previews closing an old incident', pg_temp.tool('admin', 'incident_resolved', jsonb_build_object('incident', test.id('rg:i1'), 'note', 'It stopped.')) ? 'preview');
+select test.ok('not one about money, nor a new one', pg_temp.no('admin', 'incident_resolved', jsonb_build_object('incident', test.id('rg:' || k), 'note', 'It stopped.')) like 'An incident about money%') from unnest(array['i2', 'i3']) k;
+select test.ok('admin previews a bug as fixed, only an open one', pg_temp.tool('admin', 'bug_status', jsonb_build_object('id', test.id('rg:b1'), 'status', 'fixed')) ? 'preview' and pg_temp.tool('admin', 'bug_status', jsonb_build_object('id', test.id('rg:b2'), 'status', 'fixed')) ? 'refused' and pg_temp.tool('admin', 'bug_status', jsonb_build_object('id', test.id('rg:b1'), 'status', 'open')) ? 'refused');
+select test.ok('a list of posts does not open one', pg_temp.tool('admin', 'social_post_fix', jsonb_build_object('id', test.id('rg:v'), 'caption', 'A better text.')) ? 'refused');
+select pg_temp.tool('admin', 'social_posts', jsonb_build_object('id', test.id('rg:v')));
+select test.eq('admin previews a better text for a post', coalesce(pg_temp.no('admin', 'social_post_fix', jsonb_build_object('id', test.id('rg:v'), 'caption', 'A better text.', 'alt_text', 'A card.')), ''), 'Nothing changed yet. This is what it would answer. To do it, send the same call with confirm true.');
+select test.ok('its picture text is checked like the post', pg_temp.no('admin', 'social_post_fix', jsonb_build_object('id', test.id('rg:v'), 'caption', 'A better text.', 'alt_text', 'See example.org.')) like 'A message links only to our own site%' and pg_temp.no('admin', 'social_post_fix', jsonb_build_object('id', test.id('rg:v'), 'caption', 'Save 73% now.')) like 'Our published facts do not show%');
+select pg_temp.tool('admin', 'lead', jsonb_build_object('id', test.id('rg:l2')));
+select test.ok('admin previews a lead note and a To do', pg_temp.tool('admin', 'lead_note', jsonb_build_object('id', test.id('rg:l2'), 'body', 'Suggested reply: hello.')) ? 'preview' and pg_temp.tool('admin', 'todo_add', '{"title":"Rg admin check"}') ? 'preview');
+select pg_temp.done('admin', 'done', 'x');
+update pb.owner_step set done_at = null where n = 6; update pb.owner_step set done_at = now() where n = 1;
+select pg_temp.item('super_admin', 'staff', null, 'Which steps are finished?', null);
+select pg_temp.tool('super_admin', t, '{}') from unnest(array['site_health', 'self_healing', 'todos']) t;
+select test.ok('super_admin previews an open step, not a finished one', pg_temp.tool('super_admin', 'owner_step', '{"n":6}') ? 'preview' and pg_temp.no('super_admin', 'owner_step', '{"n":1}') = 'That step is not open.');
+select test.ok('and an old incident and a To do', pg_temp.tool('super_admin', 'incident_resolved', jsonb_build_object('incident', test.id('rg:i1'), 'note', 'It stopped.')) ? 'preview' and pg_temp.tool('super_admin', 'todo_add', '{"title":"Rg owner check"}') ? 'preview');
+select pg_temp.done('super_admin', 'done', 'x');
+select test.eq('no preview changed anything', (select string_agg(status, ',' order by id) from pb.heal_incident where fingerprint like 'rg-%') || (select count(*) from pb.todo where dedupe like '%:rg%' and done_at is not null), 'escalated,escalated,escalated0');
+
 select test.eq('after every call no agent has a session that works', (select count(*) from pb.session s join app.agent_role r on r.staff_id = s.staff_id where s.revoked_at is null), 0::bigint);
 update app.agent_role set enabled = false;

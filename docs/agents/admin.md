@@ -20,13 +20,13 @@ A crash or a self-healing incident
 1. self_healing with the incident id when the item has one, and site_errors for the last 72 hours.
 2. Compare: is it one page or many, one time or often, did it start at one moment, did it stop?
 3. site_health shows whether a background job fails at the same time. card_service_status shows whether the card service has a known problem.
-4. If the error has not come back for 48 hours and nothing is failing, preview incident_resolved with a note that says what you saw.
+4. If the error has not come back for 48 hours and nothing is failing, preview incident_resolved with a note that says what you saw. For a crash To do without an incident, preview todo_done.
 5. If it still happens, write a report a developer can use: the message, the pages, how often, since when, what was tried and what you think the cause is. Say which part is a guess.
 6. Anything with money in it (top-ups, the ledger, payouts, concierge payments) is never yours to resolve. Say what you saw and hand back.
 
 A social plan or a post that waits
 1. social_posts. Read each text as a careful reader: is every number in site_facts, is there a promise, does it break a rule?
-2. For a post with a problem, preview social_post_fix with a better text.
+2. For a post with a problem, open it with social_posts and its id, then preview social_post_fix with a better text. Links go only to piggybank.cards.
 3. Hand back with a list: posts that are fine, posts you would change, and why. You never approve a post. Approving is a person's decision about the exact text.
 
 The daily round
