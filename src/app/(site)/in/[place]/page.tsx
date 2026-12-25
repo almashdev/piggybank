@@ -28,7 +28,7 @@ export default async function Page({ params }: P) {
   const bases = (await seoHub().catch(() => [])).filter((h) => h.family === 'spend_coin' || h.family === 'spend_pair');
   return (
     <Shell path={`/in/${row.slug}`} trail={[['Home', '/'], ['Countries', '/in'], [p.name]]}>
-      <div className="wrap narrow page">
+      <div className="wrap page bpage">
         <h1>The PiggyBank card in {p.label}</h1>
         <p className="lead">PiggyBank is offered worldwide{p.kind === 'country' ? <>, and that includes {p.label}{p.except ? `, except ${p.except}` : ''}</> : <>. This page has no facts that are specific to {p.label}</>}. Nothing here is a statement about the rules, taxes or reporting duties where you live.</p>
         <TelegramButton from={`/in/${row.slug}`} label="Get the card" />
