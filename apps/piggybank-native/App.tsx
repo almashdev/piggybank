@@ -138,7 +138,10 @@ function Main() {
     };
     // an alert can start the app behind the Lock Screen (it renews the widget): the Keychain and Face ID wait for the front
     if (AppState.currentState !== 'background') { void start(); return; }
-    const s = AppState.addEventListener('change', (a) => { if (a === 'active') { s.remove(); void start(); } });
+    let begun = false;
+    const front = (a: string) => { if (a === 'active' && !begun) { begun = true; void start(); } };
+    const s = AppState.addEventListener('change', front);
+    front(AppState.currentState);   // it may have come to the front before the listener stood
     return () => s.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
