@@ -10,6 +10,7 @@ import { queueAdmins, queueAsked, queueEmail } from './mail';
 import { licenseeFrom } from '../../emails/src/licensee.ts';
 import { checkLinks, fxSync, growthTick, licenceInvoices } from './growth';
 import { explorerFor } from '@/integrations/explorer';
+import { phoneAlertsRefused } from '@almash/kit/push';
 import { push } from '@/integrations/push';
 import { nativePushSender } from '@/integrations/push/native';
 import { runGlance } from './mobile-glance';
@@ -137,6 +138,9 @@ async function sendNativePush(): Promise<number> {
   const results: Array<Record<string, unknown>> = [];
   for (const d of due) results.push({ id: d.id, ...(await sender.send(d)) });
   if (results.length) await call('native_push_done', { p: { results } });
+  // Apple or Firebase refuses our keys: the failed job reaches self-healing, which tells the Admins; the next alert that goes closes it
+  const why = phoneAlertsRefused();
+  if (why) throw new Error(why);
   return results.filter((r) => r.outcome === 'sent').length;
 }
 /** Campaigns being sent: the next addresses (people who agreed, each once, within the day's ceiling) go to the outbox. */
