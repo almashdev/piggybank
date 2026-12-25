@@ -13,7 +13,10 @@ interface FHolder { id: string; external: string; available: number; pending: nu
 interface FTx { txId?: string; authId: string; cardId: string; amount: number; merchant: Merchant; mcc: number; status: IssuerTransaction['status']; at: string }
 interface State { holders: Map<string, FHolder>; cards: Map<string, FCard>; txs: Map<string, FTx>; transfers: Map<string, number>; displays: Map<string, { cardId: string; exp: number }>; sent: Map<string, string>; down: boolean; seq: number }
 
+/** Random bytes as letters: a made-up id with only digits in it can look like a card number to our own check. */
+const letters = (n: number) => [...randomBytes(n)].map((b) => 'abcdefghijklmnop'[b >> 4]! + 'abcdefghijklmnop'[b & 15]!).join('');
 const h = (s: string) => createHash('sha256').update(`fake-blowfish:${s}`).digest('hex');
+const hid = (s: string) => h(s).replace(/\d/g, (d) => 'ghijklmnop'[Number(d)]!);   // the same for an id made from another one
 /** A Luhn-valid 16-digit number in the 4000 00 test range, derived from the card id. Shown only in the fake secure view. */
 export function testPan(cardId: string): string {
   const body = `400000${(BigInt(`0x${h(`pan:${cardId}`).slice(0, 12)}`) % 1000000000n).toString().padStart(9, '0')}`;
@@ -29,7 +32,7 @@ export class FakeBlowfish implements IssuerAdapter {
   readonly o: FakeOptions;
   constructor(o: FakeOptions) { this.o = o; }
   private ok() { if (this.s.down) throw new IssuerDown('the fake issuer is switched to down'); }
-  private nid(p: string) { this.s.seq += 1; return `${p}_${randomBytes(6).toString('hex')}${this.s.seq.toString(36)}`; }
+  private nid(p: string) { this.s.seq += 1; return `${p}_${letters(6)}${this.s.seq.toString(36)}`; }
   private card(id: string): FCard {
     let c = this.s.cards.get(id);
     // the fake forgets on restart; a card the platform knows is taken as active so the simulator keeps working
@@ -44,13 +47,13 @@ export class FakeBlowfish implements IssuerAdapter {
   }
   async createCardholder(i: { externalUserId: string; tier: string }) {
     this.ok();
-    const id = `ch_${h(`holder:${i.externalUserId}`).slice(0, 12)}`;
+    const id = `ch_${hid(`holder:${i.externalUserId}`).slice(0, 12)}`;
     if (!this.s.holders.has(id)) this.s.holders.set(id, { id, external: i.externalUserId, available: 0, pending: 0 });
     return { cardholderId: id };
   }
   async issueCard(i: { cardholderId: string; type: CardKind; design: string; limits: Limits; idempotencyKey: string }) {
     this.ok();
-    const id = `card_${h(`card:${i.idempotencyKey}`).slice(0, 14)}`;
+    const id = `card_${hid(`card:${i.idempotencyKey}`).slice(0, 14)}`;
     if (!this.s.cards.has(id)) this.s.cards.set(id, { id, holder: i.cardholderId, kind: i.type, status: i.type === 'physical' ? 'pending_ship' : 'active', last4: testPan(id).slice(-4), expMonth: 12, expYear: 2030, limits: i.limits });
     return this.view(this.s.cards.get(id)!);
   }
@@ -73,7 +76,7 @@ export class FakeBlowfish implements IssuerAdapter {
     const c = this.card(id);
     if (c.status === 'terminated') throw new IssuerRefused('card is terminated');
     // letters only: a token with a long run of digits can read as a card number to the card-number guard
-    const token = [...randomBytes(36)].map((b) => 'abcdefghijklmnop'[b % 16]).join(''), exp = Date.now() + Math.min(Math.max(v.ttlSeconds, 10), 300) * 1000;
+    const token = letters(18), exp = Date.now() + Math.min(Math.max(v.ttlSeconds, 10), 300) * 1000;
     this.s.displays.set(token, { cardId: id, exp });
     return { url: `${this.o.displayBase ?? ''}/fake-issuer/display/${token}`, expiresAt: new Date(exp).toISOString() };
   }
@@ -112,7 +115,7 @@ export class FakeBlowfish implements IssuerAdapter {
   // crypto funding at the issuer: a stable test address per person and coin, fixed test rates
   async depositAddress(i: { cardholderId: string; asset: string }) {
     this.ok();
-    const x = h(`dep:${i.cardholderId}:${i.asset}`).toUpperCase();
+    const x = hid(`dep:${i.cardholderId}:${i.asset}`).toUpperCase();
     return { address: `TEST${x.slice(0, 30)}`, ref: `bfdep_${x.slice(30, 42).toLowerCase()}` };
   }
   async depositRate(symbol: string) {
@@ -186,7 +189,7 @@ export class FakeBlowfish implements IssuerAdapter {
     return r;
   }
   /** The chargeback lifecycle for one settled transaction: opened, representment, then won or lost. */
-  async chargeback(txId: string, step: 'opened' | 'representment' | 'won' | 'lost', amount: number, disputeId = `dsp_${h(`cb:${txId}`).slice(0, 12)}`): Promise<string> {
+  async chargeback(txId: string, step: 'opened' | 'representment' | 'won' | 'lost', amount: number, disputeId = `dsp_${hid(`cb:${txId}`).slice(0, 12)}`): Promise<string> {
     return this.emit({ type: `chargeback.${step}` as 'chargeback.won', disputeId, txId, amount });
   }
   async threeds(cardId: string, amount: number, merchant: Merchant = { name: 'ONLINE SHOP' }): Promise<string> {
@@ -208,7 +211,7 @@ export class FakeBlowfish implements IssuerAdapter {
   /** A crypto deposit arriving at the issuer's address for a person (screening is the issuer's own verdict). */
   async deposit(i: { cardholderId: string; asset: string; amount: string; txHash?: string; outputIndex?: number; confirmations?: number; from?: string; screening?: 'clear' | 'review' | 'blocked' }): Promise<string> {
     const { address } = await this.depositAddress({ cardholderId: i.cardholderId, asset: i.asset });
-    return this.emit({ type: 'deposit.seen', depositId: this.nid('dep'), cardholderId: i.cardholderId, asset: i.asset, address, txHash: i.txHash ?? `testhash${randomBytes(8).toString('hex')}`, ...(i.outputIndex === undefined ? {} : { outputIndex: i.outputIndex }), amount: i.amount,
+    return this.emit({ type: 'deposit.seen', depositId: this.nid('dep'), cardholderId: i.cardholderId, asset: i.asset, address, txHash: i.txHash ?? `testhash${letters(8)}`, ...(i.outputIndex === undefined ? {} : { outputIndex: i.outputIndex }), amount: i.amount,
       confirmations: i.confirmations ?? 99, ...(i.from ? { from: i.from } : {}), screening: i.screening ?? 'clear' });
   }
   /** Out of order: the clearing is delivered first, then the authorization it belongs to. */
