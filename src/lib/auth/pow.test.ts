@@ -8,7 +8,7 @@ const solve = (nonce: string, bits: number, want = true) => { for (let i = 0; ; 
 
 test('a solved challenge passes, an unsolved one does not', () => {
   const c = powChallenge(KEY);
-  assert.equal(c.bits, 20);
+  assert.equal(c.bits, 16);   // 20 took a phone's script engine 20 to 40 seconds, longer than people wait
   assert.equal(powOk(KEY, c.nonce, solve(c.nonce, BITS), Date.now(), BITS), true);
   assert.equal(powOk(KEY, c.nonce, solve(c.nonce, BITS, false), Date.now(), BITS), false);
 });
