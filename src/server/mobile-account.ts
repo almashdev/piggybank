@@ -14,6 +14,7 @@ import { statementCsv, statementPdf, type Statement } from '@/features/card/stat
 import { finishEmailChange, finishPinReset, prove, proofNeed, proveFirst, Refusal, removePassword, setPassword, startEmailChange, startPinReset } from './account-security';
 import { accountOptions, clientSeen, hDo, hGet, issuerState, tgCode, type Holder } from './account';
 import { cardIssuer, ensureAddress, liveRate, pushIssuer } from './card';
+import { cancelConcierge } from './concierge';
 import type { DeleteState } from './deletion';
 import { fileStore } from './files';
 import { saveSupportPhoto, supportPhoto } from './support-photo';
@@ -182,7 +183,7 @@ export const accountRoutes: Ext = async (req, path, body) => {
     case 'concierge/act': {
       const h = await writer(req), a = str(body.action, 20), request = str(body.request, 40);
       if (a === 'request') await call('cg_request', { p_sid: h.sid, p_offer: str(body.offer, 40), p_note: str(body.note, 2000) });
-      else if (a === 'cancel') await call('cg_cancel', { p_sid: h.sid, p_request: request });
+      else if (a === 'cancel') await cancelConcierge(h.sid, request);
       else if (a === 'promo') await call('cg_promo_apply', { p_sid: h.sid, p_request: request, p_code: str(body.code, 20) });
       else if (a === 'review') await call('ch_review_save', { p_sid: h.sid, p_request: request, p_rating: Number(body.rating), p_body: str(body.body, 2000) });
       // test chain only: the database refuses it in live mode

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { call, dbMessage } from '@/lib/db/repo';
 import { getHolder } from '../account';
+import { cancelConcierge } from '../concierge';
 import { queueEmail } from '../mail';
 import type { FormState } from '@/components/client';
 
@@ -21,7 +22,7 @@ export const requestOfferAction = async (_: FormState, fd: FormData) => run(C, '
   for (const k of ['offer', 'category', 'from', 'to', 'budget', 'note', 'again']) { const v = fd.get(k); if (typeof v === 'string' && v.trim()) p[k] = v.trim(); }
   await call('ch_do', { p_sid: sid, p_op: 'concierge_request', p });
 });
-export const cancelRequestAction = async (_: FormState, fd: FormData) => run(C, 'Cancelled.', (sid) => call('cg_cancel', { p_sid: sid, p_request: String(fd.get('request')) }));
+export const cancelRequestAction = async (_: FormState, fd: FormData) => run(C, 'Cancelled.', (sid) => cancelConcierge(sid, String(fd.get('request'))));
 /** Test chain only (payments_mode fake): pretend the transfer was sent. The database refuses this in live mode. */
 export const fakePayAction = async (_: FormState, fd: FormData) => run(C, 'Test payment sent. It confirms over the next minutes.', (sid) => call('fake_pay', { p_sid: sid, p_request: String(fd.get('request')), p_amount: fd.get('amount') ? Number(fd.get('amount')) : null }));
 export const bizOfferAction = async (_: FormState, fd: FormData) => run(B, 'Saved.', (sid) => call('biz_offer_save', { p_sid: sid, p: { id: String(fd.get('id') ?? ''), business_id: String(fd.get('business_id') ?? ''), title: String(fd.get('title') ?? ''), summary: String(fd.get('summary') ?? ''), ...(fd.has('active') ? { active: fd.get('active') === 'true' } : {}) } }));
