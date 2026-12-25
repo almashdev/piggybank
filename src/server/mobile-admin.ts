@@ -15,10 +15,12 @@ import { storageKey } from '@almash/kit/src/security/upload.ts';
 import { openAddress } from '@/features/card/address';
 import { learn } from '@/features/learn/server';
 import { checkMedia } from '@/integrations/social/media';
-import { deck } from '@/content/deck';
 import { deckNews } from '@/content/deck-news';
 import catalogue from '../../emails/catalogue.json';
 import { fileStore } from './files';
+import { deck } from '@/content/deck';
+import { LIBRARY, READING } from '@/content/investor-library';
+import { deckBlocks, docBlocks } from '@/features/investor/read-blocks';
 import { investorDeps, investorFeedItems } from './investor';
 import { queueEmail } from './mail';
 import { simulator } from './card';
@@ -242,7 +244,14 @@ async function investorRoute(req: Request, route: string, body: Record<string, u
     }
     case 'POST /investor/home': {
       const { me, raw } = await investor(req);
-      return { me, library: await investorLibrary(d, raw), feed: investorFeedItems() };
+      return { me, library: await investorLibrary(d, raw), reading: READING, feed: investorFeedItems() };
+    }
+    // a document written on the site (/investor/read/[slug]), as blocks the app draws itself
+    case 'POST /investor/read': {
+      await investor(req);
+      const slug = str(body.slug, 40), e = READING.find((x) => x.slug === slug), doc = LIBRARY.find((x) => x.slug === slug);
+      if (!e) throw new ApiRefusal('not_found', 'That document was not found.', 404);
+      return { title: e.title, blocks: doc ? docBlocks(doc) : deckBlocks(deck, investorFeedItems()) };
     }
     case 'POST /investor/updates': {
       const { me, raw } = await investor(req);

@@ -69,12 +69,14 @@ if (!existsSync(`${ROOT}.next/standalone/server.js`)) { console.error('run `next
 cpSync(`${ROOT}.next/static`, `${ROOT}.next/standalone/.next/static`, { recursive: true });
 cpSync(`${ROOT}public`, `${ROOT}.next/standalone/public`, { recursive: true });
 const OFFLINE = process.env.PB_OFFLINE_TURNSTILE === '1' ? ['--import', `${ROOT}tests/lint/offline-turnstile.mjs`] : [];
-const server = spawn('node', [...OFFLINE, 'server.js'], { cwd: `${ROOT}.next/standalone`, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NODE_ENV: 'production', PORT, HOSTNAME: '127.0.0.1',
+// the made-up server's own settings, thrown away with it (PB_SMOKE_HOLD writes them down, so that a copy of it can run elsewhere)
+const SETTINGS = { NODE_ENV: 'production', PORT, HOSTNAME: '127.0.0.1',
   APP_URL: BASE, DATABASE_URL: DB_APP, DATA_BACKEND: 'postgres', PB_FAKE_INTEGRATIONS: '1', PB_DEV_INSECURE_COOKIE: '1', SEARCH_SCOPE: 'full',
   PB_COOKIE_SECRET: COOKIE_SECRET, PB_IP_SALT: randomBytes(32).toString('base64'), PB_KEY_ENC: randomBytes(32).toString('base64'),
   TELEGRAM_WEBHOOK_SECRET: WEBHOOK_SECRET, PB_FAKE_TELEGRAM_LOG: TG_LOG, TICK_SECRET, ISSUER_WEBHOOK_SECRET: ISSUER_SECRET,
   // Cloudflare's published Turnstile test keys: they pass only the dummy token below, so the forms run with the bot check on, as in production
-  TURNSTILE_SITE_KEY: '1x00000000000000000000AA', TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' } });
+  TURNSTILE_SITE_KEY: '1x00000000000000000000AA', TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' };
+const server = spawn('node', [...OFFLINE, 'server.js'], { cwd: `${ROOT}.next/standalone`, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...SETTINGS } });
 let log = '';
 server.stdout.on('data', (d) => { log += d; }); server.stderr.on('data', (d) => { log += d; });
 const stop = () => { try { server.kill('SIGTERM'); } catch { /* gone */ } };
@@ -1029,6 +1031,11 @@ try {
   ok('an investor reads the deck and the updates without our file names or build notes', await (async () => { const read = async (p) => { const b = await (await fetch(`${BASE}${p}`, { headers: { cookie: `piggybank-investor=${investorKey}` } })).text(); return b.slice(b.indexOf('<main'), b.indexOf('</main>') + 7).replace(/<script[\s\S]*?<\/script>/g, ''); };
     const deck = await read('/investor/read/pitch-deck'), news = await read('/investor/updates'); return deck.includes('Where we are today') && !/docs\/|release notes|migration/i.test(deck) && news.includes('Guides, training and investor pages') && !/docs\/|migration|schema/i.test(news); })());
   ok('the investor home opens on the documents, not on a note that they are being prepared', await (async () => { const b = await (await fetch(`${BASE}/investor`, { headers: { cookie: `piggybank-investor=${investorKey}` } })).text(); return b.includes('/investor/read/business-plan') && !/being prepared/i.test(b); })());
+  ok('the app lists and opens the same documents as the investor pages, and nothing without a sign-in', await (async () => {
+    const app = async (path, body, key = investorKey) => { const r = await fetch(`${BASE}/api/m/v1/investor/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-pb-build': '99', ...(key ? { authorization: `Bearer ${key}` } : {}) }, body: JSON.stringify(body) }); return { status: r.status, j: await r.json() }; };
+    const site = await (await fetch(`${BASE}/investor/documents`, { headers: { cookie: `piggybank-investor=${investorKey}` } })).text(), list = (await app('home', {})).j.data?.reading ?? [], out = await app('read', { slug: 'business-plan' }, null);
+    for (const d of list) { const a = await app('read', { slug: d.slug }); if (!(a.j.data?.blocks.length > 0) || /docs\//.test(JSON.stringify(a.j.data)) || !site.includes(`/investor/read/${d.slug}`)) return false; }
+    return list.length === new Set(site.match(/\/investor\/read\/[a-z-]+/g)).size && list.length > 0 && !out.j.ok && !(await app('read', { slug: 'nothing' })).j.data?.blocks; })());
   // one page for each main search, the "What you get" bar on every family, and the list of facts that are missing (REQ-070)
   { const seo = await get('/sitemaps/pages.xml', { headers: { cookie: '' } }), home = (await outside('/')).body;
     for (const [p, word] of [['/non-kyc-crypto-card', 'email'], ['/virtual-crypto-card', 'virtual'], ['/crypto-debit-card', 'debit'], ['/physical-card', 'physical'], ['/licensing', 'brand']]) {
@@ -1046,7 +1053,7 @@ try {
   }
   // PB_SMOKE_HOLD=<file>: write the signed-in sessions there and keep the seeded server up for a person or a browser, until the file is removed
   if (process.env.PB_SMOKE_HOLD) {
-    writeFileSync(process.env.PB_SMOKE_HOLD, JSON.stringify({ base: BASE, db: DB_ADMIN, tickSecret: TICK_SECRET, cardholder: amyNow, botLife: life, telegramSecret: WEBHOOK_SECRET, telegramLog: TG_LOG, cardholderWithMoney: rich.jar, rich, business: bizJar, outsiders, staff: Object.fromEntries([...jar].filter(([k]) => k !== 'pb_acct_dev')) }, null, 1));
+    writeFileSync(process.env.PB_SMOKE_HOLD, JSON.stringify({ base: BASE, db: DB_ADMIN, settings: SETTINGS, tickSecret: TICK_SECRET, cardholder: amyNow, botLife: life, telegramSecret: WEBHOOK_SECRET, telegramLog: TG_LOG, cardholderWithMoney: rich.jar, rich, business: bizJar, outsiders, staff: Object.fromEntries([...jar].filter(([k]) => k !== 'pb_acct_dev')) }, null, 1));
     console.log(`holding on ${BASE}; remove ${process.env.PB_SMOKE_HOLD} to go on (${passed} passed, ${failed} failed so far)`);
     while (existsSync(process.env.PB_SMOKE_HOLD)) await new Promise((r) => setTimeout(r, 1000));
   }
