@@ -29,7 +29,8 @@ $o$, $n$  update pb.todo set done_at = now(), done_by = p_staff where dedupe = '
     from pb.staff s where s.id = a.requested_by and s.status = 'active' on conflict (dedupe) do nothing;
 $n$);
 
-select pg_temp.patch_fn('app.job_heal(timestamptz)'::regprocedure, $o$  -- 4. incidents whose problem is gone$o$, $n$  update pb.todo set done_at = p_now where done_at is null and dedupe ~ '^agent:[a-z]+:agent_spend:.*\d{4}-\d\d-\d\d$' and right(dedupe, 10) < to_char(p_now at time zone 'UTC', 'YYYY-MM-01');
-  -- 4. incidents whose problem is gone$n$);
+select pg_temp.patch_fn('app.job_heal(timestamptz)'::regprocedure, $o$  select * into s from pb.heal_setting;$o$, $n$  update pb.todo set done_at = p_now where done_at is null and dedupe ~ '^agent:[a-z_]+:agent_spend:.*\d{4}-\d\d-\d\d$' and right(dedupe, 10) < to_char(p_now at time zone 'UTC', 'YYYY-MM-01');
+  if found then perform app._bump('todos'); end if;
+  select * into s from pb.heal_setting;$n$);
 
 update app.schema_marker set version = 102, applied_at = now();

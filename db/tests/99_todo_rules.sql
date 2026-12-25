@@ -19,7 +19,7 @@ update pb.heal_incident set status = 'healed', healed_at = now() where fingerpri
 update pb.bug_report set status = 'closed' where id = (select id from tr_b);
 create temp table tr_3 as select pg_temp.fault() as id;
 select test.eq('one that was closed stays closed', (select status from pb.bug_report where id = (select id from tr_b)), 'closed');
-insert into pb.todo (title, source, dedupe) values ('tr last month', 'agent_handback', 'agent:support:agent_spend:pause:2026-01-01'), ('tr this month', 'agent_handback', 'agent:support:agent_spend:pause:' || to_char(now() at time zone 'UTC', 'YYYY-MM-01'));
+insert into pb.todo (title, source, dedupe) values ('tr last month', 'agent_handback', 'agent:super_admin:agent_spend:pause:2026-01-01'), ('tr this month', 'agent_handback', 'agent:support:agent_spend:pause:' || to_char(now() at time zone 'UTC', 'YYYY-MM-01'));
 update pb.heal_setting set enabled = true where id;
 select app.job_heal(now());
 select test.eq('a budget To do closes when its month is over', (select string_agg(title, ',') from pb.todo where title like 'tr % month' and done_at is null), 'tr this month');
