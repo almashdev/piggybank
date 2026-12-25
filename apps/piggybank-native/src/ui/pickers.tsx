@@ -3,23 +3,27 @@ import { FlatList, Text, View } from 'react-native';
 import { HIT, radius, space, type, useTheme } from './theme';
 import { Button, Field, Pressy, Row, Sheet } from './ui';
 import { Icon } from '../icons';
+import { label } from '../account';
 import { addMonths, monthGrid, monthName, niceDate, splitStamp } from '../dates';
 
 // Pickers in place of typed values: a choice from a list (with a search box when it is long), a day from a month grid, and a day with a time.
-export function PickField({ label, value, options, onChange, placeholder = 'Choose' }: { label: string; value: string; options: Array<[string, string]>; onChange: (v: string) => void; placeholder?: string }) {
+/** A plain code word shown as it is stored ("contacted") reads as a word: "Contacted". */
+const said = ([v, l]: [string, string]) => (v === l && /^[a-z][a-z_ ]*$/.test(l) ? label(l) : l);
+
+export function PickField({ label: name, value, options, onChange, placeholder = 'Choose' }: { label: string; value: string; options: Array<[string, string]>; onChange: (v: string) => void; placeholder?: string }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
-  const cur = options.find(([v]) => v === value)?.[1] ?? placeholder;
+  const cur = options.find(([v]) => v === value), now = cur ? said(cur) : placeholder;
   const shown = q ? options.filter(([v, l]) => `${v} ${l}`.toLowerCase().includes(q.toLowerCase())) : options;
   const close = () => { setOpen(false); setQ(''); };
   return (
     <View style={{ gap: space.xs }}>
-      <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>{label}</Text>
-      <Box label={`${label}: ${cur}`} text={cur} onPress={() => setOpen(true)} />
-      <Sheet open={open} onClose={close} title={label}>
+      <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>{name}</Text>
+      <Box label={`${name}: ${now}`} text={now} onPress={() => setOpen(true)} />
+      <Sheet open={open} onClose={close} title={name}>
         {options.length > 12 ? <Field label="Search" value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" /> : null}
-        <FlatList scrollEnabled={false} data={shown} keyExtractor={([v]) => v || 'none'} initialNumToRender={40} renderItem={({ item: [v, l] }) => <Row title={l} trailing={v === value ? 'Chosen' : undefined} onPress={() => { onChange(v); close(); }} />} />
+        <FlatList scrollEnabled={false} data={shown} keyExtractor={([v]) => v || 'none'} initialNumToRender={40} renderItem={({ item: [v, l] }) => <Row title={said([v, l])} trailing={v === value ? 'Chosen' : undefined} onPress={() => { onChange(v); close(); }} />} />
       </Sheet>
     </View>
   );

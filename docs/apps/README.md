@@ -36,7 +36,8 @@ The kit's `glance` parts (`apps/piggybank-native/src/glance.ts`, `src/widgets`) 
 
 | Part | What it shows |
 |---|---|
-| Widget: iPhone Home and Lock Screen, Android Home Screen | A cardholder: what waits for them, then a top-up, a card in the post or in the making. Support and Admins: people who wait, to-dos, leads, approvals. Growth: posts that need work. |
+| Widget: iPhone Home and Lock Screen, Android Home Screen | A cardholder: what waits for them, then a top-up, a card in the post or in the making. Support and Admins: people who wait, to-dos, leads, approvals. Growth: posts that need work. A chip in the corner counts what a cardholder must answer elsewhere, and for Admins the approvals. |
+| Edit Widget > Show (iPhone) | Automatic, or one subject. A cardholder: Top-ups, New cards, Cases, Concierge. The team: To do, New leads, and Approvals for Admins. Growth has one subject. |
 | Card: Lock Screen and Dynamic Island (iPhone, iOS 17.2 to start it with the app closed) | One top-up, from the first confirmation to credited, on hold, or going back. The minute tick sends each change. |
 | Menu on the app icon | Four pages by role (`src/quick.ts`) |
 | Alerts | Every event and the page it opens: `docs/notifications/map.json`, checked by `scripts/check.sh` |
@@ -86,6 +87,8 @@ the smoke test. It never talks to the live site and holds no secret. Start it by
 ```
 gh workflow run apps-native-look.yml --ref main -f devices=all -f only=
 ```
+
+`devices=widgets` puts the widget on the Home Screen and the Lock Screen of an iPhone, starts a top-up and takes pictures of the Lock Screen card, the Dynamic Island and the icon menu (`scripts/sim/widgets.mjs`; artifact `look-widgets`).
 
 - `devices`: `all`, `iphone and ipad` or `duo`. iPhone and iPad run on `macos-26`. The iPhone Duo needs Xcode 27.1 or newer: the
   repository variable `APPLE_RUNNER`, or the label `xcode-27`. That Mac is scarce, and a job that waits about 15 minutes for it is

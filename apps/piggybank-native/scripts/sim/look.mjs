@@ -5,8 +5,8 @@
 // `by-hand` is one more person: a tester who types and signs in, as a cardholder with the emailed link and as the team with a
 // password and a code. The run fails when the app stopped, a page shows an error, a press found nothing or a picture is
 // missing; result.json says which. What it could not press it still opens by its link, so one fault never costs the other pictures.
-import { start, sleep, KINDS } from './device.mjs';
-import { drag, spot, trouble } from './screen.mjs';
+import { start, sleep, why, KINDS } from './device.mjs';
+import { drag, spot, tabSpot, trouble } from './screen.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
 const kind = arg('kind'), app = arg('app'), out = arg('out'), from = arg('people'), only = (arg('only') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -16,8 +16,11 @@ const people = await ask('/people'), names = [...Object.keys(people), 'by-hand']
 if (only.some((n) => !names.includes(n))) { console.error(`--only knows: ${names.join(', ')}`); process.exit(2); }
 const d = await start({ kind, app, out });
 
-let blind = false;   // the reader of the screen does not work on this Mac: said once, and the pages still open by their links
-const read = () => { try { return d.tree(); } catch (e) { if (!blind) d.fault(`the screen could not be read, so nothing is pressed: ${String(e.stderr || e.message).slice(0, 200)}`); blind = true; return null; } };
+// The reader of the screen can fail on a busy Mac. Each person starts with a new try; after three it is given up for that person: the
+// pages open by their links, and on the iPhone Duo the tabs are pressed by their place (tabSpot), which needs no reader.
+let blind = false;
+const eyes = async () => { for (let i = 0; i < 3; i++) { try { d.tree(); blind = false; return; } catch (e) { if (i === 2) { if (kind === 'duo') d.note(`the screen could not be read: ${why(e)}`); else d.fault(`the screen could not be read, so nothing is pressed: ${why(e)}`); } else await sleep(10_000); } } blind = true; };
+const read = () => { try { return d.tree(); } catch (e) { blind = true; const said = `the screen could no longer be read: ${why(e)}`; if (kind === 'duo') d.note(said); else d.fault(`${said}. The tabs after this were not pressed`); return null; } };
 /** A picture, and a fault when the page shows an error. */
 async function look(name) { await d.picture(name); const t = blind ? null : trouble(read() ?? []); if (t) d.fault(`${name} shows "${t}"`); }
 /** Presses what has this name. It waits for it: a page may still be loading. */
@@ -32,26 +35,35 @@ async function press(want, how = {}, ms = 2500) {
   }
   throw new Error(`nothing on the screen is called "${want}"`);
 }
-const scroll = async () => { const tree = blind ? null : read(); if (tree) { d.swipe(...drag(tree)); await sleep(1500); } };
+const scroll = async () => { if (blind && kind === 'duo') { d.swipe(200, 470, 200, 200); await sleep(1500); return; } const tree = blind ? null : read(); if (tree) { d.swipe(...drag(tree)); await sleep(1500); } };
 const write = async (field, text) => { await press(field, { field: true }, 1200); if (blind) return; d.type(text); await sleep(800); };
 const slug = (s) => s.toLowerCase().replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'one').replace(/partners\/.*/, 'partner-page').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 async function tabs(n, list) {
-  for (const t of list) await d.step(`${n}: the tab ${t}`, async () => { await press(t, { tab: true }); await look(`${n}-tab-${slug(t)}`); });
+  let last = '';
+  for (const [i, t] of list.entries()) await d.step(`${n}: the tab ${t}`, async () => {
+    const name = `${n}-tab-${slug(t)}`, place = blind && kind === 'duo' ? tabSpot(n.includes('-open'), i, list.length) : null;
+    if (place) { d.tapAt(place.x, place.y); await sleep(3500); } else await press(t, { tab: true });
+    await look(name);
+    // pressed without a reader: the picture is the proof that the press did something
+    if (place) { const p = d.print(name); if (p === last) throw new Error('the press changed nothing'); last = p; }
+  });
 }
 /** One person: signs in, presses every tab, moves the first page with a finger, changes portal, then opens the main pages. */
 async function tour(w, shape) {
   const p = people[w], n = `${w}-${shape}`;
-  await ask(`/person?who=${w}`); await d.launch(); if (p.first) await d.open(p.first);
+  await ask(`/person?who=${w}`); await d.launch(); await eyes(); if (p.first) await d.open(p.first);
   await look(`${n}-start`);
   if (w === 'visitor') await d.step(`${n}: the cookie question`, () => press('Decline'));
   if (p.tabs.length) await d.step(`${n}: a finger moves the page`, async () => { await scroll(); await look(`${n}-scrolled`); });
   await tabs(n, p.tabs);
-  if (p.portal) await d.step(`${n}: the portal ${p.portal.to}`, async () => { await press(`${p.portal.from}`, { }, 1500); await look(`${n}-portals`); await press(p.portal.to); await tabs(`${n}-${slug(p.portal.to)}`, p.portal.tabs); });
+  if (p.portal) await d.step(`${n}: the portal ${p.portal.to}`, async () => { if (blind) await d.open(p.portal.link, 4000); else { await press(`${p.portal.from}`, { }, 1500); await look(`${n}-portals`); await press(p.portal.to); } await tabs(`${n}-${slug(p.portal.to)}`, p.portal.tabs); });
   for (const path of p.pages) await d.step(`${n}: ${slug(path)}`, async () => { await d.open(path, 4500); await look(`${n}-${slug(path)}`); });
 }
 /** A tester with an empty phone: the cookie question, the cardholder's sign-in, then the team's. */
 async function byHand(shape) {
+  await ask('/person?who=visitor'); await d.launch(); await eyes();
+  if (blind) { d.note(`by-hand-${shape}: not done, typing needs a reader of the screen`); return; }
   const n = `by-hand-${shape}`, h = await ask('/hand');
   await d.step(`${n}: a cardholder signs in`, async () => {
     await ask('/person?who=visitor'); await d.launch(); await press('Decline'); await press('Sign in'); await write('Email', 'someone@example.test'); await look(`${n}-email-typed`);

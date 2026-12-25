@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { placeOf } from './links.ts';
-import { drag, spot, trouble } from '../scripts/sim/screen.mjs';
+import { drag, spot, trouble, tabSpot } from '../scripts/sim/screen.mjs';
 
 // The Simulator pictures (scripts/sim): what a finger looks for on a screen, and that nothing of it reaches a phone build.
 const root = join(import.meta.dirname, '..'), flows = join(root, '../../.github/workflows');
@@ -42,4 +42,9 @@ test('every page the seed names for a person opens its own screen, not the list 
   const pages = [...read('scripts/sim/seed.mjs').matchAll(/['`]((?:staff|admin|investor\/read|account)\/[^'`\s]+)['`]/g)].map((m) => m[1]!.replace(/\$\{[^}]+\}/g, '4c7717f4-30aa-4f98-b298-3d150ca539d8'));
   assert.ok(pages.length > 25);
   for (const p of pages) { const at = placeOf(`/${p}`); assert.ok(at?.k === 'go' && at.name && !(p.startsWith('admin/') && at.name === 'StaffAlerts'), p); }
+});
+
+test('without a reader, the tabs of the iPhone Duo are found by their place', () => {
+  assert.deepEqual([0, 4].map((i) => tabSpot(false, i, 5)), [{ x: 38, y: 618 }, { x: 344, y: 618 }]);
+  assert.deepEqual([0, 3].map((i) => tabSpot(true, i, 4)), [{ x: 46, y: 47 }, { x: 46, y: 233 }]);
 });

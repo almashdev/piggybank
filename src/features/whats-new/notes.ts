@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25-widget', date: '2026-12-25', summary: 'Choose what the widget on your iPhone shows.',
+    items: [
+      'On an iPhone, hold the widget and press Edit Widget to put your to-dos or the new leads first. Admins can put approvals first, and a label in the corner counts them.',
+      'Cardholders can choose too: top-ups, new cards, cases or the concierge. A label in the corner counts what waits for them elsewhere.'
+    ] },
   { release: 'p2026-12-25-phone', date: '2026-12-25', summary: 'The phone app now shows your open work on the Home Screen.',
     items: [
       'Add the PiggyBank widget to your phone: people who wait, your to-dos and new leads. Admins see approvals, Growth sees posts that need work.',
@@ -62,6 +67,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2026-12-25-widget': ['staff#alerts', 'cardholder#app'],
   'p2026-12-25-phone': ['staff#alerts', 'growth#week', 'cardholder#app'],
   'p2026-12-25': ['admin#lead-dashboard', 'staff#alerts', 'staff#social', 'admin#game', 'staff#data-checks', 'admin#licensing', 'staff#visitors', 'staff#guide-me', 'growth#week', 'admin#cards-growth', 'staff#passkeys', 'admin#seo'],
   'p2026-12-24': ['staff#inbox', 'staff#cardholders', 'staff#passkeys', 'admin#settings', 'admin#books', 'cardholder#delete'],

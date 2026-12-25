@@ -5,7 +5,7 @@ on:
   workflow_call:
     inputs:
       runner: { description: The label of the Mac, type: string, required: true }
-      devices: { description: 'JSON list of iphone, ipad, duo', type: string, required: true }
+      devices: { description: 'JSON list of iphone, ipad, duo, widgets (the Home and Lock Screen, on an iPhone)', type: string, required: true }
       group: { description: 'A word for the names of the artifacts, one per call', type: string, required: true }
       sample: { description: 'The sample build (PB_DEMO=1): no server, no account', type: boolean, default: false }
       all: { description: 'Sample build: every screen', type: boolean, default: false }
@@ -37,7 +37,7 @@ jobs:
           if [ "$PB_DEMO" = 1 ]; then echo 'export PB_DEMO=1' >> ios/.xcode.env.local; fi
           cd ios
           xcodebuild -workspace PiggyBank.xcworkspace -scheme PiggyBank -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
-            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES CLANG_ENABLE_EXPLICIT_MODULES=NO SWIFT_ENABLE_EXPLICIT_MODULES=NO > build.log 2>&1 || { grep -E "error:|\*\* BUILD" build.log | sort -u | head -40; tail -n 30 build.log; exit 1; }
+            CODE_SIGN_IDENTITY=- CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES CLANG_ENABLE_EXPLICIT_MODULES=NO SWIFT_ENABLE_EXPLICIT_MODULES=NO > build.log 2>&1 || { grep -E "error:|\*\* BUILD" build.log | sort -u | head -40; tail -n 30 build.log; exit 1; }
           APP=build/Build/Products/Release-iphonesimulator/PiggyBank.app
           test -d "$APP"
           if [ "$PB_DEMO" = 1 ] && ! grep -q 'Corner Grocer' "$APP/main.jsbundle"; then echo 'The sample data is not in this build'; exit 1; fi
@@ -60,6 +60,14 @@ jobs:
       - uses: actions/checkout@v4
         if: matrix.device == 'duo'
         with: { repository: skarol/duoctl, ref: c6ff3e961a9858fb061907448e702d7d1617dc4a, path: duoctl, persist-credentials: false }
+      # The kit's own widget check, the same for every app that uses the kit, pinned: it puts the widget on the Home and Lock Screen as a
+      # person does. It is not in the package, so it comes from the repository that package.json takes the kit from.
+      - id: kit
+        if: matrix.device == 'widgets'
+        run: echo "repo=$(node -p 'require("./package.json").dependencies["@almash/kit"].match(/^github:([^#]+)#/)[1]')" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: matrix.device == 'widgets'
+        with: { repository: '${{ steps.kit.outputs.repo }}', ref: cfb33814c3bc8c9366aa10e9e7463ad9baa57582, path: tools, sparse-checkout: scripts, persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Newest Xcode on the Mac
@@ -70,7 +78,7 @@ jobs:
       # An open source tool that reads the screen, taps and types on a Simulator. One version, checked by its hash; it ships
       # unsigned, so it is signed for this Mac, as its own installer does.
       - name: The finger (AXe)
-        if: ${{ !inputs.sample }}
+        if: ${{ !inputs.sample && matrix.device != 'widgets' }}
         run: |
           mkdir -p "$RUNNER_TEMP/axe" && cd "$RUNNER_TEMP/axe"
           curl -fsSL --retry 3 -o axe.tgz https://github.com/cameroncooke/AXe/releases/download/v2.3.0/AXe-macOS-homebrew-v2.3.0.tar.gz
@@ -98,7 +106,10 @@ jobs:
         run: |
           sudo mdutil -a -i off > /dev/null 2>&1 || true
           cd apps/piggybank-native/scripts
-          if [ "$SAMPLE" = true ]; then node shots/ios.mjs --kind "$KIND" --app "$GITHUB_WORKSPACE/app/PiggyBank.app" --out "$GITHUB_WORKSPACE/pictures" $ALL
+          if [ "$KIND" = widgets ]; then
+            command -v xcodegen > /dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
+            node "$GITHUB_WORKSPACE/tools/scripts/native-widgets.mjs" --app "$GITHUB_WORKSPACE/app/PiggyBank.app" --bundle cards.piggybank.app --name PiggyBank --scheme piggybank --site sim/widgets.mjs --out "$GITHUB_WORKSPACE/pictures"
+          elif [ "$SAMPLE" = true ]; then node shots/ios.mjs --kind "$KIND" --app "$GITHUB_WORKSPACE/app/PiggyBank.app" --out "$GITHUB_WORKSPACE/pictures" $ALL
           else node sim/look.mjs --kind "$KIND" --app "$GITHUB_WORKSPACE/app/PiggyBank.app" --people http://127.0.0.1:3133 --out "$GITHUB_WORKSPACE/pictures" --only "$ONLY"; fi
       - name: What went wrong
         if: failure()

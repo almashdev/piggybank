@@ -21,3 +21,6 @@ const BAD = /did not open|not in the app yet|Page not found|No connection|Someth
 export const trouble = (tree) => { for (const n of flat(tree)) for (const t of [n.AXLabel, n.AXValue]) if (typeof t === 'string' && BAD.test(t.replace(/\w+Error: .*/s, ''))) return t.slice(0, 120); return null; };
 /** The middle of the page, a drag of half its height: a finger that moves the list up. */
 export const drag = (tree) => { const { width, height } = size(tree); return [Math.round(width * 0.6), Math.round(height * 0.7), Math.round(width * 0.6), Math.round(height * 0.3)]; };
+/** Where a tab of the iPhone Duo stands, in points: along the bottom when folded (466 by 678, 84 free at the right), down the left side
+ *  when open (951 by 669). The app gives each tab the same room (src/shell.tsx). */
+export const tabSpot = (open, i, n) => (open ? { x: 46, y: 47 + i * 62 } : { x: Math.round(((466 - 84) / n) * (i + 0.5)), y: 618 });

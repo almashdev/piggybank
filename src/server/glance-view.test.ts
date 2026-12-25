@@ -37,7 +37,7 @@ test('every state of every role passes the check of the Lock Screen, with no amo
   const all = ['detected', 'confirming', 'held', 'needs_ok', 'dust', 'credited', 'refund_requested', 'refunded'] as const;
   for (const status of all) for (const shipping of ['ordered', 'engraving', 'shipped', null]) {
     const v = see(holder({ topups: [topup({ status, have: 1000, need: 1000 }), topup({ status, have: 999, need: 1000 })], shipping, making: 2, updates: 12_000, prices: 3, cases: ['PB-1234567'] }));
-    assert.doesNotMatch(JSON.stringify([v.board, v.live.map((l) => [l.title, l.step, l.short])]), /[$€@]|\d\.\d|usdt|btc|0x/i);
+    assert.doesNotMatch(JSON.stringify([v.board, v.more, v.live.map((l) => [l.title, l.step, l.short])]), /[$€@]|\d\.\d|usdt|btc|0x/i);
   }
   for (const p of Object.values(VOCAB.phrases)) assert.doesNotMatch(p, /[$@]|balance|amount|[\u2013\u2014]/i, p);
 });
@@ -48,7 +48,19 @@ test('the team sees its open work, Growth only its posts, and nobody of the team
   const g = see({ kind: 'staff', role: 'growth', posts: 3 }).board!;
   assert.equal(`${g.lead!.value} ${g.lead!.label} ${g.path}`, '3 posts need you /staff/social'); assert.deepEqual(g.rows, []);
 });
-test('an ended sign-in shows nothing, so its card ends', () => { assert.deepEqual([see({ kind: 'none' }).board, see({ kind: 'none' }).live], [null, []]); });
+test('Edit Widget lists the subjects of the person, and the chip says what waits elsewhere', () => {
+  const say = (f: GlanceFacts) => see(f).more!.map((m) => `${m.name}: ${m.board.lead.value} ${m.board.lead.label}, ${m.board.rows.length}, ${m.board.chip?.text ?? '-'}`);
+  assert.deepEqual(say(holder()), ['Top-ups: All set No top-up in progress, 0, -', 'New cards: All set No card on its way, 0, -', 'Cases: All set No case waits for you, 0, -', 'Concierge: All set No price waits for you, 0, -']);
+  assert.deepEqual(say(holder({ topups: [topup(), topup({ status: 'needs_ok' })], cases: ['PB-000123'], prices: 2, shipping: 'shipped', making: 1 })),
+    ['Top-ups: Your answer Your top-up, 2, 3 for you', 'New cards: On its way Your physical card, 2, 4 for you', 'Cases: 1 case needs you, 1, 3 for you', 'Concierge: 2 prices to answer, 1, 2 for you']);
+  const admin: GlanceFacts = { kind: 'staff', role: 'admin', waiting: 5, todos: 1, leads: 2, approvals: 1200 };
+  assert.deepEqual(say(admin), ['Approvals: 1200 approvals wait, 3, -', 'New leads: 2 new leads, 3, Approve 99', 'To do: 1 thing to do, 3, Approve 99']);
+  assert.equal(see(admin).board!.chip!.text, 'Approve 99'); assert.equal(see({ ...admin, approvals: 0 }).board!.chip, undefined);
+  // Support never reads of approvals, and Growth has one subject
+  assert.deepEqual(say({ kind: 'staff', role: 'support', waiting: 0, todos: 0, leads: 0, approvals: 3 }), ['New leads: 0 new leads, 0, -', 'To do: 0 things to do, 0, -']);
+  assert.deepEqual(say({ kind: 'staff', role: 'growth', posts: 3 }), []);
+});
+test('an ended sign-in shows nothing, so its card ends', () => { const v = see({ kind: 'none' }); assert.deepEqual([v.board, v.more, v.live], [null, [], []]); });
 test('what a phone says about itself is read strictly', () => {
   const t = 'a'.repeat(40);
   assert.deepEqual(readPhone({ token: t, platform: 'ios', app: '1.1.0', start: 'ab'.repeat(32), draws: true, who: 'cardholder:x' }), { token: t, platform: 'ios', app: '1.1.0', start: 'ab'.repeat(32), draws: true });

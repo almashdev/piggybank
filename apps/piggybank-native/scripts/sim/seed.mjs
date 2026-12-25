@@ -28,15 +28,15 @@ sql(`insert into pb.staff_agreement (staff_id, version, engagement, typed_name) 
 const CARD = ['Card', 'Activity', 'Concierge', 'Updates', 'More'], EXPLORE = ['Home', 'Crypto', 'Learn', 'More'], TEAM = ['Today', 'Inbox', 'Chat', 'Leads', 'More'], INVESTOR = ['Home', 'Documents', 'Updates'];
 const desk = [`staff/cardholders/${id.holder}`, `staff/leads/${id.lead}`, `staff/inbox?open=telegram:${id.tg}`, 'staff/cases', 'staff/visitors', 'staff/todos', 'staff/academy', 'staff/guide'], office = ['admin/cards', 'admin/money', 'admin/kpis', 'admin/staff', 'admin/settings', 'admin/seo', 'admin/investors', 'admin/health', 'admin/accounting', 'admin/audit'];
 const no = { 'piggybank.consent': 'no' }, card = (t) => ({ ...no, 'piggybank.token': t });
-// tabs: pressed with a finger. portal: the other portal this person changes to, with its tabs. pages: opened by link.
+// tabs: pressed with a finger. portal: the other portal this person changes to, with its link and its tabs. pages: opened by link.
 const people = {
   visitor: { store: {}, tabs: EXPLORE, pages: ['how-it-works', 'fees', 'tiers', 'crypto/bitcoin', 'spend/usdt/bep20', 'compare', 'faq', 'search', 'contact', 'careers', 'status', 'legal/privacy'] },
   partner: { store: no, tabs: [], pages: [`partners/${F.partner.code}/${F.partner.secret}`] },
-  cardholder: { store: card(F.card), tabs: CARD, portal: { from: 'My card', to: 'Explore', tabs: EXPLORE }, pages: ['account/topup', 'account/cards', `account/cards/${id.card}/reveal`, `account/transactions/${id.tx}`, 'account/rewards', 'account/spending', 'account/subscriptions', 'account/tier', 'account/referral', 'account/security', 'account/cases', 'account/email', 'account/support'] },
+  cardholder: { store: card(F.card), tabs: CARD, portal: { from: 'My card', to: 'Explore', link: '', tabs: EXPLORE }, pages: ['account/topup', 'account/cards', `account/cards/${id.card}/reveal`, `account/transactions/${id.tx}`, 'account/rewards', 'account/spending', 'account/subscriptions', 'account/tier', 'account/referral', 'account/security', 'account/cases', 'account/email', 'account/support'] },
   business: { store: card(F.biz), tabs: CARD, pages: ['account/business'] },
   investor: { store: { ...no, 'piggybank.investor': F.investor }, first: 'investor', tabs: INVESTOR, pages: ['investor/read/business-plan', 'investor/read/pitch-deck', 'investor/read/forecast'] },
-  owner: { store: { ...no, ...team.super_admin.store }, tabs: TEAM, portal: { from: 'Team', to: 'Admin', tabs: ['Overview', 'Cards', 'Social', 'Settings'] }, pages: [...desk, ...office] },
-  admin: { store: { ...no, ...team.admin.store }, tabs: TEAM, portal: { from: 'Team', to: 'Admin', tabs: ['Overview', 'Cards', 'Social', 'Settings'] }, pages: ['admin/cards', 'admin/money', 'admin/kpis', 'admin/settings', 'admin/seo'] },
+  owner: { store: { ...no, ...team.super_admin.store }, tabs: TEAM, portal: { from: 'Team', to: 'Admin', link: 'admin', tabs: ['Overview', 'Cards', 'Social', 'Settings'] }, pages: [...desk, ...office] },
+  admin: { store: { ...no, ...team.admin.store }, tabs: TEAM, portal: { from: 'Team', to: 'Admin', link: 'admin', tabs: ['Overview', 'Cards', 'Social', 'Settings'] }, pages: ['admin/cards', 'admin/money', 'admin/kpis', 'admin/settings', 'admin/seo'] },
   support: { store: { ...no, ...team.support.store }, tabs: TEAM, pages: desk },
   growth: { store: { ...no, ...team.growth.store }, tabs: ['Social', 'Visitors', 'Agents', 'More'], pages: ['staff/academy', 'staff/guide', 'staff/notifications'] }
 };

@@ -8,7 +8,7 @@ import { door, type Tier } from '../../session';
 import { ListScreen, Saved, useFocused, useLoad, type ListRow } from '../../load';
 import { Chip } from '../../ui/PullActions';
 import { DateField, PickField } from '../../ui/pickers';
-import { formValues, routeFor, type Fld } from '../../staff';
+import { formValues, label, routeFor, type Fld } from '../../staff';
 import { useNav } from '../../nav';
 import { useAuth } from '../../auth';
 import { placeOf } from '../../links';
@@ -91,7 +91,7 @@ export function Section({ title, hint, children }: { title: string; hint?: strin
 export function Status({ s }: { s: string | null | undefined }) {
   if (!s) return null;
   const kind = /^(ok|active|published|passed|sent|done|connected|won|approved|restored|resolved)$/.test(s) ? 'ok' : /^(urgent|failed|lost|blocked|hot|late|spam|expired|refused|missed|legal_hold|declined)$/.test(s) ? 'bad' : /^(new|waiting|open|requested|pending|queued|review|changes|draft|warm|scheduled)$/.test(s) ? 'warn' : 'accent';
-  return <Badge kind={kind}>{s.replace(/_/g, ' ')}</Badge>;
+  return <Badge kind={kind}>{label(s)}</Badge>;
 }
 
 export type FormField = Fld & { label: string; options?: Array<[string, string]>; initial?: string; placeholder?: string; hint?: string };
