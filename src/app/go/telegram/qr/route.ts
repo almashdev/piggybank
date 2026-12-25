@@ -1,5 +1,5 @@
 import qrcode from 'qrcode-generator';
-import { safeNext } from '@almash/kit/src/security/safe-next.ts';
+import { safeNext } from '@/lib/safe-next';
 import { ORIGIN } from '@/lib/site';
 
 // The code a computer shows for a phone to scan: our own /go/telegram link, so a scan is counted like a click.

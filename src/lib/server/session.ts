@@ -66,7 +66,7 @@ export async function ipHash(): Promise<string> {
 export async function userAgent(): Promise<string> {
   return ((await headers()).get('user-agent') ?? '').slice(0, 300);
 }
-export { safeNext } from '@almash/kit/src/security/safe-next.ts';
+export { safeNext } from '@/lib/safe-next';
 
 /** The academy opens only after the staff agreement of the current version is signed (setting staff_agreement_required). */
 export async function requireAgreement(): Promise<void> {
