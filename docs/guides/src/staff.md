@@ -167,6 +167,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 3. Write a community post and press **Save and send for approval**. An Admin approves it, then you post it by hand and press **Mark as posted**.
 4. Give each place its own link under Channels, so you see how many people came and signed up from it.
 5. Plan a campaign with a day, press **Send a test to me** and read it. An Admin approves it.
+6. Under **Agents** the Growth agent prepares for you: the round of the week, a better text for a post, a site that could list us. It never saves or posts anything itself.
 
 > Good to know: the growth role never sees a cardholder's messages, cards or money.
 

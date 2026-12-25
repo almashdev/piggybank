@@ -1,7 +1,7 @@
 -- The role agents (REQ-050): the shared check over every tool of every role, then what this business adds: who waits for which agent, one real
 -- item from start to end for each role, the refusals, and an agent's account that nobody can sign in with and nothing is assigned to.
 select test.suite('role agents');
-select set_config('agents.roles', 'admin,support,super_admin', false);
+select set_config('agents.roles', 'admin,growth,support,super_admin', false);
 \ir ../../node_modules/@almash/kit/src/sql/checks/role-agents.sql
 select test.eq('the roles are the staff roles of the database', (select string_agg(role, ',' order by role) from app.agent_role),
   (select string_agg(m[1], ',' order by m[1]) from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''::text', 'g') m where c.conrelid = 'pb.staff'::regclass and c.conname = 'staff_role_check'));
@@ -36,7 +36,7 @@ create function pg_temp.who(p_ref text) returns text language sql as $$
 
 -- ---------------------------------------------------------------- the account: no sign-in, no mail, nothing assigned
 select test.mk_staff('ra_admin', 'admin'); select test.mk_staff('ra_sup', 'support');
-select test.eq('an account for each role, at a domain that cannot get mail', (select count(*) from pb.staff s join app.agent_role r on r.staff_id = s.id where s.email like '%@agents.invalid' and s.status = 'active' and s.role = r.role), 3::bigint);
+select test.eq('an account for each role, at a domain that cannot get mail', (select count(*) from pb.staff s join app.agent_role r on r.staff_id = s.id where s.email like '%@agents.invalid' and s.status = 'active' and s.role = r.role), 4::bigint);
 select test.throws('a right password would still give it no session', format($$select app.signin_finish(%L, true, 'iphash', 'Browser')$$, pg_temp.agent('support')), 'never signs in');
 select test.throws('nor can a session row be made for a browser', format($$insert into pb.session (staff_id, aal, expires_at) values (%L, 'aal2', now() + interval '1 hour')$$, pg_temp.agent('support')), 'never signs in');
 select test.lives('a person signs in as before', format($$insert into pb.session (staff_id, aal, expires_at, ip_hash, user_agent) values (%L, 'aal1', now() + interval '12 hours', 'iphash', 'Browser')$$, test.id('staff:ra_sup')));
@@ -221,7 +221,7 @@ select test.eq('one To do for the round', (select count(*) from pb.todo where de
 update pb.card_approval set decided_at = now(), approved = false, decided_by = test.id('staff:ra_admin') where decided_at is null;
 
 -- ---------------------------------------------------------------- the Agents page
-select test.eq('an Admin sees every agent', jsonb_array_length(app.door(test.id('sid:ra_admin'), 'staff_read', 'agents') -> 'roles'), 3);
+select test.eq('an Admin sees every agent', jsonb_array_length(app.door(test.id('sid:ra_admin'), 'staff_read', 'agents') -> 'roles'), 4);
 select test.eq('support sees the support agent only', (select string_agg(x ->> 'role', ',') from jsonb_array_elements(app.door(test.id('sid:ra_sup'), 'staff_read', 'agents') -> 'roles') x), 'support');
 select test.ok('and what that agent gave back, with its reason', (select x ->> 'outcome' like 'Urgent. A top-up%' from jsonb_array_elements(app.door(test.id('sid:ra_sup'), 'staff_read', 'agents') -> 'items') x where x ->> 'title' = 'Telegram: @max_t waits for an answer'));
 select test.ok('but not the work of another role', not exists (select 1 from jsonb_array_elements(app.door(test.id('sid:ra_sup'), 'staff_read', 'agents') -> 'items') x where x ->> 'role' <> 'support'));

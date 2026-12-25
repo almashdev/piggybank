@@ -3,7 +3,8 @@
   "roles": [
     "super_admin",
     "admin",
-    "support"
+    "support",
+    "growth"
   ],
   "migrations": "db/migrations",
   "guides": {

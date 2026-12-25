@@ -120,12 +120,12 @@ For a super admin: open **Team**.
 ## Agents {#agents}
 > blurb: Switch an agent on or off, read what it did, and what it can never do.
 
-1. Open **Agents**. Each staff role has one agent: Support, Admin and Super admin. Each starts off, and each line says what is still missing: its key, or its academy.
+1. Open **Agents**. Each staff role has one agent: Support, Growth, Admin and Super admin. Each starts off, and each line says what is still missing: its key, or its academy.
 2. Press **Switch on** when it is ready. **Switch off** stops new work at once.
 3. Under Extra instructions write what the agent of that role must know this week, and press **Save**. Do not write prices there: it reads them from the settings.
 4. What the agents did lists each run with its steps and its result. **Needs a person** means that you or the team must act. **Run again** starts it once more, **Cancel** stops one that waits.
 
-The Support agent answers people. The Admin and Super admin agents only prepare: they show you the text or the change, and you do it.
+The Support agent answers people. The Growth, Admin and Super admin agents only prepare: they show you the text or the change, and you do it.
 
 > Important: an agent has no way to move money, change a card, a balance, a limit or a setting, decide a case or give access. Lost money, a blocked card and fraud always go to a person as an urgent To do.
 

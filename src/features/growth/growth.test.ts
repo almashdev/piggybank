@@ -20,7 +20,7 @@ test('a draft fits the rules of a campaign and makes no offer nobody approved', 
   assert.equal(torontoToday(new Date('2027-01-01T03:00:00Z')), '2026-12-31');
 });
 test('a growth person opens the pages of the role only', () => {
-  for (const p of ['/staff/growth', '/staff/social', '/staff/social/media', '/staff/visitors', '/staff/agreement']) assert.equal(growthMayOpen(p), true, p);
+  for (const p of ['/staff/growth', '/staff/social', '/staff/social/media', '/staff/visitors', '/staff/agents', '/staff/academy/learn', '/staff/guide', '/staff/agreement']) assert.equal(growthMayOpen(p), true, p);
   for (const p of ['/staff', '/staff/leads', '/staff/growthx', '/staff/cardholders/1', '/staff/inbox']) assert.equal(growthMayOpen(p), false, p);
 });
 test('a country is believed only with the proxy\'s own mark, and only as two letters', () => {
