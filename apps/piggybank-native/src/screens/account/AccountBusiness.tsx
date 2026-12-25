@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Button, Card, Empty, Field, H2, P, Row } from '../../ui/ui';
 import { space } from '../../ui/theme';
 import { acct } from '../../account-api';
-import { day, type Business } from '../../account';
+import { day, networkName, type Business } from '../../account';
 import { Choice, Hint, Page, Section, useRun } from './parts';
 
 // Business (partner businesses only): requests (quote or decline), invoices, offers (show, hide, add).
@@ -52,12 +52,12 @@ function Request({ r, routes, reload }: { r: Business['home']['requests'][number
   return (
     <Card>
       <H2>{r.offer}</H2>
-      <Hint>{`${r.who ?? 'A cardholder'} · ${r.status}${r.pay_amount ? ` · ${Number(r.pay_amount).toFixed(6)} ${r.token} on ${r.network}` : ''}`}</Hint>
+      <Hint>{`${r.who ?? 'A cardholder'} · ${r.status}${r.pay_amount ? ` · ${Number(r.pay_amount).toFixed(6)} ${r.token} on ${networkName(r.network)}` : ''}`}</Hint>
       {r.note ? <P>{r.note}</P> : null}
       {r.status === 'requested' && r.promo_code ? <Hint>{`Promo code ${r.promo_code} is on this request: its discount comes off the price you enter.`}</Hint> : null}
       {r.status === 'requested' ? (routes.length ? <View style={{ gap: space.s }}>
         <Field label="Price" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="Price" />
-        <Choice value={route} options={routes.map((x2) => [x2, x2.replace('/', ' on ')] as [string, string])} onChange={setRoute} />
+        <Choice value={route} options={routes.map((x2) => [x2, x2.replace(/\/(.*)/, (_, n: string) => ` on ${networkName(n)}`)] as [string, string])} onChange={setRoute} />
         <Button title="Send quote" busy={x.busy} onPress={() => x.run(() => acct.businessAct({ action: 'quote', request: r.id, amount: Number(amount), route }))} />
         <Button title="Decline" kind="quiet" busy={x.busy} onPress={() => x.run(() => acct.businessAct({ action: 'decline', request: r.id }))} /></View>
         : <Hint>No receiving address is set yet, so a quote cannot be sent. PiggyBank sets it.</Hint>) : null}

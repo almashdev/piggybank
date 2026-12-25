@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { inline } from './blocks.ts';
+import { columnWidths, inline } from './blocks.ts';
 import { routeFor } from './routes.ts';
 import { createPublicApi } from './publicApi.ts';
 
@@ -46,4 +46,10 @@ test('page search keeps the matching items', async () => {
   assert.equal(filterBlocks(blocks, '').length, 3);
   assert.deepEqual(filterBlocks(blocks, 'doge'), [{ t: 'links', items: [{ label: 'Dogecoin', path: '/crypto/dogecoin' }] }]);
   assert.equal(filterBlocks(blocks, 'zzz').length, 0);
+});
+test('a table never breaks a word: columns that do not fit side by side become short lists', () => {
+  const sum = (rows: string[][]) => columnWidths(rows, 13, 8).reduce((a, b) => a + b, 0);
+  const [first, second] = columnWidths([['Line', 'Year 1'], ['New cardholders', '10']], 13, 8);
+  assert.ok(first! > 'cardholders'.length * 7 && second! < first!, 'the column with the long word is the wide one');
+  assert.ok(sum([['', 'Piglet', 'Truffle', 'Vault'], ['Single-use cards', 'Pink PVC, numberless', 'Spend $5,000 in 90 days', 'Spend $25,000 in 90 days']]) <= 361, 'the three cards still stand side by side');
 });

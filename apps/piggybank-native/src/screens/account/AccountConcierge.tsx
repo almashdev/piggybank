@@ -5,7 +5,7 @@ import { space, type as size, useTheme } from '../../ui/theme';
 import { Button, Card, Empty, Field, H2, Note, P, Reveal } from '../../ui/ui';
 import { acct } from '../../account-api';
 import { useNav } from '../../nav';
-import { CATS, STABLE, all, askDetails, at, needsPin, pinOk, pointsFor, pointsValue, pts, today, usd, type Concierge, type Home, type Offer, type Req, type Rewards } from '../../account';
+import { CATS, STABLE, all, askDetails, at, needsPin, networkName, pinOk, pointsFor, pointsValue, pts, today, usd, type Concierge, type Home, type Offer, type Req, type Rewards } from '../../account';
 import { Choice, CopyLine, Hint, Kv, Page, PinField, Section, Status, useRun } from './parts';
 
 // Concierge: offers from partner businesses, a request with its kind, dates and budget, the quotes (paid from the balance, with
@@ -93,7 +93,7 @@ function Request({ r, d, purse, reload }: { r: Req; d: Concierge; purse: Purse; 
         {stable && !crypto ? <Button title="Pay in crypto instead" kind="quiet" onPress={() => setCrypto(true)} /> : null}
         {crypto ? <><Kv rows={[
           ...(r.price && (Number(r.discount) > 0 || r.tax_label) ? [['Price', `${Number(r.price).toFixed(2)} ${r.token}${Number(r.discount) > 0 ? `\nDiscount ${r.promo_code ?? ''}: -${Number(r.discount).toFixed(2)}` : ''}${r.tax_label ? `\n${r.tax_label} ${Number(r.tax_rate)}%${r.tax_included ? ' (included)' : ''}: ${Number(r.tax_amount).toFixed(2)}` : ''}`] as [string, string]] : []),
-          ['Send exactly', `${Number(r.pay_amount).toFixed(6)} ${r.token}\nThe exact amount is how we match your payment. Do not round it.`], ['Network', `${r.network}\nOnly ${r.token} on ${r.network}. Another network does not arrive.`],
+          ['Send exactly', `${Number(r.pay_amount).toFixed(6)} ${r.token}\nThe exact amount is how we match your payment. Do not round it.`], ['Network', `${networkName(r.network)}\nOnly ${r.token} on ${networkName(r.network)}. Another network does not arrive.`],
         ]} />
         {r.address ? <CopyLine name="Address" text={r.address} /> : null}<CopyLine name="Exact amount" text={Number(r.pay_amount).toFixed(6)} />
         {d.mode === 'fake' ? <><Hint>Test chain: no real money moves.</Hint><Button title="Send a test payment" kind="quiet" busy={x.busy} onPress={() => act({ action: 'fake_pay' })} /></> : null}</> : null}</> : null}

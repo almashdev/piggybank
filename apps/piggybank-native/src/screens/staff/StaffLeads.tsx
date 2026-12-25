@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { door } from '../../session';
-import { leadName, when } from '../../staff';
+import { label, leadName, when } from '../../staff';
 import { useNav } from '../../nav';
 import { StaffList } from './kit';
 
@@ -13,6 +13,6 @@ export function StaffLeads({ status: first }: { status?: string }) {
     <StaffList title="Leads" purpose="Everyone who started the bot or left an email, newest first. Claim a lead to own it." topics={['leads']} deps={[status]}
       load={() => door.read<Lead[]>('staff', 'leads', { status })} empty="No leads here yet. They appear when someone starts the bot or sends a form."
       filter={{ value: status, options: [['open', 'Open'], ['mine', 'Mine'], ['new', 'New'], ['won', 'Won'], ['lost', 'Lost'], ['all', 'All']], onChange: setStatus }}
-      rows={(rows) => rows.map((l) => ({ id: l.id, title: leadName(l), detail: `${l.level} ${l.score} · ${l.status} · from ${l.source}${l.form ? ` (${l.form})` : ''}${l.is_test ? ', test' : ''} · ${l.owner ?? 'no owner'}`, trailing: when(l.created_at), onPress: () => push('StaffLeadsItem', { id: l.id }) }))} />
+      rows={(rows) => rows.map((l) => ({ id: l.id, title: leadName(l), detail: `${label(l.level)} ${l.score} · ${label(l.status)} · from ${l.source}${l.form ? ` (${l.form})` : ''}${l.is_test ? ', test' : ''} · ${l.owner ?? 'no owner'}`, trailing: when(l.created_at), onPress: () => push('StaffLeadsItem', { id: l.id }) }))} />
   );
 }

@@ -27,6 +27,8 @@ export const pinOk = (p: string) => /^[0-9]{6}$/.test(p);
 /** A share of a goal, 0 to 100. */
 export const share = (value: number, max: number) => (max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 100);
 export const MONTHS = (n: number, from = new Date()): string[] => Array.from({ length: n }, (_, i) => { const d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() - i, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; });
+/** The site's networkName: trc20 is written TRC20, solana is Solana. */
+export const networkName = (n: string | null | undefined): string => (!n ? '' : /\d/.test(n) || n.length <= 3 ? n.toUpperCase() : n.replace(/^./, (x) => x.toUpperCase()));
 export const REASONS: Array<[string, string]> = [['not_me', 'I did not make this payment'], ['not_received', 'I did not get what I paid for'], ['not_as_described', 'It was not as described'], ['double_charge', 'I was charged twice'], ['wrong_amount', 'The amount is wrong'], ['cancelled_subscription', 'I cancelled, but was still charged']];
 export const PRESETS: Array<[string, string, number[]]> = [['gambling', 'Gambling', [7995, 7800, 7801, 7802]], ['adult', 'Adult', [5967, 7273, 7841]], ['crypto', 'Crypto exchanges', [6051, 6211]], ['subscriptions', 'Subscriptions and digital', [5968, 4899, 5815, 5816, 5817, 5818]]];
 
