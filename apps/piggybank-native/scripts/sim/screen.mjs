@@ -24,3 +24,5 @@ export const drag = (tree) => { const { width, height } = size(tree); return [Ma
 /** Where a tab of the iPhone Duo stands, in points: along the bottom when folded (466 by 678, 84 free at the right), down the left side
  *  when open (951 by 669). The app gives each tab the same room (src/shell.tsx). */
 export const tabSpot = (open, i, n) => (open ? { x: 46, y: 47 + i * 62 } : { x: Math.round(((466 - 84) / n) * (i + 0.5)), y: 618 });
+/** The number of the iPhone Duo's inner screen in the list that simctl prints, or null. */
+export const innerScreen = (said) => said.match(/--display=(\d+)[^\n]*\(primary-1\)/)?.[1] ?? null;

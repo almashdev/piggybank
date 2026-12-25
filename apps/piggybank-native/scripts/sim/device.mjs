@@ -3,8 +3,9 @@
 // what is on the screen) and duoctl (DUOCTL, the iPhone Duo) do.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { innerScreen } from './screen.mjs';
 
 export const BUNDLE = 'cards.piggybank.app', SCHEME = 'piggybank', KINDS = ['duo', 'iphone', 'ipad'];
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -32,13 +33,23 @@ export async function start({ kind, app, out }) {
   const say = (m) => console.log(`${new Date().toISOString().slice(11, 19)} ${m}`);
   const fault = (m) => { result.faults.push(m); console.log(`::error::${kind}: ${m}`); };
   const duo = (...a) => sh('python3', [process.env.DUOCTL, '-d', id, ...a.map(String)]);
+  /** Once more after ten seconds: a small Mac that is busy answers "timed out" to a link or a fold that works a moment later. */
+  const again = async (run) => { try { return run(); } catch (e) { console.log(`once more: ${why(e)}`); await sleep(10_000); return run(); } };
   const axe = (...a) => sh('axe', [...a.map(String), '--udid', id], { timeout: 60_000 });
   const running = () => (spawnSync('xcrun', ['simctl', 'spawn', id, 'launchctl', 'list'], { encoding: 'utf8', timeout: 60_000 }).stdout ?? '').includes(BUNDLE);
   const launch = async () => { sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(9000); };
+  let screen;
+  /** simctl names the screens of the iPhone Duo only in its refusal: "--display=3  LCD-1 (primary-1) 2007x2853" is the inner one. */
+  const inner = () => {
+    if (kind !== 'duo') return [];
+    if (!screen) { const t = spawnSync('xcrun', ['simctl', 'io', id, 'recordVideo', '--force', join(out, 'screen.mp4')], { encoding: 'utf8', timeout: 15_000, killSignal: 'SIGINT' }); rmSync(join(out, 'screen.mp4'), { force: true }); screen = innerScreen(`${t.stdout}${t.stderr}`); }
+    return screen ? [`--display=${screen}`] : [];
+  };
   const d = {
     id, kind, out, result, say, fault, duo, sim: (...a) => sim(...a), launch,
     stop: () => { spawnSync('xcrun', ['simctl', 'terminate', id, BUNDLE]); },
-    open: async (path, ms = 3000) => { sim('openurl', id, `${SCHEME}://${path}`); await sleep(ms); },
+    open: async (path, ms = 3000) => { await again(() => sim('openurl', id, `${SCHEME}://${path}`)); await sleep(ms); },
+    fold: async (how, ...a) => { await again(() => duo(how, ...a)); await sleep(2500); },
     async picture(name) {
       const file = join(out, `${name}.png`);
       try {
@@ -49,9 +60,9 @@ export async function start({ kind, app, out }) {
         if (!alive) { fault(`the app was not running at ${name}`); await launch(); }
       } catch (e) { fault(`no picture of ${name}: ${why(e)}`); }
     },
-    /** A video of what `run` does. On the iPhone Duo simctl sees only the inner screen, so film it while it is open. */
+    /** A video of what `run` does. The iPhone Duo has two screens and simctl asks which one: the inner one, so film it while it is open. */
     async film(name, run) {
-      const file = join(out, `${name}.mp4`), p = spawn('xcrun', ['simctl', 'io', id, 'recordVideo', '--codec', 'h264', '--force', file], { stdio: ['ignore', 'pipe', 'pipe'] });
+      const file = join(out, `${name}.mp4`), p = spawn('xcrun', ['simctl', 'io', id, 'recordVideo', ...inner(), '--codec', 'h264', '--force', file], { stdio: ['ignore', 'pipe', 'pipe'] });
       let words = ''; for (const s of [p.stdout, p.stderr]) s.on('data', (b) => { words = (words + b).slice(-600); });
       const gone = new Promise((r) => { p.once('exit', r); p.once('error', r); });
       await sleep(2000);
@@ -66,7 +77,8 @@ export async function start({ kind, app, out }) {
     tree: () => JSON.parse(axe('describe-ui')),
     tapAt: (x, y) => (kind === 'duo' ? duo('tap', x, y) : axe('tap', '-x', x, '-y', y)),
     swipe: (x1, y1, x2, y2) => (kind === 'duo' ? duo('swipe', x1, y1, x2, y2) : axe('swipe', '--start-x', x1, '--start-y', y1, '--end-x', x2, '--end-y', y2)),
-    type: (text) => axe('type', text), enter: () => axe('key', 40),
+    /** On the iPhone Duo in small pieces: a long one is cut off on a busy Mac. */
+    type: (text) => { for (const t of kind === 'duo' ? text.match(/.{1,3}/gs) ?? [] : [text]) axe('type', t); }, enter: () => axe('key', 40),
     home: () => axe('button', 'home'),
     /** The Lock Screen: the side button turns the screen off, and on again. */
     lock: async () => { axe('button', 'lock'); await sleep(2500); axe('button', 'lock'); await sleep(2500); },

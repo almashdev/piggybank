@@ -21,6 +21,10 @@ const d = await start({ kind, app, out });
 let blind = false;
 const eyes = async () => { for (let i = 0; i < 3; i++) { try { d.tree(); blind = false; return; } catch (e) { if (i === 2) { if (kind === 'duo') d.note(`the screen could not be read: ${why(e)}`); else d.fault(`the screen could not be read, so nothing is pressed: ${why(e)}`); } else await sleep(10_000); } } blind = true; };
 const read = () => { try { return d.tree(); } catch (e) { blind = true; const said = `the screen could no longer be read: ${why(e)}`; if (kind === 'duo') d.note(said); else d.fault(`${said}. The tabs after this were not pressed`); return null; } };
+/** Starts the app and waits until its first tab stands there: a busy Mac can still show the Home Screen long after the start. */
+async function begin(tab) {
+  for (let i = 0; i < 3; i++) { await d.launch(); await eyes(); if (blind || !tab) return; for (let k = 0; k < 6; k++) { const t = read(); if (!t || spot(t, tab, { tab: true })) return; await sleep(3000); } d.say(`"${tab}" is not there yet, starting again`); }
+}
 /** A picture, and a fault when the page shows an error. */
 async function look(name) { await d.picture(name); const t = blind ? null : trouble(read() ?? []); if (t) d.fault(`${name} shows "${t}"`); }
 /** Presses what has this name. It waits for it: a page may still be loading. */
@@ -42,8 +46,9 @@ const slug = (s) => s.toLowerCase().replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'one')
 async function tabs(n, list) {
   let last = '';
   for (const [i, t] of list.entries()) await d.step(`${n}: the tab ${t}`, async () => {
-    const name = `${n}-tab-${slug(t)}`, place = blind && kind === 'duo' ? tabSpot(n.includes('-open'), i, list.length) : null;
-    if (place) { d.tapAt(place.x, place.y); await sleep(3500); } else await press(t, { tab: true });
+    const name = `${n}-tab-${slug(t)}`; let place = blind && kind === 'duo';
+    if (!place) try { await press(t, { tab: true }); place = blind && kind === 'duo'; } catch (e) { if (kind !== 'duo') throw e; place = true; }
+    if (place) { const at = tabSpot(n.includes('-open'), i, list.length); d.tapAt(at.x, at.y); await sleep(3500); }
     await look(name);
     // pressed without a reader: the picture is the proof that the press did something
     if (place) { const p = d.print(name); if (p === last) throw new Error('the press changed nothing'); last = p; }
@@ -52,12 +57,12 @@ async function tabs(n, list) {
 /** One person: signs in, presses every tab, moves the first page with a finger, changes portal, then opens the main pages. */
 async function tour(w, shape) {
   const p = people[w], n = `${w}-${shape}`;
-  await ask(`/person?who=${w}`); await d.launch(); await eyes(); if (p.first) await d.open(p.first);
+  await ask(`/person?who=${w}`); await begin(p.tabs[0]); if (p.first) await d.open(p.first);
   await look(`${n}-start`);
   if (w === 'visitor') await d.step(`${n}: the cookie question`, () => press('Decline'));
   if (p.tabs.length) await d.step(`${n}: a finger moves the page`, async () => { await scroll(); await look(`${n}-scrolled`); });
   await tabs(n, p.tabs);
-  if (p.portal) await d.step(`${n}: the portal ${p.portal.to}`, async () => { if (blind) await d.open(p.portal.link, 4000); else { await press(`${p.portal.from}`, { }, 1500); await look(`${n}-portals`); await press(p.portal.to); } await tabs(`${n}-${slug(p.portal.to)}`, p.portal.tabs); });
+  if (p.portal) await d.step(`${n}: the portal ${p.portal.to}`, async () => { if (blind) await d.open(p.portal.link, 4000); else try { await press(`${p.portal.from}`, { }, 1500); await look(`${n}-portals`); await press(p.portal.to); } catch (e) { if (kind !== 'duo') throw e; d.note(`${n}: ${why(e)}. Opened by its link`); await d.open(p.portal.link, 4000); } await tabs(`${n}-${slug(p.portal.to)}`, p.portal.tabs); });
   for (const path of p.pages) await d.step(`${n}: ${slug(path)}`, async () => { await d.open(path, 4500); await look(`${n}-${slug(path)}`); });
 }
 /** A tester with an empty phone: the cookie question, the cardholder's sign-in, then the team's. */
@@ -80,12 +85,12 @@ const walk = (w, shape) => (w === 'by-hand' ? byHand(shape) : tour(w, shape));
 
 for (const w of who) {
   if (kind !== 'duo') { await d.step(w, () => d.film(`${w}-video`, () => walk(w, 'tall'))); continue; }
-  await d.step(`${w} folded`, async () => { d.duo('close'); await sleep(2000); await walk(w, 'folded'); });
-  await d.step(`${w} opened with the last page up`, async () => { d.duo('open', '--duration', 1); await sleep(2500); await look(`${w}-opened-same-page`); });
+  await d.step(`${w} folded`, async () => { await d.fold('close'); await walk(w, 'folded'); });
+  await d.step(`${w} opened with the last page up`, async () => { await d.fold('open', '--duration', 1); await look(`${w}-opened-same-page`); });
   if (w !== 'by-hand') await d.step(`${w}: the first page while the phone folds and opens`, async () => {
-    await d.launch(); d.duo('close', '--duration', 1); await sleep(2500); await look(`${w}-start-folds`); d.duo('open', '--duration', 1); await sleep(2500); await look(`${w}-start-opens`);
+    await begin(people[w].tabs[0]); await d.fold('close', '--duration', 1); await look(`${w}-start-folds`); await d.fold('open', '--duration', 1); await look(`${w}-start-opens`);
   });
-  await d.step(`${w} open`, () => d.film(`${w}-video`, async () => { d.duo('rotate', 'landscape'); await sleep(1500); await walk(w, 'open'); d.duo('rotate', 'portrait'); await sleep(2000); await look(`${w}-turned-same-page`); d.duo('rotate', 'landscape'); }));
+  await d.step(`${w} open`, () => d.film(`${w}-video`, async () => { await d.fold('rotate', 'landscape'); await walk(w, 'open'); await d.fold('rotate', 'portrait'); await look(`${w}-turned-same-page`); await d.fold('rotate', 'landscape'); }));
 }
 // The card on the Lock Screen and in the Dynamic Island, last because it leaves the phone locked. Apple's simctl cannot put a widget on
 // the Home Screen, so the widget is looked at by hand (docs/apps/native-publish.md, step 4).
