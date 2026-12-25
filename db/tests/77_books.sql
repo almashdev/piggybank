@@ -23,6 +23,7 @@ select app.ledger_sweep(500);
 select app.fx_state(); select app.fx_state();
 select test.eq('without a rate the card day waits', (select count(*) from app.journal where source_key = 'card:2026-11-10'), 0::bigint);
 select test.eq('and one to-do asks for the rate', (select count(*) from pb.todo where dedupe = 'fxrate:USD' and done_at is null and url = '/admin/books?view=rates'), 1::bigint);
+select test.eq('one entry waits, two entries wait', (select title ~ '(: 1 entry waits| ([2-9]|\d\d+) entries wait)$' from pb.todo where dedupe = 'fxrate:USD' and done_at is null), true);
 select test.throws('a coin is never booked one for one', $$select app.ledger_base(100, 'USDT', '2026-11-10')$$, 'There is no USD to CAD rate');
 select test.eq('an amount in the books'' own currency needs no rate', app.ledger_base(100, 'CAD', '2026-11-10'), 100::bigint);
 select test.throws('support cannot store a rate', format($$select app.door(%L, 'admin_do', 'fx_save', '{"day":"2026-11-10","rate":"1.4"}')$$, (select sup from t_b)), 'administrators');
