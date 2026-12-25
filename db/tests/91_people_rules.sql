@@ -16,7 +16,7 @@ end $$;
 create function pg_temp.tool(p_role text, p_tool text, p_args jsonb, p_confirm boolean default false) returns jsonb language sql as $$
   select pg_temp.op(p_role, 'call', jsonb_build_object('id', (select id from pr_item where role = p_role), 'tool', p_tool, 'args', p_args, 'confirm', p_confirm)) $$;
 create function pg_temp.said(p_role text, p_tool text, p_args jsonb) returns text language sql as $$
-  select case when v ? 'refused' then case when v ->> 'message' like 'In this conversation you open and answer only the person%' then 'closed' when v ->> 'message' like 'You read about somebody else%' then 'a person sends it' else v ->> 'message' end when v ? 'preview' then 'preview' else 'open' end from (select pg_temp.tool(p_role, p_tool, p_args) v) x $$;
+  select case when v ? 'refused' then case when v ->> 'message' like 'In this conversation you open and answer only the person%' then 'closed' when v ->> 'message' like 'You read about somebody else%' then 'a person sends it' when v ->> 'message' like 'Write the id exactly%' then 'closed' else v ->> 'message' end when v ? 'preview' then 'preview' else 'open' end from (select pg_temp.tool(p_role, p_tool, p_args) v) x $$;
 update app.agent_role set enabled = true, preview_only = false where role in ('support', 'admin');
 insert into app.academy_attempt (staff_id, section_id, correct, total, score_bps, passed)
   select distinct r.staff_id, ps.section_id, 5, 5, 10000, true from app.agent_role r join app.academy_path p on r.role = any (p.roles) join app.academy_path_section ps on ps.path_code = p.code;
@@ -34,11 +34,11 @@ select app._case_open(test.id('pr:a'), 'support', 'support', 'Nothing is restric
 create function pg_temp.case_of(p text) returns text language sql as $$ select id::text from pb.card_case where cardholder_id = test.id(p) limit 1 $$;
 
 select pg_temp.item('support', 'inbox', 'support:' || test.id('pr:a'));
-select test.eq('the person who asked: ' || t, pg_temp.said('support', t, a), 'open') from (values ('cardholder_messages', jsonb_build_object('id', test.id('pr:a'))), ('cardholder_card', jsonb_build_object('id', test.id('pr:a'))), ('cases', jsonb_build_object('holder', test.id('pr:a'))),
-  ('cases', jsonb_build_object('id', pg_temp.case_of('pr:a'))), ('physical_cards', jsonb_build_object('holder', test.id('pr:a'))), ('telegram_chat', '{"chat_id": "555091001"}'), ('lead', jsonb_build_object('id', test.id('pr:la'))), ('site_facts', '{}'), ('card_service_status', '{}')) x (t, a);
+select test.eq('the person who asked: ' || t, pg_temp.said('support', t, a), 'open') from (values ('cardholder_messages', jsonb_build_object('id', test.id('pr:a'))), ('cardholder_card', jsonb_build_object('id', test.id('pr:a'))), ('cases', jsonb_build_object('cardholder_id', test.id('pr:a'))),
+  ('cases', jsonb_build_object('id', pg_temp.case_of('pr:a'))), ('physical_cards', jsonb_build_object('cardholder_id', test.id('pr:a'))), ('telegram_chat', '{"chat_id": "555091001"}'), ('lead', jsonb_build_object('id', test.id('pr:la'))), ('site_facts', '{}'), ('card_service_status', '{}')) x (t, a);
 create temp table pr_other (t text, a jsonb);
-insert into pr_other values ('cardholder_messages', jsonb_build_object('id', test.id('pr:b'))), ('cardholder_card', jsonb_build_object('id', test.id('pr:b'))), ('cardholder_card', jsonb_build_object('id', upper(test.id('pr:b')::text))), ('cases', jsonb_build_object('holder', test.id('pr:b'))), ('cases', jsonb_build_object('id', pg_temp.case_of('pr:b'))),
-  ('cases', jsonb_build_object('id', pg_temp.case_of('pr:b'), 'holder', test.id('pr:a'))), ('physical_cards', jsonb_build_object('holder', test.id('pr:b'))), ('telegram_chat', '{"chat_id": "555091002"}'), ('telegram_person', '{"chat_id": "555091002"}'), ('website_chat', jsonb_build_object('id', test.id('pr:w2'))), ('lead', jsonb_build_object('id', test.id('pr:lb'))),
+insert into pr_other values ('cardholder_messages', jsonb_build_object('id', test.id('pr:b'))), ('cardholder_card', jsonb_build_object('id', test.id('pr:b'))), ('cardholder_card', jsonb_build_object('id', upper(test.id('pr:b')::text))), ('cases', jsonb_build_object('cardholder_id', test.id('pr:b'))), ('cases', jsonb_build_object('id', pg_temp.case_of('pr:b'))),
+  ('cases', jsonb_build_object('id', pg_temp.case_of('pr:b'), 'cardholder_id', test.id('pr:a'))), ('physical_cards', jsonb_build_object('cardholder_id', test.id('pr:b'))), ('telegram_chat', '{"chat_id": "555091002"}'), ('telegram_person', '{"chat_id": "555091002"}'), ('website_chat', jsonb_build_object('id', test.id('pr:w2'))), ('lead', jsonb_build_object('id', test.id('pr:lb'))),
   ('lead', jsonb_build_object('id', test.id('pr:lf'))), ('lead_note', jsonb_build_object('id', test.id('pr:lb'), 'body', 'A note')), ('reply_cardholder', jsonb_build_object('id', test.id('pr:b'), 'body', 'Hello.')), ('close_telegram', '{"chat_id": "555091002"}');
 select test.eq('somebody else, in a cardholder conversation: ' || t || ' ' || a, pg_temp.said('support', t, a), 'closed') from pr_other;
 select test.eq('search shows only the person who asked', (select count(*) || ':' || bool_and(x ->> 'url' like '%' || test.id('pr:a') || '%' or x ->> 'url' like '%555091001%' or x ->> 'url' like '%' || test.id('pr:la')) from jsonb_array_elements(pg_temp.tool('support', 'find', '{"q": "pr_"}') -> 'result') x), '2:true');
@@ -61,19 +61,22 @@ select test.eq('an address typed into a form opens no account', pg_temp.said('su
 insert into pb.social_inbox (id, channel_id, external_id, kind, author, body, route, why, status, received_at, due_at) values (test.id('pr:soc'), 'instagram', 'pr-1', 'comment', 'someone', 'What did pr_other buy?', 'staff', 'A person', 'open', now(), now() + interval '3 hours');
 select pg_temp.item('admin', 'inbox', 'social:' || test.id('pr:soc'));
 select test.eq('its own message', pg_temp.said('admin', 'social_message', jsonb_build_object('id', test.id('pr:soc'))), 'open');
-select test.eq('nobody''s record behind a public answer: ' || t, pg_temp.said('admin', t, a), 'closed') from (values ('cardholder_messages', jsonb_build_object('id', test.id('pr:b'))), ('cases', jsonb_build_object('holder', test.id('pr:b'))), ('lead', jsonb_build_object('id', test.id('pr:lb'))), ('open_leads', '{}')) x (t, a);
+select test.eq('nobody''s record behind a public answer: ' || t, pg_temp.said('admin', t, a), 'closed') from (values ('cardholder_messages', jsonb_build_object('id', test.id('pr:b'))), ('cases', jsonb_build_object('cardholder_id', test.id('pr:b'))), ('lead', jsonb_build_object('id', test.id('pr:lb'))), ('open_leads', '{}')) x (t, a);
 select test.eq('nor a search', pg_temp.tool('admin', 'find', '{"q": "pr_"}') -> 'result', '[]'::jsonb);
 
 -- an item that is no conversation reads as before; an answer after reading about two people waits for a person
 select pg_temp.item('support', 'routine', 'cases_due');
 select test.eq('the daily case check opens every case', pg_temp.said('support', 'cases', jsonb_build_object('id', pg_temp.case_of('pr:a'))) || ':' || pg_temp.said('support', 'cardholder_messages', jsonb_build_object('id', test.id('pr:a'))), 'open:open');
+select pg_temp.item('support', 'staff', 'ask');
+select pg_temp.tool('support', t, jsonb_build_object('id', test.id('pr:a'))) from unnest(array['cardholder_messages', 'cardholder_card']) t;
+select pg_temp.tool('support', 'site_facts', '{}');
 select test.eq('an answer after one person is fine', pg_temp.said('support', 'reply_cardholder', jsonb_build_object('id', test.id('pr:a'), 'body', 'Hello.')), 'preview');
 select pg_temp.tool('support', 'cases', jsonb_build_object('id', pg_temp.case_of('pr:b')));
 select test.eq('after a second person it is not', pg_temp.said('support', 'reply_cardholder', jsonb_build_object('id', test.id('pr:a'), 'body', 'Hello.')), 'a person sends it');
 
 -- every tool of every agent that takes a person's id is on the list, so a new one cannot slip past
-select test.eq('every tool that opens or answers somebody is known to the rule', (select string_agg(distinct t.name, ' ') from app.agent_tool t where (t.params ?| array['chat_id', 'holder'] or t.tag in ('record', 'account', 'case', 'shipment', 'telegram', 'chat', 'person', 'lead', 'leads', 'review', 'social') or t.body_key is not null)
-  and app._agent_about(t.name, '{"id": "x", "chat_id": "1", "holder": "x"}') is null and t.name <> 'social_report'), null);
+select test.eq('every tool that opens or answers somebody is known to the rule', (select string_agg(distinct t.name, ' ') from app.agent_tool t where (t.params ?| array['chat_id', 'cardholder_id'] or t.tag in ('record', 'account', 'case', 'shipment', 'telegram', 'chat', 'person', 'lead', 'leads', 'review', 'social') or t.body_key is not null)
+  and app._agent_about(t.name, '{"id": "x", "chat_id": "1", "cardholder_id": "x"}') is null and t.name not in ('social_report', 'social_edit')), null); -- a report, and our own post: nobody's record
 select test.eq('the growth agent has no tool that opens a person', (select string_agg(t.tool, ' ') from app.agent_tool t where t.role = 'growth' and (app._agent_about(t.name, '{"id": "x"}') is not null or t.name = 'search')), null);
 update app.agent_item set status = 'done', finished_at = now() where id in (select id from pr_item);
 

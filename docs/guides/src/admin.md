@@ -150,6 +150,8 @@ For a super admin: open **Team**.
 
 The Support agent answers people. The Growth, Admin and Super admin agents only prepare: they show you the text or the change, and you do it.
 
+Every fee, price and minimum in an answer must be the current value of that same fee in the settings, and every link must go to our own site: the database refuses the rest. It also refuses an answer that asks for an identity document or promises that somebody stays unknown. A long code, such as the reference of a transfer, shows as (hidden) to an agent. The record itself keeps it, so open the record when you need it.
+
 > Important: An agent has no way to move money, change a card, a balance, a limit or a setting, decide a case or give access. Lost money, a blocked card and fraud always go to a person as an urgent To do.
 
 ## Emails to you {#emails-to-you}

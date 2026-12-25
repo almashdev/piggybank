@@ -27,6 +27,7 @@ select test.eq('both are queued', pg_temp.op('sweep') ->> 'queued', '2');
 select test.ok('it takes the post', pg_temp.op('next') #>> '{item,title}' = 'A community post came back: How the bot works');
 select test.eq('it reads the note', pg_temp.tool('community_posts', '{}') #>> '{result,rows,0,decision_note}', 'Say who we are.');
 select test.ok('without the ids of the team', not (pg_temp.tool('community_posts', '{}') #> '{result,rows,0}') ?| array['created_by', 'decided_by']);
+select test.eq('by its id it opens the one post', pg_temp.tool('community_posts', jsonb_build_object('id', test.id('ga:post'))) #>> '{result,id}', test.id('ga:post')::text);
 select pg_temp.tool('site_facts', '{}');
 create temp table t_ga as select jsonb_build_object('id', test.id('ga:post'), 'place', 'reddit', 'community', 'r/example', 'title', 'How our bot works', 'body', 'We make this card. Here is how the bot works, step by step.', 'rules_read', true) a;
 select test.ok('it prepares a better text', pg_temp.tool('community_post', a) ? 'preview') from t_ga;

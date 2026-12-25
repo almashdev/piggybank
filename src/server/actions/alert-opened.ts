@@ -1,7 +1,7 @@
 'use server';
 import { getSession, read } from '@/lib/server/session';
 
-/** The signed-in person looked at these alerts, or at this page: their own alerts about it are seen on every device (migration 0094).
+/** The signed-in person looked at these alerts, or at this page: their own alerts about it are seen on every device (migration 0096).
  *  Returns how many became seen; a failure marks none and never stops a page. */
 export async function seeAlerts(ids: string[], path: string): Promise<number> {
   const s = await getSession();

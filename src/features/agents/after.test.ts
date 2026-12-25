@@ -22,5 +22,5 @@ test('a confirmed answer leaves the site; a preview, a refusal and a read send n
 test('the tools this file names exist, and every agent tool that writes to a person is one it or the database sends', () => {
   const a = JSON.parse(readFileSync(new URL('../../../docs/agents/agents.json', import.meta.url), 'utf8')) as { roles: Array<{ role: string; tools: Array<{ tool: string; name: string; body_key?: string }> }> };
   const writes = a.roles.flatMap((r) => r.tools).filter((t) => t.body_key).map((t) => `${t.tool}:${t.name}`).sort();
-  assert.deepEqual(writes, ['reply_cardholder:cardholder_reply', 'reply_chat:chat_reply', 'reply_telegram:inbox_reply', 'social_reply:social_inbox_reply']);
+  assert.deepEqual(writes, ['reply_cardholder:cardholder_reply', 'reply_chat:chat_reply', 'reply_telegram:inbox_reply', 'social_post_fix:social_edit', 'social_reply:social_inbox_reply']);
 });
