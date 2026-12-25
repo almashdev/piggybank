@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, type Colors } from '../theme';
+import { frameOf, type Edges, type Frame } from './frame';
 
 // The app's own copy of the kit theme (native-app/rn/theme.tsx): dark only, as the site, and with the width classes the
 // tablet layout needs. Same names and sizes as the kit's, so a screen reads the same in both.
@@ -25,9 +27,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 }
 export const useTheme = () => useContext(Ctx);
 
-export const WIDE = 768;
-/** wide: a tablet or an unfolded phone (side bar, two columns). col: how many columns a grid of cards gets. */
-export function useLayout(): { width: number; height: number; wide: boolean; two: boolean } {
+/** How wide the page around this part is, when it is one half of the window (src/nav.tsx). */
+export const PaneWidth = createContext<number | null>(null);
+/** The window's layout (src/ui/frame.ts), read again whenever the window changes. `columns`: this page has room for two columns. */
+export function useLayout(): Frame & { width: number; height: number; edges: Edges; columns: boolean } {
   const { width, height } = useWindowDimensions();
-  return { width, height, wide: width >= WIDE, two: width >= 960 };
+  const edges = useSafeAreaInsets(), pane = useContext(PaneWidth);
+  const f = frameOf(width, height, edges);
+  return { ...f, width, height, edges, columns: (pane ?? f.room) >= 740 };
 }

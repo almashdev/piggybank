@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import * as SecureStore from 'expo-secure-store';
 import { PermissionsAndroid, Platform } from 'react-native';
-import messaging from '@react-native-firebase/messaging';
+import { deleteToken, getMessaging, getToken, onTokenRefresh, registerDeviceForRemoteMessages } from '@react-native-firebase/messaging';
 import { api, door, platform } from './session';
 import { CATEGORIES } from './alerts';
 
@@ -17,8 +17,8 @@ export async function prepareAlerts(): Promise<void> {
   for (const c of CATEGORIES) await Notifications.setNotificationCategoryAsync(c.id, c.actions.map((a) => ({ identifier: a.id, buttonTitle: a.title, options: { opensAppToForeground: a.opens, isDestructive: a.danger, isAuthenticationRequired: false } })));
 }
 async function fcmToken(): Promise<string> {
-  if (platform === 'ios') await messaging().registerDeviceForRemoteMessages();
-  return messaging().getToken();
+  if (platform === 'ios') await registerDeviceForRemoteMessages(getMessaging());
+  return getToken(getMessaging());
 }
 const device = () => Device.modelName ?? 'Phone';
 const token = () => (Device.isDevice ? fcmToken().catch(() => null) : Promise.resolve(null));
@@ -54,7 +54,7 @@ export async function refreshAlerts(): Promise<void> {
   const t = await token();
   if (t) await api.pushRegister(t, platform, device());
   stopRefresh?.();
-  stopRefresh = messaging().onTokenRefresh((n) => { void api.pushRegister(n, platform, device()); });
+  stopRefresh = onTokenRefresh(getMessaging(), (n) => { void api.pushRegister(n, platform, device()); });
 }
 export async function turnOffAlerts(): Promise<boolean> {
   stopRefresh?.(); stopRefresh = null;
@@ -69,7 +69,7 @@ export async function endAlerts(teamStays: boolean): Promise<void> {
   await SecureStore.deleteItemAsync(ON).catch(() => undefined);
   await Notifications.dismissAllNotificationsAsync().catch(() => undefined);
   await Notifications.setBadgeCountAsync(0).catch(() => undefined);
-  if (t && !teamStays) await messaging().deleteToken().catch(() => undefined);
+  if (t && !teamStays) await deleteToken(getMessaging()).catch(() => undefined);
 }
 
 let stopStaffRefresh: (() => void) | null = null;
@@ -79,7 +79,7 @@ export async function registerStaffAlerts(): Promise<void> {
   const t = await token();
   if (t) await door.pushRegister(t, platform, device());
   stopStaffRefresh?.();
-  stopStaffRefresh = messaging().onTokenRefresh((n) => { void door.pushRegister(n, platform, device()); });
+  stopStaffRefresh = onTokenRefresh(getMessaging(), (n) => { void door.pushRegister(n, platform, device()); });
 }
 /** Team sign-out: this phone stops getting team alerts (call before the session ends). */
 export async function removeStaffAlerts(): Promise<void> {

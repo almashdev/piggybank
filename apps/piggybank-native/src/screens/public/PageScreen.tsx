@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { PullActionsList } from '../../ui/PullActions';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import { Button, Empty, Field, Note, Pressy, Reveal, Screen, Skeleton } from '../../ui/ui';
-import { space, type, useTheme } from '../../ui/theme';
+import { space, type, useLayout, useTheme } from '../../ui/theme';
 import { filterBlocks, type Block, type Crumb, type PageOut } from '../../blocks';
 import { BlockView } from './BlockRenderer';
 import { ConsentCard } from './Chrome';
 import { Footer } from './Footer';
-import { useNav } from '../../nav';
+import { Aside, useNav } from '../../nav';
 import { sitePath } from '../../links';
 import { onBackOnline } from '../../online';
 import { beacon, pub, useConsent, useOpen, useTelegram } from './store';
@@ -44,6 +44,7 @@ export function PageScreen({ path: start }: { path: string }) {
   const [path, setPath] = useState(start);
   const [page, setPage] = useState<PageOut | null>(last.get(start) ?? null);
   const asked = useConsent();
+  const aside = useContext(Aside), { two } = useLayout();
   const turn = useRef(0), had = useRef(!!page);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
@@ -63,6 +64,8 @@ export function PageScreen({ path: start }: { path: string }) {
   }, [path]);
   useEffect(() => { void Promise.resolve().then(load); void beacon('page_view', path); return () => { turn.current++; }; }, [load, path]);
   useEffect(() => onBackOnline(() => { void load(); }), [load]);
+  // the cookie question stands once: in two halves the left one asks it
+  const ask = asked === null && !(aside && two);
   // the bar at the top says the page's short name: the last word of the trail
   const name = page?.status === 'not_found' ? 'Page not found' : page?.trail.length ? page.trail[page.trail.length - 1]!.label : '';
   useEffect(() => { if (name) nav.title(name); }, [name, nav]);
@@ -80,7 +83,7 @@ export function PageScreen({ path: start }: { path: string }) {
     <PullActionsList data={rows} keyExtractor={(r: Row) => r.id} onRefresh={load} actions={ACTIONS} onAction={onAction} hasSearch onSearch={() => setFind(true)}
       contentContainerStyle={{ padding: space.l, gap: space.l }}
       bar={false}
-      header={asked !== null && !find && !error ? null : <View style={{ gap: space.m, paddingBottom: rows.length ? 0 : space.m }}><ConsentCard />{find ? <Field label="Find on this page" value={q} onChangeText={setQ} autoFocus autoCapitalize="none" returnKeyType="search" /> : null}{error ? <><Note kind="bad">{error}</Note><Button title="Try again" kind="quiet" busy={busy} onPress={load} /></> : null}</View>}
+      header={!ask && !find && !error ? null : <View style={{ gap: space.m, paddingBottom: rows.length ? 0 : space.m }}>{ask ? <ConsentCard /> : null}{find ? <Field label="Find on this page" value={q} onChangeText={setQ} autoFocus autoCapitalize="none" returnKeyType="search" /> : null}{error ? <><Note kind="bad">{error}</Note><Button title="Try again" kind="quiet" busy={busy} onPress={load} /></> : null}</View>}
       ListEmptyComponent={<Empty title="Nothing matches" body="Clear the search to see the whole page." />}
       renderItem={({ item }: { item: Row }) => item.kind === 'crumbs' ? <Crumbs trail={item.crumbs!} /> : item.kind === 'footer' ? (page.status === 'not_found' ? <><NotFoundView path={path} /><Footer path={path} bot={false} /></> : <Footer path={path} bot={!page.blocks.some((b) => b.t === 'cta' && b.kind === 'telegram')} />) : <Reveal i={item.i}><BlockView b={item.block!} acts={item.acts} path={path} /></Reveal>} />
   );

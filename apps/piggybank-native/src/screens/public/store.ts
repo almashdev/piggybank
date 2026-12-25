@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { http, siteBase } from '../../session';
+import { http, isSample, siteBase } from '../../session';
 import { useAuth } from '../../auth';
 import { placeOf, sitePath } from '../../links';
 import { createPublicApi } from '../../publicApi';
@@ -14,7 +14,7 @@ import type { Shell } from '../../blocks';
 export const pub = createPublicApi(http);
 const C = 'piggybank.consent', V = 'piggybank.vid', K = 'piggybank.chat';
 export type Choice = 'yes' | 'no';
-let choice: Choice | null | undefined;
+let choice: Choice | null | undefined = isSample ? 'no' : undefined;
 export async function getConsent(): Promise<Choice | null> {
   if (choice === undefined) { const v = await SecureStore.getItemAsync(C).catch(() => null); choice = v === 'yes' || v === 'no' ? v : null; }
   return choice;

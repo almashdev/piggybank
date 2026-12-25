@@ -6,6 +6,7 @@ import * as Application from 'expo-application';
 import { createClient } from '@almash/kit/native-app/api-core';
 import { createApi } from './api';
 import { timed } from './net';
+import { demo } from './demo';
 
 // The tokens live in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked. The
 // customer, the team and the investor each have their own, so one sign-out never touches another.
@@ -17,8 +18,11 @@ export const siteBase = apiBase.replace(/\/api\/m\/v1$/, '');
 export const build = Number(Application.nativeBuildVersion) || extra.build || 1;
 export const platform: 'ios' | 'android' = Platform.OS === 'android' ? 'android' : 'ios';
 
+const sample = demo(apiBase);   // the sample build only, never a store build
+/** True in the sample build. */
+export const isSample = !!sample;
 function keep(name: string) {
-  let cached: string | null | undefined;
+  let cached: string | null | undefined = sample && name !== 'piggybank.staff.me' ? 'sample' : undefined;
   return {
     get: async (): Promise<string | null> => { if (cached === undefined) cached = await SecureStore.getItemAsync(name, opts).catch(() => null); return cached; },
     set: async (t: string | null): Promise<void> => { cached = t; if (t) await SecureStore.setItemAsync(name, t, opts); else await SecureStore.deleteItemAsync(name, opts); }
@@ -28,14 +32,14 @@ const customer = keep('piggybank.token'), staff = keep('piggybank.staff'), inves
 export const getToken = customer.get, setToken = customer.set, getStaffToken = staff.get, getInvestorToken = investor.get, setInvestorToken = investor.set;
 export async function setStaffToken(t: string | null): Promise<void> { await staff.set(t); if (!t) await staffWho.set(null); }
 /** Who the team session belongs to, kept so the Team tabs open without a signal. The server checks the role on every call. */
-export const lastStaff = async (): Promise<StaffMe | null> => { try { return JSON.parse((await staffWho.get()) ?? 'null') as StaffMe | null; } catch { return null; } };
+export const lastStaff = async (): Promise<StaffMe | null> => { try { return sample ? await door.me().then((m) => (m.ok ? m.data : null)) : JSON.parse((await staffWho.get()) ?? 'null') as StaffMe | null; } catch { return null; } };
 export const rememberStaff = (me: StaffMe): Promise<void> => staffWho.set(JSON.stringify(me));
 
 /** Told when the server says a session is over, so the app can offer the sign-in at once. */
 type Who = 'customer' | 'staff' | 'investor';
 let tell: (who: Who) => void = () => {};
 export const onEnded = (f: (who: Who) => void): void => { tell = f; };
-const raw = fetch as unknown as Parameters<typeof timed>[0];
+const raw = (sample ?? fetch) as unknown as Parameters<typeof timed>[0];
 const client = (who: Who | null, token: () => Promise<string | null>) => createClient(apiBase, build, 'x-pb-build', token, timed(raw, who ? () => tell(who) : undefined));
 
 export const api = createApi(apiBase, build, getToken, timed(raw, () => tell('customer')));

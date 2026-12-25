@@ -26,7 +26,9 @@
       "infoPlist": {
         "NSFaceIDUsageDescription": "PiggyBank uses Face ID to unlock your account on this phone.",
         "UISupportedInterfaceOrientations": [
-          "UIInterfaceOrientationPortrait"
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
         ],
         "UISupportedInterfaceOrientations~ipad": [
           "UIInterfaceOrientationPortrait",
@@ -424,8 +426,11 @@
         "expo-build-properties",
         {
           "ios": {
-            "useFrameworks": "static",
-            "buildReactNativeFromSource": true
+            "useFrameworks": "dynamic",
+            "deploymentTarget": "16.4"
+          },
+          "android": {
+            "kotlinVersion": "2.4.0"
           }
         }
       ],
@@ -454,8 +459,7 @@
       ],
       "expo-document-picker",
       "expo-system-ui",
-      "./plugins/withAlertLook",
-      "./plugins/withNonModularIncludes"
+      "./plugins/withAlertLook"
     ],
     "extra": {
       "apiBase": "https://piggybank.cards/api/m/v1",

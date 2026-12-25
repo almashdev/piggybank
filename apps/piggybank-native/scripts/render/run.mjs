@@ -1,11 +1,16 @@
 // Opens every screen of the app in a browser and looks for what a person would call broken. See README.md.
-//   node run.mjs look|tap|crash|shots [--size=phone,se] [--only=Name] [--out=folder]
+//   node run.mjs look|tap|crash|fold|touch|record|links|shots [--size=phone,se] [--only=Name] [--out=folder]
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module';
 import { fixtures } from './fixtures.mjs';
 const { chromium } = createRequire(path.join(import.meta.dirname, '../../../../'))('playwright');
 const [mode = 'look', ...rest] = process.argv.slice(2), arg = (n, d) => rest.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d;
 const WORK = process.env.RENDER_DIR, S = JSON.parse(fs.readFileSync(process.env.PB_SESSIONS)), OUT = arg('out', path.join(WORK, 'shots')), only = arg('only', '');
-const SIZES = { se: [375, 667, 1], phone: [393, 852, 1], ipad: [1024, 1366, 1], large: [393, 852, 1.5], land: [1366, 1024, 1] };
+// width, height, text size, and what the phone keeps for itself: top, right, bottom, left. duo: folded, open, open and turned,
+// beside another app.
+const SIZES = { se: [375, 667, 1, [20, 0, 0, 0]], phone: [393, 852, 1, [59, 0, 34, 0]], max: [440, 956, 1, [62, 0, 34, 0]], large: [393, 852, 1.5, [59, 0, 34, 0]], side: [852, 393, 1, [0, 59, 21, 59]], sidese: [667, 375, 1, [0, 0, 0, 0]],
+  duo: [466, 678, 1, [0, 84, 34, 0]], duoopen: [951, 669, 1, [0, 84, 34, 0]], duotall: [669, 951, 1, [82, 0, 34, 0]], duobeside: [469, 669, 1, [0, 0, 34, 0]], duolarge: [466, 678, 1.5, [0, 84, 34, 0]], duoopenlarge: [951, 669, 1.5, [0, 84, 34, 0]], duotalllarge: [669, 951, 1.5, [82, 0, 34, 0]],
+  ipad: [1024, 1366, 1, [24, 0, 20, 0]], land: [1366, 1024, 1, [24, 0, 20, 0]], split: [678, 1024, 1, [24, 0, 20, 0]], slide: [507, 1366, 1, [24, 0, 20, 0]], ipadlarge: [1024, 1366, 1.5, [24, 0, 20, 0]], fold: [673, 841, 1, [30, 0, 24, 0]] };
+const DUO = ['duo', 'duoopen', 'duotall', 'duobeside'];
 const F = await fixtures(S), id = F.id;
 
 // the app's own files, and /api passed on to the sample server (one test address, so the rate limit is its own)
@@ -39,24 +44,31 @@ const ROOTS = { card: ['card', 'activity', 'concierge', 'updates', 'more'], team
 const b = await chromium.launch({ args: ['--no-sandbox'] }).catch(() => chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] }));
 const problems = [];
 async function open(size, portal, extra = {}) {
-  const [w, h, scale] = SIZES[size];
+  const [w, h, scale, safe] = SIZES[size];
   const cx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: Number(arg('dpr', '1')), hasTouch: true, reducedMotion: 'reduce', colorScheme: 'dark' });
-  await cx.addInitScript(({ st, scale }) => { globalThis.__scale = scale; for (const [k, v] of Object.entries(st)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, { scale, st: { 'ss.piggybank.consent': 'no', ...(portal === 'card' ? { 'ss.piggybank.token': tok[extra.who ?? 'card'] } : {}), ...(portal === 'team' || portal === 'admin' ? { 'ss.piggybank.staff': tok.team } : {}), ...(portal === 'investor' ? { 'ss.piggybank.investor': tok.investor } : {}), ...(extra.store ?? {}) } });
+  await cx.addInitScript(({ st, scale }) => { globalThis.__scale = scale; globalThis.__shared ??= []; navigator.share = async (x) => { globalThis.__shared.push(x); }; for (const [k, v] of Object.entries(st)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, { scale, st: { 'ss.piggybank.consent': 'no', ...(portal === 'card' ? { 'ss.piggybank.token': tok[extra.who ?? 'card'] } : {}), ...(portal === 'team' || portal === 'admin' ? { 'ss.piggybank.staff': tok.team } : {}), ...(portal === 'investor' ? { 'ss.piggybank.investor': tok.investor } : {}), ...(extra.store ?? {}) } });
   const g = await cx.newPage(); g.errs = [];
   g.on('pageerror', (e) => g.errs.push(`page error: ${e.message.slice(0, 160)}`));
   g.on('console', (m) => { if (m.type() === 'error' && /Warning|Error:|Uncaught|unique "key"|Cannot/.test(m.text())) g.errs.push(`console: ${m.text().slice(0, 160)}`); });
+  await edges(g, safe);
+  // nothing leaves this machine; an error the app would report is a finding here
+  await g.route((u) => u.hostname !== '127.0.0.1' && /^http/.test(u.protocol), (r) => { if (/\/api\/track$/.test(r.request().url())) g.errs.push(`reported: ${(r.request().postData() ?? '').slice(0, 300)}`); if (arg('trace', '')) console.log('outside', r.request().url().slice(0, 160)); return r.abort(); });
   if (extra.route) await g.route('**/api/m/v1/**', extra.route);
   await g.goto(BASE); await g.waitForFunction(() => globalThis.__app?.nav.isReady(), null, { timeout: 20_000 }); await g.waitForTimeout(400);
   if (!extra.stay) await go(g, HOME[portal][0]);
   return g;
 }
+/** The parts of the window the phone keeps for itself, as the app reads them. */
+async function edges(g, [top, right, bottom, left]) { g.cdp ??= await g.context().newCDPSession(g); await g.cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, right, bottom, left, topMax: top, rightMax: right, bottomMax: bottom, leftMax: left } }); g.safe = { top, right, bottom, left }; }
+/** Folds, opens or turns the phone while the app runs. */
+async function fold(g, size) { const [w, h, , safe] = SIZES[size]; await edges(g, safe); await g.setViewportSize({ width: w, height: h }); await g.waitForTimeout(450); }
 const go = async (g, url) => { await g.evaluate((u) => globalThis.__tap(u), url); await g.waitForTimeout(500); };
 const quiet = async (g, most = 6000) => { await g.waitForTimeout(250); await g.waitForFunction(() => !document.querySelector('[aria-label="Loading"]:not([aria-hidden=true] *)') , null, { timeout: most }).catch(() => {}); await g.waitForTimeout(250); };
-const page = async (g, portal, name, p = params[name]) => { await g.evaluate(({ tab, name, p }) => { const n = globalThis.__app.nav; n.navigate('Main', { screen: tab, params: { screen: 'Page', params: { name, p }, initial: false } }); }, { tab: HOME[portal][1], name, p }); await quiet(g); };
+const page = async (g, portal, name, p = params[name]) => { await g.evaluate(({ tab, name, p, safe }) => { const a = globalThis.__app; a.open(tab, name, p ?? {}, a.frame(innerWidth, innerHeight, safe).two); }, { tab: HOME[portal][1], name, p, safe: g.safe }); await quiet(g); };
 const tab = async (g, t) => { await g.evaluate((t) => globalThis.__app.nav.navigate('Main', { screen: t }), t); await quiet(g); };
 
 // the layout check, run in the page: only what a person can see on the top screen counts
-const layout = (g, tall) => g.evaluate((tall) => {
+const layout = (g, tall) => g.evaluate(({ tall, safe }) => {
   const out = [], W = innerWidth, seen = (e) => { for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none' || c.visibility === 'hidden' || Number(c.opacity) < 0.05 || x.getAttribute('aria-hidden') === 'true') return false; } return true; };
   const say = (k, e, more = '') => out.push(`${k}: "${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 50)}"${more}`);
   const text = [...document.querySelectorAll('div[dir],span,h1,h2,h3')].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !e.closest('svg') && seen(e));
@@ -66,14 +78,15 @@ const layout = (g, tall) => g.evaluate((tall) => {
     const r = document.createRange(); r.selectNodeContents(e); const own = e.getBoundingClientRect(), clamped = Number(getComputedStyle(e).webkitLineClamp) > 0; const rects = [...r.getClientRects()].filter((x) => x.width > 1 && x.height > 1 && !(clamped && x.top > own.bottom - 4)); if (!rects.length) continue;
     const c = getComputedStyle(e), all = { l: Math.min(...rects.map((x) => x.left)), r: Math.max(...rects.map((x) => x.right)), t: Math.min(...rects.map((x) => x.top)), b: Math.max(...rects.map((x) => x.bottom)) };
     if ((all.r > W + 1 || all.l < -1) && !scrollsX(e) && c.overflow !== 'hidden') say('off the side', e, ` ${Math.round(all.l)}..${Math.round(all.r)} of ${W}`);
+    if (!scrollsX(e) && (all.r > W - safe.right + 1 || all.l < safe.left - 1) && all.r <= W + 1) say('under the edge the phone keeps', e, ` ${Math.round(all.l)}..${Math.round(all.r)} of ${safe.left}..${W - safe.right}`);
     if (e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && c.display !== 'inline' && !/ellipsis/.test(c.textOverflow) && c.overflowX !== 'visible') say('cut off', e);
     const opens = e.closest('[role=link],a');   // a shortened line is fine where a tap opens all of it
-    if (!opens && /ellipsis/.test(c.textOverflow) && e.scrollWidth > e.clientWidth + 2) say('shortened', e);
+    if (!opens && !e.dataset.fits && /ellipsis/.test(c.textOverflow) && e.scrollWidth > e.clientWidth + 2) say('shortened', e);
     if (!opens && c.webkitLineClamp !== 'none' && Number(c.webkitLineClamp) > 0 && e.scrollHeight > e.clientHeight + 4) say('shortened', e);
     // a word broken in two: the same word on two lines
-    if (c.display !== 'inline') for (const n of e.childNodes) if (n.nodeType === 3) for (const m of n.textContent.matchAll(/[A-Za-z0-9$.,'%]{2,24}/g)) { const q = document.createRange(); q.setStart(n, m.index); q.setEnd(n, m.index + m[0].length); const rr = [...q.getClientRects()].filter((x) => x.width > 1); if (rr.length > 1 && Math.abs(rr[0].top - rr[rr.length - 1].top) > 4) { say('word broken', e, ` at "${m[0]}"`); break; } }
+    if (c.display !== 'inline') for (const n of e.childNodes) if (n.nodeType === 3) for (const m of n.textContent.matchAll(/[A-Za-z0-9$.,'%]{2,24}/g)) { const q = document.createRange(); q.setStart(n, m.index); q.setEnd(n, m.index + m[0].length); const rr = [...q.getClientRects()].filter((x) => x.width > 1); if (rr.length > 1 && Math.abs(rr[0].top - rr[rr.length - 1].top) > 4) { if (/^[0-9a-f]{12,}$/.test(m[0])) continue; say('word broken', e, ` at "${m[0]}"`); break; } }
     // text cut by a box around it that hides what is outside
-    for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if (s.overflowY === 'hidden' || s.overflowX === 'hidden') { const v = x.getBoundingClientRect(); if (v.width > 0 && v.height > 0 && v.height < innerHeight * 0.8 && (all.b > v.bottom + 3 || all.t < v.top - 3 || all.r > v.right + 3)) say('cut by its box', e); break; } if (/(auto|scroll)/.test(s.overflowY)) break; }
+    for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if (/(auto|scroll)/.test(s.overflowY)) break; if (s.overflowY === 'hidden' || s.overflowX === 'hidden') { const v = x.getBoundingClientRect(); if (v.width > 0 && v.height > 0 && v.height < innerHeight * 0.8 && (all.b > v.bottom + 3 || all.t < v.top - 3 || all.r > v.right + 3)) say('cut by its box', e); break; } }
     // what is scrolled under a bar is not on the screen
     let side = { l: -1e6, r: 1e6 }; for (let x = e; x && x !== document.body; x = x.parentElement) if (/(auto|scroll|hidden)/.test(getComputedStyle(x).overflowX)) { const v = x.getBoundingClientRect(); side = { l: Math.max(side.l, v.left), r: Math.min(side.r, v.right) }; }
     let clip = { t: -1e6, b: 1e6 }; for (let x = e; x && x !== document.body; x = x.parentElement) if (/(auto|scroll|hidden)/.test(getComputedStyle(x).overflowY)) { const v = x.getBoundingClientRect(); clip = { t: Math.max(clip.t, v.top), b: Math.min(clip.b, v.bottom) }; }
@@ -84,7 +97,7 @@ const layout = (g, tall) => g.evaluate((tall) => {
   for (const e of document.querySelectorAll('button,[role=button],[role=link],[role=tab],[role=radio],[role=checkbox]')) { const r = e.getBoundingClientRect(); if (r.width && r.height && r.top >= 0 && r.bottom <= innerHeight && seen(e) && !/, back$/.test(e.getAttribute('aria-label') ?? '') && e.tagName !== 'SPAN' && getComputedStyle(e).display !== 'inline' && (r.height < 39 || r.width < 39)) say('small tap target', e, ` ${Math.round(r.width)}x${Math.round(r.height)}`); if (seen(e) && r.width && !(e.textContent.trim() || e.getAttribute('aria-label'))) say('button with no name', e, ` ${Math.round(r.left)},${Math.round(r.top)}`); }
   for (const e of document.querySelectorAll('div')) { const r = e.getBoundingClientRect(); if (r.width > W + 2 && seen(e) && !scrollsX(e) && getComputedStyle(e).position !== 'absolute') { out.push(`wider than the screen: ${Math.round(r.width)}`); break; } }
   return [...new Set(out)];
-}, tall);
+}, { tall, safe: g.safe });
 /** Makes the window as tall as the page, so one picture shows all of it. */
 async function tall(g, size) {
   const [w, h] = SIZES[size];
@@ -113,12 +126,16 @@ async function every(size, each, extra = {}) {
   }));
 }
 
+// The calls that only read, as the app makes them (every other POST changes something).
+const READ = /^\/(staff\/(read|learn\/section)|account\/(read|business|concierge|invoice|referral|settings|support\/log|confirm\/get)|admin\/(academy|accounting|cards\/simulator|deck|emails|investors)|investor\/(home|updates)|partner\/page|auth\/options|public\/(shell|search))$/;
+
 if (mode === 'look') {
-  for (const size of arg('size', 'se,phone,ipad,large').split(',')) {
-    fs.mkdirSync(path.join(OUT, size), { recursive: true }); console.log(size);
+  for (const size of arg('size', ['se', 'phone', 'max', 'large', 'side', ...DUO, 'duolarge', 'duoopenlarge', 'ipad', 'land', 'split', 'slide'].join()).split(',')) {
+    fs.mkdirSync(path.join(OUT, size, 'first'), { recursive: true }); console.log(size);
     await every(size, async (g, portal, name) => {
       if (name === 'UpdatesItem') await g.waitForTimeout(300);
       note(`${size} ${name}`, [...await layout(g, false), ...g.errs]);
+      await g.screenshot({ path: path.join(OUT, size, 'first', `${name}.png`) });   // what a person sees before scrolling
       await tall(g, size); note(`${size} ${name}`, (await layout(g, true)).filter((x) => !/^(small|cut by|wider)/.test(x)));
       if (await g.getByText('This page did not open').count()) note(name, ['the screen failed']);
       await g.screenshot({ path: path.join(OUT, size, `${name}.png`) });
@@ -126,6 +143,124 @@ if (mode === 'look') {
     // the sign-in screens stand over the app
     for (const [who, n] of [['explore', 'SignIn'], ['explore', 'StaffSignIn']]) { if (only && !only.includes(n)) continue; const g = await open(size, who); await g.evaluate((n) => globalThis.__app.nav.navigate(n), n); await quiet(g); note(`${size} ${n}`, [...await layout(g, false), ...g.errs]); await g.screenshot({ path: path.join(OUT, size, `${n}.png`) }); await g.context().close(); }
   }
+}
+
+// What the two modes below share: the scroller a person would move, a finger, and a line per check.
+const passed = []; const check = (name, ok, more = '') => { if (ok) passed.push(name); else note(name, [`failed ${more}`]); };
+const words = (g) => g.evaluate(() => [...document.querySelectorAll('#root, [role=dialog], body > div')].filter((e) => e.checkVisibility()).map((e) => e.innerText).join('\n'));
+/** Marks the scroller that holds this text (or the largest one in view) so later steps read the same one. */
+const mark = (g, text = '') => g.evaluate((text) => { document.querySelector('[data-pane]')?.removeAttribute('data-pane'); const all = [...document.querySelectorAll('div')].filter((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.checkVisibility() && !e.closest('[aria-hidden=true]') && e.getBoundingClientRect().width > 0 && (!text || e.innerText.includes(text) || [...e.querySelectorAll('input,textarea')].some((i) => i.value.includes(text) || i.getAttribute('aria-label') === text))); all.sort((a, b) => b.scrollHeight - b.clientHeight - (a.scrollHeight - a.clientHeight)); all[0]?.setAttribute('data-pane', ''); return !!all[0]; }, text);
+const pane = (g) => g.evaluate(() => { const e = document.querySelector('[data-pane]'); if (!e || !e.isConnected || !e.checkVisibility()) return null; const r = e.getBoundingClientRect(); return { y: Math.round(e.scrollTop), left: Math.round(e.scrollHeight - e.clientHeight - e.scrollTop), room: e.scrollHeight - e.clientHeight, x: r.left + r.width / 2, top: r.top, bottom: r.bottom }; });
+const scrollTo = async (g, y) => { await g.evaluate((y) => { const e = document.querySelector('[data-pane]'); e.scrollTop = y < 0 ? e.scrollHeight : y; }, y); await g.waitForTimeout(250); };
+/** One finger from (x, y) by dy points: real touches, so the page scrolls and the app's own gestures run as on a phone. */
+async function finger(g, x, y, dy, hold = 0) {
+  const send = (type, at) => g.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at === null ? [] : [{ x, y: at }] }), steps = 14;
+  await send('touchStart', y); for (let i = 1; i <= steps; i++) { await send('touchMove', y + (dy * i) / steps); await g.waitForTimeout(16); }
+  await g.waitForTimeout(hold); await send('touchEnd', null); await g.waitForTimeout(500);
+}
+
+if (mode === 'fold') {
+  // The phone is folded, opened and turned while it is used. Nothing a person was doing may be lost.
+  const ways = [['duo', 'duoopen', 'duotall', 'duo'], ['duoopen', 'duo', 'duotall', 'duoopen'], ['duobeside', 'duoopen', 'duobeside'], ['ipad', 'slide', 'land', 'split', 'ipad'], ['phone', 'side', 'phone']];
+  const TYPED = 'Kept while folding';
+  // a wider window makes a page shorter, so its end may come nearer: the place is lost when the page is back at its top
+  for (const [first, ...then] of ways) {
+    const walk = async (g, name, keep) => { for (const s of then) { await fold(g, s); const why = await keep(); check(`${first} to ${s}: ${name}`, !why, why ?? ''); note(`${first} to ${s}: ${name}`, await layout(g, false)); } note(`${first}: ${name}`, g.errs); await g.context().close(); };
+    const typed = (g, label) => g.evaluate(({ label, TYPED }) => { const e = [...document.querySelectorAll(`[aria-label="${label}"]`)].filter((x) => x.checkVisibility() && x.value !== undefined); return e.some((x) => x.value === TYPED) ? null : `the typed text is gone (${e.map((x) => x.value).join('|') || 'no box in view'})`; }, { label, TYPED });
+    const type = (g, label) => g.locator(`[aria-label="${label}"]:visible`).last().fill(TYPED);
+    let g = await open(first, 'card'); await page(g, 'card', 'Support', {}); await type(g, 'Your message'); await walk(g, 'a message being written', () => typed(g, 'Your message'));
+    g = await open(first, 'team'); await page(g, 'team', 'StaffInboxItem'); await type(g, 'Reply'); await walk(g, 'a reply being written in a conversation', () => typed(g, 'Reply'));
+    g = await open(first, 'team'); await tab(g, 'leads'); await g.getByText('Telegram lead', { exact: true }).first().click(); await quiet(g); await walk(g, 'a row opened from its list', async () => (/Claim this lead/.test(await words(g)) ? null : 'the opened row is gone'));
+    g = await open(first, 'explore'); await page(g, 'explore', 'Guide'); await mark(g, 'Getting started'); await scrollTo(g, 500); await walk(g, 'the place in a long page', async () => { const p = await pane(g); return p && p.y >= Math.min(150, p.room - 5) ? null : `scrolled to ${p?.y ?? 'another page'}`; });
+    g = await open(first, 'card'); await tab(g, 'activity'); await mark(g, 'This month'); await scrollTo(g, 260); await walk(g, 'the place in a list', async () => { const p = await pane(g); return p && p.y >= Math.min(150, p.room - 5) ? null : `scrolled to ${p?.y ?? 'another page'}`; });
+    g = await open(first, 'card'); await tab(g, 'activity'); await g.getByRole('button', { name: 'Filter', exact: true }).first().click(); await g.waitForTimeout(500); await walk(g, 'an open sheet', async () => (await g.getByText('Show these payments').isVisible() ? null : 'the sheet closed'));
+    g = await open(first, 'explore'); await g.getByRole('button', { name: 'Chat with us' }).first().click(); await g.waitForTimeout(600); await type(g, 'Your message'); await walk(g, 'a chat question being written in its sheet', () => typed(g, 'Your message'));
+    g = await open(first, 'explore'); await g.evaluate(() => globalThis.__app.nav.navigate('SignIn')); await quiet(g); await g.locator('input:visible').first().fill(TYPED); await walk(g, 'the sign-in being typed', () => g.evaluate((t) => ([...document.querySelectorAll('input')].some((x) => x.value === t && x.checkVisibility()) ? null : 'the typed text is gone'), TYPED));
+    g = await open(first, 'card'); await page(g, 'card', 'AccountTopup', {}); await g.getByText('BTC', { exact: true }).first().click(); await g.waitForTimeout(400); const step = await words(g); await walk(g, 'the step of a top-up', async () => ((await words(g)).includes('Which coin do you send?') || !step ? 'back at the first step' : null));
+    console.log(`${[first, ...then].join(', ')}: done`);
+  }
+  const g = await open('duoopen', 'explore', { store: { 'ss.piggybank.consent': '' } }); await quiet(g); const n = await g.getByRole('button', { name: 'Decline' }).count(); check('the cookie question stands once on an open phone', n === 1, `${n} times`); await g.context().close();
+  console.log(`${passed.length} checks passed`);
+}
+
+if (mode === 'touch') {
+  // Real touches: a pull counts only from the top of a list with nothing over it, and a conversation never moves under a reader.
+  for (const size of arg('size', 'phone,duo,duoopen,duotall,ipad').split(',')) {
+    const is = (n, ok, more) => check(`${size}: ${n}`, ok, more);
+    let g = await open(size, 'card'); await tab(g, 'updates'); await mark(g, 'Your top-up is on your card');
+    let p = await pane(g), asked = 0; g.on('request', (r) => { if (/\/account\/home|\/updates|\/notices/.test(r.url())) asked++; });
+    const pull = async (dy, hold = 0) => { p = await pane(g); asked = 0; await finger(g, p.x, p.top + 160, dy, hold); return asked; };
+    is('a pull from the top refreshes', await pull(150) > 0);
+    await finger(g, p.x, p.bottom - 120, -300); p = await pane(g); is('a list scrolls under the finger', p.room < 5 || p.y > 100, `at ${p.y} of ${p.room}`);
+    if (p.room > 60) { await scrollTo(g, 60); is('a pull that begins below the top does not refresh', await pull(260) === 0); is('and it scrolls to the top', (await pane(g)).y === 0); await scrollTo(g, 0); }
+    await g.context().close();
+    g = await open(size, 'card'); await tab(g, 'activity'); let n = 0; g.on('request', (r) => { if (/\/api\//.test(r.url()) && !/\/(meta|track|public)/.test(r.url())) n++; });
+    await g.getByRole('button', { name: 'Filter', exact: true }).first().click(); await g.waitForTimeout(600); n = 0;
+    const s = await g.getByText('Show these payments').boundingBox(); await finger(g, s.x + s.width / 2, s.y - 60, 180); is('a drag down in a sheet leaves the page behind it alone', n === 0 && await g.getByText('Show these payments').isVisible(), `${n} calls`);
+    await g.context().close();
+    // a long conversation, with a message that arrives while an older one is read
+    let more = 0, v = 1;
+    const long = async (r) => { const q = r.request(), body = q.postData() ?? ''; if (/"name":"live"/.test(body)) return r.fulfill({ json: { ok: true, data: { v } } }); if (!/"name":"inbox_thread"/.test(body)) return r.continue(); const a = await (await r.fetch()).json(), m = a.data.messages[0]; a.data.messages = Array.from({ length: 40 + more }, (_, i) => ({ ...m, id: 1000 + i, direction: i % 2 ? 'out' : 'in', body: `Message ${i + 1} of the talk` })); await r.fulfill({ json: a }); };
+    g = await open(size, 'team', { route: long }); await page(g, 'team', 'StaffInboxItem'); await mark(g, 'Message 1 of the talk'); p = await pane(g);
+    is('a conversation opens at its newest message', p.room > 100 && p.left < 5, `${p.left} from the end`);
+    await finger(g, p.x, p.top + 120, 260); await finger(g, p.x, p.top + 120, 260); const was = await pane(g); is('older messages come with a drag', was.left > 200, `${was.left} from the end`);
+    more = 1; v = 2; await g.getByText('Message 41 of the talk').waitFor({ state: 'attached', timeout: 25_000 }).catch(() => {}); await g.waitForTimeout(400); let now = await pane(g);
+    is('a new message does not move someone who reads older ones', now && Math.abs(now.y - was.y) < 3 && now.room > was.room, `${was.y} to ${now?.y}`);
+    for (let i = 0; i < 12 && (await pane(g)).left > 5; i++) await finger(g, p.x, p.bottom - 100, -300);
+    more = 2; v = 3; await g.getByText('Message 42 of the talk').waitFor({ state: 'attached', timeout: 25_000 }).catch(() => {}); await g.waitForTimeout(400); now = await pane(g);
+    is('at the end, a new message comes into view', now?.left < 5, `${now?.left} from the end`);
+    note(`${size}: conversation`, g.errs); await g.context().close(); console.log(size);
+  }
+  console.log(`${passed.length} checks passed`);
+}
+
+if (mode === 'record') {
+  // The answers of the sample build (src/demo): what the sample server says to every screen, with no key, token or address of this
+  // machine, and the list of links the Simulator pictures open (scripts/shots/screens.json).
+  const APP = path.join(import.meta.dirname, '../..'), all = {}, bare = '/api/m/v1', LONG = 30, refused = new Set();
+  const short = (v) => (Array.isArray(v) ? v.slice(0, LONG).map(short) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, short(x)])) : v);
+  const route = async (r) => {
+    const q = r.request(), u = new URL(q.url()), p = u.pathname.slice(bare.length), a = await r.fetch(), j = await a.json().catch(() => null);
+    if (j?.ok && (q.method() === 'GET' ? !/^\/public\/key/.test(p) : READ.test(p))) all[`${q.method()} ${p}${u.search} ${q.postData() ?? ''}`.trim()] ??= short(j);
+    else if (j && !j.ok && (q.method() === 'GET' || READ.test(p)) && !/^\/(staff\/me|investor)/.test(p)) refused.add(`${p} ${(q.postData() ?? '').slice(0, 80)}: ${j.error}`);
+    await r.fulfill({ response: a });
+  };
+  // the cardholder first, so the shared pages are hers; then the screens other accounts own
+  for (const portal of ['card', 'explore', 'team', 'admin', 'investor']) {
+    const g = await open('phone', portal, { route }); for (const t of ROOTS[portal]) await tab(g, t);
+    for (const n of NAMES.filter((x) => portalOf(x) === portal && !WHO[x])) await page(g, portal, n);
+    await g.context().close();
+  }
+  for (const [n, who] of Object.entries(WHO)) { const g = await open('phone', 'card', { route, who }); await page(g, 'card', n); await g.context().close(); }
+  let text = JSON.stringify(all, null, 1);
+  text = text.replaceAll(S.base, 'https://piggybank.cards').replaceAll(S.base.replace(/^https?:\/\//, ''), 'piggybank.cards').replaceAll(F.partner.secret, 'A'.repeat(43)).replace(/\b(\w+ )?Blowfish\b/g, (_, w) => (w === 'own ' ? 'own' : `${w ?? ''}issuer`)).replace(/faketx_[0-9a-f]+/g, 'sample_transaction').replace(/\b[0-9a-f]{64}\b/g, 'sample');
+  for (const [k, v] of Object.entries({ card: F.card, biz: F.biz, amy: F.amy, investor: F.investor, staff: S.staff.pb_staff_dev })) if (text.includes(v)) throw new Error(`the ${k} token is in the recording`);
+  fs.writeFileSync(path.join(APP, 'src/demo/answers.json'), text + '\n');
+  const site = JSON.parse(fs.readFileSync(path.join(APP, 'parity.json'))), fill = { AccountCardsItemReveal: id.card, AccountInvoicesItem: id.invoice, AccountTransactionsItem: id.tx, StaffCardholdersItem: id.holder, StaffChatItem: id.chat, StaffInboxItem: id.tg, StaffLeadsItem: id.lead, StaffAcademyItem: F.lesson };
+  const links = Object.entries(site).filter(([p, n]) => NAMES.concat('Card').includes(n) && !/^(AccountConfirm|InvestorSignIn|AccountRecover|NotFound|Unsubscribe|PartnersItemItem)$/.test(n) && (!P[n] || all[`GET /page${P[n] === '/' ? '' : P[n]}`]?.data?.status === 'ok')).map(([p, n]) => ({ name: n, path: (P[n] ?? p.replace(/\[[^\]]+\]/, fill[n] ?? 'x')).slice(1) }));
+  const main = ['Card', 'AccountTransactions', 'StaffInboxItem', 'Admin', 'Home', 'AccountTopup', 'AccountCards', 'Staff', 'Updates', 'Settings'];
+  links.sort((a, z) => (main.indexOf(a.name) + 1 || 99) - (main.indexOf(z.name) + 1 || 99)); const seen = new Set();
+  fs.writeFileSync(path.join(APP, 'scripts/shots/screens.json'), `[\n${links.filter((x) => !seen.has(x.name) && seen.add(x.name)).map((x) => JSON.stringify(x)).join(',\n')}\n]\n`);
+  console.log(`${Object.keys(all).length} answers, ${Math.round(text.length / 1024)} KB, ${seen.size} links`); for (const x of refused) console.log(`  refused ${x}`);
+}
+
+if (mode === 'links') {
+  // The sample build (build.sh with PB_DEMO=1): every link of scripts/shots/screens.json opens its own screen with no server at all.
+  const list = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../shots/screens.json')));
+  for (const size of arg('size', 'phone,duoopen').split(',')) {
+    fs.mkdirSync(path.join(OUT, `links-${size}`), { recursive: true });
+    const [w, h, , safe] = SIZES[size], cx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, colorScheme: 'dark' }), g = await cx.newPage(); g.errs = []; g.on('pageerror', (e) => g.errs.push(`page error: ${e.message.slice(0, 160)}`));
+    g.on('console', (m) => { if (/^sample build: no answer for/.test(m.text()) && !/ \/(public\/(track|key)|staff\/push|push)/.test(m.text())) g.errs.push(m.text().slice(0, 200)); });
+    await g.route((u) => u.pathname.startsWith('/api/') || u.hostname !== '127.0.0.1', (r) => { g.errs.push(`asked the network: ${r.request().url().slice(0, 90)}`); return r.abort(); });
+    await edges(g, safe); await g.goto(BASE); await g.waitForFunction(() => globalThis.__app?.nav.isReady()); await g.waitForTimeout(500);
+    for (const s of list) {
+      g.errs.length = 0; await g.evaluate((u) => globalThis.__tap(u), `/${s.path}`); await quiet(g, 3000); const t = await words(g);
+      check(`${size} ${s.name}`, !/did not open|sample build|Try again|not in the app yet|Page not found|Welcome to PiggyBank|Team sign-in|No connection/.test(t) && t.trim().length > 40, `shows "${(/.*(did not open|sample build|Try again|Page not found|Welcome to PiggyBank|Team sign-in|No connection).*/.exec(t)?.[0] ?? t.slice(0, 60)).replace(/\n/g, ' ')}"`);
+      note(`${size} ${s.name}`, g.errs); await g.screenshot({ path: path.join(OUT, `links-${size}`, `${s.name}.png`) });
+    }
+    await cx.close();
+  }
+  console.log(`${passed.length} links open`);
 }
 
 if (mode === 'crash') {
@@ -186,8 +321,7 @@ if (mode === 'shots') {
 
 if (mode === 'tap') {
   // Every control once. A write is answered with a plain refusal here, so a tap changes nothing and still has to say something.
-  const READ = /\/(staff\/read|account\/(home|cards|spend|txs|tx|funding|rewards|tier|refer|board|security|cases|physical|concierge|business|invoice|settings|supportlog|checks|confirm|evidence|disputes)|admin\/[a-z-]+|investor\/(home|updates)|partner[a-z/]*|public\/(shell|search|track|key))$/;
-  const route = async (r) => { const q = r.request(), u = new URL(q.url()).pathname; if (q.method() === 'GET' || READ.test(u)) return r.continue(); return r.fulfill({ status: 200, json: { ok: false, code: 'refused', error: 'Refused by the test.' } }); };
+  const route = async (r) => { const q = r.request(), u = new URL(q.url()).pathname; if (q.method() === 'GET' || READ.test(u.slice('/api/m/v1'.length))) return r.continue(); return r.fulfill({ status: 200, json: { ok: false, code: 'refused', error: 'Refused by the test.' } }); };
   let taps = 0; const dead = [];
   const controls = (g) => g.evaluate(() => { for (const e of document.querySelectorAll('[data-tap]')) e.removeAttribute('data-tap'); const vis = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('[aria-hidden=true]')) return false; return true; }; let i = 0; return [...document.querySelectorAll('button,[role=button],[role=link],[role=radio],[role=checkbox],[role=switch],input[type=checkbox]')].filter((e) => vis(e) && !e.closest('[role=tablist]')).map((e) => { e.setAttribute('data-tap', String(i)); return { i: i++, label: (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 60), off: e.getAttribute('aria-disabled') === 'true' || e.disabled, chosen: e.getAttribute('aria-checked') === 'true' || e.getAttribute('aria-selected') === 'true' }; }); });
   const state = (g) => g.evaluate(() => { const n = globalThis.__app.nav; return JSON.stringify(n.getRootState(), (k, v) => (k === 'key' ? undefined : v)).length + '|' + document.getElementById('root').parentElement.innerText + '|' + document.getElementById('root').innerHTML.replace(/ data-tap="\d+"/g, '') + '|' + document.querySelectorAll('[aria-checked=true],[aria-selected=true],[aria-expanded=true],input:checked').length + '|' + (globalThis.__alerts?.length ?? 0) + '|' + (globalThis.__shared?.length ?? 0) + '|' + (globalThis.__opened?.length ?? 0) + '|' + scrollY; });

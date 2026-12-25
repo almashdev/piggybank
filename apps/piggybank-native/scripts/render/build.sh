@@ -7,7 +7,7 @@ tar -C "$APP" --exclude=./node_modules --exclude=./.expo --exclude=./ios --exclu
 cp "$HERE/metro.config.js" "$W/metro.config.js"; cp -r "$HERE/stubs" "$W/render-stubs"
 if [ ! -d "$W/node_modules/react-native-web" ]; then
   [ -d "$W/node_modules" ] || cp -al "$APP/node_modules" "$W/node_modules"
-  (cd "$W" && npm i --no-save --no-audit --no-fund --legacy-peer-deps react-native-web@0.21.0 react-dom@19.1.0)
+  (cd "$W" && npm i --no-save --no-audit --no-fund --legacy-peer-deps react-native-web@0.21.4 react-dom@19.3.0)
 fi
 cd "$W"
 node -e "
@@ -16,6 +16,6 @@ j.expo.extra.apiBase='/api/m/v1';j.expo.web={bundler:'metro',output:'single'};j.
 if(process.env.RENDER_FLAGS)Object.assign(j.expo.extra.flags,JSON.parse(process.env.RENDER_FLAGS));
 fs.writeFileSync('app.json',JSON.stringify(j));
 // a phone's own title bar keeps its buttons off the edge; the web one does not
-fs.writeFileSync('src/nav.tsx',fs.readFileSync('src/nav.tsx','utf8').replace('headerRight: right','headerRight: () => { const V = require(\'react-native\').View, R = right as any; return <V style={{ paddingRight: 12 }}><R /></V>; }'));
-fs.appendFileSync('index.ts','\nimport { navRef as __n, screenNames as __s } from \'./src/nav\';\n(globalThis as any).__app = { nav: __n, names: __s };\n');"
+fs.writeFileSync('src/nav.tsx',fs.readFileSync('src/nav.tsx','utf8').replace('headerRight: right','headerRight: () => { const V = require(\'react-native\').View; return <V style={{ paddingRight: 12 }}>{right()}</V>; }'));
+fs.appendFileSync('index.ts','\nimport { navRef as __n, screenNames as __s, openIn as __o } from \'./src/nav\';\nimport { frameOf as __f } from \'./src/ui/frame\';\n(globalThis as any).__app = { nav: __n, names: __s, open: __o, frame: __f };\n');"
 CI=1 npx expo export --platform web --clear --output-dir "$W/../dist"
