@@ -28,6 +28,36 @@
       ]
     },
     {
+      "title": "Move a dispute along",
+      "scenes": [
+        {
+          "caption": "Read the reason and the files first: each opening is logged. Then choose the status, write a short note the person sees and press Update."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open Disputes and find one that is open.",
+            "Read its timeline and say in one sentence what happens next."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Answer about a card in the post",
+      "scenes": [
+        {
+          "caption": "Physical cards shows where each order is, with its tracking number once it is shipped. Tell the person what you see and nothing more. The card works after the person activates it with their PIN."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open Physical cards and find an order that is shipped.",
+            "Write the one line you would send to the person."
+          ]
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {
@@ -124,6 +154,26 @@
       ],
       "answer": 1,
       "explain": "The case then shows that the next step is theirs."
+    },
+    {
+      "prompt": "You move a dispute to its next step. What does the person see?",
+      "options": [
+        "Nothing",
+        "The new status and your note",
+        "Your private notes"
+      ],
+      "answer": 1,
+      "explain": "Write the note in plain words."
+    },
+    {
+      "prompt": "A card is shipped. What can you tell the person?",
+      "options": [
+        "The address on file",
+        "A promised day",
+        "The state and the tracking number"
+      ],
+      "answer": 2,
+      "explain": "You cannot see the address, and we promise no day."
     }
   ]
 }

@@ -7,7 +7,7 @@
       "title": "Answering",
       "scenes": [
         {
-          "caption": "The cardholder page has six tabs: Summary, Money, Cards, Cases, Notes and Actions. Answer their messages in the Inbox. An Admin opens View account (read only) under Actions."
+          "caption": "The cardholder page has six tabs: Summary, Money, Cards, Cases, Notes and Account actions. Answer their messages in the Inbox. An Admin opens View account (read only) under Account actions."
         }
       ]
     },
@@ -20,6 +20,24 @@
       ]
     },
     {
+      "title": "Notes and data checks",
+      "scenes": [
+        {
+          "caption": "Notes on a cardholder are for the team only. Data checks lists accounts with something missing, such as terms that are not accepted or a card without a PIN."
+        },
+        {
+          "caption": "Remind them what to fix sends the person one message a day at most. Remind me later puts a warning off. It is correct needs your reason."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open Data checks and read the first line.",
+            "Open that cardholder and find the same note on the page."
+          ]
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {
@@ -27,19 +45,19 @@
           "visual": {
             "kind": "flow",
             "heading": "A deletion request",
-            "alt": "Three steps: the request arrives, the card is closed and confirmed by email, press Close this account",
+            "alt": "Three steps: the person asks, 30 days to change their mind, the account closes by itself",
             "steps": [
               {
                 "icon": "mail",
-                "label": "The request arrives"
+                "label": "The person asks"
               },
               {
                 "icon": "card",
-                "label": "The card is closed"
+                "label": "30 days to stop it"
               },
               {
                 "icon": "check",
-                "label": "Close this account"
+                "label": "It closes by itself"
               }
             ]
           }
@@ -139,6 +157,26 @@
       ],
       "answer": 0,
       "explain": "It goes back for someone else."
+    },
+    {
+      "prompt": "Who can read a note on a cardholder?",
+      "options": [
+        "The team only",
+        "The cardholder",
+        "Everyone on the site"
+      ],
+      "answer": 0,
+      "explain": "Still write it so that you could explain it."
+    },
+    {
+      "prompt": "A data check says a card has no PIN. What do you press?",
+      "options": [
+        "Close this account",
+        "It is correct",
+        "Remind them what to fix"
+      ],
+      "answer": 2,
+      "explain": "The person sets the PIN. We never set or ask for one."
     }
   ]
 }

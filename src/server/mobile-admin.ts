@@ -16,7 +16,7 @@ import { openAddress } from '@/features/card/address';
 import { learn } from '@/features/learn/server';
 import { checkMedia } from '@/integrations/social/media';
 import { deck } from '@/content/deck';
-import updates from '@/content/deck-updates.json';
+import { deckNews } from '@/content/deck-news';
 import catalogue from '../../emails/catalogue.json';
 import { fileStore } from './files';
 import { investorDeps, investorFeedItems } from './investor';
@@ -115,7 +115,7 @@ export const adminRoutes: Ext = async (req, path, body) => {
       await learn.save(s.sid, change).catch((e) => { throw refuse(e); });
       return {};
     }
-    case 'POST /admin/deck': { await staff(req); return { deck, updates }; }
+    case 'POST /admin/deck': { await staff(req); return { deck, updates: deckNews }; }
     case 'POST /admin/emails': { await staff(req); return { catalogue }; }
     // A referral partner: the private page key is made here, shown once, and only its hash is kept.
     case 'POST /admin/referrals/partner': {

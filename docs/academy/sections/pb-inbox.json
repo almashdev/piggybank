@@ -20,6 +20,36 @@
       ]
     },
     {
+      "title": "Photos, files and hidden numbers",
+      "scenes": [
+        {
+          "caption": "Photos and PDF files people send are in the conversation. Card numbers they type are hidden before you see the chat. Do not ask for them again."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open the Inbox and choose one channel above the list, then all of them again.",
+            "Open a conversation and find the part that says who the person is."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Work with the keys",
+      "scenes": [
+        {
+          "caption": "Press / to search from any page: a name, a case number, a transaction or the last four digits of a card. On a list, j and k move, Enter opens and r goes to the reply."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Press / and search for the name of a cardholder.",
+            "On the Inbox press j twice, then Enter."
+          ]
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {
@@ -139,6 +169,27 @@
       "answer": 3,
       "explain": "Telegram is the main call to action.",
       "joke": 1
+    },
+    {
+      "prompt": "A chat shows a hidden card number. What do you do?",
+      "options": [
+        "Ask the person to send it again",
+        "Answer the question without it",
+        "Ask a colleague for the number"
+      ],
+      "answer": 1,
+      "explain": "You never need the full number."
+    },
+    {
+      "prompt": "Which key opens the search from any page?",
+      "options": [
+        "/",
+        "j",
+        "The big red one under the desk"
+      ],
+      "answer": 0,
+      "explain": "Ctrl and K does the same.",
+      "joke": 2
     }
   ]
 }

@@ -112,6 +112,21 @@ sort: 12
 2. Press **Ask for this offer** and add the kind of service, dates, budget and a note. You get a quote; pay it as the request shows.
 3. Changed your mind? Press **Cancel request**. After the service, leave a review with **Send review**.
 
+## If you run a partner business {#business}
+> blurb: Your offers, requests, quotes and invoices.
+
+1. PiggyBank adds your email to your business. Sign in with it and open the business page of your account. You see only your own offers and requests.
+2. Under New offer write a title and what the cardholder gets, and press **Add offer**. **Hide offer** takes one off for a while, and **Show offer** brings it back.
+3. A request waits at the top, the longest first. Type your price, choose the coin and the network, and press **Send quote**. If you cannot take it, open **Decline** and press **Yes, decline**: the person is told.
+4. When the person has paid, the request says so and an invoice is made. Press **Download PDF** to keep it. Sales shows each month.
+5. To show your offers on your own website, ask us to add its address. The last line of your business page has the address to embed.
+
+> Good to know: cardholder emails are masked. Never ask a cardholder for a card number, a security code or a PIN.
+
+## The welcome prize game {#game}
+1. When the game is open, leave your email and guess how many cookies are in the jar. Every play wins one of the prizes on the page.
+2. The code comes by email. One play for each person.
+
 ## Add evidence to a dispute {#evidence}
 1. Open **Help**, find the dispute, open **Add evidence**, choose a JPEG, PNG or PDF and press **Add the file**. Up to 5 files of 10 MB each.
 

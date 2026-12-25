@@ -1,68 +1,107 @@
 import type { Deck } from '@almash/kit/src/learn/index.ts';
 
-// The investor deck's slides (kit learn): see docs/kit/guides-academy-deck.md in the platform repo. Every figure names
-// its source (the handoff pack and the build plan); fees, card numbers, traction and financials stay "to confirm"
-// until the issuer and real numbers confirm them. PiggyBank stands on its own: no other brand appears here.
+// The investor deck's slides (kit learn: DeckView for an Admin, PitchDeck in features/investor for an investor). An investor
+// reads every word of it, sources included: plain language, no file names, no builder notes (investor-library.test.ts).
+// A figure the owner or the issuer has not confirmed says "to confirm". PiggyBank stands on its own: no other brand appears.
 export const deck: Deck = {
   business: 'PiggyBank',
   title: 'PiggyBank: investor deck',
-  asOf: '2026-12-24',
+  asOf: '2026-12-25',
   slides: [
-    { kind: 'title', title: 'PiggyBank', subtitle: 'A crypto card you order, top up and control in Telegram and on the web, with one fee, points and a concierge discount service.' },
+    { kind: 'title', title: 'PiggyBank', subtitle: 'A crypto card you order, top up and control in Telegram, on the web and on your phone, with one fee on top-ups, points and a concierge service.' },
     { kind: 'points', title: 'The problem', points: [
-      'People who hold crypto want to spend it without a long sign-up.',
+      'People who hold crypto want to spend it at ordinary shops without hidden costs.',
       'The loudest complaint about crypto cards is frozen money and silent support.',
       'Businesses that want to offer a card or discounts to their own customers have no ready, branded way to do it.'
     ] },
     { kind: 'points', title: 'Our answer', points: [
-      'The card is ordered through the PiggyBank Telegram bot, the main call to action on the site.',
-      'One fee: 4 percent on a top-up, shown before every payment. Rewards in points with a fixed value.',
-      'A card people control themselves: freeze, limits, single-use cards, disputes and statements, in the bot and on the web.',
-      'A concierge: discounted services for cardholders, paid in crypto, also sold to other businesses under licence.'
+      'A card that starts in a Telegram chat. The account is made there in one tap.',
+      'One fee on spending money: 4 percent of a top-up, shown before every payment.',
+      'A card people control themselves: freeze, limits, single-use cards, disputes and statements.',
+      'A written promise when we restrict an account: a case the person can see, a reply in 24 hours and a decision in 5 business days.',
+      'A concierge that sells discounted services to cardholders, also licensed to other businesses under their own brand.'
     ] },
-    { kind: 'points', title: 'The product today', points: [
-      'Our own card platform: a money ledger, crypto top-ups with a locked rate, card controls, points, three tiers and disputes.',
-      'A public site with sourced facts on coins, networks and top-ups, a status page and a transparency page.',
-      'Team portal: one work list, one inbox for every channel, a full page per cardholder, cases with dates.',
-      'Admin: a second Admin for large money changes, accounting, social posts with approval, settings and health.',
-      'Card data stays with the issuer: the full card number, security code and PIN are never stored by us.'
-    ], note: 'From docs/releases/r5-card.md and r6.md. The live issuer connection waits for the issuer to share its API; until then a test issuer runs behind one setting.' },
+    { kind: 'points', title: 'The card platform', points: [
+      'Our own money ledger: every movement has two sides that must agree.',
+      'Crypto top-ups with the rate locked for 15 minutes. Every deposit is credited or looked at by a person.',
+      'Points on what people spend, three tiers, and a numbered metal card at the top.',
+      'Free disputes, with the state shown step by step.',
+      'The full card number, security code and PIN stay with the card issuer. We never store them.'
+    ] },
     { kind: 'figures', title: 'The card in numbers', figures: [
-      { label: 'Funding fee, the only fee on spending money', value: '4%', source: 'docs/product/CARD_SPEC.md, section 3.7' },
-      { label: 'Tiers', value: '3', source: 'docs/product/CARD_SPEC.md, section 3.1' },
-      { label: 'Points per dollar, by tier', value: '1, 2 or 4', source: 'docs/product/CARD_SPEC.md, section 3.1' },
-      { label: 'Numbered metal Vault cards', value: '100', source: 'docs/product/CARD_SPEC.md, section 3.1' }
-    ], note: 'All of these are settings an Admin can change, with a version and an audit entry.' },
-    { kind: 'points', title: 'Revenue model', points: [
-      'The funding fee: 4 percent of every top-up.',
-      'Paid tiers: Truffle at $99 a year, Vault at $799 once with 12 months.',
-      'Concierge: a margin on discounted services bought by cardholders.',
-      'Licensing: monthly licence invoices to businesses that run the concierge under their own brand.',
-      'The share of card interchange and the issuer costs: to confirm with the issuer.'
-    ], note: 'Prices: docs/product/CARD_SPEC.md, section 8. Licensing and licence invoices are release R4 in docs/handoff/BUILD_PLAN.md.' },
+      { label: 'Fee on a top-up, the only fee on spending money', value: '4%', source: 'our price list' },
+      { label: 'Tiers', value: '3', source: 'our price list' },
+      { label: 'Points per dollar, by tier', value: '1, 2 or 4', source: 'our rewards terms' },
+      { label: 'Numbered metal Vault cards', value: '100', source: 'our price list' }
+    ], note: 'An Admin can change these. A change that is worse for cardholders is announced 60 days ahead.' },
+    { kind: 'points', title: 'One account, three places', points: [
+      'Telegram: order, top up, freeze and ask for help in the chat, or open the whole account inside Telegram.',
+      'Web: the same account in a browser, with statements and spending by month.',
+      'Phone: one app for iPhone, iPad and Android, written and tested. It does every account action of the website and waits for our store accounts.',
+      'Sign-in with Telegram, an email link or a passkey, which is your finger, face or device PIN.'
+    ] },
+    { kind: 'points', title: 'How we answer people', points: [
+      'One inbox for Telegram, website chat, account support, cases and social media, with the longest wait first.',
+      'Software agents, one for each team role. The support agent answers simple questions. The others prepare work for a person.',
+      'Lost money, a blocked card or fraud always goes to a person at once.',
+      'An agent cannot move money, change a card or a limit, or decide a case. Each agent stays off until an Admin starts it.',
+      'Every team member trains in our academy, with a guide for each role.'
+    ] },
+    { kind: 'points', title: 'How people find us', points: [
+      'Search pages about coins, networks, top-ups, places and comparisons. Each fact has a source and a date.',
+      'Social posts planned a month ahead. A person approves the exact text before it goes out.',
+      'Referrals: cardholders earn a share of what their friends spend, paid to their card balance.',
+      'A growth desk for the jobs of the week, sites that link to us, community posts and planned campaigns.',
+      'A lead report that shows which source brings people, and what became of them.'
+    ] },
     { kind: 'figures', title: 'Search reach', figures: [
-      { label: 'Launch sitemap', value: '1,780 pages', source: 'docs/handoff/SEO_PAGES.md, header table' },
-      { label: 'Addressable search page addresses', value: '261.7 million', source: 'docs/handoff/SEO_PAGES.md, header table' }
-    ], note: 'Coin, network, comparison and top-up pages; each fact on a page names its source.' },
+      { label: 'Coins and tokens with a page on our site', value: '10,220', source: 'our own count of the coin list' },
+      { label: 'Visits from search', value: 'to confirm', source: 'search reports, once the site is open' }
+    ], note: 'A page is offered to search engines only after it passes our quality rules.' },
+    { kind: 'points', title: 'Safety', points: [
+      'The team signs in with a second step. Money settings and larger refunds need two Admins.',
+      'Every sensitive action is written to a log that shows if a line was changed later.',
+      'Referral pay between linked accounts is held until a person has looked at it.',
+      'Our own security review and a second review of money and sign-in were done in November and December 2026. The findings were fixed.',
+      'A person can delete the account alone. It closes after 30 days and personal data is erased.'
+    ], note: 'These were our own reviews. An outside security test is still to be booked.' },
+    { kind: 'points', title: 'Revenue model', points: [
+      'The top-up fee: 4 percent of every top-up.',
+      'Paid tiers: Truffle at $99 a year, Vault at $799 once with 12 months.',
+      'Concierge: a margin on discounted services that cardholders buy.',
+      'Licensing: a monthly invoice to businesses that run the concierge under their own brand. The monthly amount is to confirm.',
+      'The share of card interchange and the cost of the issuer: to confirm with the issuer.'
+    ] },
+    { kind: 'points', title: 'The books', points: [
+      'The card business, concierge sales and licences are booked by themselves, at the exchange rate of the day.',
+      'Bills need a second Admin before they are paid.',
+      'We see income, costs and margin for each cardholder and each sign-up month.',
+      'Each month we can publish what we owe cardholders and what we hold.'
+    ] },
+    { kind: 'points', title: 'Where we are today', points: [
+      'Built and tested: the card platform, the Telegram bot, the website, the phone app, the team portal and the concierge.',
+      'Not open to the public yet.',
+      'Waiting for: our own server, the live connection to the card issuer, and our app store accounts.'
+    ] },
     { kind: 'figures', title: 'Traction', figures: [
-      { label: 'Cardholders', value: 'to confirm', source: 'Team portal, Cardholders, once the issuer API is live' },
-      { label: 'Concierge requests', value: 'to confirm', source: 'Admin, Concierge, once live' }
+      { label: 'Cardholders', value: 'to confirm', source: 'our account list, once we are open' },
+      { label: 'Top-ups in a month', value: 'to confirm', source: 'our books, once we are open' },
+      { label: 'Concierge orders', value: 'to confirm', source: 'our order list, once we are open' }
     ] },
-    { kind: 'points', title: 'Operations', points: [
-      'A small support team answers every channel in one inbox; automatic answers wait while a person is talking.',
-      'Every restriction on an account opens a case the cardholder can see, with a date for the reply and the decision.',
-      'Every fact on the site has a source and a checked-on date.',
-      'Team accounts use a second sign-in step; every sensitive change is in the audit log.',
-      'Each role trains in the academy.'
+    { kind: 'points', title: 'What comes next', points: [
+      'Open the website and the bot on our own server.',
+      'Connect the live card issuer and issue the first cards.',
+      'Send the phone app to the two app stores.',
+      'Sign the first licensed partner business.',
+      'Phone wallets, when the issuer supports them.'
     ] },
-    { kind: 'points', title: 'Roadmap', points: [
-      'The card platform live on the issuer API.',
-      'Apps for iOS and Android under PiggyBank\'s own developer account.',
-      'The concierge widget and business-admin portal, then white label and licensing.',
-      'Games, rewards and more languages.'
-    ], note: 'From docs/handoff/BUILD_PLAN.md, releases R2 to R5.' },
-    { kind: 'text', title: 'Risks we name', body: 'The card depends on the issuer and its API, and app stores may refuse a card app without identity checks (docs/handoff/OPEN_QUESTIONS.md). Both are tracked as open questions with a default.' },
-    { kind: 'text', title: 'The ask', body: 'The amount, its use and the terms are to confirm with the owner before this deck is shared.' },
+    { kind: 'points', title: 'Risks we name', points: [
+      'We depend on one card issuer and its connection.',
+      'An app store may refuse a crypto card app. The website and Telegram work without one.',
+      'Rules for crypto cards differ by country and can change.',
+      'The plan earns money only if the issuer costs less for each dollar than what is left of our fee. That cost is to confirm.'
+    ] },
+    { kind: 'text', title: 'The ask', body: 'The amount, its use and the terms are to confirm.' },
     { kind: 'updates', title: 'Latest updates', count: 3 }
   ]
 };

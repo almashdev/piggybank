@@ -160,6 +160,22 @@
       "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open the concierge page to see offers for cardholders.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Press <b class=\"gd-ui\">Ask for this offer</b> and add the kind of service, dates, budget and a note. You get a quote; pay it as the request shows.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Changed your mind? Press <b class=\"gd-ui\">Cancel request</b>. After the service, leave a review with <b class=\"gd-ui\">Send review</b>.</div></li></ol></div>"
     },
     {
+      "slug": "business",
+      "kind": "chapter",
+      "title": "If you run a partner business",
+      "blurb": "Your offers, requests, quotes and invoices.",
+      "body_md": "1. PiggyBank adds your email to your business. Sign in with it and open the business page of your account. You see only your own offers and requests.\n2. Under New offer write a title and what the cardholder gets, and press **Add offer**. **Hide offer** takes one off for a while, and **Show offer** brings it back.\n3. A request waits at the top, the longest first. Type your price, choose the coin and the network, and press **Send quote**. If you cannot take it, open **Decline** and press **Yes, decline**: the person is told.\n4. When the person has paid, the request says so and an invoice is made. Press **Download PDF** to keep it. Sales shows each month.\n5. To show your offers on your own website, ask us to add its address. The last line of your business page has the address to embed.\n\n> Good to know: cardholder emails are masked. Never ask a cardholder for a card number, a security code or a PIN.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">PiggyBank adds your email to your business. Sign in with it and open the business page of your account. You see only your own offers and requests.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Under New offer write a title and what the cardholder gets, and press <b class=\"gd-ui\">Add offer</b>. <b class=\"gd-ui\">Hide offer</b> takes one off for a while, and <b class=\"gd-ui\">Show offer</b> brings it back.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">A request waits at the top, the longest first. Type your price, choose the coin and the network, and press <b class=\"gd-ui\">Send quote</b>. If you cannot take it, open <b class=\"gd-ui\">Decline</b> and press <b class=\"gd-ui\">Yes, decline</b>: the person is told.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">4</span><div class=\"gd-t\">When the person has paid, the request says so and an invoice is made. Press <b class=\"gd-ui\">Download PDF</b> to keep it. Sales shows each month.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">5</span><div class=\"gd-t\">To show your offers on your own website, ask us to add its address. The last line of your business page has the address to embed.</div></li></ol></div><aside class=\"gd-box\"><span class=\"gd-lbl\">Good to know</span><div>cardholder emails are masked. Never ask a cardholder for a card number, a security code or a PIN.</div></aside>"
+    },
+    {
+      "slug": "game",
+      "kind": "chapter",
+      "title": "The welcome prize game",
+      "blurb": "",
+      "body_md": "1. When the game is open, leave your email and guess how many cookies are in the jar. Every play wins one of the prizes on the page.\n2. The code comes by email. One play for each person.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">When the game is open, leave your email and guess how many cookies are in the jar. Every play wins one of the prizes on the page.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">The code comes by email. One play for each person.</div></li></ol></div>"
+    },
+    {
       "slug": "evidence",
       "kind": "chapter",
       "title": "Add evidence to a dispute",

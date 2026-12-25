@@ -1,13 +1,13 @@
 {
   "slug": "pb-admin-setup",
-  "title": "Settings, facts and the concierge",
+  "title": "Settings, the concierge and licensing",
   "blurb": "Change the site without a deploy.",
   "lessons": [
     {
       "title": "Settings and facts",
       "scenes": [
         {
-          "caption": "Save settings row by row. Every fact has a value, a source and a checked-on day; Save fact, or Remove."
+          "caption": "Search a setting, change it and press Save all once. Every fact has a value, a source and a checked-on day; Save fact, or Remove."
         }
       ]
     },
@@ -32,6 +32,39 @@
       "scenes": [
         {
           "caption": "A change that is worse for cardholders is announced and starts 60 days later by itself. You see it under Transparency and can cancel it until then."
+        }
+      ]
+    },
+    {
+      "title": "Licensing",
+      "scenes": [
+        {
+          "caption": "A licensee is a business that runs the concierge under its own brand. Add it on Concierge, then open Licensing: brand and plan, a key for its website, and its monthly invoice."
+        },
+        {
+          "caption": "A key is shown once. Switch off stops it at once. A licensee sees only its own offers and orders."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open Licensing and read one licensee from top to bottom.",
+            "Find out when its last invoice was paid."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Agents and alerts by role",
+      "scenes": [
+        {
+          "caption": "Under Agents you switch the agent of a role on or off and read what each run did. Under Staff alerts you choose which role hears about what, and the quiet hours."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open Agents and read what is still missing for an agent that is off.",
+            "Open Staff alerts and check who hears about a new case."
+          ]
         }
       ]
     },
@@ -83,11 +116,11 @@
           "visual": {
             "kind": "icons",
             "heading": "Setup at a glance",
-            "alt": "Settings row by row, Concierge for businesses and tokens, Audit log, Tax, codes and invoices",
+            "alt": "Settings with one save, Concierge for businesses and tokens, Audit log, Tax, codes and invoices",
             "items": [
               {
                 "icon": "cog",
-                "text": "Settings: row by row"
+                "text": "Settings: search, then Save all"
               },
               {
                 "icon": "globe",
@@ -157,6 +190,26 @@
       ],
       "answer": 2,
       "explain": "With its percent off, uses and last day."
+    },
+    {
+      "prompt": "A licensee lost its key. What do you do?",
+      "options": [
+        "Read the old key to them",
+        "Switch off the old key and make a new one",
+        "Send your own password"
+      ],
+      "answer": 1,
+      "explain": "A key is shown once and cannot be read again."
+    },
+    {
+      "prompt": "What can no agent ever do?",
+      "options": [
+        "Suggest a text",
+        "Read a conversation",
+        "Move money or change a card"
+      ],
+      "answer": 2,
+      "explain": "Those stay with a person."
     }
   ]
 }

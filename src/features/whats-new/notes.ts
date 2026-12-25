@@ -2,6 +2,15 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25', date: '2026-12-25', summary: 'New guides and short lessons, and four things you may have missed.',
+    items: [
+      'Admins: Leads has a Dashboard. It shows where people come from, the accounts they made and the cards they got.',
+      'Alerts about the same person stand on one card: a visit, a chat and a form are no longer three.',
+      'Social has a Monthly plan. Next month is written ahead on the 20th, and you read, change and approve it there.',
+      'The welcome prize game is now a cookie jar: people guess the cookies, then see their prize. The prizes and chances are the same.',
+      'The guide has new chapters on data checks, licensing, visitors and Guide me. Growth has a guide of its own.',
+      'The academy has short new lessons with something to try. A section you passed stays passed.'
+    ] },
   { release: 'p2026-12-24', date: '2026-12-24', summary: 'One list of work, one inbox, and clear approvals.',
     items: [
       'Today is one list of everything that waits, late work first. Inbox holds Telegram, website chat, support, cases and social.',
@@ -40,3 +49,13 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'My bug reports lists what you sent and whether it is fixed.',
     ] },
 ];
+
+// Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
+export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2026-12-25': ['admin#lead-dashboard', 'staff#alerts', 'staff#social', 'admin#game', 'staff#data-checks', 'admin#licensing', 'staff#visitors', 'staff#guide-me', 'growth#week'],
+  'p2026-12-24': ['staff#inbox', 'staff#cardholders', 'staff#passkeys', 'admin#settings', 'admin#books', 'cardholder#delete'],
+  'p2026-12-24-agents': ['staff#agents', 'admin#agents'],
+  'p2026-12-19-ports': ['cardholder#lost', 'cardholder#getting-started'],
+  'p2026-12-19': ['staff#alerts'],
+  'p2026-12-05': ['staff#search', 'staff#live-now', 'admin#getting-started']
+};

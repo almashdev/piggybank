@@ -28,6 +28,36 @@
       ]
     },
     {
+      "title": "Where leads come from",
+      "scenes": [
+        {
+          "caption": "Admins open Leads, then Dashboard. Each source shows the people, the accounts they made and the cards they got. Everything one person does stands on one alert card, so one visitor is not three."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "If you are an Admin, open the dashboard for 30 days and find the source with the most cards.",
+            "If not, open Alerts and find a card with more than one line."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The social plan",
+      "scenes": [
+        {
+          "caption": "On the 20th the posts of next month are written for every channel. Read them under Monthly plan, change the words or ask for a new version. An approver approves them, then they move to the queue. A new file or an edit needs a new approval."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open Social, then Monthly plan.",
+            "Read one post aloud. Change one word that you would not say."
+          ]
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {
@@ -124,6 +154,37 @@
       ],
       "answer": 0,
       "explain": "A claimed lead nobody writes to is lost."
+    },
+    {
+      "prompt": "One source brings 200 people and no accounts. Another brings 10 people and 4 accounts. Where do you put your time?",
+      "options": [
+        "The one with 200",
+        "The one with 4 accounts",
+        "Neither"
+      ],
+      "answer": 1,
+      "explain": "Accounts count, not visits."
+    },
+    {
+      "prompt": "When are next month's posts written?",
+      "options": [
+        "On the 20th",
+        "On the last night, in a hurry",
+        "Never"
+      ],
+      "answer": 0,
+      "explain": "So there is time to read them.",
+      "joke": 1
+    },
+    {
+      "prompt": "You change a post that was approved. What happens?",
+      "options": [
+        "It goes out as it is",
+        "Nothing",
+        "It needs a new approval"
+      ],
+      "answer": 2,
+      "explain": "An approval is for the exact words and files."
     }
   ]
 }

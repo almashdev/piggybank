@@ -60,7 +60,8 @@
       "sections": [
         "pb-basics",
         "pb-card-safety",
-        "pb-growth-desk"
+        "pb-growth-desk",
+        "pb-growth-week"
       ]
     }
   ]

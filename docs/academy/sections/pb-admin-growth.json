@@ -36,6 +36,35 @@
       ]
     },
     {
+      "title": "Close a month",
+      "scenes": [
+        {
+          "caption": "The card business, invoices and commissions are booked by themselves. You add the rest under Manual entries, compare each statement, then close the month. An entry is never changed: it is reversed."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open Accounting and look at the profit and loss of last month.",
+            "Open Bills and rates and check that no daily rate is missing."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The welcome prize game",
+      "scenes": [
+        {
+          "caption": "A visitor guesses the cookies in the jar and sees a prize. The draw is made on our server, so the guess changes nothing. Add only prizes we will honour."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open Prize game and work out the chance of one prize: its weight divided by all weights."
+          ]
+        }
+      ]
+    },
+    {
       "title": "See it",
       "scenes": [
         {
@@ -159,6 +188,37 @@
       "answer": 3,
       "explain": "Mark done when one is done.",
       "joke": 1
+    },
+    {
+      "prompt": "You find a wrong entry in the books. What do you do?",
+      "options": [
+        "Delete it",
+        "Reverse it and write the right one",
+        "Leave it"
+      ],
+      "answer": 1,
+      "explain": "The books keep every entry."
+    },
+    {
+      "prompt": "Who can approve a bill you added?",
+      "options": [
+        "You",
+        "A cardholder",
+        "Another Admin"
+      ],
+      "answer": 2,
+      "explain": "Two people look at every bill."
+    },
+    {
+      "prompt": "Does a good guess in the cookie jar give a better prize?",
+      "options": [
+        "Yes",
+        "No, the server draws the prize",
+        "Only if you say please to the jar"
+      ],
+      "answer": 1,
+      "explain": "Each prize has a fixed chance.",
+      "joke": 2
     }
   ]
 }

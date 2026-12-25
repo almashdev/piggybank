@@ -30,11 +30,12 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 | **Referral partners** | Partners, their rates and payouts |
 | **Campaigns** | Marketing emails |
 | **Usage** | The last 30 days |
+| **KPIs** and **Reports** | The key counts, and the last 30 days day by day |
 | **Careers** | Roles, applications and interviews |
 | **Documents to sign** | Send a document, get the signed PDF back |
 | **Saved replies** | Ready answers for the inbox |
 | **Investors** | People, documents and updates of the investor portal |
-| **Prize game** | Prizes and redeeming codes |
+| **Prize game** | The prizes of the cookie jar game, and redeeming codes |
 | **Health and owner steps** | Background jobs and what the owner still has to do |
 | **Self-healing** | What the site fixed by itself, what needs you, the fix library and site errors |
 | **Agents** | One agent for each staff role: the switch, extra instructions and what each run did |
@@ -52,9 +53,29 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 3. To check an account, type the balance on its statement and press **Compare**.
 4. The card business is posted once a day, after the day is over.
 
-## Profit and licensing {#profit}
+## Profit {#profit}
 1. Open **Profit** to see income, costs and margin per cardholder and per sign-up month.
-2. Open **Licensing** to set a licensee's brand, monthly fee and email domain, and to press **Make a key** or **Switch off** a key. Its invoice is made every month and reminders go out by themselves.
+2. A minus means the person costs more than they bring. Look at the points and the referral pay first.
+
+## Licensing {#licensing}
+> blurb: Other businesses that run the concierge under their own brand.
+
+1. Add the business on **Concierge** first. It then shows on **Licensing**.
+2. Open **Brand and plan** and set the name it shows, the monthly fee and the domain its emails come from. Press **Save**. A super admin marks the domain as verified.
+3. Its website needs a key: say what the key is for and press **Make a key**. The key is shown once. **Switch off** stops one at once.
+4. The invoice is made every month and paid in crypto. Reminders go out by themselves, and a late one is marked.
+
+> Important: a licensee sees only its own offers and orders. It never sees a cardholder's email.
+
+## Where leads come from {#lead-dashboard}
+1. Open **Leads**, then **Dashboard**. Choose today, 7, 30 or 90 days, or all time.
+2. Each source shows the people, the accounts they made, the cards they got and the money. The welcome prize game has its own table.
+3. Compare two ranges before you decide. A source with three people says nothing yet.
+
+## The welcome prize game {#game}
+1. Open **Prize game**. Write a prize you will honour and its weight, and press **Add prize**. The chance is its weight divided by the total of all weights.
+2. A visitor guesses how many cookies are in the jar, then sees the prize. The draw is made on our server; the guess changes nothing. The code comes by email.
+3. When a person brings a code, type it under Redeem a code and press **Mark as used**.
 
 ## Transparency and terms {#transparency}
 1. Open **Transparency**. Publish the month: balances, points, what is held, who checked it and the document.
@@ -85,6 +106,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 1. Open **SEO and facts**. Every fact on the site has a value, a source and the day it was checked.
 2. Fill Add or update a fact and press **Save fact**. **Remove** takes one off.
 3. Keep redirects with **Save redirect**.
+4. With Google Search Console connected, the page shows the words people searched and which pages need new text.
 
 > Important: a fact without a source is never published. Never write a fee or a limit the card issuer has not confirmed.
 
@@ -115,7 +137,7 @@ For a super admin: open **Team**.
 ## Self-healing {#self-healing}
 > blurb: What the site fixed by itself, and what needs you.
 
-**Self-healing** shows what the site fixed by itself and what it could not. **Needs you** lists each problem no fix cleared, with what was tried. Fix the cause, then press **Resolve** with one line on what fixed it, or **Save as fix** to add the fix to the library so the site runs it next time. A fix that fails 4 times in a row switches itself off: switch it on again once the cause is fixed. Money is never fixed automatically: a card top-up, the ledger, a payout or a concierge payment always comes to you. Below the fixes, **Site errors, last 3 days** lists the real errors of the site's own code, with no names, addresses or numbers.
+**Self-healing** shows what the site fixed by itself and what it could not. **Needs you** lists each problem no fix cleared, with what was tried. Fix the cause, then press **Resolve** with one line on what fixed it, or **Save as fix** to add the fix to the library so the site runs it next time. A fix that fails 4 times in a row switches itself off: switch it on again once the cause is fixed. Money is never fixed automatically: a card top-up, the ledger, a payout or a concierge payment always comes to you. It also shows if search engines met errors on our pages in the last 24 hours. Below the fixes, **Site errors, last 3 days** lists the real errors of the site's own code, with no names, addresses or numbers.
 
 ## Agents {#agents}
 > blurb: Switch an agent on or off, read what it did, and what it can never do.

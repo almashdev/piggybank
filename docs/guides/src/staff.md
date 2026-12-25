@@ -72,7 +72,13 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 3. Write what happened and press **Add note**. Set the status and press **Set status**.
 4. Several at once: tick the rows, then choose the action in the bar that appears.
 5. Filters and sorting are kept in the address. Press **Save this view** to keep a filter you use often.
-6. Admins: press **Dashboard** at the top of Leads to see where leads come from and what became of them.
+6. To write to a person who left an email, use the email box on the lead: type a subject and a message and send. It goes out in our own look, signed with your first name, and stays on the lead.
+7. Everything one person does stands on one card under **Alerts**: a visit, a chat and a form are one card, not three.
+
+### Where leads come from (Admins)
+1. Open **Leads** and press **Dashboard**. Choose today, 7, 30 or 90 days, or all time.
+2. Read a row from left to right: the source, the people who came, the accounts they made and the cards they got. The money and the welcome prize game are below.
+3. A source with many people and few accounts needs a better page. A source with few people and many accounts needs more of your time.
 
 ## Help a cardholder {#cardholders}
 > blurb: One page per person, in six tabs.
@@ -96,7 +102,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 > Watch out: never write or change a review. Only reviews from real customers are published.
 
 ## Alerts and bugs {#alerts}
-1. Open **Alerts** and press **Mark all as seen** when you have read them.
+1. Open **Alerts** and press **Mark all as seen** when you have read them. Alerts about the same person stand on one card, the oldest line first.
 2. Something broken? Open **Report a bug**, say which page and what happened, and press **Send report**.
 
 ## Work with the agents {#agents}
@@ -121,6 +127,10 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 ## Your own alerts {#notifications}
 1. Open **My notifications**. Turn **Push alerts** and the **Daily summary email** on or off, and pick **Quiet from** and **Quiet until** so push stays silent overnight. Press **Save**.
 2. Sign-in codes and security notices always arrive.
+
+## Guide me, step by step {#guide-me}
+1. Press **Guide me** in the menu and choose a job, such as answering the next person. The page shows you each step in its place.
+2. **What's new** in the menu lists the latest changes. After an update it opens once by itself: read it to the end, then press **Got it**.
 
 ## If something goes wrong {#problems}
 > kind: reference
@@ -157,7 +167,8 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 1. Open **Social**. The queue is a week calendar. Open a post to see exactly what each channel will show.
 2. If you are a social approver, press **Approve this text** or **Ask for changes**. To approve several, tick them in the calendar and use the bar that appears. A post that needs a fix or a file cannot be ticked.
 3. Image and video posts need their file first: use **Add the file** on the post.
-4. Comments and direct messages that need a person are in the **Inbox**. Never promise a refund or discuss a balance in public: ask the person to write to the bot.
+4. **Monthly plan** holds the posts of next month for every channel, written ahead on the 20th. Read them, change the words, or ask for a new version. An approver approves them; then they move to the queue.
+5. Comments and direct messages that need a person are in the **Inbox**. Never promise a refund or discuss a balance in public: ask the person to write to the bot.
 
 ## The growth desk {#growth}
 > blurb: For the growth role and Admins.
@@ -169,15 +180,23 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 5. Plan a campaign with a day, press **Send a test to me** and read it. An Admin approves it.
 6. Under **Agents** the Growth agent prepares for you: the round of the week, a better text for a post, a site that could list us. It never saves or posts anything itself.
 
-> Good to know: the growth role never sees a cardholder's messages, cards or money.
+> Good to know: the growth role never sees a cardholder's messages, cards or money. It has a guide of its own: choose the growth guide at the top of this page.
+
+## Visitors {#visitors}
+1. Open **Visitors** for the visits of today or the last 7, 30 or 90 days, with a map of the countries.
+2. We keep the country only, never the address. A visitor has no name until the person leaves an email or starts the bot.
 
 ## Live now {#live-now}
 1. Open **Live now** to see who is on the site this minute, the page they are on and where they came from.
 2. A visitor is a random id until they leave an email or start the bot. Then the row links to the lead.
 
 ## Data checks {#data-checks}
-1. Open **Data checks**. Each line is a record with something missing or wrong, and says what to do.
-2. Open the record, fix it, and the line goes away by itself.
+1. Open **Data checks**. Each line is a cardholder or a partner business with something missing or wrong, and says what to do. **Must fix** ones stop the account until they are fixed.
+2. Press **Remind them what to fix**. The person gets an update, a push, a bot message and an email, at most once a day.
+3. A warning can wait: press **Remind me later**. If the record is right as it is, write why and press **It is correct**.
+4. Once the person fixes it, the line goes away by itself. The same note shows when you open the cardholder.
+
+> Important: we never ask for a name, a phone number or identity documents here. The checks look only at things such as the accepted terms, the PIN and a delivery address.
 
 ## Townhall {#townhall}
 1. Open **Townhall** for the next team call. Read the agenda and press **Join the call** when it starts.
