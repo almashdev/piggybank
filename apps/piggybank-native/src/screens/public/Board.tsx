@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
+import { Animated, Easing, Text, View, useWindowDimensions } from 'react-native';
 import { HIT, motion, radius, space, type, useTheme } from '../../ui/theme';
 import { Card, H2, P, Pressy } from '../../ui/ui';
 import type { BoardSection, BoardStat } from '../../blocks';
@@ -74,10 +74,20 @@ export function BoardCard({ s }: { s: BoardSection }) {
 
 export function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   const { c } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const [w, setW] = useState(0);
+  const line = (i: number) => ({ borderTopWidth: i ? 1 : 0, borderColor: c.line });
+  // with large text on a narrow screen the columns get too thin for their words: each row then becomes a short list
+  const list = w > 0 && w / head.length / fontScale < 70;
   return (
-    <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.inner, overflow: 'hidden' }}>
-      {[head, ...rows].map((r, i) => (
-        <View key={i} style={{ flexDirection: 'row', backgroundColor: i === 0 ? c.surface : 'transparent', borderTopWidth: i ? 1 : 0, borderColor: c.line }}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.inner, overflow: 'hidden' }}>
+      {list ? rows.map((r, i) => (
+        <View key={i} style={{ padding: space.s, gap: 2, ...line(i) }}>
+          <Text style={{ color: c.text, fontSize: type.small, fontWeight: '700' }}>{r[0]}</Text>
+          {r.slice(1).map((cell, j) => <Text key={j} style={{ color: c.text, fontSize: type.small }}><Text style={{ color: c.text2 }}>{`${head[j + 1] ?? ''}: `}</Text>{cell}</Text>)}
+        </View>
+      )) : [head, ...rows].map((r, i) => (
+        <View key={i} style={{ flexDirection: 'row', backgroundColor: i === 0 ? c.surface : 'transparent', ...line(i) }}>
           {r.map((cell, j) => <Text key={j} style={{ flex: 1, padding: space.s, color: i === 0 ? c.text2 : c.text, fontSize: type.small, fontWeight: i === 0 || j === 0 ? '700' : '400' }}>{cell}</Text>)}
         </View>
       ))}

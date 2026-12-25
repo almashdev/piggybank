@@ -83,8 +83,8 @@ const layout = (g, tall) => g.evaluate(({ tall, safe }) => {
     const opens = e.closest('[role=link],a');   // a shortened line is fine where a tap opens all of it
     if (!opens && !e.dataset.fits && /ellipsis/.test(c.textOverflow) && e.scrollWidth > e.clientWidth + 2) say('shortened', e);
     if (!opens && c.webkitLineClamp !== 'none' && Number(c.webkitLineClamp) > 0 && e.scrollHeight > e.clientHeight + 4) say('shortened', e);
-    // a word broken in two: the same word on two lines
-    if (c.display !== 'inline') for (const n of e.childNodes) if (n.nodeType === 3) for (const m of n.textContent.matchAll(/[A-Za-z0-9$.,'%]{2,24}/g)) { const q = document.createRange(); q.setStart(n, m.index); q.setEnd(n, m.index + m[0].length); const rr = [...q.getClientRects()].filter((x) => x.width > 1); if (rr.length > 1 && Math.abs(rr[0].top - rr[rr.length - 1].top) > 4) { if (/^[0-9a-f]{12,}$/.test(m[0])) continue; say('word broken', e, ` at "${m[0]}"`); break; } }
+    // a word broken in two: the same word on two lines (an address longer than 24 letters has to break, and so does a link)
+    if (c.display !== 'inline' && !e.textContent.startsWith('https://')) for (const n of e.childNodes) if (n.nodeType === 3) for (const m of n.textContent.matchAll(/(?<![A-Za-z0-9$.,'%])[A-Za-z0-9$.,'%]{2,24}(?![A-Za-z0-9$.,'%])/g)) { const q = document.createRange(); q.setStart(n, m.index); q.setEnd(n, m.index + m[0].length); const rr = [...q.getClientRects()].filter((x) => x.width > 1); if (rr.length > 1 && Math.abs(rr[0].top - rr[rr.length - 1].top) > 4) { if (/^[0-9a-f]{12,}$/.test(m[0])) continue; say('word broken', e, ` at "${m[0]}"`); break; } }
     // text cut by a box around it that hides what is outside
     for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if (/(auto|scroll)/.test(s.overflowY)) break; if (s.overflowY === 'hidden' || s.overflowX === 'hidden') { const v = x.getBoundingClientRect(); if (v.width > 0 && v.height > 0 && v.height < innerHeight * 0.8 && (all.b > v.bottom + 3 || all.t < v.top - 3 || all.r > v.right + 3)) say('cut by its box', e); break; } }
     // what is scrolled under a bar is not on the screen
@@ -127,7 +127,7 @@ async function every(size, each, extra = {}) {
 }
 
 // The calls that only read, as the app makes them (every other POST changes something).
-const READ = /^\/(staff\/(read|learn\/section)|account\/(read|business|concierge|invoice|referral|settings|support\/log|confirm\/get)|admin\/(academy|accounting|cards\/simulator|deck|emails|investors)|investor\/(home|updates)|partner\/page|auth\/options|public\/(shell|search))$/;
+const READ = /^\/(staff\/(read|learn\/section)|account\/(read|delete\/state|business|concierge|invoice|referral|settings|support\/(log|file)|confirm\/get)|admin\/(academy|accounting|cards\/simulator|deck|emails|investors)|investor\/(home|updates)|partner\/page|auth\/options|public\/(shell|search))$/;
 
 if (mode === 'look') {
   for (const size of arg('size', ['se', 'phone', 'max', 'large', 'side', ...DUO, 'duolarge', 'duoopenlarge', 'ipad', 'land', 'split', 'slide'].join()).split(',')) {
@@ -233,7 +233,7 @@ if (mode === 'record') {
   }
   for (const [n, who] of Object.entries(WHO)) { const g = await open('phone', 'card', { route, who }); await page(g, 'card', n); await g.context().close(); }
   let text = JSON.stringify(all, null, 1);
-  text = text.replaceAll('@mail.example.test', '@example.test').replaceAll(S.base, 'https://piggybank.cards').replaceAll(S.base.replace(/^https?:\/\//, ''), 'piggybank.cards').replaceAll(F.partner.secret, 'A'.repeat(43)).replace(/\b(\w+ )?Blowfish\b/g, (_, w) => (w === 'own ' ? 'own' : `${w ?? ''}issuer`)).replace(/faketx_[0-9a-f]+/g, 'sample_transaction').replace(/\b[0-9a-f]{64}\b/g, 'sample');
+  text = text.replaceAll('@mail.example.test', '@example.test').replaceAll(S.base, 'https://piggybank.cards').replaceAll(S.base.replace(/^https?:\/\//, ''), 'piggybank.cards').replaceAll(F.partner.secret, 'A'.repeat(43)).replace(/\b(\w+ )?Blowfish\b/g, (_, w) => (w === 'own ' ? 'own' : `${w ?? ''}issuer`)).replace(/faketx_[0-9a-f]+/g, 'sample_transaction').replace(/(\b|0x)[0-9a-f]{64}\b/g, 'sample');
   for (const [k, v] of Object.entries({ card: F.card, biz: F.biz, amy: F.amy, investor: F.investor, staff: S.staff.pb_staff_dev })) if (text.includes(v)) throw new Error(`the ${k} token is in the recording`);
   fs.writeFileSync(path.join(APP, 'src/demo/answers.json'), text + '\n');
   const site = JSON.parse(fs.readFileSync(path.join(APP, 'parity.json'))), fill = { AccountCardsItemReveal: id.card, AccountInvoicesItem: id.invoice, AccountTransactionsItem: id.tx, StaffCardholdersItem: id.holder, StaffChatItem: id.chat, StaffInboxItem: id.tg, StaffLeadsItem: id.lead, StaffAcademyItem: F.lesson };
@@ -241,7 +241,7 @@ if (mode === 'record') {
   const main = ['Card', 'AccountTransactions', 'StaffInboxItem', 'Admin', 'Home', 'AccountTopup', 'AccountCards', 'Staff', 'Updates', 'Settings'];
   links.sort((a, z) => (main.indexOf(a.name) + 1 || 99) - (main.indexOf(z.name) + 1 || 99)); const seen = new Set();
   fs.writeFileSync(path.join(APP, 'scripts/shots/screens.json'), `[\n${links.filter((x) => !seen.has(x.name) && seen.add(x.name)).map((x) => JSON.stringify(x)).join(',\n')}\n]\n`);
-  console.log(`${Object.keys(all).length} answers, ${Math.round(text.length / 1024)} KB, ${seen.size} links`); for (const x of refused) console.log(`  refused ${x}`);
+  console.log(`${Object.keys(all).length} answers, ${Math.round(text.length / 1024)} KB, ${seen.size} links`); for (const x of refused) note("record", [`the server refused ${x}`]);
 }
 
 if (mode === 'links') {

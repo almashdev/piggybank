@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 import { PullActionsList } from '../../ui/PullActions';
 import { Badge, Button, Card, Empty, Field, H2, Note, P, Reveal, Row, Screen, Sheet, Skeleton, askFirst, success } from '../../ui/ui';
 import { DateField, PickField } from '../../ui/pickers';
@@ -46,10 +46,11 @@ export function Page<T>({ load, deps, blocks, empty, create, filter, intro }: { 
 
 export function Tiles({ items }: { items: Array<{ k: string; v: string | number; warn?: boolean; onPress?: () => void }> }) {
   const { c } = useTheme();
+  const { fontScale } = useWindowDimensions();   // an amount keeps its line: with large text the tiles stand one under another
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
       {items.map((t) => (
-        <View key={t.k} style={{ flexBasis: '48%', flexGrow: 1 }}>
+        <View key={t.k} style={{ flexBasis: '48%', flexGrow: 1, minWidth: Math.min(140 * fontScale, 300) }}>
           <Card onPress={t.onPress}>
             <Text style={{ fontSize: type.h2, fontWeight: '700', color: t.warn ? c.warn : c.text }}>{String(t.v)}</Text>
             <Text style={{ fontSize: type.small, color: c.text2 }}>{t.k}</Text>
