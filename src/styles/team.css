@@ -58,7 +58,7 @@
 .main .label > .input, .main .label > select { display: block; margin-top: var(--s-1); font-weight: 400; } .main select.input { width: auto; max-width: 100%; } .main .field select.input, .main .stack > select.input { width: 100%; }
 
 /* ---- tables: a card per row on a phone */
-.tbl td .hint { margin: 0; } .tbl td { min-width: 5rem; } .tbl .pick { min-width: 0; width: 2.75rem; } .tbl td :is(.badge, .btn) { overflow-wrap: normal; } .tbl .btn { white-space: nowrap; } .tbl td { overflow-wrap: break-word; } .tbl td.num { min-width: 0; }
+.tbl td .hint { margin: 0; } .tbl td { min-width: 5rem; } .tbl .pick { min-width: 0; width: 2.75rem; } .tbl td :is(.badge, .btn) { overflow-wrap: normal; } .tbl .btn { white-space: nowrap; } .tbl .tags .btn { white-space: normal; } .tbl .whole { white-space: nowrap; overflow-wrap: normal; } .tbl .hint { overflow-wrap: break-word; } .portal .tile b { font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.75rem); } .tbl td { overflow-wrap: break-word; } .tbl td.num { min-width: 0; }
 .pick { padding: 0; } .pick label, label.pick { display: inline-grid; place-items: center; min-width: 44px; min-height: 40px; cursor: pointer; } .pick input, .bulk__all input { width: 20px; height: 20px; accent-color: var(--pink); }
 @media (max-width: 39.99rem) {
   .scroll--rows { border: 0; overflow: visible; } .scroll--rows .tbl, .scroll--rows .tbl tbody { display: block; }
@@ -101,7 +101,7 @@
 .desk__thread, .desk__person { min-width: 0; } .desk__head h2 { margin-bottom: var(--s-2); overflow-wrap: anywhere; } .desk__head p { margin-bottom: var(--s-2); } .desk__log { margin: var(--s-3) 0; }
 .desk .panel.case { background: none; border: 0; padding: 0; margin: 0; }
 .desk__person section { border: 1px solid var(--line); border-radius: var(--ui-r-tile); padding: var(--s-4); margin-bottom: var(--s-3); } .desk__person h3 { font-size: 0.875rem; color: var(--text-2); margin-bottom: var(--s-2); }
-@media (max-width: 59.99rem) { .has-open > header, .has-open .inbox__filters, .has-open .desk__list { display: none; } .desk__back { margin-bottom: var(--s-3); } }
+@media (max-width: 59.99rem) { .desk__none { display: none; } .has-open > header, .has-open .inbox__filters, .has-open .desk__list { display: none; } .desk__back { margin-bottom: var(--s-3); } }
 @media (min-width: 60rem) { .desk { grid-template-columns: minmax(15rem, 20rem) minmax(0, 1fr); } .desk__back { display: none; } .desk__list { position: sticky; top: var(--s-4); max-height: calc(100dvh - 2 * var(--s-4)); overflow-y: auto; } .desk__log { max-height: 52vh; overflow-y: auto; } .desk__person { grid-column: 2; } }
 @media (min-width: 80rem) { .desk { grid-template-columns: 20rem minmax(0, 1fr) 16rem; } .desk__person { grid-column: 3; } }
 .composer { display: grid; gap: var(--s-2); margin-top: var(--s-3); } .composer textarea { min-height: 7rem; } .composer__top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-2); } .main .composer__top select.input { width: auto; max-width: 14rem; } .composer__go { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; } .composer .fold { margin: 0; }
@@ -126,10 +126,19 @@
 .savebar.is-on { position: sticky; bottom: 0; z-index: 5; } .savebar { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); background: var(--ink-3); border: 1px solid var(--line-strong); border-radius: 12px 12px 0 0; } .savebar.is-on { border-color: var(--coin); } .savebar > span:first-child { margin-right: auto; } .savebar .alert, .savebar .ok-note { margin: 0; }
 .prose-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .main .mono { overflow-wrap: anywhere; } .main label.row { min-height: 44px; }
-.main .panel details:not(.confirm, .fold) > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.main details:not(.confirm, .fold) > summary:not(.btn) { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-2); cursor: pointer; list-style: none; font-weight: 600; } .main details:not(.confirm, .fold) > summary::-webkit-details-marker { display: none; }
+/* anything that opens says so: + when shut, a minus when open */
+.main details:not(.confirm, .fold) > summary:not(.btn)::before { content: '+'; flex: none; width: 0.75rem; color: var(--pink); font-weight: 800; } .main details[open]:not(.confirm, .fold) > summary:not(.btn)::before { content: '\2212'; }
+/* a box ends where its words end; a label sits on its own line above its field */
+.main :is(.panel, .card) > :last-child, .main .panel > form:last-child > :last-child { margin-bottom: 0; } .main .stack > .label, .tg-fields .label { display: block; } .tg-fields .label { margin-bottom: 4px; }
+.main fieldset { min-width: 0; margin-inline: 0; padding: var(--s-3) var(--s-4); border: 1px solid var(--line-strong); border-radius: 12px; }
+/* air between a form or a button and what follows it */
+.main :is(form, .confirm, .inline, .empty, .tiles) + h2 { margin-top: var(--s-6); } .main :is(form, .confirm) + .scroll { margin-top: var(--s-4); }
+.tbl .cell > :is(.inline, .confirm, .acts) { vertical-align: top; margin: 0; } .tbl .acts { margin: 0; } .work__when { text-wrap: balance; }
+.sp-post .stack > .btn, .sp-actions .btn { min-height: 44px; } .sp-actions:empty { display: none; }
 .main select:not(.input) { min-height: 44px; max-width: 100%; border-radius: 10px; border: 1.5px solid var(--line-strong); background: var(--ink-2); color: var(--text); padding: 0 var(--s-2); }
 
-.row--form { align-items: flex-end; margin-bottom: var(--s-5); } .main section + section:not(.panel, .card) > h2:first-child, .main .scroll + h2 { margin-top: var(--s-5); }
+.row--form { align-items: flex-end; margin-bottom: var(--s-5); } .main section + section:not(.panel, .card, .lr-card, .lr-slide, .sp-card, .akag-card) > h2:first-child, .main .scroll + h2 { margin-top: var(--s-5); }
 @media (max-width: 22rem) {   /* the smallest phones: the column's name goes above its value, so an email address keeps its line */
   .scroll--rows .tbl td { grid-template-columns: minmax(0, 1fr); gap: 0; } .work li { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'kind' 'when' 'who' 'line' 'do'; } .work__when { text-align: left; } .main .scroll--rows .tbl .btn { max-width: 100%; } .portal .tiles b { font-size: 1.125rem; } .portal .tiles > * { padding-inline: var(--s-3); } .main :is(.card, .panel) { padding: var(--s-4); }
 }
@@ -139,3 +148,14 @@
 .portal dialog.aksr .akbr-float { position: static; flex: none; align-self: flex-start; margin: var(--s-2); min-height: 44px; padding: 0 var(--s-4); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--text); background: var(--ink-3); box-shadow: none; } .portal dialog.aksr .akbr-float span { position: static; width: auto; height: auto; clip: auto; clip-path: none; }
 /* The push switch sits between a line of text and a list: room on both sides */
 .portal .push-toggle { margin: var(--s-2) 0 var(--s-4); }
+.factform { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); } .main :is(#missing, #fact, #routes, #cards) { scroll-margin-top: 72px; }
+/* a row with a button reads on one line: the words sit level with the button's words */
+.tbl td { vertical-align: baseline; } .main :is(.row, .acts, .tags, .inline, .work__do) > .confirm { margin-top: 0; }
+.factform--two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+.sets--points .inline { display: grid; grid-template-columns: minmax(0, 15rem) 6rem auto; justify-content: start; } .sets--points .inline .input { width: 100%; } .sets--points .inline > :is(.alert, .ok-note) { grid-column: 1 / -1; }
+.main .tg-fields select.input { width: 100%; }
+@media (max-width: 39.99rem) { .main .inline > .input:not([type='number'], .tbl *) { flex: 1 1 100%; } .sets--points .inline { grid-template-columns: minmax(0, 1fr) 5rem auto; } }
+/* the kit's Agents page in this brand's buttons and fold marker */
+.main .akag button { border-radius: var(--r-pill); font-weight: 650; } .main .akag details > summary::before { border: 0; transform: none; }
+.factform > .field:has([name='perks']) { grid-column: span 2; } @media (max-width: 39.99rem) { .factform > .field:has([name='perks']) { grid-column: auto; } }
+@media (min-width: 40rem) and (max-width: 74.99rem) { .tbl td { min-width: 3.25rem; } .tbl :is(td, th) { padding-inline: 10px; } }

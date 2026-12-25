@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       <section className="desk__thread" aria-label="Conversation">
         {at ? <><Link className="btn btn--sm desk__back" href={inboxHref({ show, channel })}>Back to the list</Link>
           <Thread key={`${at.channel}:${at.ref}`} channel={at.channel} id={at.ref} path="/staff/inbox" admin={admin} replies={replies} person={person} next={nxt ? inboxHref({ show, channel, open: `${nxt.channel}:${nxt.ref}` }) : undefined} /></>
-          : <p className="empty">Choose a conversation from the list.</p>}
+          : <p className="empty desk__none">Choose a conversation from the list.</p>}
       </section>
       {at && <aside className="desk__person" aria-label="Person"><PersonPane p={person} /></aside>}
     </div>

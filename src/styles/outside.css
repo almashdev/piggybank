@@ -4,3 +4,5 @@
   .site-head .btn--sm, .desk .btn { min-height: 44px; }
   .desk summary { min-height: 44px; align-content: center; cursor: pointer; }
 }
+.partner-rows td { white-space: nowrap; }
+@media (max-width: 39.99rem) { .partner-rows thead { display: none; } .partner-rows :is(tbody, tr) { display: block; } .partner-rows tr { padding: var(--s-3); border-bottom: 1px solid var(--line); } .partner-rows tr:last-child { border-bottom: 0; } .partner-rows td { display: flex; justify-content: space-between; gap: var(--s-4); padding: var(--s-1) 0; border: 0; } .partner-rows td::before { content: attr(data-label); color: var(--text-2); } }

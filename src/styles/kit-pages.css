@@ -1,0 +1,32 @@
+/* The kit's own pages (guide, academy, decks, investors, self-healing) in this brand's look (REQ-083). Loaded with globals.css;
+   html in front so these rules win over the kit's sheet, which a page loads later. The layout audit covers .lr since this file. */
+:root { --border: var(--line); --destructive: var(--bad); --accent-fg: #14060d; --accent-ink: #14060d; --green: var(--ok); --red: var(--bad); --green-bg: rgb(74 222 128 / 0.1); --red-bg: rgb(255 107 107 / 0.1); }
+html .lr { overflow-wrap: break-word; } html .lr :is(code, .gd-url, .iv-doc-title, .lr-mono) { overflow-wrap: anywhere; }
+html .lr .lr-card { border-radius: var(--ui-r-card); padding: var(--s-4) var(--s-5); } html .lr .lr-card > :is(h2, h3):first-child { margin-top: 0; } html .lr :is(.lr-card, .lr-slide) > :last-child { margin-bottom: 0; }
+html .lr :is(.lr-btn, .iv-btn-2) { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px var(--s-4); border-radius: var(--r-pill); line-height: 1.2; font-size: 0.9375rem; font-weight: 650; text-align: center; text-decoration: none; overflow-wrap: normal; color: var(--accent-fg); }
+html .lr :is(.lr-btn.lr-ghost, .lr-btn.lr-danger, .iv-btn-2) { background: transparent; border-color: var(--line-strong); color: var(--text); } html .lr .lr-btn.lr-danger { border-color: var(--bad); color: #ffc9c9; }
+html .lr .lr-row { min-width: 0; } html .lr .lr-row > :first-child { min-width: 0; } html .lr .lr-row > :is(form, .lr-btn, .lr-badge):last-child { flex: none; max-width: 100%; }
+html .lr .lr-badge { white-space: nowrap; overflow-wrap: normal; } html .lr .lr-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-4); border-color: var(--line-strong); color: var(--text-2); } html .lr .lr-tabs a[aria-current='page'] { background: var(--text); border-color: var(--text); color: var(--ink); }
+html .lr .lr-form :is(input:not([type='checkbox'], [type='radio'], [type='hidden']), select, textarea), html .iv-field :is(input, select) { width: 100%; min-width: 0; min-height: 44px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--ink-2); color: var(--text); }
+html .lr :is(.lr-form, .iv-form, .iv-field, .iv-doc, label) { min-width: 0; } html .lr summary { min-height: 44px; }
+html .lr .lr-toc a { display: inline-flex; align-items: center; min-height: 32px; } @media (pointer: coarse) { html .lr .lr-toc a { min-height: 44px; } }
+/* a table keeps its words whole; a wide one scrolls in its own box */
+html .lr-table :is(th, td), html .gd table :is(th, td) { overflow-wrap: normal; } html .gd table { width: 100%; border-collapse: collapse; } html .gd table :is(th, td) { border: 0; border-top: 1px solid var(--line); padding: 10px 12px 10px 0; vertical-align: top; }
+html .lr-card:has(> .lr-table), html .lr .gd-tablewrap { overflow-x: auto; }
+@media (max-width: 30rem) { html .lr-table { font-size: 0.8125rem; } html .lr-table :is(th, td) { padding-inline: 0 8px; } }
+/* one number per step, beside its words */
+html .lr .gd-ol { list-style: none; padding: 0; margin: var(--s-4) 0; display: grid; gap: var(--s-3); } html .lr .gd-ol > li { display: block; position: relative; margin: 0; padding-left: 2.5rem; min-height: 1.75rem; } html .lr .gd-ol > li > .gd-n:first-child { position: absolute; left: 0; top: 0; min-width: 1.75rem; height: 1.75rem; background: var(--pink-soft, rgb(255 79 163 / 0.16)); color: var(--pink); }
+html .lr .gd-ol > li > :is(p, div):last-child { margin-bottom: 0; }
+/* the investor portal's bar on a phone: the name and Sign out on one line, the pages under them */
+@media (max-width: 39.99rem) { html .iv-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; } html .iv-nav { grid-column: 1 / -1; grid-row: 2; } html .iv-out { grid-column: 2; grid-row: 1; } }
+/* The kit's pop-ups. This brand's --ink is its dark page colour while the bug report reads --ink as its words, so every colour is named here. */
+:root { --akbr-ink: var(--text); --akbr-surface: var(--surface); --akbr-line: var(--line-strong); --akbr-muted: var(--text-2); --akbr-error: #ffb4b4; --akbr-primary: var(--pink); --akbr-on-primary: #14060d; --akbr-focus: var(--coin);
+  --gm-surface: var(--ink-3); --gm-ink: var(--text); --gm-line: var(--line-strong); --gm-muted: var(--text-2); --gm-accent: var(--pink); --gm-on-accent: #14060d; --gm-card: var(--ink-3); --gm-on-card: var(--text); --focus: var(--coin); }
+html .akbr-dialog :is(.btn, .akbr-btn), html .akbr-sev__opt { min-height: 44px; } html .akbr-dialog .akbr-input { background: var(--ink-2); }
+html .gm-card { box-shadow: 0 0 0 1px var(--line-strong), 0 12px 32px rgb(0 0 0 / 0.5); } html .gm-ring { box-shadow: 0 0 0 3px var(--gm-accent), 0 0 0 7px rgb(255 77 157 / 0.2); } html .gm-flows button:hover { background: rgb(255 255 255 / 0.06); border-color: var(--line-strong); }
+/* the guide's menu stays inside the window: a sheet at the top on a phone, a box in the corner beside the side menu on a wide screen */
+@media (min-width: 40.01rem) { html .gm-menu { position: fixed; top: auto; right: 1rem; bottom: 1rem; left: auto; } } @media (min-width: 60rem) { html .portal .gm-menu { left: 16rem; right: auto; } }
+/* the bug tab never covers the words of What's new or of the guide's menu: both close with one press */
+html dialog.aknew .akbr-float, html body:has(.gm-menu) .akbr-float { display: none; }
+html .ckbar :is(.ckbar__ok, .ckbar__quiet) { min-height: 44px; } html .ckbar .ckbar__ok { border-radius: var(--r-pill); }
+.portal .menu__tools .btn { min-height: 44px; }

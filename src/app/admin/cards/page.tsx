@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Do, Head, Table, Tabs, Tiles, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
-import { future, label, pts, usd } from '@/features/card/format';
+import { future, label, pts, usd, declineWord } from '@/features/card/format';
 import { ActionForm } from '@/components/client';
 import type { Ship } from '@/features/card/types';
 import { broadcastPreviewAction, shipmentAddressAction } from '@/server/actions/card-admin';
@@ -45,7 +45,7 @@ async function Overview({ q }: { q: string }) {
       { k: 'Deposits on hold', v: o.deposits_held, warn: o.deposits_held > 0 }, { k: 'Issuer commands failed', v: o.issuer_failed, warn: o.issuer_failed > 0 }, { k: 'Issuer events failed', v: o.events_failed, warn: o.events_failed > 0 },
       { k: 'Vault cards left', v: o.vault_left }, { k: 'Physical cards to send', v: o.shipments_open ?? 0, href: '/admin/cards?view=shipments', warn: (o.shipments_open ?? 0) > 0 }]} />
     <p className="hint">Cards: {Object.entries(o.cards).map(([k, v]) => `${label(k)} ${v}`).join(' · ') || 'none'} · Last reconciliation: {o.last_recon ? `${when(o.last_recon.at)}, ${o.last_recon.mismatches} mismatches` : 'not run yet'}</p>
-    <section className="panel"><h2>Declines (7 days)</h2><Table rows={o.declines} rowKey={(d) => d.code ?? 'x'} empty="No declines." cols={[{ label: 'Reason', cell: (d) => label(d.code) }, { label: 'Count', cell: (d) => d.n }]} />
+    <section className="panel"><h2>Declines (7 days)</h2><Table rows={o.declines} rowKey={(d) => d.code ?? 'x'} empty="No declines." cols={[{ label: 'Reason', cell: (d) => declineWord(d.code ?? '') }, { label: 'Count', cell: (d) => d.n }]} />
       <h3>Decline rate by kind of shop (30 days)</h3><Table rows={o.declines_by_mcc} rowKey={(d) => String(d.mcc)} empty="Not enough payments yet." cols={[{ label: 'MCC', cell: (d) => `${d.mcc} ${d.category}` }, { label: 'Declined', cell: (d) => `${d.pct}% of ${d.n}` }]} /></section>
     <section className="panel"><h2>Cardholders</h2>
       <form method="get" className="row"><input type="hidden" name="view" value="overview" /><label className="sr" htmlFor="q">Search</label><input className="input" id="q" name="q" defaultValue={q} placeholder="email, @handle, code or id" /><button className="btn btn--sm" type="submit">Search</button></form>
@@ -83,17 +83,17 @@ async function Rules({ path }: { path: string }) {
     <section className="panel"><h2>Tiers</h2><p className="hint">A change is a new version from a date, approved by a second Admin, and listed on the transparency page. Points already earned never change.</p>
       {[...current.values()].map((x) => <Do key={String(x.key)} tier="admin" name="card_tier_save" path={path} set={{ key: String(x.key) }} submit={`Propose a change to ${String(x.name)}`} done="Waiting for a second Admin." inline={false}>
         <h3>{String(x.name)} (version {String(x.version)})</h3>
-        {([['points_per_usd', 'Points per $1', x.points_per_usd], ['monthly_cap_pts', 'Monthly points cap (empty: none)', x.monthly_cap_pts], ['referral_bps', 'Referral share (basis points)', x.referral_bps], ['limit_tx_usd', 'Payment limit (USD)', Number(x.limit_tx_cents) / 100], ['limit_day_usd', 'Day limit (USD)', Number(x.limit_day_cents) / 100],
+        <div className="factform">{([['points_per_usd', 'Points per $1', x.points_per_usd], ['monthly_cap_pts', 'Monthly points cap (empty: none)', x.monthly_cap_pts], ['referral_bps', 'Referral share (basis points)', x.referral_bps], ['limit_tx_usd', 'Payment limit (USD)', Number(x.limit_tx_cents) / 100], ['limit_day_usd', 'Day limit (USD)', Number(x.limit_day_cents) / 100],
           ['limit_month_usd', 'Month limit (USD)', Number(x.limit_month_cents) / 100], ['qualify_usd', '90-day spend to qualify (USD)', Number(x.qualify_spend_90d_cents) / 100], ['price_usd', 'Price (USD, empty: not for sale)', x.paid_price_cents === null ? '' : Number(x.paid_price_cents) / 100],
           ['virtual_max', 'Virtual cards', x.virtual_max], ['support_hours', 'First reply within (hours)', x.support_hours], ['perks', 'Perks (up to 400 characters)', x.perks], ['effective_from', 'From (date, empty: today)', '']] as const).map(([k, l, v]) =>
-          <span key={k} className="field"><label className="label" htmlFor={`${String(x.key)}-${k}`}>{l}</label><input className="input" id={`${String(x.key)}-${k}`} name={k} defaultValue={String(v ?? '')} type={k === 'effective_from' ? 'date' : 'text'} inputMode={k === 'effective_from' || k === 'perks' ? undefined : 'decimal'} /></span>)}
+          <span key={k} className="field"><label className="label" htmlFor={`${String(x.key)}-${k}`}>{l}</label><input className="input" id={`${String(x.key)}-${k}`} name={k} defaultValue={String(v ?? '')} type={k === 'effective_from' ? 'date' : 'text'} inputMode={k === 'effective_from' || k === 'perks' ? undefined : 'decimal'} /></span>)}</div>
       </Do>)}</section>
     <section className="panel"><h2>No points on these kinds of shop</h2>
       <Table rows={t.exclusions} rowKey={(x) => String(x.mcc)} empty="None." cols={[{ label: 'MCC', cell: (x) => x.mcc }, { label: 'Why', cell: (x) => x.reason }, { label: 'Action', cell: (x) => <Do tier="admin" name="card_mcc_set" path={path} set={{ mcc: x.mcc, reason: x.reason, active: !x.active }} submit={x.active ? 'Let it earn' : 'Exclude again'} done="Saved." /> }]} />
       <Do tier="admin" name="card_mcc_set" path={path} submit="Exclude" done="Saved." inline={false}><label className="label" htmlFor="mcc">MCC</label><input className="input" id="mcc" name="n:mcc" inputMode="numeric" required /><label className="label" htmlFor="mccr">Why</label><input className="input" id="mccr" name="reason" required maxLength={80} /></Do></section>
     <section className="panel"><h2>Decline messages</h2><p className="hint">What the person reads, and the fix. {'{short}'} becomes the top-up needed, fee included.</p>
-      {t.declines.map((d) => <Do key={d.code} tier="admin" name="card_decline_set" path={path} set={{ code: d.code }} submit="Save" done="Saved." inline={false}><h3>{label(d.code)}</h3>
-        <label className="label" htmlFor={`dr-${d.code}`}>Reason</label><input className="input" id={`dr-${d.code}`} name="reason" defaultValue={d.reason} maxLength={160} /><label className="label" htmlFor={`df-${d.code}`}>Fix</label><input className="input" id={`df-${d.code}`} name="fix" defaultValue={d.fix} maxLength={200} /></Do>)}</section>
+      {t.declines.map((d) => <Do key={d.code} tier="admin" name="card_decline_set" path={path} set={{ code: d.code }} submit="Save" done="Saved." inline={false}><h3>{declineWord(d.code ?? '')}</h3>
+        <div className="factform factform--two"><span className="field"><label className="label" htmlFor={`dr-${d.code}`}>Reason</label><input className="input" id={`dr-${d.code}`} name="reason" defaultValue={d.reason} maxLength={160} /></span><span className="field"><label className="label" htmlFor={`df-${d.code}`}>Fix</label><input className="input" id={`df-${d.code}`} name="fix" defaultValue={d.fix} maxLength={200} /></span></div></Do>)}</section>
     <section className="panel"><h2>Vault cards</h2><p className="hint">{t.vault.filter((v) => v.status === 'available').length} of {t.vault.length} free.</p>
       <Table rows={t.vault.filter((v) => v.holder)} rowKey={(v) => String(v.number)} empty="No numbered card is taken yet." cols={[{ label: 'No.', cell: (v) => String(v.number).padStart(3, '0') }, { label: 'Status', cell: (v) => label(v.status) },
         { label: 'Holder', cell: (v) => <Link href={`/staff/cardholders/${v.holder}`}>{String(v.holder).slice(0, 8)}</Link> }, { label: 'Move to', cell: (v) => <span className="row">{['engraving', 'shipped', 'activated'].map((s) => <Do key={s} tier="admin" name="card_vault_set" path={path} set={{ number: v.number, status: s }} submit={label(s)} done="Saved." />)}</span> }]} /></section>

@@ -32,8 +32,8 @@ export default async function Page({ params }: { params: Promise<{ code: string;
         <tr><th scope="row">Paid to you</th><td>{sums(p.paid)}</td></tr>
       </tbody></table>
       <h2 style={{ marginTop: 32 }}>Commission</h2>
-      {p.commissions.length === 0 ? <p className="muted">Nothing yet.</p> : <div className="scroll"><table className="tbl"><thead><tr><th scope="col">Date</th><th scope="col">Order value</th><th scope="col">Rate</th><th scope="col">Commission</th><th scope="col">Status</th></tr></thead>
-        <tbody>{p.commissions.map((c) => <tr key={c.id}><td style={{ whiteSpace: 'nowrap' }}>{day(c.at)}</td><td>{Number(c.base)} {c.token}</td><td>{Number(c.rate_pct)}%</td><td>{Number(c.amount)} {c.token}</td><td>{c.status === 'paid' ? `paid ${day(c.paid_at)}` : 'owed'}</td></tr>)}</tbody></table></div>}
+      {p.commissions.length === 0 ? <p className="muted">Nothing yet.</p> : <div className="scroll"><table className="tbl partner-rows"><thead><tr><th scope="col">Date</th><th scope="col">Order value</th><th scope="col">Rate</th><th scope="col">Commission</th><th scope="col">Status</th></tr></thead>
+        <tbody>{p.commissions.map((c) => <tr key={c.id}><td data-label="Date">{day(c.at)}</td><td data-label="Order value">{Number(c.base)} {c.token}</td><td data-label="Rate">{Number(c.rate_pct)}%</td><td data-label="Commission">{Number(c.amount)} {c.token}</td><td data-label="Status">{c.status === 'paid' ? `paid ${day(c.paid_at)}` : 'owed'}</td></tr>)}</tbody></table></div>}
       <p className="hint">Keep this page link private: anyone who has it can see these numbers. Ask us for a new link if it was shared by mistake.</p>
     </main>
   );

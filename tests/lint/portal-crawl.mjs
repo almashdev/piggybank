@@ -13,7 +13,7 @@ export const ADMIN_PAGES = ['/admin', '/admin/alerts', '/admin/transparency', '/
   '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/admin/seo', '/admin/campaigns', '/admin/referrals', '/admin/concierge', '/admin/games', '/admin/investors', '/admin/deck', '/admin/deck/business-plan', '/admin/deck/forecast', '/admin/deck/features', '/admin/money', '/admin/accounting', '/admin/accounting?view=journal', '/admin/kpis', '/admin/reports', '/admin/books', '/admin/books?view=rates', '/admin/books?view=reconcile', '/admin/profit', '/admin/licensing', '/admin/licensing?view=invoices', '/admin/licensing?view=risk', ...GROWTH_PAGES.slice(0, 9)];
 const NOISE = /favicon|beacon|ERR_BLOCKED_BY_CLIENT|net::ERR_/;
 // the kit's own widgets carry their own small controls; the kit tests them
-export const IGNORE = '.sp, .lr, nextjs-portal';
+export const IGNORE = '.sp, nextjs-portal';
 
 export async function openBrowser() {
   const { chromium } = createRequire(import.meta.url)('@playwright/test'), own = process.env.PB_CHROMIUM ?? '/opt/pw-browsers/chromium';
@@ -46,6 +46,41 @@ export async function crawl({ browser, base, cookies, paths, widths = [375, 1440
   }
   return faults;
 }
+
+/** Runs in the page: the words of an open pop-up that cannot be read on their background (WCAG 4.5 to 1), and an edge outside the window. */
+export function popupFaults(sel) {
+  const box = [...document.querySelectorAll(sel)].find((e) => e.getClientRects().length); if (!box) return [`${sel} did not open`];
+  const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); cv.canvas.width = cv.canvas.height = 1;
+  const rgb = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); return cv.getImageData(0, 0, 1, 1).data; };
+  const lum = (d) => { const [r, g, b] = [0, 1, 2].map((i) => { const v = d[i] / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const out = [], r = box.getBoundingClientRect();
+  if (r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(`${sel} reaches outside the window (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`);
+  for (const e of box.querySelectorAll('*')) {
+    const words = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim(); if (!words || !e.getClientRects().length || e.closest(':disabled')) continue;
+    let bg = null; for (let p = e; p && !bg; p = p.parentElement) { const d = rgb(getComputedStyle(p).backgroundColor); if (d[3] > 200) bg = d; }
+    const a = lum(rgb(getComputedStyle(e).color)), b = lum(bg ?? [255, 255, 255]), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    if (k < 4.5) out.push(`"${words.slice(0, 40)}" in ${sel} has a contrast of ${k.toFixed(1)}`);
+  }
+  return out;
+}
+/** Opens the pop-ups that no page shows by itself: Report a bug, What's new and Guide me, on a phone and on a wide screen. */
+export async function popups({ browser, base, cookies, path, open, widths = [375, 1440] }) {
+  const faults = [];
+  for (const w of widths) for (const [button, sel] of open) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: 812 }, reducedMotion: 'reduce' });
+    await ctx.addCookies(cookies.map(([name, value]) => (name.startsWith('__Host-') ? { name, value, url: base.replace('http:', 'https:'), secure: true } : { name, value, url: base })));
+    const pg = await ctx.newPage();
+    try {
+      await pg.goto(base + path, { waitUntil: 'load' }); await pg.waitForTimeout(500); await pg.keyboard.press('Escape');
+      const menu = pg.locator('.menu-btn:visible'); if (await menu.count()) await menu.first().click();
+      await pg.getByRole('button', { name: button }).and(pg.locator(':visible')).first().click({ timeout: 4000 }); await pg.waitForTimeout(500);
+      faults.push(...(await pg.evaluate(popupFaults, sel)).map((x) => `${path} at ${w}: ${x}`));
+    } catch (e) { faults.push(`${path} at ${w}: ${sel}: ${String(e.message).split('\n')[0]}`); }
+    await ctx.close();
+  }
+  return faults;
+}
+export const STAFF_POPUPS = [[/report a bug/i, '.akbr-dialog'], [/what.s new/i, '.aknew__card'], [/guide me/i, '.gm-menu']];
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const s = JSON.parse(readFileSync(process.argv[2], 'utf8')), out = process.argv[3], only = process.argv[4] ? new RegExp(process.argv[4]) : /./, widths = process.env.WIDTHS?.split(',').map(Number);

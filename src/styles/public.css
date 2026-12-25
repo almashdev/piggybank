@@ -40,7 +40,7 @@
 /* links, crumbs, questions: a finger's width each */
 /* the trail starts where the page's own column starts */
 .site .crumbs:has(+ main > .narrow:first-child) { max-width: 46rem; } .site .crumbs:has(+ main > .mid:first-child) { max-width: 60rem; }
-.crumbs a, .crumbs span { display: inline-flex; align-items: center; min-height: 44px; } .site .crumbs { padding-top: var(--s-3); } .crumbs li { display: inline-flex; align-items: center; } .crumbs ol { row-gap: 0; }
+.crumbs a, .crumbs span { display: inline-flex; align-items: center; min-height: 44px; } .site .crumbs { padding-top: var(--s-3); } .crumbs li { display: inline-flex; align-items: center; min-width: 0; } .crumbs ol { row-gap: 0; } .crumbs li > :is(a, span) { line-height: 1.3; }
 .site .page { padding-top: var(--s-3); }
 .site .faq details { padding: 0; border-color: var(--edge); }
 .site .faq summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 56px; padding: var(--s-3) 0; list-style: none; line-height: 1.35; }
@@ -204,7 +204,7 @@ html:is([data-motion="reduced"], [data-motion="off"]) :is(.pc-body, .dock, .pc-i
 .lim { width: 100%; border-collapse: collapse; } .lim th, .lim td { padding: 13px 14px; text-align: left; font-variant-numeric: tabular-nums; } .lim thead th { color: var(--text-2); font-weight: 500; font-size: 0.9375rem; } .lim tbody tr { border-top: 1px solid var(--edge); } .site .scroll { border-color: var(--edge); } @media (max-width: 30rem) { .lim th, .lim td { padding: 12px 8px; font-size: 0.9375rem; } }
 .site .page .calc { margin: var(--s-5) 0; } .calc .btn { justify-self: start; }
 .faq-g { scroll-margin-top: calc(var(--header-h) + 8px); } .faq-g > h2 { margin-bottom: var(--s-2) !important; }
-.more { list-style: none; padding: 0; margin: 0 0 var(--s-5); } .more a { display: flex; align-items: center; min-height: 48px; border-top: 1px solid var(--edge); color: var(--text); text-decoration: none; font-weight: 600; } .more li:last-child a { border-bottom: 1px solid var(--edge); } .more a:hover { color: var(--pink); }
+.more { list-style: none; padding: 0; margin: 0 0 var(--s-5); } .more a { display: flex; align-items: center; min-height: 48px; padding-block: 10px; line-height: 1.35; border-top: 1px solid var(--edge); color: var(--text); text-decoration: none; font-weight: 600; } .more li:last-child a { border-bottom: 1px solid var(--edge); } .more a:hover { color: var(--pink); }
 .asks { list-style: none; padding: 0; margin: var(--s-5) 0; } .asks li { padding: var(--s-4) 0; border-top: 1px solid var(--edge); } .asks p { margin: 0; color: var(--text-2); } @media (min-width: 52rem) { .asks li { display: grid; grid-template-columns: 1fr 1.2fr; gap: var(--s-6); align-items: baseline; } }
 /* vault */
 .vp { display: grid; gap: var(--s-6) var(--s-8); padding-bottom: var(--band); } .vp-card .pc { max-width: 26rem; } .vp-grid { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; } .vp-grid legend { padding: 0; margin-bottom: var(--s-4); color: var(--text-2); } .vp-grid legend b { color: var(--text); }
@@ -238,7 +238,7 @@ html:is([data-motion="reduced"], [data-motion="off"]) :is(.pc-body, .dock, .pc-i
 .site .vz-faq > h2 { font: 800 1.625rem/1.1 var(--ff-head), var(--ff); }
 .site .vz-glance { background: var(--ink-3); border-color: var(--edge); }
 .faq-g { margin-top: var(--s-7); } .site .page .faq-g > h2 { margin-top: 0; }
-.gdx :is(h2, h3) { margin-top: var(--s-6); } .site .gdx h3 { font: 800 1.375rem/1.2 var(--ff-head), var(--ff); }
+.site .gdx :is(h2, h3) { margin-top: var(--s-6); } .site .gdx section > h2:first-child { margin-top: 0; } .site .gdx h3 { font: 800 1.375rem/1.2 var(--ff-head), var(--ff); }
 .gdx table:has(th:nth-child(3)) { min-width: 31rem; } .gdx .gd-tablewrap { margin: var(--s-4) 0; }
 :is(.gdx, .glearn) .gd-ol { list-style: none; padding: 0; margin: var(--s-4) 0; display: grid; gap: var(--s-3); } :is(.gdx, .glearn) .gd-ol li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--s-3); margin: 0; align-items: baseline; } :is(.gdx, .glearn) .gd-n { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--pink-soft); color: var(--pink); font: 700 0.875rem/1 var(--ff); font-variant-numeric: tabular-nums; }
 .glearn .gd-p, .glearn .gd-ul { max-width: 62ch; }
@@ -252,6 +252,7 @@ html:is([data-motion="reduced"], [data-motion="off"]) :is(.pc-body, .dock, .pc-i
   .lim th, .lim td { padding: 12px 8px; } .lim :is(td, thead th, tbody th) { font-size: 0.875rem; }
   .gdx table:has(th:nth-child(4)) { min-width: 0; display: block; } .gdx table:has(th:nth-child(4)) :is(thead, tbody) { display: block; }
   .gdx table:has(th:nth-child(4)) tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--s-2); }
+  .gdx table:has(th:nth-child(5)) tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.4fr); } .gdx table:has(th:nth-child(5)) :is(th, td) { font-size: 0.8125rem; }
   .gdx table:has(th:nth-child(4)) :is(th, td):first-child { grid-column: 1 / -1; padding-bottom: 0; border-bottom: 0; color: var(--text-2); } .gdx table:has(th:nth-child(4)) thead th:first-child { display: none; }
 }
 /* a small tile puts its mark above the word, so a name like Ethereum stays whole */
@@ -262,3 +263,11 @@ html:is([data-motion="reduced"], [data-motion="off"]) :is(.pc-body, .dock, .pc-i
 form:has([data-testid="play-reveal"]) > :not([data-testid="play-reveal"]):not(:has([data-testid="play-reveal"])) { display: none; } .split + section { margin-top: var(--s-8); }
 @media (max-width: 22rem) { .calc-quick { grid-auto-columns: minmax(0, 1fr); gap: 4px; } .calc-quick button { padding-inline: 2px; font-size: 0.875rem; min-width: 0; } }
 @media (max-width: 22rem) { .majors a { gap: 7px; padding-inline: 8px; font-size: 0.875rem; } }
+/* the kit's board: room between a row of chips and what follows, two lines inside a chip, whole words at every width */
+.site .vz-chips { gap: var(--s-2); } .site .vz-chips + .vz-more { margin-top: var(--s-3); } .site .vz-chips a { line-height: 1.3; padding-block: 8px; } .site .vz-more[open] > .vz-chips { margin-top: var(--s-2); }
+.site .vz :is(li, p, span, b, a, strong) { overflow-wrap: break-word; word-break: normal; hyphens: none; }
+/* folded months: a full-size row with the same arrow as the questions */
+.site details.panel { padding: 0 var(--s-4); } .site details.panel > summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-weight: 650; cursor: pointer; list-style: none; } .site details.panel > summary::-webkit-details-marker { display: none; }
+.site details.panel > summary::after { content: ''; flex: none; width: 10px; height: 10px; border: solid var(--pink); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -3px; } .site details.panel[open] > summary::after { rotate: 225deg; translate: 0 3px; } .site details.panel[open] { padding-bottom: var(--s-4); }
+.site .facts :is(th, td) { overflow-wrap: break-word; hyphens: manual; } @media (max-width: 30rem) { .site .facts th { width: 46%; } }
+.site .ticks + .hint { margin-top: var(--s-4); } .site main:not(.crumbs + main) > .page { padding-top: var(--s-7); }
