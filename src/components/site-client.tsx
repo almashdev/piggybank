@@ -1,13 +1,14 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { BEAT_MS } from '@almash/kit/live-map';
 import { send } from './track';
 
 // The scripts of the public site. This file is small on purpose: search, chat, the cookie bar and the bot panel are fetched the
 // first time they are needed, so a page of text carries as little code as it can.
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
-/** One page view, clicks on anything marked data-track, and the phone menu closing on Escape, a tap outside or a chosen link. */
+/** One page view, a sign of life every 45 seconds while the page is on screen (the team's live map), clicks on anything marked data-track, and the phone menu closing on Escape, a tap outside or a chosen link. */
 export function SiteScripts({ path, bot, fee }: { path: string; bot: boolean; fee: string | null }) {
   const [left, setLeft] = useState(false);
   const [Extra, setExtra] = useState<{ Leave?: ComponentType<{ fee: string; path: string; onClose: () => void }>; BotPanel?: ComponentType<{ href: string; onClose: () => void }>; Cookie?: ComponentType }>({}), [href, setHref] = useState<string | null>(null);
@@ -29,8 +30,15 @@ export function SiteScripts({ path, bot, fee }: { path: string; bot: boolean; fe
       if (el.tagName !== 'DETAILS' || !(el as HTMLDetailsElement).open) send(el.dataset.track!, path);
     };
     const key = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; const m = document.querySelector<HTMLDetailsElement>('.nav-phone[open]'); if (m) { m.open = false; m.querySelector('summary')?.focus(); } };
-    document.addEventListener('click', on); document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('click', on); document.removeEventListener('keydown', key); };
+    const beat = () => { if (document.visibilityState === 'visible') send('beat', path); };
+    const back = (e: PageTransitionEvent) => { if (e.persisted) beat(); }, leave = () => send('end', path), beats = window.setInterval(beat, BEAT_MS);
+    const page: Array<[string, (e: never) => void]> = [['pageshow', back], ['pagehide', leave]];
+    document.addEventListener('click', on); document.addEventListener('keydown', key); document.addEventListener('visibilitychange', beat);
+    for (const [n, f] of page) window.addEventListener(n, f as EventListener);
+    return () => {
+      window.clearInterval(beats); document.removeEventListener('click', on); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', beat);
+      for (const [n, f] of page) window.removeEventListener(n, f as EventListener);
+    };
   }, [path, bot]);
   useEffect(() => {
     const load = () => void import('./cookie-notice').then((m) => setExtra((x) => ({ ...x, Cookie: m.CookieNotice }))).catch(() => undefined);

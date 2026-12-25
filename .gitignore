@@ -10,3 +10,5 @@ test-results/
 emails/preview/
 !infra/compose/pg/.env
 /screens/
+/public/live-map/*
+!/public/live-map/tiles/

@@ -11,7 +11,7 @@ import { DateField, PickField } from '../../ui/pickers';
 import { formValues, label, routeFor, type Fld } from '../../staff';
 import { useNav } from '../../nav';
 import { useAuth } from '../../auth';
-import { placeOf } from '../../links';
+import { placeOf, sitePath } from '../../links';
 import { staffApi } from './api';
 
 // The pieces every team screen is made of, so each screen file stays a short description of its page: the same reads and
@@ -190,10 +190,16 @@ export function StaffList<T>({ title, purpose, load, rows, empty, topics, filter
 }
 
 
+/** A team page that was opened: the alerts that point at it are seen for this person, on the website and on every phone of theirs. */
+export function alertOpened(url: string | null | undefined): void {
+  const path = url ? sitePath(url) : null;
+  if (path && /^\/(staff|admin)\//.test(path)) void door.read('staff', 'alert_opened', { path }).catch(() => {});
+}
+
 /** Open the screen a site address points to (a to-do's link, an alert, a search hit). Nothing happens when the app has no such screen. */
 export function useGo(): (url: string | null | undefined) => void {
   const { push } = useNav();
   const { go } = useAuth();
   // a team page opens on top; any other address (an Admin page) opens in its own portal
-  return useCallback((url) => { const r = routeFor(url); if (r) return push(r.name, r.params); const p = placeOf(url); if (p) go(p); }, [push, go]);
+  return useCallback((url) => { alertOpened(url); const r = routeFor(url); if (r) return push(r.name, r.params); const p = placeOf(url); if (p) go(p); }, [push, go]);
 }

@@ -4,3 +4,5 @@ export function visitorCountry(h: Headers): string | null {
   const c = (h.get('cf-ipcountry') ?? '').toUpperCase();
   return h.get('cf-ray') && /^[A-Z]{2}$/.test(c) && c !== 'XX' ? c : null;
 }
+const names = new Intl.DisplayNames(['en-CA'], { type: 'region' });
+export const countryName = (code: string): string => { try { return names.of(code) ?? code; } catch { return code; } };
