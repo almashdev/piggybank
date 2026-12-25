@@ -258,6 +258,15 @@ if (mode === 'links') {
       check(`${size} ${s.name}`, !/did not open|sample build|Try again|not in the app yet|Page not found|Welcome to PiggyBank|Team sign-in|No connection/.test(t) && t.trim().length > 40, `shows "${(/.*(did not open|sample build|Try again|Page not found|Welcome to PiggyBank|Team sign-in|No connection).*/.exec(t)?.[0] ?? t.slice(0, 60)).replace(/\n/g, ' ')}"`);
       note(`${size} ${s.name}`, g.errs); await g.screenshot({ path: path.join(OUT, `links-${size}`, `${s.name}.png`) });
     }
+    // a link to a tab itself comes back to that tab's first page, from a page on top of it, beside it, or opened before the window grew
+    for (const wide of [false, true]) {
+      const open = async (u) => { await g.evaluate((x) => globalThis.__tap(x), u); await quiet(g, 3000); };
+      await open('/account'); if (wide) await g.setViewportSize({ width: 393, height: 852 });
+      await open('/account/topup'); check(`${size} top-up opens`, /Which coin do you send/.test(await words(g)), 'the page is not there');
+      if (wide) { await g.setViewportSize({ width: w, height: h }); await g.waitForTimeout(400); }
+      await open('/account'); const t = await words(g);
+      check(`${size} back to the card${wide ? ' after the window grew' : ''}`, /My card/.test(t) && !/Which coin do you send/.test(t), 'the page on top stayed');
+    }
     await cx.close();
   }
   console.log(`${passed.length} links open`);
