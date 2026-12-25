@@ -327,7 +327,7 @@ How to use this file:
 - Done when: deployed (blocked on the server) and /play shows the jar.
 
 ### REQ-075 Money in and card settlement: no payment is lost, doubled or priced wrong
-- Status: in progress (built and tested on the branch; done when it is merged)
+- Status: done (PR 79, December 25; live when the brand has its own server)
 - Proof: db/migrations/0068_money_safety.sql, 0081_topup_words.sql and 0084_review_fixes.sql; src/server/deposits.ts, src/server/card.ts
 - Test: db/tests/68_money.sql, 81_topup_words.sql, 84_review_fixes.sql, src/integrations/funding, tests/lint/smoke.mjs
 - Asked: Dec 24 2026
@@ -336,7 +336,7 @@ How to use this file:
 - Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
 
 ### REQ-076 Approvals, account access and concierge money
-- Status: in progress (built and tested on the branch; done when it is merged)
+- Status: done (PR 79, December 25; live when the brand has its own server)
 - Proof: db/migrations/0069_access_and_approvals.sql and 0084_review_fixes.sql; src/lib/auth/pow.ts; the PIN and recovery forms at /account/security
 - Test: db/tests/69_access.sql, 84_review_fixes.sql, src/lib/auth/pow.test.ts, tests/lint/smoke.mjs
 - Asked: Dec 24 2026
@@ -345,7 +345,7 @@ How to use this file:
 - Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
 
 ### REQ-077 Its own server can be set up from an empty machine
-- Status: in progress (built and tested on the branch; done when it is merged)
+- Status: done (PR 79, December 25; live when the brand has its own server)
 - Proof: infra/, .github/workflows/ci.yml
 - Test: infra/tests/server.test.sh (every step on an empty machine, in CI), infra/tests/crawl.test.sh
 - Asked: Dec 24 2026
@@ -354,7 +354,7 @@ How to use this file:
 - Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
 
 ### REQ-078 Cardholder web account: no overlapping text, every button answers
-- Status: in progress (built and tested on the branch; done when it is merged)
+- Status: done (PR 79, December 25; live when the brand has its own server)
 - Proof: src/app/account; db/migrations/0070_account_fixes.sql, 0071_account_features.sql
 - Test: db/tests/70_account_fixes.sql, 71_account_features.sql, tests/lint/account-smoke.mjs, layout-audit.mjs, tests/lint/smoke.mjs
 - Asked: Dec 24 2026
@@ -363,7 +363,7 @@ How to use this file:
 - Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
 
 ### REQ-079 Telegram bot and Mini App
-- Status: in progress (built and tested on the branch; done when it is merged)
+- Status: done (PR 79, December 25; live when the brand has its own server)
 - Proof: src/features/card/bot.ts; db/migrations/0072_bot_fixes.sql, 0073_bot_mini_app.sql and 0084_review_fixes.sql
 - Test: db/tests/72_bot.sql, 73_bot_mini_app.sql, 84_review_fixes.sql, tests/lint/bot-life.mjs
 - Asked: Dec 24 2026
@@ -372,7 +372,7 @@ How to use this file:
 - Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
 
 ### REQ-080 Team portals: one work list, one inbox, no broken pages
-- Status: in progress (built and tested on the branch; done when it is merged)
+- Status: done (PR 79, December 25; live when the brand has its own server)
 - Proof: src/app/staff, src/app/admin; db/migrations/0074_team_desk.sql, 0075_learn_content.sql
 - Test: db/tests/74_team_desk.sql, tests/lint/portal-crawl.mjs, layout-audit.mjs, tests/lint/smoke.mjs
 - Asked: Dec 24 2026
@@ -381,7 +381,7 @@ How to use this file:
 - Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
 
 ### REQ-081 Growth desk, books and profit
-- Status: in progress (built and tested on the branch; done when it is merged)
+- Status: done (PR 79, December 25; live when the brand has its own server)
 - Proof: src/app/staff/growth, src/features/growth; db/migrations/0076_growth_role_and_desk.sql, 0077_books_profit_licensing_social.sql, 0085_growth_agent.sql; the Growth tabs of the phone app (apps/piggybank-native/src/growthRole.ts)
 - Test: db/tests/76_growth.sql, 77_books.sql, 85_growth_agent.sql, apps/piggybank-native/src/staff.test.ts, tests/lint/smoke.mjs
 - Asked: Dec 24 2026
@@ -390,7 +390,7 @@ How to use this file:
 - Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
 
 ### REQ-082 Public website: better hero, real fees, tiers and calculators
-- Status: in progress (built and tested on the branch; done when it is merged)
+- Status: done (PR 79, December 25; live when the brand has its own server)
 - Proof: src/app/(site); db/migrations/0078_public_site.sql
 - Test: db/tests/78_public_site.sql, tests/lint/copylint.mjs, layout-audit.mjs, tests/lint/smoke.mjs
 - Asked: Dec 24 2026
@@ -399,7 +399,7 @@ How to use this file:
 - Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
 
 ### REQ-083 Emails, status, terms and transparency
-- Status: in progress (built and tested on the branch; done when it is merged)
+- Status: done (PR 79, December 25; live when the brand has its own server)
 - Proof: emails/, src/app/(site)/status; db/migrations/0079_comms_status_terms.sql, 0080_account_deletion.sql, 0082_one_brand.sql and 0084_review_fixes.sql
 - Test: db/tests/79_comms_status_terms.sql, 80_account_deletion.sql, 84_review_fixes.sql, emails/check.mjs, tests/lint/smoke.mjs
 - Asked: Dec 24 2026
@@ -408,10 +408,19 @@ How to use this file:
 - Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
 
 ### REQ-084 Phone app: fixed, native and ready for the stores
-- Status: in progress (built and tested on the branch; done when it is merged)
+- Status: in progress (merged with PR 79, both phone builds compile; open: the look on real Simulators)
 - Proof: apps/piggybank-native (parity.json lists every page and its screen), src/server/mobile*.ts
 - Test: apps/piggybank-native/src/*.test.ts, src/server/mobile-account.test.ts, the render checks (apps/piggybank-native/scripts/render) at phone, iPad and every iPhone Duo size, kit native-parity-check, native-words-check and native-app-check
 - Asked: Dec 24 2026
 - Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."
 - Rule: every link, tab, alert, sheet and sign-in works; safe areas and keyboard are respected; it works offline; every website page has its screen; the store folder is complete up to the accounts.
 - Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
+
+### REQ-087 Widgets, the Dynamic Island and alerts that open their page (platform REQ-120)
+- Status: in progress (merged with PR 79, both phone builds compile; open: the look on real Simulators)
+- Proof: db/migrations/0093_glance.sql, src/server/glance-view.ts, apps/piggybank-native/src/glance.ts and src/widgets, docs/notifications/map.json
+- Test: db/tests/93_glance.sql, apps/piggybank-native/src/glance.test.ts, the notification map check in scripts/check.sh
+- Asked: Dec 24 2026
+- Owner: "Make sure that every single app is working for iPhone Duo, by the way, because a lot of people filter apps that are optimized for iPhone Duo and they download it simply because of it."
+- Rule: what shows outside the app never holds a name, amount, address, coin, phone number or email; a phone that changes hands loses what the last person had on it.
+- Done when: seen on the iPhone, iPhone Duo and iPad Simulators.
