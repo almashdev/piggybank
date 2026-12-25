@@ -17,7 +17,7 @@ step "mail sign checks (SPF, DKIM, DMARC)";     node scripts/check-mail-auth.mjs
 step "lint";                                       npx eslint --max-warnings=0 .
 step "types";                                      npx tsc --noEmit
 step "unit tests";                                 node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'scripts/*.test.mjs'
-step "kit unit tests";                             node --test --experimental-strip-types --no-warnings 'node_modules/@almash/kit/src/**/*.test.ts'
+step "kit unit tests";                             bash scripts/kit-tests.sh
 step "database suite";                             bash scripts/test-db.sh
 step "build";                                      npx next build
 step "smoke, SEO audit and end-to-end";            node --experimental-strip-types --no-warnings tests/lint/smoke.mjs
