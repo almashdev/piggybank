@@ -424,3 +424,12 @@ How to use this file:
 - Owner: "Make sure that every single app is working for iPhone Duo, by the way, because a lot of people filter apps that are optimized for iPhone Duo and they download it simply because of it."
 - Rule: what shows outside the app never holds a name, amount, address, coin, phone number or email; a phone that changes hands loses what the last person had on it.
 - Done when: seen on the iPhone, iPhone Duo and iPad Simulators.
+
+### REQ-088 A greeting on every holiday, with a small gift (platform REQ-132)
+- Status: in progress (built and off; open: the kit tag kit-v0.83.0, then an Admin switches it on once the brand is live and its postal address is set)
+- Proof: db/migrations/0107_holiday_greetings.sql, src/server/mail.ts queueGreeting, src/server/jobs.ts sendGreetings, src/features/growth/greetings.tsx, the Holiday greetings of the phone app (apps/piggybank-native/src/screens/admin/AdminCampaigns.tsx)
+- Test: db/tests/99_holiday_greetings.sql, emails/check.mjs
+- Asked: Dec 25 2026
+- Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." / "Implement that across all businesses and for all holidays."
+- Rule: one greeting a person and holiday, on the day, only to cardholders who agreed to news; never without the postal address and an unsubscribe link. Points go once, only to someone who uses the card, and never count toward a tier or keep old points longer. No code: a promo code here has no limit in dollars and no limit of one use for each person. A day of remembrance has the words only.
+- Done when: greetings are on, the first holiday went out once to each person who agreed, and the points show on their points page.

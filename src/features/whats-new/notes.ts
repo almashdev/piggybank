@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-greetings', date: '2026-12-26', summary: 'A short greeting by email on every holiday.',
+    items: [
+      'Admins: Campaigns has Holiday greetings. It is off until you switch it on, and it needs the postal address in Settings.',
+      'Cardholders who agreed to news get one email on the day, and people who use their card get a few points with it.',
+      'You can change the words or the day of each holiday. The growth desk shows the same list.'
+    ] },
   { release: 'p2026-12-25-todos', date: '2026-12-25', summary: 'To dos close by themselves, and a bug that comes back opens again.',
     items: [
       'The same fault makes one To do, not one for each person who meets it. It opens again if the fault comes back after the fix.',
@@ -87,6 +93,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2026-12-26-greetings': ['admin#campaigns', 'growth#campaigns'],
   'p2026-12-25-todos': ['staff#getting-started', 'staff#alerts'],
   'p2026-12-25-uploads': ['staff#social', 'growth#social', 'cardholder#evidence', 'cardholder#support'],
   'p2026-12-25-map': ['staff#visitors', 'staff#alerts', 'growth#visitors'],

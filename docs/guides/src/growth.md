@@ -43,6 +43,7 @@ You sign in with your own account and a second sign-in step. You land on the **G
 2. Write the email, choose who gets it and the day, and press **Send a test to me**. Read it on your phone.
 3. An Admin approves it. It goes out at 10:00 Toronto time on its day.
 4. Look at the days to treat with care on the same page. A plain, respectful post fits those days. A sale does not.
+5. **Holiday greetings** lists the short email that goes by itself on each holiday, when an Admin has it on. You can read it; an Admin changes it. It does not go on a day a campaign goes.
 
 ## Profiles and AI answers {#profiles}
 1. Once a week open **Business profile**, look at our profile, tick what is right and press **Save this check**. **ChatGPT profile** works the same way.
