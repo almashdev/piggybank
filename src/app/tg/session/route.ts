@@ -1,6 +1,7 @@
 import { accountPath, signedLink } from '@/features/card/links';
 import { checkInitData, webAppKey } from '@/integrations/telegram/webapp';
 import { call, dbMessage } from '@/lib/db/repo';
+import { readJson } from '@/lib/server/body';
 import { env } from '@/lib/server/env';
 import { getHolder, setHolderCookie } from '@/server/account';
 
@@ -11,8 +12,8 @@ export const dynamic = 'force-dynamic';
 const H = { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' };
 const no = (error: string, status: number) => Response.json({ error }, { status, headers: H });
 export async function POST(req: Request) {
-  let b: { init?: unknown; to?: unknown; frame?: unknown };
-  try { b = await req.json(); } catch { return no('Open your account from the bot.', 400); }
+  const b = (await readJson(req)) as { init?: unknown; to?: unknown; frame?: unknown } | null;
+  if (!b) return no('Open your account from the bot.', 400);
   const d = checkInitData(typeof b.init === 'string' ? b.init : '', webAppKey()), to = accountPath(b.to);
   if (!d.ok) return no(d.why === 'old' ? 'This opening has run out. Close it and open it again from the bot.' : 'Open your account from the bot, so Telegram can say who you are.', 401);
   try {

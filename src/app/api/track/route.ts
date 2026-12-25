@@ -6,6 +6,7 @@ import { clientErrorKind } from '@almash/kit/src/client-error/index.ts';
 import { maskPersonal } from '@almash/kit/src/db/friendly.ts';
 import { isAppReport } from '@/lib/client-error/app-report';
 import { env } from '@/lib/server/env';
+import { MAX_PUBLIC_BODY, readBody } from '@/lib/server/body';
 import { ipHash } from '@/lib/server/session';
 import { dailyKey, visitorId } from '@/server/public';
 import { visitorCountry } from '@/features/growth/country';
@@ -15,8 +16,8 @@ export async function POST(req: Request) {
   const done = new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
   try {
     const ua = req.headers.get('user-agent');
-    const raw = await req.text();
-    if (raw.length > MAX_BEACON_BYTES) return done;
+    const raw = (await readBody(req, MAX_PUBLIC_BODY))?.toString('utf8');
+    if (!raw || raw.length > MAX_BEACON_BYTES) return done;
     const b = JSON.parse(raw) as { kind?: unknown; path?: unknown; referrer?: unknown; utm?: unknown; detail?: unknown };
     // our Android app sends its errors with the name of its web library, which the bot list also holds
     if (isBot(ua) && !isAppReport(b)) return done;

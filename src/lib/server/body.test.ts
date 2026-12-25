@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { readBody, readForm } from './body.ts';
+import { MAX_PUBLIC_BODY, readBody, readForm, readJson } from './body.ts';
 
 const post = (body: BodyInit, headers: Record<string, string> = {}) => new Request('https://x.example.test', { method: 'POST', body, headers, duplex: 'half' } as RequestInit);
 test('a body up to the limit is read whole', async () => {
@@ -27,8 +27,15 @@ test('an upload is read up to its limit, also when nobody says how long it is', 
   assert.ok(sent < 20_000);
   assert.equal(await readForm(post('hello'), 5000), null);
 });
-test('no route reads an upload without a limit', () => {
+test('small JSON: too long or broken reads as nothing', async () => {
+  assert.deepEqual(await readJson(post('{"a":1}')), { a: 1 });
+  assert.equal(await readJson(post('{"a":')), null);
+  assert.equal(await readJson(post(JSON.stringify({ a: 'x'.repeat(MAX_PUBLIC_BODY) }))), null);
+  assert.equal(MAX_PUBLIC_BODY, 65_536);
+});
+test('no route reads a body without a limit', () => {
   const app = new URL('../../app', import.meta.url).pathname, bad: string[] = [];
-  for (const f of readdirSync(app, { recursive: true, encoding: 'utf8' })) if (f.endsWith('route.ts') && /req(uest)?\.formData\(\)/.test(readFileSync(`${app}/${f}`, 'utf8'))) bad.push(f);
+  // Telegram's calls carry its secret, checked before the body is read
+  for (const f of readdirSync(app, { recursive: true, encoding: 'utf8' })) if (f.endsWith('route.ts') && !f.endsWith('webhooks/telegram/route.ts') && /\breq(uest)?\.(text|json|arrayBuffer|blob|bytes|formData)\(/.test(readFileSync(`${app}/${f}`, 'utf8'))) bad.push(f);
   assert.deepEqual(bad, []);
 });

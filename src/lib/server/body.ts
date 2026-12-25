@@ -15,6 +15,14 @@ export async function readBody(req: Request, max: number): Promise<Buffer | null
   return Buffer.concat(parts);
 }
 
+/** The most a public route without an upload reads: 64 KB. */
+export const MAX_PUBLIC_BODY = 65_536;
+
+/** The JSON of a small request, or null when it is longer than the limit or no JSON. */
+export async function readJson(req: Request, max = MAX_PUBLIC_BODY): Promise<unknown> {
+  try { return JSON.parse((await readBody(req, max))?.toString('utf8') ?? 'null'); } catch { return null; }
+}
+
 /** The form of an upload of at most `max` bytes. 'large' when it is longer (also when the caller does not say how long it is), null when it is no form. */
 export async function readForm(req: Request, max: number): Promise<FormData | 'large' | null> {
   const body = await readBody(req, max).catch(() => undefined);

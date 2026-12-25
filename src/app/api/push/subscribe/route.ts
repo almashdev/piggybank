@@ -1,5 +1,6 @@
 import { call, dbMessage } from '@/lib/db/repo';
 import { sha256hex } from '@/lib/crypto/enc';
+import { readJson } from '@/lib/server/body';
 import { getSession } from '@/lib/server/session';
 import { allowedEndpoint } from '@/integrations/push';
 import { getHolder } from '@/server/account';
@@ -9,7 +10,7 @@ import { getHolder } from '@/server/account';
 export const dynamic = 'force-dynamic';
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 export async function POST(req: Request) {
-  const b = (await req.json().catch(() => ({}))) as { endpoint?: unknown; p256dh?: unknown; auth?: unknown; off?: unknown; as?: unknown };
+  const b = ((await readJson(req)) ?? {}) as { endpoint?: unknown; p256dh?: unknown; auth?: unknown; off?: unknown; as?: unknown };
   const endpoint = typeof b.endpoint === 'string' ? b.endpoint : '';
   if (!allowedEndpoint(endpoint)) return json({ error: 'That browser cannot get push notices from this site.' }, 422);
   const hash = sha256hex(endpoint), p256dh = typeof b.p256dh === 'string' ? b.p256dh : '', auth = typeof b.auth === 'string' ? b.auth : '';

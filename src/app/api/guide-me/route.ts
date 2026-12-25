@@ -1,5 +1,6 @@
 import { guideMeBody } from '@almash/kit/src/guide-me/server.ts';
 import { call } from '@/lib/db/repo';
+import { readJson } from '@/lib/server/body';
 import { getSession } from '@/lib/server/session';
 import { getHolder } from '@/server/account';
 
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const p = await who(req);
   if (!p) return Response.json({ error: 'Sign in again.' }, { status: 401, headers: H });
-  const b = guideMeBody(await req.json().catch(() => null));
+  const b = guideMeBody(await readJson(req));
   if (!b) return Response.json({ error: 'Unknown operation' }, { status: 400, headers: H });
   const r = await p({ ...b }).catch(() => null);
   return r ? Response.json(r, { headers: H }) : Response.json({ ok: false }, { status: 400, headers: H });
