@@ -412,11 +412,14 @@ try {
   const depAddr = `TEST${createHash('sha256').update(`fake-blowfish:dep:${benRef}:usdt-trc20`).digest('hex').toUpperCase().slice(0, 30)}`;
   // the person's USDT address is now the issuer's own (one address per person and coin)
   sql(`update pb.deposit_address set address = '${depAddr}', provider_ref = 'bfdep_smoke' where cardholder_id = '${benId}' and asset_id = 'usdt-trc20'`);
-  const dep = (id, amount, from) => signed('/api/webhooks/issuer', { eventId: `evt_dep_${id}`, type: 'deposit.seen', depositId: `dep_${id}`, cardholderId: benRef, asset: 'usdt-trc20', address: depAddr, txHash: `smokedephash${id}`, amount, confirmations: 30, from, screening: 'clear', at: new Date().toISOString() });
+  const dep = (id, amount, from, screening = 'clear') => signed('/api/webhooks/issuer', { eventId: `evt_dep_${id}`, type: 'deposit.seen', depositId: `dep_${id}`, cardholderId: benRef, asset: 'usdt-trc20', address: depAddr, txHash: `smokedephash${id}`, amount, confirmations: 30, from, screening, at: new Date().toISOString() });
   w = await dep('flag1', '25', 'TESTFLAGMIXER00000000000000000001');
   ok('a deposit from a flagged wallet is held by our second-layer check, with a case', w.status === 200 && sql(`select status from pb.fund_deposit where tx_hash = 'smokedephashflag1'`) === 'held' && sql(`select count(*) from pb.card_case where cardholder_id = '${benId}' and type = 'funds_review'`) === '1');
   w = await dep('ok1', '50', 'TCLEANSENDER000000000000000000001');
   ok('a clean deposit at the issuer address is credited after the fee', sql(`select status || ':' || net_cents from pb.fund_deposit where tx_hash = 'smokedephashok1'`) === 'credited:4800');
+  w = await dep('word1', '10', 'TCLEANSENDER000000000000000000002', 'under_watch');
+  await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+  ok('a deposit the issuer has a doubt about is held, and stays held at the next look', w.status === 200 && sql(`select status || ':' || issuer_screening from pb.fund_deposit where tx_hash = 'smokedephashword1'`) === 'held:review');
   ok('the sending wallet is kept only as a hash for the self-referral check', sql(`select count(*) from pb.holder_signal where cardholder_id = '${benId}' and kind = 'wallet' and value_hash ~ '^[0-9a-f]{64}$'`) === '2');
   ok('a device signal was recorded at sign-in', sql(`select count(*) from pb.holder_signal where cardholder_id = '${benId}' and kind = 'device'`) === '1');
   // R6: dispute evidence through the upload route (type read from the bytes, private store)
@@ -492,6 +495,10 @@ try {
   await tk();
   ok('at the confirmations setting the order turns paid', sql(`select r.status || ':' || p.status || ':' || p.confirmations from pb.concierge_request r join pb.payment p on p.request_id = r.id where r.note = 'For two people'`) === 'paid:confirmed:3');
   ok('the cardholder sees it paid and gets the email', (await get('/account/concierge')).body.includes('Paid. The business has your order.') && sql(`select count(*) from pb.notification_outbox where code = 'concierge_paid'`) === '1');
+  {   // a paid order cannot be cancelled: the person reads that, in the browser and in the app
+    const late = await submit('/account/concierge', cg.body, (x) => x.includes('>Cancel request<'), {}), id = sql(`select id from pb.concierge_request where note = 'For two people'`);
+    const app = await get('/api/m/v1/concierge/act', { method: 'POST', body: JSON.stringify({ action: 'cancel', request: id }), headers: { 'content-type': 'application/json', 'x-pb-build': '99', authorization: `Bearer ${amyJar}`, cookie: '' } });
+    ok('cancelling an order that is not open says so, on the site and in the app', late.body.includes('That request is not open any more.') && app.status >= 400 && app.body.includes('That request is not open any more.') && sql(`select status from pb.concierge_request where id = '${id}'`) === 'paid', `${late.status} ${app.status} ${app.body.slice(0, 160)}`); }
   const wd = await get('/widget/alpha-co');
   ok('the widget renders the offers', wd.status === 200 && wd.body.includes('Smoke offer') && !/<script/.test(wd.body));
   ok('the widget may be framed only by the allowed origin', /frame-ancestors https:\/\/alpha\.example\.test$/.test(wd.headers.get('content-security-policy') ?? '') && !wd.headers.get('x-frame-options'), wd.headers.get('content-security-policy') ?? '');
@@ -642,6 +649,10 @@ try {
   let chat = JSON.parse(x.body);
   ok('a chat message is stored and, with AI off, a person is asked', x.status === 200 && chat.messages.length === 2 && chat.messages[1].sender === 'system' && jar.has('pb_chat') && sql(`select count(*) from pb.todo where source = 'chat' and done_at is null`) === '1');
   ok('a chat post from another site is refused', (await post('/api/chat', { body: 'x' }, { headers: { origin: 'https://evil.example.test' } })).status === 403);
+  {   // the public routes read 64 KB at most
+    const long = 'x'.repeat(70_000), before = sql('select count(*) from pb.chat_message'), views = sql('select count(*) from pb.visitor_signal');
+    const c = await post('/api/chat', { body: long }), t = await post('/api/track', { kind: 'page_view', path: '/fees', note: long });
+    ok('a message over 64 KB is refused before it is read', c.status === 413 && t.status === 204 && sql('select count(*) from pb.chat_message') === before && sql('select count(*) from pb.visitor_signal') === views, `${c.status} ${t.status}`); }
   const chatJar = jar.get('pb_chat');
   jar.delete('pb_chat');
   ok('another browser reads nothing of it', JSON.parse((await get('/api/chat')).body).messages.length === 0);
@@ -679,6 +690,9 @@ try {
   r = await submit('/sign-in?next=/staff', page.body, (f) => f.includes('name="password"'), { email: 'owner@example.test', password: PASSWORD });
   ok('the right password moves on to the second step', r.status === 303 && (r.headers.get('location') ?? '').includes('/sign-in/second-factor'), `${r.status} ${r.headers.get('location')}`);
   ok('a password alone does not open the portal', (await get('/staff')).status === 307);
+  const AWAY = encodeURIComponent('/staff/..//elsewhere.example.test/x');
+  { const o = await get(`/sign-in?next=${AWAY}`), f = await get(`/sign-in/second-factor?next=${AWAY}`);
+    ok('the sign-in pages keep the person on this site', o.status === 307 && !decodeURIComponent(o.headers.get('location') ?? '').includes('elsewhere') && f.status === 200 && !/name="next" value="[^"]*elsewhere/.test(f.body), o.headers.get('location') ?? ''); }
   page = await get('/sign-in/second-factor?next=/staff');
   const enrol = await submit('/sign-in/second-factor?next=/staff', page.body, () => true, {});
   const secret = /<p class="mono">([A-Z2-7 ]{20,})<\/p>/.exec(enrol.body)?.[1]?.replace(/ /g, '');
@@ -687,6 +701,7 @@ try {
   ok('a wrong code does not open the portal', (await get('/staff')).status === 307 && sql(`select count(*) from pb.audit_log where action = 'second_factor_failed'`) === '1');
   r = await submit('/sign-in/second-factor?next=/staff', enrol.body, (f) => f.includes('name="code"'), { code: codeAt(secret) });
   ok('the right code shows ten recovery codes once', (r.body.match(/<li>[a-z0-9]{5}-[a-z0-9]{5}<\/li>/g) ?? []).length === 10, String(r.status));
+  { const o = await get(`/sign-in?next=${AWAY}`); ok('and so does the step after sign-in', o.status === 307 && (o.headers.get('location') ?? '').endsWith('/staff'), o.headers.get('location') ?? ''); }
   // the academy is closed until the staff agreement is signed: the page sends the person to sign first
   r = await get('/staff/academy');
   ok('the academy waits for the staff agreement', r.status === 307 && (r.headers.get('location') ?? '').includes('/staff/agreement'), String(r.status));
@@ -899,6 +914,12 @@ try {
   ok('a value outside the limits is refused in plain words', /from 1 to 240/.test(x.body), x.body.match(/role="alert">[^<]*/)?.[0] ?? '');
   page = await get('/admin/cards?view=approvals');
   ok('the approval shows old and new, and the Admin who asked cannot decide', /<del>[^<]*250/.test(page.body) && page.body.includes('9000') && page.body.includes('Another Admin decides'));
+  // a leaderboard prize above the limit of one Admin waits for a second one, and both pages say so
+  sql(`insert into pb.leaderboard_prize (month, cardholder_id, place, name, active, cents) select '2025-03-01', id, 1, 'Amy', 5, 79900 from pb.cardholder where email = 'amy@example.test'`);
+  page = await get('/admin/cards?view=leaderboard');
+  x = await submit('/admin/cards?view=leaderboard', page.body, (f) => f.includes('>Approve<'), {});
+  page = await get('/admin/cards?view=approvals');
+  ok('a prize above the limit waits for a second Admin under its own label', x.body.includes('Waiting for a second Admin') && page.body.includes('Leaderboard prize') && page.body.includes('$799.00') && sql(`select status from pb.leaderboard_prize where month = '2025-03-01'`) === 'waiting', x.body.match(/role="(?:alert|status)">[^<]*/)?.[0] ?? '');
   page = await get('/admin/money');
   ok('the money page lists the rule, the code and the invoice', page.body.includes('Test tax') && page.body.includes('SMOKE10') && page.body.includes(inv[1]));
   await submit('/admin/money', page.body, (f) => f.includes('value="promo_save"') && f.includes('name="code"'), { code: 'form20', 'n:pct': '20', max_uses: '', expires_at: '', business_id: '' });
@@ -919,6 +940,8 @@ try {
 
   // the account pages with content, then every one of them at four widths (REQ-078; account-smoke.mjs)
   const rich = await accountFlows({ ok, get, submit, sql, jar, signed, session: (sid) => signSid(COOKIE_SECRET, sid), BASE, strangerJar: amyNow, tick: () => get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } }) });
+  // a six-figure balance: every figure on the account and Admin pages has to fit (the layout checks below read it)
+  sql(`select app._post('smoke:six', 'topup', '${rich.id}', null, null, 'Test top-up', jsonb_build_array(jsonb_build_object('k', 'funding', 'c', -76543218), jsonb_build_object('k', 'holder', 'h', '${rich.id}', 'c', 76543218)))`);
   if (!process.env.PB_SMOKE_HOLD) await accountLayout({ ok, sql, BASE, UA, who: rich, shots: process.env.PB_ACCOUNT_SHOTS });
 
   // screenshots at 375 and 1440 of the new card, rewards, social and broadcast screens (CI only: SCREENS=1 with the PR label full or e2e)
@@ -1062,6 +1085,8 @@ try {
     }
     sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
     const small = await crawl({ browser, base: BASE, cookies, widths: [320], paths: ['/staff', '/staff/leads', '/staff/cardholders', '/staff/shipments', '/staff/cases', '/admin', '/admin/cards', '/admin/settings', '/admin/social', '/admin/accounting', '/admin/emails', ...desk] });
+    const mid = await crawl({ browser, base: BASE, cookies, widths: [768, 1024], paths: ['/admin/cards', '/admin/profit', '/admin/transparency', '/admin/accounting', '/staff/growth?view=week'] });
+    ok('large figures fit at tablet widths too', mid.length === 0, `${mid.length} faults\n    ${mid.slice(0, 20).join('\n    ')}`);
     ok('the dense pages fit the smallest phone, 320 wide', small.length === 0, `${small.length} faults\n    ${small.slice(0, 40).join('\n    ')}`);
     sql(`update pb.cardholder set terms_accepted = (select value #>> '{}' from pb.setting where key = 'terms_version'), deletion_requested_at = null, delete_due_at = null where id = '${rich.id}'`);   // the layout check leaves this person at the terms
     const pops = [...await popups({ browser, base: BASE, cookies, path: '/staff', open: STAFF_POPUPS }), ...await popups({ browser, base: BASE, cookies: [['pb_acct_dev', rich.jar]], path: '/account', open: STAFF_POPUPS.slice(2) }),
