@@ -1,4 +1,4 @@
--- 0096: two of the team, one opens a waiting conversation, the numbers of both drop and it still waits for an answer; an alert opened on
+-- 0097: two of the team, one opens a waiting conversation, the numbers of both drop and it still waits for an answer; an alert opened on
 -- one device is seen on the other, for that person only.
 select test.suite('alert opened');
 create temp table t_o as select test.mk_staff('Ola', 'support') as ola, test.mk_staff('Pia', 'support') as pia, test.mk_staff('Oadm', 'admin') as adm;

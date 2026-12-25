@@ -13,7 +13,7 @@ export const LEGAL_VERSION = 'December 2026';
 const PRIVACY: LegalDoc = { title: 'Privacy notice', description: 'What PiggyBank collects on the website, in the bot and with the card, why, who sees it, how long it is kept, and how to have it erased.',
   lead: 'What we hold about you, why, for how long, and how to have it erased. In plain words.',
   sections: [
-    { h: 'What we collect on the website', list: ['An email address and anything you type, when you send a form or a chat message.', 'A count of page visits tied to a first-party cookie if you accept it, or to a short-lived daily key if you decline.', 'A salted hash in place of your IP address. It cannot be turned back into the address.'] },
+    { h: 'What we collect on the website', list: ['An email address and anything you type, when you send a form or a chat message.', 'A count of page visits tied to a first-party cookie if you accept it, or to a short-lived daily key if you decline.', 'The rough place of a visit: country, region, city and a position rounded to about 10 km. Our network provider works it out; we do not ask your device.', 'A salted hash in place of your IP address. It cannot be turned back into the address.'] },
     { h: 'What we collect in the bot', list: ['Your Telegram user id, user name and first name.', 'The messages you send to the bot and our replies.'] },
     { h: 'What we collect when you have a card', list: [
       'How you sign in: your email address or your Telegram link, and scrambled copies of your password, spending PIN and recovery codes that we cannot read back.',
@@ -34,7 +34,7 @@ const PRIVACY: LegalDoc = { title: 'Privacy notice', description: 'What PiggyBan
       'Our own team, each person only as far as their role needs. Opening your account in read-only view is written in a log each time.',
       'An authority, when a valid legal order says we must.'] },
     { h: 'How long we keep it', rows: [
-      { label: 'Visit records', value: '180 days' }, { label: 'Shipping address', value: '90 days after the card is delivered', note: 'Then it is deleted. The country goes when you delete your account' },
+      { label: 'Visit records', value: '180 days' }, { label: 'The rough place of a visit', value: '8 days', note: 'The country stays with the visit record' }, { label: 'Shipping address', value: '90 days after the card is delivered', note: 'Then it is deleted. The country goes when you delete your account' },
       { label: 'Sign-in links', value: '7 days after they end' }, { label: 'Notices in your account', value: 'One year' },
       { label: 'Messages, cases and files', value: 'While your account is open' }, { label: 'Everything else about you', value: 'Until you delete your account' },
       { label: 'Money records', value: 'As long as accounting and card rules ask', note: 'After a deletion they hold no name, email, Telegram link or address' }] },

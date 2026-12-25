@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25-live-map', date: '2026-12-25', summary: 'Visitors is a live map.',
+    items: [
+      'Visitors opens on a map of the world: who is on the site now, today and in the last 7 days, with the new leads.',
+      'Tap a dot, or a line beside the map, for the place, the page and where the person came from. A lead opens from there.',
+      'Someone who closes the site leaves the map within 2 minutes. Live now and Today count the same way.'
+    ] },
   { release: 'p2026-12-25-widget', date: '2026-12-25', summary: 'Choose what the widget on your iPhone shows.',
     items: [
       'On an iPhone, hold the widget and press Edit Widget to put your to-dos or the new leads first. Admins can put approvals first, and a label in the corner counts them.',

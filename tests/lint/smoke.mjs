@@ -267,6 +267,8 @@ try {
   ok('the webhook refuses a wrong secret', (await hook(update, 'x'.repeat(48))).status === 401);
   ok('the webhook accepts the right secret', (await hook(update, WEBHOOK_SECRET)).status === 200);
   await hook(update, WEBHOOK_SECRET);
+  // the live map (REQ-112): a page view with the place the network names, then a sign of life
+  for (const kind of ['page_view', 'beat']) await get('/api/track', { method: 'POST', body: JSON.stringify({ kind, path: '/faq?x=1', referrer: 'https://www.google.com/' }), headers: { 'content-type': 'application/json', origin: BASE, 'cf-ipcountry': 'CA', 'cf-region-code': 'QC', 'cf-ipcity': Buffer.from('Montréal').toString('latin1'), 'cf-iplatitude': '45.5019', 'cf-iplongitude': '-73.5674' } });
   ok('one lead, linked to the visit that clicked', sql(`select count(*) || ':' || bool_and(visitor = '${jar.get('pb_v')}') from pb.lead where telegram_user_id = 555010077`) === '1:true');
   ok('the visit, the click and the start are signals of that visitor', sql(`select count(distinct kind) from pb.visitor_signal where visitor = '${jar.get('pb_v')}' and kind in ('fees_view','page_view','telegram_click','bot_start')`) === '3');
   ok('the welcome went out through the bot', sql(`select send_status from pb.tg_message where chat_id = 555010077 and direction = 'out' and auto`) === 'sent');
@@ -900,6 +902,10 @@ try {
   const chatId = sql(`select c.id from pb.chat c join pb.chat_message m on m.chat_id = c.id where m.body = 'Hello from the smoke run'`);
   ok('staff search finds a cardholder by email', (await get('/staff/search?q=amy%40example')).body.includes(`/staff/cardholders/${amyId}`));
   page = await get(`/staff/inbox?show=all&open=chat:${chatId}`);
+  { const m = await get('/api/staff/live-map'), j = JSON.parse(m.body), pin = j.pins?.find((x) => x.city === 'Montréal');
+    ok('the live map shows the visit where the network says, with its page', m.status === 200 && pin?.lat === 45.5 && pin.lng === -73.6 && pin.path === '/faq', m.body.slice(0, 400));
+    ok('the live map holds no name or email', !/example\.test/.test(m.body)); ok('Visitors opens on the map', (await get('/staff/visitors')).body.includes('Live map'));
+    const out = await fetch(`${BASE}/api/staff/live-map`); ok('the live map answers the team only', out.status === 401); ok('the map files are served', (await fetch(`${BASE}/live-map/world.geojson`)).status === 200); }
   ok('the staff chat page shows the visitor message', page.body.includes('Hello from the smoke run'));
   await submit(`/staff/inbox?show=all&open=chat:${chatId}`, page.body, (f) => f.includes('value="chat_reply"'), { body: 'Hello. A person here. How can we help?' });
   chat = JSON.parse((await get('/api/chat')).body);
@@ -964,7 +970,7 @@ try {
       ['social-queue', '/admin/social?view=queue', 'staff'], ['social-new', '/admin/social?view=new', 'staff'], ['social-channels', '/admin/social?view=channels', 'staff'], ['social-answers', '/admin/social?view=answers', 'staff'],
       ['social-results', '/admin/social?view=report', 'staff'], ['social-staff-portal', '/staff/social?view=queue', 'staff'],
       ['public-home', '/', 'public'], ['public-fees', '/fees', 'public'], ['public-how', '/how-it-works', 'public'], ['public-faq', '/faq', 'public'], ['public-contact', '/contact', 'public'], ['public-sign-in', '/account/sign-in', 'public'],
-      ['staff-today', '/staff', 'staff'], ['staff-inbox', '/staff/inbox', 'staff'], ['staff-live-now', '/staff/live-now', 'staff'], ['staff-bug-reports', '/staff/bug-reports', 'staff'], ['staff-agents', '/staff/agents', 'staff'], ['admin-agents', '/admin/agents', 'staff'], ['admin-kpis', '/admin/kpis', 'staff'], ['admin-reports', '/admin/reports', 'staff']];
+      ['staff-today', '/staff', 'staff'], ['staff-inbox', '/staff/inbox', 'staff'], ['staff-live-now', '/staff/live-now', 'staff'], ['staff-visitors', '/staff/visitors', 'staff'], ['staff-bug-reports', '/staff/bug-reports', 'staff'], ['staff-agents', '/staff/agents', 'staff'], ['admin-agents', '/admin/agents', 'staff'], ['admin-kpis', '/admin/kpis', 'staff'], ['admin-reports', '/admin/reports', 'staff']];
     for (const [w, h] of [[375, 812], [1440, 900]]) {
       for (const who of ['acct', 'staff', 'public']) {
         const ctx = await browser.newContext({ viewport: { width: w, height: h }, userAgent: UA, bypassCSP: true });

@@ -3,7 +3,7 @@ import { longDate } from '@/lib/dates';
 import { label, usd } from '@/features/card/format';
 import type { Ship } from '@/features/card/types';
 import { one, type Params } from './list-query';
-import { countryName } from '@/features/growth/WorldMap';
+import { countryName } from '@/features/growth/country';
 import type { DataListDef } from './DataList';
 import { Badge, Do, waited, when } from './ui';
 

@@ -26,7 +26,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 | **Reviews** | Reviews waiting to be published |
 | **Search** | Find a person, a chat or a lead |
 | **Live now** | Who is on the site this minute |
-| **Visitors** | Who came to the site |
+| **Visitors** | The live map: who is on the site now and this week, with new leads |
 | **Data checks** | Records with something missing or wrong |
 | **Physical cards** | Card orders and where they are |
 | **Social** | Posts and their approval |
@@ -188,8 +188,10 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 > Good to know: The growth role never sees a cardholder's messages, cards or money. It has a guide of its own: choose the growth guide at the top of this page.
 
 ## Visitors {#visitors}
-1. Open **Visitors** for the visits of today or the last 7, 30 or 90 days, with a map of the countries.
-2. We keep the country only, never the address. A visitor has no name until the person leaves an email or starts the bot.
+1. Open **Visitors** to see who is on the site now, today and in the last 7 days on a map of the world, with new leads.
+2. Tap a dot, or a line beside the map, for the place, the page and where the person came from.
+3. Under the map, **Countries** counts visitors for today or the last 7, 30 or 90 days, and **Latest visits** lists each one.
+4. A place is about 10 km exact and leaves the map after 8 days. The country stays. We never keep the address, and a visitor has no name until the person leaves an email or starts the bot.
 
 ## Live now {#live-now}
 1. Open **Live now** to see who is on the site this minute, the page they are on and where they came from.

@@ -1,4 +1,4 @@
--- 0096: a number goes away once the thing is opened. One of the team opens a conversation (Telegram, website chat, support) and its
+-- 0097: a number goes away once the thing is opened. One of the team opens a conversation (Telegram, website chat, support) and its
 -- alerts are seen for everybody until the person writes again; the inbox and the to-do keep it until somebody answers. Any other alert is
 -- seen for the person who opened it, or the page it points at, on every device of theirs.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
@@ -68,4 +68,4 @@ insert into pb.alert_seen (alert_id, staff_id) select a.id, s.id from pb.alert a
  where a.code in ('tg_message', 'chat_message', 'support_message', 'support_waiting')
    and not exists (select 1 from pb.todo t where t.url = a.url and t.done_at is null) on conflict do nothing;
 
-update app.schema_marker set version = 96, applied_at = now();
+update app.schema_marker set version = 97, applied_at = now();
