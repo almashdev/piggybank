@@ -70,6 +70,29 @@ select test.eq('a Telegram message waits for support', pg_temp.who('tg:555065001
 select test.eq('its wait starts at the first question, not at the bot''s own texts', (select split_part(ref, '@', 2)::bigint from app._agent_work('support') where ref like 'tg:555065001@%'), extract(epoch from (select min(at) from pb.tg_message where chat_id = 555065001 and body like 'Which%'))::bigint);
 select test.eq('a website chat waits for support', pg_temp.who('chat:' || test.id('ra:chat') || '@%'), 'support');
 select test.eq('not when the automatic chat answered', pg_temp.who('chat:' || test.id('ra:chat2') || '@%'), null);
+-- 0102: about 2 minutes for a chat nobody has, 10 for a chat a person has
+select test.eq('it waits from the moment the chat went to a person', (select extract(epoch from since)::bigint from app._agent_waits('chat:' || test.id('ra:chat'))), extract(epoch from now() - interval '40 minutes')::bigint);
+create function pg_temp.chat_waits(p_minutes numeric, p_opened numeric default null, p_owner text default null) returns boolean language plpgsql as $$
+declare v boolean;
+begin
+  update pb.chat set staff_id = case when p_owner is not null then test.id(p_owner) end, opened_at = now() - p_opened * interval '1 minute' where id = test.id('ra:chat3');
+  update pb.chat_message set at = now() - p_minutes * interval '1 minute' where chat_id = test.id('ra:chat3') and sender = 'system';
+  return pg_temp.who('chat:' || test.id('ra:chat3') || '@%') is not null;
+end $$;
+insert into pb.chat (id, key_hash, ai, path, created_at, last_in_at) values (test.id('ra:chat3'), repeat('4', 64), false, '/fees', now() - interval '1 hour', now());
+insert into pb.chat_message (chat_id, at, sender, body) values (test.id('ra:chat3'), now() - interval '30 minutes', 'visitor', 'Hello'), (test.id('ra:chat3'), now() - interval '30 minutes', 'ai', 'Hello, how can I help?'),
+  (test.id('ra:chat3'), now() - interval '29 minutes', 'visitor', 'I want a person'), (test.id('ra:chat3'), now(), 'system', 'A person will answer.');
+select test.eq('a chat: ' || what, pg_temp.chat_waits(mins, opened, owner), waits) from (values
+  ('a person was asked for a minute ago', 1, null::numeric, null, false), ('nobody has it for 3 minutes', 3, null, null, true), ('a person opened it 3 minutes ago', 4, 3, null, false),
+  ('a person opened it and 11 minutes passed', 11, 5, null, true), ('opened just now, after 11 minutes', 11, 1, null, false), ('it belongs to a person', 5, null, 'staff:ra_sup', false),
+  ('it belongs to a person, 11 minutes', 11, null, 'staff:ra_sup', true)) q(what, mins, opened, owner, waits);
+update pb.chat set opened_at = null, staff_id = null where id = test.id('ra:chat3');
+select app._chat_thread_open(test.id('staff:ra_sup'), jsonb_build_object('id', test.id('ra:chat3')));
+select test.eq('opening it counts for a person', (select opened_at > now() - interval '1 minute' from pb.chat where id = test.id('ra:chat3')), true);
+update pb.chat set opened_at = now() - interval '8 minutes' where id = test.id('ra:chat3');
+select app._chat_thread_open(test.id('staff:ra_sup'), jsonb_build_object('id', test.id('ra:chat3')));
+select test.eq('a page left open holds nothing back', (select opened_at < now() - interval '7 minutes' from pb.chat where id = test.id('ra:chat3')), true);
+delete from pb.chat where id = test.id('ra:chat3');
 select test.eq('a cardholder message waits for support', pg_temp.who('support:' || test.id('ra:h') || '@%'), 'support');
 select test.eq('a test account never does', pg_temp.who('support:' || test.id('ra:t') || '@%'), null);
 select test.eq('a contact form waits for support', pg_temp.who('lead:' || test.id('ra:lf') || '@%'), 'support');
@@ -146,6 +169,10 @@ update app.agent_item set priority = 1 where source_ref like 'chat:' || test.id(
 select test.eq('support takes the chat', pg_temp.run('support'), 'Website chat: a visitor waits for an answer');
 select pg_temp.tool('support', 'website_chat', jsonb_build_object('id', test.id('ra:chat')));
 select test.ok('it could answer', pg_temp.tool('support', 'reply_chat', jsonb_build_object('id', test.id('ra:chat'), 'body', 'Open the bot and press Start.')) ? 'preview');
+select app._chat_thread_open(pg_temp.agent('support'), jsonb_build_object('id', test.id('ra:chat')));
+select test.eq('an agent that reads a chat does not have it', (select opened_at from pb.chat where id = test.id('ra:chat')), null);
+update pb.chat set opened_at = now() where id = test.id('ra:chat');
+select test.ok('a person opened it: the agent leaves it', pg_temp.tool('support', 'reply_chat', jsonb_build_object('id', test.id('ra:chat'), 'body', 'Open the bot and press Start.'), true) ->> 'message' like 'A colleague has this chat now%');
 select app._chat_reply(test.id('staff:ra_sup'), jsonb_build_object('id', test.id('ra:chat'), 'body', 'Open the bot.'));
 select test.ok('a person was faster: no second answer', pg_temp.tool('support', 'reply_chat', jsonb_build_object('id', test.id('ra:chat'), 'body', 'Open the bot and press Start.'), true) ->> 'message' like 'Somebody already answered%');
 select test.eq('the chat belongs to the person', (select staff_id from pb.chat where id = test.id('ra:chat')), test.id('staff:ra_sup'));
