@@ -61,7 +61,7 @@ export const deck: Deck = {
       'The concierge widget and business-admin portal, then white label and licensing.',
       'Games, rewards and more languages.'
     ], note: 'From docs/handoff/BUILD_PLAN.md, releases R2 to R5.' },
-    { kind: 'text', title: 'Risks we name', body: 'The card depends on the issuer and its API, and app stores may refuse a card app without identity checks (docs/handoff/OPEN_QUESTIONS.md). Both are tracked as open questions with a default.' },
+    { kind: 'text', title: 'Risks we name', body: 'The card depends on the issuer and its API, and app stores may refuse a card app without identity checks. Both are tracked as open questions with a default.' },
     { kind: 'text', title: 'The ask', body: 'The amount, its use and the terms are to confirm with the owner before this deck is shared.' },
     { kind: 'updates', title: 'Latest updates', count: 3 }
   ]

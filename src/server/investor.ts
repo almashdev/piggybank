@@ -10,6 +10,7 @@ import { ORIGIN } from '@/lib/site';
 import { BRAND } from '../../emails/src/brand.ts';
 import { investorMail, type KitMail } from '../../emails/src/investor.ts';
 import { publicSettings } from './public';
+import { updatesForInvestor } from '@/features/investor/clean';
 import { requireAdmin } from '@/lib/server/session';
 
 // The investor portal (kit investor): PiggyBank's own documents and
@@ -47,4 +48,4 @@ export async function requireInvestor(): Promise<{ me: InvestorMe; cookie: strin
 }
 export const readLibrary = (cookie: string): Promise<Library> => investorLibrary(investorDeps(), cookie);
 export const markNoticesRead = (cookie: string): Promise<void> => investorNoticesRead(investorDeps(), cookie);
-export const investorFeedItems = (): FeedItem[] => investorFeed(updates as DeckUpdate[]);
+export const investorFeedItems = (): FeedItem[] => investorFeed(updatesForInvestor(updates as DeckUpdate[]));
