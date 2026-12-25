@@ -82,6 +82,9 @@ for (const w of who) {
   if (kind !== 'duo') { await d.step(w, () => d.film(`${w}-video`, () => walk(w, 'tall'))); continue; }
   await d.step(`${w} folded`, async () => { d.duo('close'); await sleep(2000); await walk(w, 'folded'); });
   await d.step(`${w} opened with the last page up`, async () => { d.duo('open', '--duration', 1); await sleep(2500); await look(`${w}-opened-same-page`); });
+  if (w !== 'by-hand') await d.step(`${w}: the first page while the phone folds and opens`, async () => {
+    await d.launch(); d.duo('close', '--duration', 1); await sleep(2500); await look(`${w}-start-folds`); d.duo('open', '--duration', 1); await sleep(2500); await look(`${w}-start-opens`);
+  });
   await d.step(`${w} open`, () => d.film(`${w}-video`, async () => { d.duo('rotate', 'landscape'); await sleep(1500); await walk(w, 'open'); d.duo('rotate', 'portrait'); await sleep(2000); await look(`${w}-turned-same-page`); d.duo('rotate', 'landscape'); }));
 }
 // The card on the Lock Screen and in the Dynamic Island, last because it leaves the phone locked. Apple's simctl cannot put a widget on

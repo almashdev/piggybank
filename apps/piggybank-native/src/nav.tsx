@@ -148,7 +148,7 @@ function RootRoute() {
   const pages = chosen ? open : idle && (two || seen) ? [idle] : [];
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.bg }}>
-      <View {...(covered ? under : null)} style={half ? { width: list, borderRightWidth: 1, borderColor: c.line } : { flex: 1 }}>
+      <View {...(covered ? under : null)} style={half ? { width: list, borderRightWidth: 1, borderColor: c.line } : { width: '100%' }}>
         <Sides right={!half} width={half ? list : undefined}><Host title={title} into={two ? into : null}><Root /></Host></Sides>
       </View>
       <View style={half ? { flex: 1 } : chosen ? StyleSheet.absoluteFill : { display: 'none' }} onStartShouldSetResponderCapture={() => { if (!chosen && idle) set(() => [idle]); return false; }}>

@@ -103,7 +103,7 @@ export function Form({ title, children, submit, onSubmit, busy, note }: { title?
 /** A setting that is on or off: the words, and the phone's own switch. */
 export function SwitchLine({ title, detail, on, set }: { title: string; detail?: string; on: boolean; set: (v: boolean) => void }) {
   const { c } = useTheme();
-  return <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.m }}><View style={{ flex: 1, minWidth: 0 }}><Text style={{ fontSize: 16, lineHeight: 22, color: c.text }}>{title}</Text>{detail ? <Text style={{ fontSize: type.small, lineHeight: 18, color: c.text2 }}>{detail}</Text> : null}</View><Switch value={on} onValueChange={set} accessibilityLabel={title} trackColor={{ true: c.ink, false: c.line }} thumbColor="#FFFFFF" /></View>;
+  return <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.m }}><View style={{ flex: 1, minWidth: 0 }}><Text style={{ fontSize: 16, lineHeight: 22, color: c.text }}>{title}</Text>{detail ? <Text style={{ fontSize: type.small, lineHeight: 18, color: c.text2 }}>{detail}</Text> : null}</View><Switch style={{ alignSelf: 'center' }} value={on} onValueChange={set} accessibilityLabel={title} trackColor={{ true: c.ink, false: c.line }} thumbColor="#FFFFFF" /></View>;
 }
 /** What the person proves before a change of the sign-in settings: the field, the value to send, and whether it is filled in. */
 export function useProof(need: ProofNeed) {
