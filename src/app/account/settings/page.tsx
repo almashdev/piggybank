@@ -39,7 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
           {h.telegram ? <><p className="ok-note">Telegram is connected. You can sign in through the bot.</p><ActionForm action={tgUnlinkAction} submit="Disconnect Telegram" className="inline" small><input type="hidden" name="unlink" value="1" /></ActionForm></>
             : <form action={tgLinkAction}><p className="muted">Connect your Telegram account to sign in through our bot. The bot opens: press Start there, then come back.</p><button className="btn btn--sm" type="submit" data-testid="tg-link">Connect Telegram</button></form>}</div></>}
       {pushKey && <><h2 style={{ marginTop: 32 }}>Push notices</h2>
-        <div className="card"><p className="muted">Get a notice in this browser when support replies, when a price is ready and when a payment arrives.</p><PushToggle publicKey={pushKey} as="cardholder" /></div></>}
+        <div className="card"><p className="muted">Get a notice in this browser when support replies, when a price is ready and when a payment arrives.</p><PushToggle publicKey={pushKey} as="cardholder" who={h.id} /></div></>}
       {np && <><h2 style={{ marginTop: 32 }}>Notifications</h2>
         <div className="card"><p className="muted">Choose how each kind of update reaches you. Security, price and payment notices always arrive, whatever you pick here.</p>
           <ActionForm action={notifySaveAction} submit="Save notification settings">

@@ -4,6 +4,9 @@ import { gateAllows } from '@almash/kit/src/learn/index.ts';
 import { PortalShell } from '@/features/portal/ui';
 import { read, requireAgreement, requireStaff } from '@/lib/server/session';
 import { learn, LEARN } from '@/features/learn/server';
+import { PushKeep } from '@/components/push';
+import { vapidPublicKey } from '@/integrations/push';
+import { publicSettings } from '@/server/public';
 
 export const metadata = { title: 'PiggyBank team', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -19,5 +22,6 @@ export default async function Layout({ children }: { children: React.ReactNode }
     const a = await read<{ required: boolean; signed: boolean; signed_before?: boolean }>('staff', 'agreement').catch(() => null);
     if (a?.required && !a.signed && a.signed_before) redirect('/staff/agreement');
   }
-  return <PortalShell s={s}>{children}</PortalShell>;
+  const pushKey = (await publicSettings()).push_on ? vapidPublicKey() : '';
+  return <PortalShell s={s}>{pushKey && <PushKeep publicKey={pushKey} as="staff" who={s.staff_id} />}{children}</PortalShell>;
 }
