@@ -93,6 +93,17 @@
           }
         }
       ]
+    },
+    {
+      "title": "Agents and urgent To dos",
+      "scenes": [
+        {
+          "caption": "A To do that starts with Urgent is about lost money, a blocked card or fraud. The agent did not answer the person. Take it first."
+        },
+        {
+          "caption": "A To do that starts with AG- and a number is work an agent gave to a person. Read the conversation and answer. Agents shows what it checked."
+        }
+      ]
     }
   ],
   "questions": [

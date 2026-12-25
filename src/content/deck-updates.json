@@ -123,5 +123,17 @@
       "The lead-capture prize game is built (off until prizes exist).",
       "Public site: Home, how it works, fees, questions, contact, careers, prize game, privacy, terms, cookies. Dark look with pink and coin yellow, scroll reveal, the Telegram button on every page, an..."
     ]
+  },
+  {
+    "id": "2026-12-24-agents",
+    "title": "December 24: agents for the team",
+    "date": "2026-12-24",
+    "summary": "every staff role has an agent, off until an Admin starts it, and money and card problems always go to a person.",
+    "points": [
+      "One agent each for Support, Admin and Super admin. Each stays off until an Admin switches it on.",
+      "The support agent answers simple questions in Telegram, the website chat and cardholder support, only from our records.",
+      "The Admin and Super admin agents only prepare the text or the change; a person does it.",
+      "Lost money, a blocked card and fraud always go to a person as an urgent To do. No agent can move money or change a card."
+    ]
   }
 ]
