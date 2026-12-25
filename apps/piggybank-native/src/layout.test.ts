@@ -66,3 +66,13 @@ test("the native code of the app's own modules is in the repository and in the s
   // "ios/" without the first slash also hid modules/<name>/ios
   for (const f of ['.gitignore', '.easignore']) assert.doesNotMatch(read(f), /^(ios|android)\/?$/m, f);
 });
+test('the bar at the top never holds an empty button, and nothing floats over a page', () => {
+  // iOS 26 draws a round glass button round every bar item: one that draws nothing showed as an empty circle
+  const shell = read('src/shell.tsx');
+  assert.match(shell, /right=\{more \|\| ports \? right : undefined\}/);
+  assert.doesNotMatch(shell, /portals\.length < 2\) return null/);
+  assert.match(read('src/nav.tsx'), /\.\.\.\(right \? \{ headerRight: right \} : \{\}\)/);
+  // the chat is a button in that bar: a round button over the page would cover words and the arrows of rows
+  assert.match(read('src/screens/public/Chrome.tsx'), /on: \(\) => .*chat_on \|\| !customer/);
+  for (const f of code.filter((x) => /src\/(screens|shell|nav)/.test(x))) assert.doesNotMatch(read(f), /position: 'absolute'[^}]*bottom: (?!0)[^}]*right:|position: 'absolute'[^}]*right: [^}]*bottom: (?!0)/, f);
+});

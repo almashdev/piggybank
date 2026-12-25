@@ -33,7 +33,7 @@ const BASE = `http://127.0.0.1:${srv.address().port}`;
 const P = { About: '/about', Careers: '/careers', CareersItem: `/careers/${id.job}`, Compare: '/compare', CompareItem: '/compare/prepaid-card-vs-piggybank', CompareItemRest: '/compare/networks/usdt/bep20-vs-trc20', Contact: '/contact', Crypto: '/crypto', CryptoItemRest: '/crypto/bitcoin', CryptoListItem: '/crypto-list/b', AlternativesItem: '/alternatives/prepaid-card', AlternativesItemRest: '/alternatives/prepaid-card/for/travel',
   Faq: '/faq', Fees: '/fees', Guide: '/guide', Home: '/', HowItWorks: '/how-it-works', In: '/in', InItem: '/in/canada', LegalItem: '/legal/privacy', NotFound: '/nothing-here', Play: '/play', Reviews: '/reviews', Search: '/search', SitePage: '/tiers', Spend: '/spend', SpendItem: '/spend/usdt', SpendItemItem: '/spend/usdt/bep20', SpendItemItemRest: '/spend/usdt/bep20/at/airlines', Status: '/status', TopUpItemItemFromItem: '/top-up/usdt/bep20/from/metamask', Transparency: '/transparency', Unsubscribe: '/unsubscribe' };
 const params = { ...Object.fromEntries(Object.entries(P).map(([k, v]) => [k, { path: v }])), AccountCardsItemReveal: { id: id.card }, AccountConfirm: { t: 'A'.repeat(43) }, AccountInvoicesItem: { id: id.invoice }, AccountTransactionsItem: { id: id.tx }, UpdatesItem: { id: Number(id.update) },
-  StaffCardholdersItem: { id: id.holder }, StaffChatItem: { id: id.chat }, StaffInboxItem: { chat: id.tg }, StaffLeadsItem: { id: id.lead }, StaffAcademyItem: { slug: F.lesson }, PartnersItemItem: { code: F.partner.code, secret: F.partner.secret } };
+  StaffCardholdersItem: { id: id.holder }, StaffChatItem: { id: id.chat }, StaffInboxItem: { chat: id.tg }, StaffLeadsItem: { id: id.lead }, StaffAcademyItem: { slug: F.lesson }, InvestorRead: { slug: 'business-plan' }, PartnersItemItem: { code: F.partner.code, secret: F.partner.secret } };
 const HOME = { card: ['/account', 'more'], team: ['/staff', 'more'], admin: ['/admin', 'overview'], investor: ['/investor', 'home'], explore: ['/', 'more'] };
 const portalOf = (n) => (/^(Admin)/.test(n) ? 'admin' : /^Staff(?!SignIn)/.test(n) ? 'team' : /^Investor/.test(n) ? 'investor' : /^(Card$|Account|Settings|Support|Updates)/.test(n) ? 'card' : 'explore');
 // screens that need another person's account: a business owner's, and the buyer of the sample invoice
@@ -127,7 +127,7 @@ async function every(size, each, extra = {}) {
 }
 
 // The calls that only read, as the app makes them (every other POST changes something).
-const READ = /^\/(staff\/(read|learn\/section)|account\/(read|delete\/state|business|concierge|invoice|referral|settings|support\/(log|file)|confirm\/get)|admin\/(academy|accounting|cards\/simulator|deck|emails|investors)|investor\/(home|updates)|partner\/page|auth\/options|public\/(shell|search))$/;
+const READ = /^\/(staff\/(read|learn\/section)|account\/(read|delete\/state|business|concierge|invoice|referral|settings|support\/(log|file)|confirm\/get)|admin\/(academy|accounting|cards\/simulator|deck|emails|investors)|investor\/(home|updates|read)|partner\/page|auth\/options|public\/(shell|search))$/;
 
 if (mode === 'look') {
   for (const size of arg('size', ['se', 'phone', 'max', 'large', 'side', ...DUO, 'duolarge', 'duoopenlarge', 'ipad', 'land', 'split', 'slide'].join()).split(',')) {
@@ -236,7 +236,7 @@ if (mode === 'record') {
   text = text.replaceAll('@mail.example.test', '@example.test').replaceAll(S.base, 'https://piggybank.cards').replaceAll(S.base.replace(/^https?:\/\//, ''), 'piggybank.cards').replaceAll(F.partner.secret, 'A'.repeat(43)).replace(/\b(\w+ )?Blowfish\b/g, (_, w) => (w === 'own ' ? 'own' : `${w ?? ''}issuer`)).replace(/faketx_[0-9a-f]+/g, 'sample_transaction').replace(/(\b|0x)[0-9a-f]{64}\b/g, 'sample');
   for (const [k, v] of Object.entries({ card: F.card, biz: F.biz, amy: F.amy, investor: F.investor, staff: S.staff.pb_staff_dev })) if (text.includes(v)) throw new Error(`the ${k} token is in the recording`);
   fs.writeFileSync(path.join(APP, 'src/demo/answers.json'), text + '\n');
-  const site = JSON.parse(fs.readFileSync(path.join(APP, 'parity.json'))), fill = { AccountCardsItemReveal: id.card, AccountInvoicesItem: id.invoice, AccountTransactionsItem: id.tx, StaffCardholdersItem: id.holder, StaffChatItem: id.chat, StaffInboxItem: id.tg, StaffLeadsItem: id.lead, StaffAcademyItem: F.lesson };
+  const site = JSON.parse(fs.readFileSync(path.join(APP, 'parity.json'))), fill = { AccountCardsItemReveal: id.card, AccountInvoicesItem: id.invoice, AccountTransactionsItem: id.tx, StaffCardholdersItem: id.holder, StaffChatItem: id.chat, StaffInboxItem: id.tg, StaffLeadsItem: id.lead, StaffAcademyItem: F.lesson, InvestorRead: 'business-plan' };
   const links = Object.entries(site).filter(([p, n]) => NAMES.concat('Card').includes(n) && !/^(AccountConfirm|InvestorSignIn|AccountRecover|NotFound|Unsubscribe|PartnersItemItem)$/.test(n) && (!P[n] || all[`GET /page${P[n] === '/' ? '' : P[n]}`]?.data?.status === 'ok')).map(([p, n]) => ({ name: n, path: (P[n] ?? p.replace(/\[[^\]]+\]/, fill[n] ?? 'x')).slice(1) }));
   const main = ['Card', 'AccountTransactions', 'StaffInboxItem', 'Admin', 'Home', 'AccountTopup', 'AccountCards', 'Staff', 'Updates', 'Settings'];
   links.sort((a, z) => (main.indexOf(a.name) + 1 || 99) - (main.indexOf(z.name) + 1 || 99)); const seen = new Set();

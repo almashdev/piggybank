@@ -34,6 +34,8 @@ export function placeOf(url: string | null | undefined): Place | null {
   if (path === '/account' || path === '/app') return { k: 'go', portal: 'card', tab: 'card' };
   if (path.startsWith('/account/')) { const s = screenFor(p); return s ? { k: 'go', portal: 'card', ...inTab(s) } : { k: 'go', portal: 'card', tab: 'card' }; }
   if (path.startsWith('/investor/in/')) return investorToken(path) ? { k: 'investor', link: `https://piggybank.cards${path}` } : null;
+  const doc = /^\/investor\/read\/([a-z0-9-]{1,40})$/.exec(path);
+  if (doc) return { k: 'go', portal: 'investor', tab: 'documents', name: 'InvestorRead', params: { slug: doc[1]! } };
   if (path === '/investor' || path.startsWith('/investor/')) return { k: 'go', portal: 'investor', tab: path === '/investor/documents' ? 'documents' : path === '/investor/updates' ? 'updates' : 'home' };
   if (path.startsWith('/partners/')) { const l = partnerLink(path); return l ? { k: 'go', portal: 'explore', tab: 'more', name: 'PartnersItemItem', params: { code: l.code, secret: l.key } } : null; }
   if (path === '/admin') return { k: 'go', portal: 'admin', tab: 'overview' };

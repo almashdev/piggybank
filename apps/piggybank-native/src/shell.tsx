@@ -13,7 +13,9 @@ import { Count, Pressy, Row, Sheet } from './ui/ui';
 // The frame of the app: one portal at a time (Explore, My card, Team, Admin, Investor), each with its own tabs. A narrow
 // window gets a tab bar with icons and badges, an open folding phone or a tablet a column of the same icons, and a very wide
 // window a side bar with names (src/ui/frame.ts). Every tab stays mounted and keeps its place, also when the window changes.
-export type TabDef = { id: string; label: string; icon: IconName; root: ComponentType<any>; title?: string; mark?: boolean; beside?: Beside; right?: ComponentType };
+export type TabDef = { id: string; label: string; icon: IconName; root: ComponentType<any>; title?: string; mark?: boolean; beside?: Beside; right?: Right };
+/** What a tab adds to the bar at the top. `on` says whether it draws anything now: iOS 26 puts a round glass button round every bar item, also round an empty one. */
+export type Right = { on: () => boolean; Buttons: ComponentType };
 export type PortalDef = { id: string; label: string; tabs: TabDef[]; wrap?: ComponentType<{ children: ReactNode }> };
 export type Target = { portal: string; tab: string; name?: string; params?: Record<string, unknown>; n: number };
 
@@ -21,11 +23,10 @@ const LEFT = { position: 'absolute', left: 0, top: 0, bottom: 0 } as const;
 const Tabs = createBottomTabNavigator<any>();
 type Switch = { portals: PortalDef[]; portal: PortalDef; choose: (id: string) => void };
 
-/** The name of the open portal, as a button that lists the others. Only for a person who has more than one. */
+/** The name of the open portal, as a button that lists the others. The bar has it only for a person who has more than one. */
 function PortalButton({ portals, portal, choose }: Switch) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
-  if (portals.length < 2) return null;
   return (
     <>
       <Pressy label={`${portal.label}. Change portal`} onPress={() => setOpen(true)}>
@@ -111,9 +112,10 @@ export function Shell({ portals, pid, choose, target }: { portals: PortalDef[]; 
     </Wrap>
   );
 }
+const never = () => false;
 const Plain = ({ children }: { children: ReactNode }) => <>{children}</>;
 function Tab({ t, sw, side }: { t: TabDef; sw: Switch; side: boolean }) {
-  const Right = t.right;
-  const right = useCallback(() => <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>{Right ? <Right /> : null}{side ? null : <PortalButton {...sw} />}</View>, [Right, side, sw]);
-  return <TabStack id={t.id} root={t.root} title={t.title ?? t.label} mark={t.mark && !side} right={right} beside={t.beside} />;
+  const more = (t.right?.on ?? never)(), Buttons = more ? t.right!.Buttons : null, ports = !side && sw.portals.length > 1;
+  const right = useCallback(() => <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>{Buttons ? <Buttons /> : null}{ports ? <PortalButton {...sw} /> : null}</View>, [Buttons, ports, sw]);
+  return <TabStack id={t.id} root={t.root} title={t.title ?? t.label} mark={t.mark && !side} right={more || ports ? right : undefined} beside={t.beside} />;
 }

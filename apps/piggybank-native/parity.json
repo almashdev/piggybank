@@ -94,7 +94,7 @@
  "/in/[place]": "InItem",
  "/investor": "Investor",
  "/investor/documents": "InvestorDocuments",
- "/investor/read/[slug]": "InvestorDocuments",
+ "/investor/read/[slug]": "InvestorRead",
  "/investor/sign-in": "InvestorSignIn",
  "/investor/updates": "InvestorUpdates",
  "/legal/[doc]": "LegalItem",

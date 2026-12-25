@@ -25,7 +25,9 @@ export function ConsentCard() {
   );
 }
 
-export function PublicRight() {
+/** The chat while the site's chat is on, and Sign in for a visitor. A signed-in person with the chat off gets no button at all. */
+export const publicRight = { on: () => { const s = useShell(), { customer } = useAuth(); return !!s?.chat_on || !customer; }, Buttons: PublicRight };
+function PublicRight() {
   const { c } = useTheme();
   const s = useShell();
   const { customer, askSignIn } = useAuth();
