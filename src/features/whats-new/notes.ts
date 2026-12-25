@@ -2,11 +2,13 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
-  { release: 'p2026-12-25-live-map', date: '2026-12-25', summary: 'Visitors is a live map.',
+  { release: 'p2026-12-25-map', date: '2026-12-25', summary: 'Visitors is a live map, and alerts clear once opened.',
     items: [
       'Visitors opens on a map of the world: who is on the site now, today and in the last 7 days, with the new leads.',
       'Tap a dot, or a line beside the map, for the place, the page and where the person came from. A lead opens from there.',
-      'Someone who closes the site leaves the map within 2 minutes. Live now and Today count the same way.'
+      'Someone who closes the site leaves the map within 2 minutes. Live now and Today count the same way.',
+      'An alert goes away once you open it or its page, on every device. A conversation one of the team opened no longer counts for the others.',
+      'Push notices come back by themselves when your browser drops them.'
     ] },
   { release: 'p2026-12-25-widget', date: '2026-12-25', summary: 'Choose what the widget on your iPhone shows.',
     items: [
@@ -73,6 +75,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2026-12-25-map': ['staff#visitors', 'staff#alerts', 'growth#visitors'],
   'p2026-12-25-widget': ['staff#alerts', 'cardholder#app'],
   'p2026-12-25-phone': ['staff#alerts', 'growth#week', 'cardholder#app'],
   'p2026-12-25': ['admin#lead-dashboard', 'staff#alerts', 'staff#social', 'admin#game', 'staff#data-checks', 'admin#licensing', 'staff#visitors', 'staff#guide-me', 'growth#week', 'admin#cards-growth', 'staff#passkeys', 'admin#seo'],

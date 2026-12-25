@@ -49,7 +49,7 @@ export default async function Page() {
               <div className="field"><label className="label" htmlFor="nq2">Quiet until</label><select className="input" id="nq2" name="quiet_to" defaultValue={np.quiet_to === null ? '' : String(np.quiet_to)}><option value="">No quiet hours</option>{HOURS.map((i) => <option key={i} value={i}>{String(i).padStart(2, '0')}:00</option>)}</select></div></div>
             <p className="hint">Quiet hours hold back push and Telegram messages, in Toronto time. The update is still in your account.</p>
           </ActionForm></div></Section>}
-      {pushKey && <Section title="Push on this device"><div className="card"><p className="muted">Get a notice in this browser when support replies, when a price is ready and when a payment arrives.</p><PushToggle publicKey={pushKey} as="cardholder" /></div></Section>}
+      {pushKey && <Section title="Push on this device"><div className="card"><p className="muted">Get a notice in this browser when support replies, when a price is ready and when a payment arrives.</p><PushToggle publicKey={pushKey} as="cardholder" who={h.id} /></div></Section>}
       <Section title="This browser"><div className="card"><MotionSwitch /></div></Section>
       <Section title="Your data"><div className="card">{h.delete_due_at ? <p className="alert" role="status">This account will be deleted on {whenUtc(h.delete_due_at)}. <Link href="/account/delete">See what is in the way, or stop it</Link></p>
         : <p className="muted">See <Link href="/legal/privacy">what we hold about you</Link>, or <Link href="/account/delete">delete your account</Link>.</p>}</div></Section>

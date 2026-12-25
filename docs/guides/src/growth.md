@@ -14,7 +14,7 @@ You sign in with your own account and a second sign-in step. You land on the **G
 | --- | --- |
 | **Growth desk** | The jobs of the week, links, campaigns, profiles, posts and channels |
 | **Social** | Posts for every channel and the plan of next month |
-| **Visitors** | How many people came, and from which countries |
+| **Visitors** | The live map: who is on the site, and from which countries |
 | **Agents** | The Growth agent: ask it to prepare something |
 | **My notifications** | Push, the daily email and your quiet hours |
 | **Academy** | Your training path |
@@ -68,8 +68,9 @@ You sign in with your own account and a second sign-in step. You land on the **G
 > Important: Never discuss a balance, a card or a case in public. Never promise a price, a limit or a result that our site does not state.
 
 ## Visitors {#visitors}
-1. Open **Visitors** and choose the days. The map shows the countries. We keep no address and no name.
-2. A country that grows is a reason to look at the pages people from there read.
+1. Open **Visitors**. The map shows who is on the site now, today and in the last 7 days. We keep no address and no name.
+2. Under it, choose the days under **Countries** to count visitors and how many opened the bot.
+3. A country that grows is a reason to look at the pages people from there read.
 
 ## The Growth agent {#agent}
 1. Open **Agents**. When your agent is on, say what you need and press **Ask**: a better text for a post, a site that could list us, or the round of the week.

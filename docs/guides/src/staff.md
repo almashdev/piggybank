@@ -102,7 +102,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 > Watch out: Never write or change a review. Only reviews from real customers are published.
 
 ## Alerts and bugs {#alerts}
-1. Open **Alerts** and press **Mark all as seen** when you have read them. Alerts about the same person stand on one card, the oldest line first.
+1. Open **Alerts** and press **Mark all as seen** when you have read them. Alerts about the same person stand on one card, the oldest line first. An alert also goes away once you open it or its page, on every device you use. When one of the team opens a conversation, its alert goes away for everybody until the person writes again.
 2. Something broken? Open **Report a bug**, say which page and what happened, and press **Send report**.
 3. On your phone, add the PiggyBank widget to the Home Screen: people who wait for an answer, your to-dos and new leads. Admins see approvals too. On an iPhone, hold the widget and press Edit Widget to put **To do** or **New leads** first, or **Approvals** if you are an Admin. Hold the app icon for a short menu. After 30 quiet minutes the widget asks you to sign in again.
 
