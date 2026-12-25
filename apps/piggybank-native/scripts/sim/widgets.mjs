@@ -1,4 +1,4 @@
-// What the platform's widget check (almash scripts/native-widgets.mjs) asks of a brand: whose day the phone shows, and the words that
+// What the kit's widget check (scripts/native-widgets.mjs in the kit's repository) asks of an app: whose day the phone shows, and the words that
 // must stand on the widget, the Lock Screen card and the icon menu. The demo stack (stack.mjs) is up on this Mac; the words come from
 // its own answer to the app, so the check holds whatever the sample people have waiting.
 const STACK = 'http://127.0.0.1:3133', API = 'http://127.0.0.1:3131/api/m/v1';

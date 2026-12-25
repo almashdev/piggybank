@@ -60,10 +60,14 @@ jobs:
       - uses: actions/checkout@v4
         if: matrix.device == 'duo'
         with: { repository: skarol/duoctl, ref: c6ff3e961a9858fb061907448e702d7d1617dc4a, path: duoctl, persist-credentials: false }
-      # The platform's own widget check, the same for every app, pinned: it puts the widget on the Home and Lock Screen as a person does.
+      # The kit's own widget check, the same for every app that uses the kit, pinned: it puts the widget on the Home and Lock Screen as a
+      # person does. It is not in the package, so it comes from the repository that package.json takes the kit from.
+      - id: kit
+        if: matrix.device == 'widgets'
+        run: echo "repo=$(node -p 'require("./package.json").dependencies["@almash/kit"].match(/^github:([^#]+)#/)[1]')" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: matrix.device == 'widgets'
-        with: { repository: almashdev/almash, ref: cfb33814c3bc8c9366aa10e9e7463ad9baa57582, path: tools, sparse-checkout: scripts, persist-credentials: false }
+        with: { repository: '${{ steps.kit.outputs.repo }}', ref: cfb33814c3bc8c9366aa10e9e7463ad9baa57582, path: tools, sparse-checkout: scripts, persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Newest Xcode on the Mac
