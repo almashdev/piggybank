@@ -1,4 +1,4 @@
--- 0102 (REQ-112): To do rules that PiggyBank was missing. Its own copy: this product stands alone from the other businesses.
+-- 0103 (REQ-112): To do rules that PiggyBank was missing. Its own copy: this product stands alone from the other businesses.
 --   A fault that comes back keeps one bug report, and a report marked fixed opens again.
 --   The Admin who asked for an approval hears the answer by email.
 --   A To do about the agents' budget closes when its month is over.
@@ -33,4 +33,4 @@ select pg_temp.patch_fn('app.job_heal(timestamptz)'::regprocedure, $o$  select *
   if found then perform app._bump('todos'); end if;
   select * into s from pb.heal_setting;$n$);
 
-update app.schema_marker set version = 102, applied_at = now();
+update app.schema_marker set version = 103, applied_at = now();
