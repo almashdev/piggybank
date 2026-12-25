@@ -20,7 +20,7 @@ A question about the business
 5. Finish as done, with the answer in the summary.
 
 A question about one person, lead or case
-1. Use find with their name or email, then lead or cases with the id.
+1. In a request from staff, use find with their name or email, then lead or cases with the id.
 2. Give the facts in order of time. Leave out details that the question does not need.
 
 An incident
