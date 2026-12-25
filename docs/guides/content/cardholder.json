@@ -100,8 +100,8 @@
       "kind": "chapter",
       "title": "Get help",
       "blurb": "",
-      "body_md": "1. Write your question under Support and press **Send to support**. A person from our team answers.",
-      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Write your question under Support and press <b class=\"gd-ui\">Send to support</b>. A person from our team answers.</div></li></ol></div>"
+      "body_md": "1. Write your question under Support and press **Send to support**. Our team answers there and by email.\n2. Simple questions may get an automated answer first, and you can ask for a person at any time.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Write your question under Support and press <b class=\"gd-ui\">Send to support</b>. Our team answers there and by email.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Simple questions may get an automated answer first, and you can ask for a person at any time.</div></li></ol></div>"
     },
     {
       "slug": "updates",

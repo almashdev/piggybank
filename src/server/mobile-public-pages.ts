@@ -105,7 +105,7 @@ async function compareCoins(segs: string[]): Promise<PageOut> {
     ...[0, 1].map((n) => ({ id: `side-${n}`, heading: text.head[n]!, icon: 'coin', paras: [] as string[], table: { head: ['Item', text.head[n]!], rows: text.rows.map((r) => [r[0]!, r[n + 1]!]) } })),
     ...text.blocks.filter((q) => q.heading).map((q, i) => section(textSection(`b${i}`, q.heading, q.paragraphs, 'gauge'))),
     ...(use ? [section(textSection('use', use.name, [use.plan.join(' ')], 'users'))] : []),
-    ...(place ? [section(textSection('place', `In ${place.name}`, [`PiggyBank is offered worldwide${place.kind === 'country' ? `, ${place.label} included` : ''}. Ask in the Telegram bot, where a person answers, about anything that depends on your situation.`], 'globe'))] : [])
+    ...(place ? [section(textSection('place', `In ${place.name}`, [`PiggyBank is offered worldwide${place.kind === 'country' ? `, ${place.label} included` : ''}. Ask in the Telegram bot, where our team answers, about anything that depends on your situation.`], 'globe'))] : [])
   ];
   const rel = [{ href: x.path, label: `${x.coin!.symbol}${x.network ? ` on ${x.network.name}` : ''}` }, { href: y.path, label: `${y.coin!.symbol}${y.network ? ` on ${y.network.name}` : ''}` },
     ...(!use && !place ? USES.map((u) => ({ href: `${c.base}${modPath({ cat: null, use: u.slug, place: m.place })}`, label: u.name })) : []),
@@ -167,7 +167,7 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
         { t: 'cards', items: STEPS.map((x, i) => ({ n: i + 1, title: x.title, body: x.body })) },
         { t: 'heading', level: 2, text: 'Built around the chat you already use', kicker: 'Why PiggyBank' },
         { t: 'cards', items: [
-          { title: 'A person replies', body: 'Every message in the bot lands in our team inbox. You are not left with a form and a ticket number.' },
+          { title: 'Our team replies', body: 'Every message in the bot lands in our team inbox. Simple questions may get an automated answer first, and you can ask for a person at any time. You are not left with a form and a ticket number.' },
           { title: 'Fees with their sources', body: 'Each fee and limit we publish names where the number comes from and when it was last checked.', path: '/fees', meta: 'Fees and limits' },
           { title: 'Little data on this site', body: 'This website keeps an email if you leave one and a first-party visit count. Card details stay with the card issuer.', path: '/legal/privacy', meta: 'Privacy notice' }] },
         ...(facts.length ? [{ t: 'heading', level: 2, text: 'The numbers, up front', kicker: 'Fees and limits' } as Block, { t: 'facts', rows: facts.slice(0, 6).map((f) => ({ label: f.label, value: f.value })) } as Block, { t: 'cta', kind: 'go', label: 'See the full schedule', path: '/fees' } as Block] : []),
@@ -189,7 +189,7 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
       ...texts([paraMd(HOW.outro)]), tg]);
     case 'faq': return page(path, 'PiggyBank card questions and answers', [HOME, ['Questions']], [
       ...head('Questions', 'Questions, with plain answers'), { t: 'faq', items: FAQ.slice() },
-      { t: 'heading', level: 2, text: 'Something else?' }, ...texts(['Ask in the bot. A person replies.']), tg]);
+      { t: 'heading', level: 2, text: 'Something else?' }, ...texts(['Ask in the bot. Our team replies, and you can ask for a person at any time.']), tg]);
     case 'fees': {
       const facts = await ownFacts();
       return page(path, FEES.title, [HOME, ['Fees and limits']], [
@@ -207,7 +207,7 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
       return page(path, 'Contact the PiggyBank team', [HOME, ['Contact']], [
         ...head('Contact', 'Talk to us'),
         ...(query.get('bot') === 'soon' ? [{ t: 'note', kind: 'warn', text: 'The Telegram bot link is being set up. Leave your email here and we will write to you.' } as Block] : []),
-        ...texts(['The Telegram bot is the fastest way. Your message lands in our team inbox and a person replies in the same chat.'], true), tg,
+        ...texts(['The Telegram bot is the fastest way. Your message lands in our team inbox and our team replies in the same chat. Simple questions may get an automated answer first, and you can ask for a person at any time.'], true), tg,
         ...(s.support_email ? [{ t: 'text', text: `Email: ${link(s.support_email, `mailto:${s.support_email}`)}` } as Block] : []),
         { t: 'heading', level: 2, text: 'Or write by email' }, { t: 'form', form: 'contact' }]);
     }
@@ -226,7 +226,7 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
       const s = await call<{ at: string; overall: number; components: C[]; incidents: I[] }>('status_public').catch(() => null);
       return page(path, 'PiggyBank service status', [HOME, ['Service status']], [
         ...head('Service status', 'Is PiggyBank working?'),
-        ...(!s ? <Block[]>[{ t: 'heading', level: 2, text: 'Status is loading slowly' }, ...texts(['We could not read the live status just now. If something is not working, message the bot and a person will tell you.'])] : <Block[]>[
+        ...(!s ? <Block[]>[{ t: 'heading', level: 2, text: 'Status is loading slowly' }, ...texts(['We could not read the live status just now. If something is not working, message the bot and our team will tell you.'])] : <Block[]>[
           ...texts([s.overall === 0 ? 'Everything is working.' : s.overall === 1 ? 'Something is slower than normal. Details below.' : 'Something is down. Details and updates below.'], true),
           { t: 'text', muted: true, text: `Checked every minute. Last check ${t(s.at)} (Toronto time).` },
           ...s.components.map((x) => ({ t: 'status', name: x.name, state: x.status, word: WORD[x.status] ?? x.status, uptime: x.uptime_90d, days: x.days.slice(-90).map((q) => q.ok) }) as Block),
@@ -329,7 +329,7 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
     case 'in': {
       if (!b) {
         const cs = countries();
-        return page(path, 'The card by country', [HOME, ['Countries']], [...head('Countries', 'The card by country', 'PiggyBank is offered worldwide. Pick a country to see the coins and networks you can spend by card. Ask in the Telegram bot for anything that depends on your situation; a person answers there.'),
+        return page(path, 'The card by country', [HOME, ['Countries']], [...head('Countries', 'The card by country', 'PiggyBank is offered worldwide. Pick a country to see the coins and networks you can spend by card. Ask in the Telegram bot for anything that depends on your situation; our team answers there.'),
           { t: 'board', sections: [{ id: 'countries', heading: 'Countries', icon: 'globe', paras: [], stats: [{ value: String(cs.length), label: 'Countries with a page', key: true }], links: cs.map((x) => ({ href: `/in/${x.slug}`, label: x.name })) }] },
           { t: 'text', muted: true, text: `Place data: ${link('GeoNames', 'https://www.geonames.org')} (CC BY 4.0).` }]);
       }

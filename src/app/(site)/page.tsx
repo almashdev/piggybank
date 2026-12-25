@@ -38,7 +38,7 @@ export default async function Home() {
       <section className="section"><div className="wrap">
         <p className="kicker">Why PiggyBank</p><h2>Built around the chat you already use</h2>
         <div className="grid">
-          <div className="card reveal"><h3>A person replies</h3><p>Every message in the bot lands in our team inbox. You are not left with a form and a ticket number.</p></div>
+          <div className="card reveal"><h3>Our team replies</h3><p>Every message in the bot lands in our team inbox. Simple questions may get an automated answer first, and you can ask for a person at any time. You are not left with a form and a ticket number.</p></div>
           <div className="card reveal"><h3>Fees with their sources</h3><p>Each fee and limit we publish names where the number comes from and when it was last checked.</p><p><Link href="/fees">Fees and limits</Link></p></div>
           <div className="card reveal"><h3>Little data on this site</h3><p>This website keeps an email if you leave one and a first-party visit count. Card details stay with the card issuer.</p><p><Link href="/legal/privacy">Privacy notice</Link></p></div>
         </div>

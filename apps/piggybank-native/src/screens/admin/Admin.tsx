@@ -10,7 +10,7 @@ export const ADMIN_MENU: Array<[string, string, string]> = [['AdminCards', 'Card
   ['AdminSeo', 'SEO and facts', 'Coins, networks, wallets and facts'], ['AdminEmails', 'Emails', 'The outbox and the catalogue'], ['AdminConcierge', 'Concierge', 'Partner businesses, addresses and requests'], ['AdminMoney', 'Tax, codes and invoices', 'Tax rules and promo codes'],
   ['AdminAccounting', 'Accounting', 'The books: trial balance, profit and loss, GST/HST'], ['AdminReferrals', 'Referral partners', 'Partners, rates and commission'], ['AdminCampaigns', 'Campaigns', 'News by email'], ['AdminKpis', 'KPIs', 'The numbers of the last 30 days'],
   ['AdminReports', 'Reports', 'One row a day'], ['AdminUsage', 'Usage', 'Daily ceilings'], ['AdminCareers', 'Careers', 'Roles and applications'], ['AdminGames', 'Prize game', 'Prizes, plays and codes'], ['AdminHealth', 'Health and owner steps', 'Jobs, owner steps and bug reports'],
-  ['AdminSelfHealing', 'Self-healing', 'What the site fixed and what needs you'], ['AdminAudit', 'Audit log', 'Every sensitive change'], ['AdminAcademy', 'Academy setup', 'Lessons, quizzes and the gate'], ['AdminAgreements', 'Staff agreements', 'Who signed'],
+  ['AdminSelfHealing', 'Self-healing', 'What the site fixed and what needs you'], ['StaffAgents', 'Agents', 'What waits, what each run did, and the switch'], ['AdminAudit', 'Audit log', 'Every sensitive change'], ['AdminAcademy', 'Academy setup', 'Lessons, quizzes and the gate'], ['AdminAgreements', 'Staff agreements', 'Who signed'],
   ['AdminDeck', 'Investor deck', 'The slides and updates'], ['AdminInvestors', 'Investors', 'Documents and people in the investor portal'], ['AdminCardsSimulator', 'Issuer simulator', 'Test events for one cardholder']];
 
 export function Admin() {

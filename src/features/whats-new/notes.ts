@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-24-agents', date: '2026-12-24', summary: 'Every staff role gets an agent, switched off until an Admin starts it.',
+    items: [
+      'Agents (in the menu) shows the agent of your role. When it is on, you can ask it for something and see what came of it.',
+      'The support agent answers simple questions in Telegram, the website chat and cardholder support, only from our records.',
+      'Lost money, a blocked card or fraud always comes to you, as an urgent To do. An agent never answers those.',
+      'A To do that starts with a number like AG-1001 is work an agent gave to a person. The Agents page says what it checked.'
+    ] },
   { release: 'p2026-12-19-ports', date: '2026-12-19', summary: 'The chat answers a lost card or refund question at once.',
     items: [
       'A chat question about a lost, stolen or fraud card, or a refund, gets a fixed answer at once, and a person still replies.',

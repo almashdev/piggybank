@@ -20,7 +20,7 @@ export const COMMANDS: Array<{ command: string; description: string }> = [
   { command: 'tx', description: 'Recent payments' }, { command: 'spend', description: 'This month' }, { command: 'statement', description: 'This month as a file' },
   { command: 'rewards', description: 'Points and redeem' }, { command: 'tier', description: 'Your tier' }, { command: 'refer', description: 'Invite friends' },
   { command: 'newcard', description: 'New virtual card' }, { command: 'pause', description: 'Holiday pause' }, { command: 'concierge', description: 'Concierge' },
-  { command: 'alerts', description: 'Notifications' }, { command: 'support', description: 'Talk to a person' }, { command: 'status', description: 'Service status' },
+  { command: 'alerts', description: 'Notifications' }, { command: 'support', description: 'Talk to our team' }, { command: 'status', description: 'Service status' },
   { command: 'verify', description: 'Is this account really PiggyBank?' }, { command: 'settings', description: 'Security and settings' }
 ];
 const usd = (c: unknown) => { const n = Number(c ?? 0); return `${n < 0 ? '-' : ''}$${(Math.abs(n) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; };
@@ -154,7 +154,7 @@ export function makeBot(d: BotDeps) {
       }
       case '/concierge': return void say(chat, '🛎 Concierge: flights, stays, food, rides and more at 25% off. Ask in your account and pay from your balance or with points at 1.25x.', [[url('Open concierge', '/account/concierge')]], edit);
       case '/alerts': return void say(chat, 'Payments, top-ups and security alerts always reach you. Choose the rest, and quiet hours, in Settings.', [[await webLink(tg, '/account/settings')]], edit);
-      case '/support': return void say(chat, '🛟 Write your question here in one message and a person replies in this chat. Support never messages you first and never asks for your PIN or card details.', [[cb('Freeze my cards', '/freeze'), url('My cases', '/account/cases')]], edit);
+      case '/support': return void say(chat, '🛟 Write your question here in one message and our team replies in this chat. Simple questions may get an automated answer first, and you can ask for a person at any time. Support never messages you first and never asks for your PIN or card details.', [[cb('Freeze my cards', '/freeze'), url('My cases', '/account/cases')]], edit);
       case '/status': {
         const s = await d.db<{ overall: number; components: Array<{ name: string; status: string }> }>('status_public', {});
         const down = s.components.filter((c) => c.status !== 'operational');
@@ -209,7 +209,7 @@ export function makeBot(d: BotDeps) {
         return 'ok';
       }
       if (text.startsWith('/')) { await safe(msg.chat_id, () => command(msg.chat_id, msg.user_id, text, { username: msg.username, first: msg.first_name, raw: msg })); return 'ok'; }
-      // a 6-digit sign-in code from the older flow, then anything else: the support inbox, where a person answers
+      // a 6-digit sign-in code from the older flow, then anything else: the support inbox, where the team answers
       if (/^[0-9]{6}$/.test(text) && (await d.db<{ handled: boolean }>('tg_account_code', { p_tg_user: msg.user_id, p_code: text })).handled) return 'ok';
       await d.db('tg_inbound', { p: msg });
       return 'inbox';
