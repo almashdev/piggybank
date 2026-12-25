@@ -36,7 +36,7 @@ jobs:
         run: |
           if [ "$PB_DEMO" = 1 ]; then echo 'export PB_DEMO=1' >> ios/.xcode.env.local; fi
           cd ios
-          xcodebuild -workspace PiggyBank.xcworkspace -scheme PiggyBank -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+          xcodebuild -workspace PiggyBank.xcworkspace -scheme PiggyBank -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
             CODE_SIGN_IDENTITY=- CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES CLANG_ENABLE_EXPLICIT_MODULES=NO SWIFT_ENABLE_EXPLICIT_MODULES=NO > build.log 2>&1 || { grep -E "error:|\*\* BUILD" build.log | sort -u | head -40; tail -n 30 build.log; exit 1; }
           APP=build/Build/Products/Release-iphonesimulator/PiggyBank.app
           test -d "$APP"
@@ -67,7 +67,7 @@ jobs:
         run: echo "repo=$(node -p 'require("./package.json").dependencies["@almash/kit"].match(/^github:([^#]+)#/)[1]')" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: matrix.device == 'widgets'
-        with: { repository: '${{ steps.kit.outputs.repo }}', ref: cfb33814c3bc8c9366aa10e9e7463ad9baa57582, path: tools, sparse-checkout: scripts, persist-credentials: false }
+        with: { repository: '${{ steps.kit.outputs.repo }}', ref: 616413cfbb9e8427510e73a7338ec8db7e3b6f31, path: tools, sparse-checkout: scripts, persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Newest Xcode on the Mac

@@ -59,10 +59,10 @@ function Pager({ cards, at, setAt }: { cards: CardJson[]; at: number; setAt: (i:
   const list = useRef<ScrollViewInstance>(null);
   const face = Math.min(w, 380), gap = space.m;
   const step = face + gap;
-  // folded, opened or turned: the same card stays in front at its new size
+  // folded, opened, turned or made again: the same card stays in front at its new size
   const front = useRef(at), sized = useRef(0);
   useEffect(() => { front.current = at; }, [at]);
-  useEffect(() => { if (sized.current && w) list.current?.scrollTo({ x: front.current * step, animated: false }); sized.current = w; }, [w, step]);
+  useEffect(() => { if (w && (sized.current || front.current)) list.current?.scrollTo({ x: front.current * step, animated: false }); sized.current = w; }, [w, step]);
   return (
     <View style={{ gap: space.m }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
       {w ? <ScrollView ref={list} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" contentContainerStyle={{ gap, paddingHorizontal: (w - face) / 2 }} scrollEventThrottle={32}
@@ -83,7 +83,8 @@ function Body({ d, reload }: { d: Home; reload: () => Promise<void> }) {
   const toNext = d.next_tier_cents ? Math.max(d.next_tier_cents - d.spend_90d_cents, 0) : 0;
   const cards = d.cards ?? [], recent = d.recent ?? [];
   const k = cards[Math.min(at, cards.length - 1)];
-  // widths, not flex: a phone that opens or folds while this page is up keeps the first flex it was given (React Native 0.88)
+  // A page that is up while its room changes (the phone opens or folds, or the page beside it closes) keeps the first flex it was given
+  // (React Native 0.88): so widths here, and a key on the row below, which makes the columns and the card strip again.
   const left = (
     <View style={{ gap: space.l, width: columns ? '50%' : '100%', flexShrink: 1 }}>
       {cards.length ? <Pager cards={cards} at={Math.min(at, cards.length - 1)} setAt={setAt} /> : <Box><Empty title="Your first card is being made" body="It shows up here in a few seconds." /></Box>}
@@ -117,7 +118,7 @@ function Body({ d, reload }: { d: Home; reload: () => Promise<void> }) {
       {(d.threeds ?? []).map((x) => <Approve key={x.id} x={x} reload={reload} />)}
       {d.deposit ? <Row title={`${d.deposit.amount} is on its way`} lead={<Dot icon="coin" />} detail={d.deposit.status === 'held' ? 'It is on hold and safe. A person checks it.' : d.deposit.status === 'needs_ok' ? 'It needs your answer.' : `${d.deposit.confirmations} of ${d.deposit.needed} confirmations`} onPress={() => nav.push('AccountTopup')} /> : null}
       <Banners d={d} />
-      <View style={{ flexDirection: columns ? 'row' : 'column', gap: columns ? space.xl : space.l }}>{left}{right}</View>
+      <View key={columns ? 'two' : 'one'} style={{ flexDirection: columns ? 'row' : 'column', gap: columns ? space.xl : space.l }}>{left}{right}</View>
       <Help open={d.open_cases} />
       <Hint>{`The only fee is ${d.fee_bps / 100}% on each top-up, shown before you send. No PiggyBank fees on spending.`}</Hint>
       <Safety />
