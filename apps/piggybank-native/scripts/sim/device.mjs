@@ -2,7 +2,8 @@
 // takes pictures and videos, taps and types. Apple's simctl can neither touch nor fold: axe (AXe, iPhone and iPad, and it reads
 // what is on the screen) and duoctl (DUOCTL, the iPhone Duo) do.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const BUNDLE = 'cards.piggybank.app', SCHEME = 'piggybank', KINDS = ['duo', 'iphone', 'ipad'];
@@ -27,7 +28,7 @@ function find(kind) {
 /** Starts the Simulator with the app on it. `finish` writes result.json and ends the run: red when anything went wrong. */
 export async function start({ kind, app, out }) {
   mkdirSync(out, { recursive: true });
-  const id = find(kind), result = { kind, pictures: [], faults: [] };
+  const id = find(kind), result = { kind, pictures: [], faults: [], notes: [] };
   const say = (m) => console.log(`${new Date().toISOString().slice(11, 19)} ${m}`);
   const fault = (m) => { result.faults.push(m); console.log(`::error::${kind}: ${m}`); };
   const duo = (...a) => sh('python3', [process.env.DUOCTL, '-d', id, ...a.map(String)]);
@@ -50,11 +51,16 @@ export async function start({ kind, app, out }) {
     },
     /** A video of what `run` does. On the iPhone Duo simctl sees only the inner screen, so film it while it is open. */
     async film(name, run) {
-      const p = spawn('xcrun', ['simctl', 'io', id, 'recordVideo', '--codec', 'h264', '--force', join(out, `${name}.mp4`)], { stdio: 'ignore' });
+      const file = join(out, `${name}.mp4`), p = spawn('xcrun', ['simctl', 'io', id, 'recordVideo', '--codec', 'h264', '--force', file], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let words = ''; for (const s of [p.stdout, p.stderr]) s.on('data', (b) => { words = (words + b).slice(-600); });
       const gone = new Promise((r) => { p.once('exit', r); p.once('error', r); });
       await sleep(2000);
       try { await run(); } finally { p.kill('SIGINT'); await Promise.race([gone, sleep(30_000)]); }
+      if (!existsSync(file) || statSync(file).size < 10_000) d.note(`no video ${name}: ${words.trim() || 'the recorder said nothing'}`);
     },
+    /** Something this Mac could not do. It is not a fault of the app, so the run stays green, and result.json keeps it. */
+    note(m) { result.notes.push(m); console.log(`::warning::${kind}: ${m}`); },
+    print: (name) => createHash('sha256').update(readFileSync(join(out, `${name}.png`))).digest('hex'),
     step: async (name, run) => { say(`== ${name}`); try { await run(); } catch (e) { fault(`${name}: ${why(e)}`); } },
     /** What is on the screen, as VoiceOver would read it. */
     tree: () => JSON.parse(axe('describe-ui')),

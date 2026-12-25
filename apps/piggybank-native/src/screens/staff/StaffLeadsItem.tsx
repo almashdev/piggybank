@@ -1,4 +1,6 @@
+import { View } from 'react-native';
 import { Button, H1, Note, P } from '../../ui/ui';
+import { space } from '../../ui/theme';
 import { door } from '../../session';
 import { leadName, when } from '../../staff';
 import { Bubble, DoForm, Page, Section, Status, Tap, useGo } from './kit';
@@ -15,7 +17,7 @@ export function StaffLeadsItem({ id }: { id: string }) {
         const l = d.lead;
         return (<>
           <H1>{leadName(l)}</H1>
-          <Status s={l.status} /><Status s={l.level} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}><Status s={l.status} /><Status s={l.level} /></View>
           <P quiet>{`Score ${l.score} · from ${l.source} · ${when(l.created_at)}${l.owner ? ` · owner ${l.owner}` : ' · no owner'}`}</P>
           <Section title="Contact">
             {l.email ? <P>Email: {l.email}</P> : null}

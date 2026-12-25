@@ -13,8 +13,8 @@ export function StaffVisitors() {
       {(v) => (<>
         <Head title="Visitors" purpose="Who is on the site now and what they looked at. No names: a visitor is a random id until they become a lead." />
         <Tiles items={[{ k: 'On the site now', v: v.live }, { k: 'Today', v: v.today }]} />
-        {v.rows.length ? v.rows.map((r) => <Row key={r.id} title={`${r.live ? 'Live: ' : ''}${r.id.slice(0, 8)} on ${r.last_path ?? ''}`}
-          detail={`Landed on ${r.first_path ?? ''} · from ${r.referrer || 'Direct'} · ${r.device ?? ''} · ${r.views} views · ${r.bot_clicks} bot clicks`} trailing={when(r.last_seen_at)} onPress={r.lead_id ? () => push('StaffLeadsItem', { id: r.lead_id }) : undefined} />) : <P quiet>No visits recorded yet.</P>}
+        {v.rows.length ? v.rows.map((r) => <Row key={r.id} title={`${r.live ? 'Live: ' : ''}${r.id.slice(0, 8)}${r.last_path ? ` on ${r.last_path}` : ''}`}
+          detail={[r.first_path && `Landed on ${r.first_path}`, `from ${r.referrer || 'Direct'}`, r.device, `${r.views} ${r.views === 1 ? 'view' : 'views'}`, `${r.bot_clicks} bot ${r.bot_clicks === 1 ? 'click' : 'clicks'}`].filter(Boolean).join(' · ')} trailing={when(r.last_seen_at)} onPress={r.lead_id ? () => push('StaffLeadsItem', { id: r.lead_id }) : undefined} />) : <P quiet>No visits recorded yet.</P>}
       </>)}
     </Page>
   );

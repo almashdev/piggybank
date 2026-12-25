@@ -37,7 +37,7 @@ function Status({ b }: { b: Extract<Block, { t: 'status' }> }) {
   const col = b.state === 'operational' ? c.ok : b.state === 'major_outage' ? c.bad : c.warn;
   return (
     <Card>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: col }} /><Text style={{ color: c.text, fontSize: type.body, flex: 1 }}><Text style={{ fontWeight: '700' }}>{b.name}</Text>{`: ${b.word}${b.uptime !== null ? ` · ${b.uptime}% over 90 days` : ''}`}</Text></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: col }} /><Text style={{ color: c.text, fontSize: type.body, flex: 1 }}><Text style={{ fontWeight: '700' }}>{b.name}</Text>{`: ${b.word}${b.uptime !== null ? ` · ${b.uptime}% over ${b.days.length < 90 ? `${b.days.length} ${b.days.length === 1 ? 'day' : 'days'} measured` : '90 days'}` : ''}`}</Text></View>
       {b.days.length ? <View accessibilityLabel={`${b.name}: daily uptime`} style={{ flexDirection: 'row', gap: 2, height: 22 }}>{b.days.map((ok, i) => <View key={i} style={{ flex: 1, borderRadius: 2, backgroundColor: ok < 95 ? c.bad : ok < 99.5 ? c.warn : c.ok }} />)}</View> : null}
     </Card>
   );
