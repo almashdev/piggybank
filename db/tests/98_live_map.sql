@@ -19,7 +19,19 @@ select test.eq('every role of the team reads it through the door', (select call 
 select set_config('app.staff_role', 'growth', false);
 select test.eq('a growth person sees the same dots and no way to a lead', (select (jsonb_array_length(app._live_map(null, '{}') -> 'pins') = jsonb_array_length(m -> 'pins'))::text || '|' || (app._live_map(null, '{}')::text !~ '/staff/leads|0066a')::text || '|' ||
   (select count(*) from app.role_door where role = 'growth' and name = 'live_map') from t_map), 'true|true|1');
+select test.eq('the small read names the same dots for growth', (select array_agg(x ->> 'id' order by x ->> 'id') from jsonb_array_elements(app._live_map(null, '{"part": "now"}') -> 'now') x),
+  (select array_agg(x ->> 'id' order by x ->> 'id') from jsonb_array_elements(app._live_map(null, '{}') -> 'pins') x where (x ->> 'live')::boolean));
+select test.ok('and shows no way to a lead', app._live_map(null, '{"part": "now"}')::text !~ '/staff/leads|0066a');
 select set_config('app.staff_role', '', false);
+-- the small read (0105): the dots that are live and nobody else, and a mark that moves with a new lead
+create temp table t_now as select app._live_map(null, '{"part": "now"}') as n;
+select test.eq('it names exactly the dots that are live', (select array_agg(x ->> 'id' order by x ->> 'id') from t_now, jsonb_array_elements(n -> 'now') x),
+  (select array_agg(x ->> 'id' order by x ->> 'id') from jsonb_array_elements(app._live_map(null, '{}') -> 'pins') x where (x ->> 'live')::boolean));
+select test.eq('and counts them the same', (select n ->> 'live_now' from t_now), app._live_map(null, '{}') ->> 'live_now');
+select test.ok('no name and no email is in the small read', (select n::text !~* 'vera|wanda|example\.test' from t_now));
+insert into pb.lead (id, name, email, source, status, level) values ('00000000-0000-4000-8000-0000000066a4', 'Nia New', 'nia@example.test', 'form', 'new', 'cold');
+select test.ok('its mark moves with a new lead', app._live_map(null, '{"part": "now"}') ->> 'mark' <> (select n ->> 'mark' from t_now));
+select test.ok('the server cannot read it around the door', not has_function_privilege('service_role', 'app._live_map_now()', 'execute'));
 select test.throws('no session, no map', $$select app.door('00000000-0000-4000-8000-0000000066ff', 'staff_read', 'live_map', '{}')$$, '');
 select test.eq('Visitors, Live now and the map agree on who is here', (select (select x ->> 'live' from jsonb_array_elements(app._visitors(null, '{}') -> 'rows') x where x ->> 'id' = 'map-visitor-01') || '|' ||
   (select count(*) from jsonb_array_elements(app._d_live(null, '{}') -> 'visitors') x where x ->> 'id' = 'map-vi')), 'true|1');

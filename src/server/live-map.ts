@@ -11,7 +11,7 @@ const rpc: LiveMapRpc = async <T,>(fn: string, a: Record<string, unknown>) => {
   if (fn !== 'live_map') return call<T>(fn, a);
   const s = await getSession();
   if (!s) throw Object.assign(new Error('Sign in again.'), { code: '42501' });
-  return call<T>('door', { p_sid: s.sid, p_call: 'staff_read', p_name: 'live_map', p: {} });
+  return call<T>('door', { p_sid: s.sid, p_call: 'staff_read', p_name: 'live_map', p: (a.p as { part?: string }).part === 'now' ? { part: 'now' } : {} });
 };
 export const viewer = async () => { const s = await getSession(); return s && { id: s.staff_id, role: s.role, aal: s.aal }; };
 export const liveMap = createLiveMapRoute({ rpc, staff: viewer, roles: ['super_admin', 'support', 'growth'] });
