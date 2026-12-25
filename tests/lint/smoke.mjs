@@ -697,6 +697,11 @@ try {
     '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/books', '/admin/books?view=rates', '/admin/books?view=reconcile', '/admin/profit', '/admin/licensing', '/admin/licensing?view=invoices', '/admin/licensing?view=risk', ...['week', 'links', 'campaigns', 'profile', 'chatgpt', 'ai', 'community', 'channels', 'search'].map((v) => `/staff/growth?view=${v}`), '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
   // REQ-083: a month of the balance statement with its document, and who hears about what
+  // the Admin pages of the phone app that the server answers itself, asked with the same session the app holds
+  for (const path of ['admin/accounting', 'admin/academy', 'admin/deck', 'admin/emails', 'admin/cards/simulator', 'admin/investors', 'staff/learn/home', 'staff/learn/guides', 'staff/learn/gate']) {
+    const r = await fetch(`${BASE}/api/m/v1/${path}`, { method: path.startsWith('admin') ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-pb-build': '99', authorization: `Bearer ${jar.get('pb_staff_dev')}` }, ...(path.startsWith('admin') ? { body: '{}' } : {}) }), t = await r.text();
+    ok(`the app opens ${path}`, r.status === 200 && JSON.parse(t).ok === true, t.slice(0, 160));
+  }
   {
     const pdf = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n'), month = sql(`select to_char(now() - interval '1 month', 'YYYY-MM')`);
     const save = (bytes, over = {}) => { const fd = new FormData(); for (const [k, v] of Object.entries({ month, balances_usd: '1250.00', points_usd: '40.50', held_usd: '1300.00', attested_by: 'Smoke finance', note: '', ...over })) fd.set(k, v); if (bytes) fd.set('file', new Blob([bytes], { type: 'application/pdf' }), 'statement.pdf'); return get('/admin/transparency/save', { method: 'POST', body: fd, headers: { origin: BASE } }); };

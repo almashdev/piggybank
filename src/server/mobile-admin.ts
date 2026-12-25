@@ -8,11 +8,12 @@ import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import type { Session } from '@/lib/server/session';
 import { VIEWS, isDay, isView, ledgerCsv, ledgerTables } from '@almash/kit/ledger';
-import { createLearn, parseAdminChange, scenesText, type AcademyAdminData } from '@almash/kit/src/learn/index.ts';
+import { parseAdminChange, scenesText, type AcademyAdminData } from '@almash/kit/src/learn/index.ts';
 import { adminRead, investorLibrary, investorMe, investorNoticesRead, newToken, sha256Hex, adminArchive, adminSaveDocument, adminSaveInvestor, adminSendLink, investorEmail, downloadName, validLink, type InvestorDeps } from '@almash/kit/src/investor/index.ts';
 import { signFileUrl } from '@almash/kit/src/storage/links.ts';
 import { storageKey } from '@almash/kit/src/security/upload.ts';
 import { openAddress } from '@/features/card/address';
+import { learn } from '@/features/learn/server';
 import { checkMedia } from '@/integrations/social/media';
 import { deck } from '@/content/deck';
 import updates from '@/content/deck-updates.json';
@@ -35,7 +36,6 @@ import { clearSharedReads } from '@almash/kit/src/db/index.ts';
 // link; the bearer token is the investor session token the website keeps in its cookie, only its hash is stored).
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const bearer = (req: Request) => /^Bearer ([\x21-\x7e]{36,200})$/.exec(req.headers.get('authorization') ?? '')?.[1] ?? null;
-const learn = createLearn(call);
 
 async function staff(req: Request, admin = true): Promise<Session> {
   const t = bearer(req), sid = t ? readSid(env.cookieSecret(), t) : null;
