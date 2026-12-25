@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Button, Card, Empty, Field, H2, P } from '../../ui/ui';
-import { acct } from '../../account-api';
+import { acct, evidenceLimits } from '../../account-api';
 import { useNav } from '../../nav';
-import { pickFile, pickPhoto, type Picked } from '../../attach';
+import { FilePicks } from './FilePicks';
 import { shareFile } from '../../share';
-import { at, day, label, usd, type Case, type Disp, type Ev } from '../../account';
+import { at, day, label, usd, type Case, type Disp, type Ev, type Limits } from '../../account';
 import { Bubble, Hint, Kv, Page, Section, useRun } from './parts';
 
 // Help and cases: what is restricted and why, the time to a reply and a decision, case messages, disputes with their
-// timeline and evidence files (photo from the camera or the library, or a PDF), and opening a new case.
+// timeline and evidence files (photos, several at once, or a PDF), and opening a new case.
 export function AccountCases() {
-  return <Page title="Help and cases" load={async () => { const [c, d] = await Promise.all([acct.cases(), acct.disputes()]); return c.ok ? (d.ok ? { ok: true as const, data: { c: c.data, d: d.data } } : d) : c; }}>{({ c, d }, reload) => <Body cases={c} disputes={d} reload={reload} />}</Page>;
+  return <Page title="Help and cases" load={async () => { const [c, d, l] = await Promise.all([acct.cases(), acct.disputes(), evidenceLimits()]); return c.ok ? (d.ok ? { ok: true as const, data: { c: c.data, d: d.data, l } } : d) : c; }}>{({ c, d, l }, reload) => <Body cases={c} disputes={d} limits={l} reload={reload} />}</Page>;
 }
-function Body({ cases, disputes, reload }: { cases: Case[]; disputes: Disp[]; reload: () => Promise<void> }) {
+function Body({ cases, disputes, limits, reload }: { cases: Case[]; disputes: Disp[]; limits: Limits; reload: () => Promise<void> }) {
   const nav = useNav();
   return (
     <>
@@ -23,7 +23,7 @@ function Body({ cases, disputes, reload }: { cases: Case[]; disputes: Disp[]; re
       </Section>
       <Section title="Disputes">
         <Hint>Disputes are free. The money comes back only if a dispute is won; there is no credit while it is open.</Hint>
-        {disputes.length ? disputes.map((x) => <DisputeCard key={x.id} x={x} reload={reload} />) : <Hint>No disputes. Start one from a payment in Payments.</Hint>}
+        {disputes.length ? disputes.map((x) => <DisputeCard key={x.id} x={x} limits={limits} reload={reload} />) : <Hint>No disputes. Start one from a payment in Payments.</Hint>}
       </Section>
     </>
   );
@@ -41,33 +41,20 @@ function CaseCard({ k, reload }: { k: Case; reload: () => Promise<void> }) {
     </Card>
   );
 }
-function DisputeCard({ x, reload }: { x: Disp; reload: () => Promise<void> }) {
+function DisputeCard({ x, limits, reload }: { x: Disp; limits: Limits; reload: () => Promise<void> }) {
   const [files, setFiles] = useState<Ev[]>([]);
-  const [label_, setLabel] = useState('');
   const up = useRun(reload);
   const wd = useRun(reload);
   useEffect(() => { if (x.files > 0) acct.evidence(x.id).then((r) => { if (r.ok) setFiles(r.data); }); }, [x.id, x.files]);
   const canAdd = ['submitted', 'sent', 'merchant_response'].includes(x.status);
-  const add = async (pick: () => Promise<Picked>) => {
-    const f = await pick();
-    if (!f) return;
-    if ('error' in f) { up.setMsg({ kind: 'bad', text: f.error }); return; }
-    await up.run(() => acct.evidenceAdd({ id: x.id, label: label_, name: f.name, data: f.data }));
-    setLabel('');
-  };
   return (
     <Card>
       <H2>{`${usd(x.amount_cents)} at ${x.merchant} · ${label(x.status)}`}</H2>
       <Hint>{`${label(x.reason)} · opened ${day(x.created_at)}`}</Hint>
       {x.events.map((e, i) => <P key={i}>{`${at(e.at)}: ${e.note}`}</P>)}
       {files.map((f) => <Button key={f.id} kind="quiet" title={`${f.label} · ${Math.max(1, Math.round(f.bytes / 1024))} KB · ${day(f.at)}`} onPress={async () => { const r = await acct.evidenceFile(f.id); const bad = r.ok ? await shareFile(r.data) : r.error; if (bad) up.setMsg({ kind: 'bad', text: bad }); }} />)}
-      {canAdd ? <>
-        <Field label="What is it? (optional)" value={label_} onChangeText={setLabel} maxLength={80} placeholder="Receipt, chat with the shop, tracking page" />
-        <Button title="Take a photo" kind="quiet" busy={up.busy} onPress={() => add(() => pickPhoto(true))} />
-        <Button title="Choose a photo" kind="quiet" busy={up.busy} onPress={() => add(() => pickPhoto(false))} />
-        <Button title="Choose a PDF" kind="quiet" busy={up.busy} onPress={() => add(pickFile)} />
-        <Hint>JPEG, PNG or PDF, up to 10 MB.</Hint>
-        </> : null}
+      {canAdd ? <FilePicks to="evidence" id={x.id} title="Receipts, chats or tracking pages" ask="What is it? (optional)" askMax={80} max={limits.files} already={x.files} mb={limits.mb}
+        hint={x.files >= limits.files ? `This dispute has its ${limits.files} files.` : `Photos or a PDF, up to ${limits.mb} MB each, ${limits.files} in all. They are sent as soon as you choose them.`} done="Added to the dispute." reload={reload} /> : null}
       {up.note}
       {x.status === 'submitted' ? <><Button title="Withdraw the dispute" kind="quiet" busy={wd.busy} confirm={{ title: 'Withdraw the dispute?', body: 'The payment then stands.', yes: 'Withdraw' }} onPress={() => wd.run(() => acct.act('dispute_withdraw', { id: x.id }))} />{wd.note}</> : null}
     </Card>

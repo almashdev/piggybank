@@ -6,7 +6,7 @@ import { SkelCard } from '@/components/Skeleton';
 import { getHolder, hGet, type Holder } from '@/server/account';
 import { cardAct } from '@/server/actions/card';
 import { publicSettings } from '@/server/public';
-import { FileUpload, MessageLog } from '@/features/card/client';
+import { FilePicks, MessageLog } from '@/features/card/client';
 import { Fold, Footer, Op, Section } from '@/features/card/ui';
 import { at, day, label, usd } from '@/features/card/format';
 
@@ -27,7 +27,7 @@ const Photo = ({ id }: { id: string }) => <img src={`/account/support/${id}`} al
 async function Body({ h }: { h: Holder }) {
   const [t, cases, disputes, s] = await Promise.all([hGet<Thread>(h, 'thread'), hGet<Case[]>(h, 'cases'), hGet<Disp[]>(h, 'disputes'), publicSettings()]);
   const files = new Map(await Promise.all(disputes.filter((d) => d.files > 0).map(async (d) => [d.id, await hGet<Ev[]>(h, 'dispute_evidence', { id: d.id })] as const)));
-  const maxMb = Number(s.card_evidence_max_mb) || 10, open = cases.filter((k) => k.status !== 'closed'), closed = cases.filter((k) => k.status === 'closed');
+  const maxMb = Number(s.card_evidence_max_mb) || 10, maxFiles = Number(s.card_evidence_max_files) || 5, open = cases.filter((k) => k.status !== 'closed'), closed = cases.filter((k) => k.status === 'closed');
   const restricting = open.find((k) => k.restricted && !/^nothing/i.test(k.restricted));
   return (<>
     {restricting && <p className="alert" role="status">Case {restricting.number}: {restricting.restricted} What we need: {restricting.needs}</p>}
@@ -44,8 +44,7 @@ async function Body({ h }: { h: Holder }) {
       {!h.view_as && <div style={{ marginTop: 16 }}><ActionForm action={cardAct} submit="Send to support"><Op op="support_send" path={P} />
         {open.length > 0 && <div className="field"><label className="label" htmlFor="about">About</label><select className="input" id="about" name="case" defaultValue={open.find((k) => k.status === 'waiting_on_you')?.id ?? ''}><option value="">A question</option>{open.map((k) => <option key={k.id} value={k.id}>Case {k.number}</option>)}</select></div>}
         <div className="field"><label className="label" htmlFor="sup">Your message</label><textarea className="input" id="sup" name="body" required maxLength={4000} enterKeyHint="send" /></div></ActionForm>
-        <div style={{ marginTop: 16 }}><Fold title="Send a photo"><FileUpload to="/account/support" id="photo" maxMb={maxMb} title="Photo or PDF" submit="Send the photo"><div className="field"><label className="label" htmlFor="photo-note">What does it show? (optional)</label><input className="input" id="photo-note" name="body" maxLength={500} /></div>
-          <p className="hint">Leave out card numbers, codes and PINs.</p></FileUpload></Fold></div></div>}
+        <div style={{ marginTop: 16 }}><Fold title="Send photos"><FilePicks to="support" id={h.id} title="Photos or PDFs" ask="What do they show? (optional)" askMax={500} max={10} maxMb={maxMb} hint="Leave out card numbers, codes and PINs." /></Fold></div></div>}
       <p className="hint">Support never messages you first and never asks for your PIN or card details.</p></div></Section>
     {cases.length > 0 && <Section title="Your cases" id="cases">{[...open, ...closed].map((k) => <article key={k.id} className="panel">
       <div className="between"><h3 style={{ margin: 0 }}>{k.number}: {label(k.type)}</h3><span className={`badge${k.status === 'waiting_on_you' ? ' badge--new' : k.status === 'closed' ? '' : ' badge--active'}`}>{k.status === 'waiting_on_you' ? 'Waiting for you' : label(k.status)}</span></div>
@@ -57,7 +56,7 @@ async function Body({ h }: { h: Holder }) {
         <div className="between"><h3 style={{ margin: 0 }}>{usd(d.amount_cents)} at {d.merchant}</h3><span className="badge">{label(d.status)}</span></div><p className="hint">{label(d.reason)} · opened {day(d.created_at)}</p>
         <ul className="plain">{d.events.map((e, i) => <li key={i}>{e.note}<small className="hint" style={{ display: 'block' }}>{at(e.at)}</small></li>)}</ul>
         {(files.get(d.id) ?? []).length > 0 && <ul className="plain" aria-label="Your files">{(files.get(d.id) ?? []).map((f) => <li key={f.id}><a href={`/account/evidence/${f.id}`}>{f.label}</a> <small className="hint">{Math.max(1, Math.round(f.bytes / 1024))} KB · {day(f.at)}</small></li>)}</ul>}
-        {!h.view_as && ['submitted', 'sent', 'merchant_response'].includes(d.status) && <Fold title="Add evidence"><FileUpload to="/account/evidence" id={`ev-${d.id}`} maxMb={maxMb} title="Receipt, chat or tracking page" submit="Add the file" set={{ id: d.id }}><div className="field"><label className="label" htmlFor={`evl-${d.id}`}>What is it? (optional)</label><input className="input" id={`evl-${d.id}`} name="label" maxLength={80} /></div></FileUpload></Fold>}
+        {!h.view_as && ['submitted', 'sent', 'merchant_response'].includes(d.status) && <Fold title="Add evidence"><FilePicks to="evidence" id={d.id} title="Receipts, chats or tracking pages" ask="What is it? (optional)" askMax={80} max={maxFiles} already={d.files} maxMb={maxMb} /></Fold>}
         {!h.view_as && d.status === 'submitted' && <div style={{ marginTop: 12 }}><ActionForm action={cardAct} submit="Withdraw the dispute" className="inline" quiet><Op op="dispute_withdraw" path={P} set={{ id: d.id }} /></ActionForm></div>}
       </article>) : <p className="muted">No disputes. Start one from a payment in <Link href="/account/transactions">Payments</Link>. They are free.</p>}
     </Section>

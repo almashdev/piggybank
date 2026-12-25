@@ -8,7 +8,7 @@ import { env } from '@/lib/server/env';
 import { hmacHex, safeEqual } from '@/lib/crypto/enc';
 import { sharedVersion } from '@almash/kit/src/db/index.ts';
 
-export interface PublicSettings { brand_name?: string; telegram_bot?: string; support_email?: string; legal_entity?: string; postal_address?: string; games_on?: boolean; game_title?: string; chat_on?: boolean; chat_greeting?: string; reviews_on?: boolean; push_on?: boolean; card_evidence_max_mb?: number; card_physical_usd?: number }
+export interface PublicSettings { brand_name?: string; telegram_bot?: string; support_email?: string; legal_entity?: string; postal_address?: string; games_on?: boolean; game_title?: string; chat_on?: boolean; chat_greeting?: string; reviews_on?: boolean; push_on?: boolean; card_evidence_max_mb?: number; card_evidence_max_files?: number; card_physical_usd?: number }
 export interface Fact { label: string; value: string; source: string; as_of: string; subject?: string }
 
 // Public reads are cached a minute and keep a last good copy: a database blip shows slightly old facts, never an error.
@@ -32,6 +32,8 @@ async function fresh<T>(key: string, load: () => Promise<T>, fallback: T, ttlMs 
   return r.data as T;
 }
 export const publicSettings = cache(() => fresh<PublicSettings>('settings', () => call<PublicSettings>('public_settings'), {}));
+/** How many evidence files one dispute takes, and how large one may be. */
+export const evidenceLimits = async () => { const s = await publicSettings(); return { files: Number(s.card_evidence_max_files) || 5, mb: Number(s.card_evidence_max_mb) || 10 }; };
 export const ownFacts = cache(() => fresh<Fact[]>('own', () => call<Fact[]>('own_facts'), []));
 export const cached = fresh;
 

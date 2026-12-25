@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25-uploads', date: '2026-12-25', summary: 'Choose several files at once and carry on while they are sent.',
+    items: [
+      'Social: the file of a post is sent while you carry on. Add more files takes the rest of a carousel at once, in the order they show.',
+      'Cardholders can choose several photos at once for a dispute or for the team. You get one message with all of them, and one notice for the files of a dispute.',
+      'Files on their way show at the bottom of the screen. A file that did not go says why, with Retry and Remove.'
+    ] },
   { release: 'p2026-12-25-map', date: '2026-12-25', summary: 'Visitors is a live map, and alerts clear once opened.',
     items: [
       'Visitors opens on a map of the world: who is on the site now, today and in the last 7 days, with the new leads.',
@@ -75,6 +81,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2026-12-25-uploads': ['staff#social', 'growth#social', 'cardholder#evidence', 'cardholder#support'],
   'p2026-12-25-map': ['staff#visitors', 'staff#alerts', 'growth#visitors'],
   'p2026-12-25-widget': ['staff#alerts', 'cardholder#app'],
   'p2026-12-25-phone': ['staff#alerts', 'growth#week', 'cardholder#app'],

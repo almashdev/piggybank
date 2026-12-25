@@ -171,7 +171,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 ## Social posts {#social}
 1. Open **Social**. The queue is a week calendar. Open a post to see exactly what each channel will show.
 2. If you are a social approver, press **Approve this text** or **Ask for changes**. To approve several, tick them in the calendar and use the bar that appears. A post that needs a fix or a file cannot be ticked.
-3. Image and video posts need their file first: use **Add the file** on the post.
+3. Image and video posts need their file first: open **Add the file** on the post and choose it. It is sent while you carry on, and the bottom of the screen shows files on their way.
 4. **Monthly plan** holds the posts of next month for every channel, written ahead on the 20th. Read them, change the words, or ask for a new version. An approver approves them; then they move to the queue.
 5. Comments and direct messages that need a person are in the **Inbox**. Never promise a refund or discuss a balance in public: ask the person to write to the bot.
 

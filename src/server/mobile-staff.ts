@@ -8,12 +8,11 @@ import { open, seal } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import type { Session } from '@/lib/server/session';
-import { createHash } from 'node:crypto';
-import { storageKey } from '@almash/kit/src/security/upload.ts';
 import { clausesFor } from '@/content/staff-agreement';
 import { guidesFor, learn } from '@/features/learn/server';
-import { checkMedia } from '@/integrations/social/media';
-import { ApiRefusal, bad, str, obj } from './mobile-core';
+import { ApiRefusal, bad, obj, savedSay, sentFile, str } from './mobile-core';
+import { saveSocialFile, type MediaRules } from './social-file';
+import { once } from './uploads';
 import type { Ext } from './mobile-ext';
 import { fileStore } from './files';
 import { sendTelegramQueue } from './jobs';
@@ -163,20 +162,10 @@ export const staffRoutes: Ext = async (req, path, body) => {
         if (r.old_key) await fileStore().delete(r.old_key).catch(() => undefined);
         return { done: 'File removed.' };
       }
-      const rules = await door<{ image_mb: number; video_mb: number; video_secs: number }>('social_media_rules', {}, 'read');
-      const lim = { imageBytes: rules.image_mb * 1048576, videoBytes: rules.video_mb * 1048576, videoSecs: rules.video_secs };
-      const data = str(body.base64, Math.ceil(Math.max(lim.imageBytes, lim.videoBytes) * 1.4) + 8);
-      if (!data) throw bad(`The file is larger than ${rules.video_mb} MB.`);
-      const bytes = new Uint8Array(Buffer.from(data, 'base64'));
-      const c = checkMedia(bytes, lim);
-      if (!c.ok) throw bad(c.message);
-      const key = storageKey('social', c.ext), store = fileStore();
-      await store.put(key, bytes, c.contentType);
-      try {
-        const r = await door<{ old_key: string | null }>('social_media_set', { id, key, type: c.kind, bytes: bytes.length, secs: c.secs, sha256: createHash('sha256').update(bytes).digest('hex') }, 'do');
-        if (r.old_key) await store.delete(r.old_key).catch(() => undefined);
-      } catch (e) { await store.delete(key).catch(() => undefined); throw e; }
-      return { done: c.kind === 'video' ? 'Video added. It is checked again before it can be approved.' : 'Image added. It is checked again before it can be approved.' };
+      const rules = await door<MediaRules>('social_media_rules', {}, 'read');
+      const bytes = await sentFile(body, body.base64);
+      if (!bytes.length) throw bad('Choose a file to upload.');
+      return { done: savedSay(await once(`staff:${s.staff_id}`, 'social-media', req, () => saveSocialFile((kind, name, p = {}) => door(name, p, kind), rules, id, bytes))) };
     }
     default: throw new ApiRefusal('not_found', 'That does not exist.', 404);
   }

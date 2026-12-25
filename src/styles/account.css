@@ -42,6 +42,7 @@
 .acct-bar .is-main .ico { background: var(--pink); color: #14060d; border-radius: 50%; padding: 3px; stroke-width: 2.4; } .acct-bar a.is-main[aria-current] .ico { color: #14060d; }
 .acct-bar .dot { position: absolute; top: 2px; left: calc(50% + 6px); }
 .acct--in .acct-main { padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
+.acct { --akup-radius: 12px; --akup-focus: var(--pink); --akup-tray: rgb(28 28 38); } .acct--in { --akup-bottom: 68px; }
 .acct--in ~ .chat-open, .acct--in ~ .chat { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 60rem) {
   .acct--in .acct-grid { display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); gap: 48px; }
@@ -49,7 +50,7 @@
   .acct-side p { margin: 14px 12px 4px; color: var(--text-2); font-size: 0.8125rem; font-weight: 600; } .acct-side div:first-child p { margin-top: 0; }
   .acct-side a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; color: var(--text-2); text-decoration: none; font-weight: 600; } .acct-side a .ico { width: 20px; height: 20px; }
   .acct-side a:hover { background: var(--ink-3); color: var(--text); } .acct-side a[aria-current] { background: var(--ink-3); color: var(--text); } .acct-side a[aria-current] .ico { color: var(--pink); } .acct-side .dot { margin-left: auto; }
-  .acct-bar { display: none; } .acct--in .acct-main { padding-top: 36px; padding-bottom: var(--s-8); }
+  .acct--in { --akup-bottom: 0px; } .acct-bar { display: none; } .acct--in .acct-main { padding-top: 36px; padding-bottom: var(--s-8); }
 }
 
 /* the balance, the card faces */

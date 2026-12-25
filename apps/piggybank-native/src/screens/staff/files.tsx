@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Image, View } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
-import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import { Button, Note, Sheet } from '../../ui/ui';
 import { space } from '../../ui/theme';
 import { staffApi } from './api';
+import { PostFile } from './PostFile';
+import { uploads } from '../../uploads';
 
 /** A private file (dispute evidence, a social post's image or video): fetched with the team token, shown here when it is a picture, otherwise handed to the share sheet. */
 export function FileLink({ kind, id, title }: { kind: 'evidence' | 'social'; id: string; title: string }) {
@@ -33,31 +34,20 @@ export function FileLink({ kind, id, title }: { kind: 'evidence' | 'social'; id:
   );
 }
 
-/** Add or replace a social post's image or video from the photo library; the server checks the type, size and length like the site does. */
+/** Add or replace a social post's image or video from the photo library, sent while the person carries on; the server checks the type, size and length like the site does. */
 export function MediaPicker({ postId, hasFile, onDone }: { postId: string; hasFile: boolean; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
-  const pick = async () => {
-    setMsg(null);
-    const p = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], quality: 0.9, base64: false });
-    const a = p.canceled ? null : p.assets[0];
-    if (!a) return;
-    setBusy(true);
-    const b64 = await FileSystem.readAsStringAsync(a.uri, { encoding: FileSystem.EncodingType.Base64 }).catch(() => '');
-    const r = b64 ? await staffApi.media(postId, b64) : null;
-    setBusy(false);
-    if (!r) return setMsg({ kind: 'bad', text: 'Could not read that file.' });
-    if (r.ok) { setMsg({ kind: 'ok', text: r.data.done }); onDone(); } else setMsg({ kind: 'bad', text: r.error });
-  };
   const remove = async () => {
     setBusy(true);
+    uploads.clear(`social:${postId}`);   // a file still on its way does not come back after it was removed
     const r = await staffApi.mediaRemove(postId);
     setBusy(false);
     if (r.ok) { setMsg({ kind: 'ok', text: r.data.done }); onDone(); } else setMsg({ kind: 'bad', text: r.error });
   };
   return (
     <View style={{ gap: space.s }}>
-      <Button title={hasFile ? 'Replace the file' : 'Add the file'} kind="quiet" busy={busy} onPress={pick} />
+      <PostFile postId={postId} title={hasFile ? 'Replace the file' : 'Add the file'} onDone={onDone} />
       {hasFile ? <Button title="Remove the file" kind="quiet" busy={busy} onPress={remove} /> : null}
       {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
     </View>

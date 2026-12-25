@@ -10,7 +10,7 @@ export type Answer<T> = { ok: true; data: T } | ApiError;
 export interface Me { id: string; email: string; terms_ok: boolean; has_telegram: boolean; read_only: boolean; deletion_requested: boolean }
 export interface CardView { card: { ref: string; status: string; last4?: string; balance?: string; currency?: string } | null; routes: Array<Record<string, unknown>>; as_of: string | null; stale: boolean; reason: string | null }
 export interface Update { id: number; title: string; body: string; link: string; urgent: boolean; at: string; read: boolean }
-export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; delete_account: string; store?: { ios: string | null; android: string }; test?: boolean }
+export interface Meta { version: number; min_build: number; site: string; help: string; privacy: string; terms: string; delete_account: string; store?: { ios: string | null; android: string }; test?: boolean; /** absent from an older site */ evidence?: { files: number; mb: number } }
 export interface NotifyTopic { topic: string; locked_note: string | null; email: boolean; push: boolean; telegram: boolean }
 export interface NotifyPrefs { frequency: 'instant' | 'daily' | 'weekly'; quiet_from: number | null; quiet_to: number | null; tz: string; topics: NotifyTopic[] }
 

@@ -164,3 +164,4 @@
 .fl { display: inline-grid; gap: 4px; min-width: 0; max-width: 100%; } .fl > span { font-size: .875rem; color: var(--text-2); }
 .inline:has(> .fl) { align-items: flex-end; }
 @media (max-width: 39.99rem) { .main .inline > .fl { flex: 1 1 100%; } .main .inline > .fl > .input { width: 100%; } }
+.portal { --akup-radius: 12px; --akup-tray: rgb(28 28 38); }

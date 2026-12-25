@@ -7,6 +7,7 @@ import { env } from '@/lib/server/env';
 import { readBody } from '@/lib/server/body';
 import { ipHash } from '@/lib/server/session';
 import { deviceHash, hGet, issuerState } from './account';
+import { evidenceLimits } from './public';
 import { powChallenge, powOk } from '@/lib/auth/pow';
 import { ApiRefusal, API_VERSION, MIN_BUILD, appSeen, bad, holder, obj, str } from './mobile-core';
 import { extensions } from './mobile-ext';
@@ -26,16 +27,19 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
     const limit = rateKey(route, bearerSid(req), await ipHash());
     const okRate = await call<boolean>('rate_check', { p_key: limit.key, p_limit: limit.max, p_window: '1 minute' }).catch(() => false);
     if (!okRate) throw new ApiRefusal('rate', 'Too many tries. Wait a minute.', 429);
-    // a photo or a document travels as text in the request: 45 MB covers the largest one a setting allows
-    const raw = req.method === 'POST' ? await readBody(req, 45 * 1048576).catch(() => Buffer.alloc(0)) : Buffer.alloc(0);
+    // a file comes in a form, from a signed-in person only: 66 MB covers the largest video of the standard setting. An older app
+    // version sends it as text: 45 MB.
+    const type = req.headers.get('content-type') ?? '', form = req.method === 'POST' && /^multipart\/form-data\b/i.test(type);
+    if (form && !bearerSid(req)) throw new ApiRefusal('auth', 'Sign in again.', 401);
+    const raw = req.method === 'POST' ? await readBody(req, (form ? 66 : 45) * 1048576).catch(() => Buffer.alloc(0)) : Buffer.alloc(0);
     if (!raw) throw new ApiRefusal('refused', 'That file is too large.', 413);
     let sent: unknown = null;
-    try { sent = JSON.parse(raw.toString('utf8')); } catch { sent = null; }
+    try { sent = form ? Object.fromEntries(await new Response(new Uint8Array(raw), { headers: { 'content-type': type } }).formData()) : JSON.parse(raw.toString('utf8')); } catch { sent = null; }
     const body = obj(sent);
     const url = new URL(req.url);
     let data: unknown;
     switch (route) {
-      case 'GET /meta': data = { version: API_VERSION, min_build: MIN_BUILD, site: env.origin(), help: `${env.origin()}/contact`, privacy: `${env.origin()}/legal/privacy`, terms: `${env.origin()}/legal/terms`, delete_account: `${env.origin()}/account/settings`,
+      case 'GET /meta': data = { evidence: await evidenceLimits(), version: API_VERSION, min_build: MIN_BUILD, site: env.origin(), help: `${env.origin()}/contact`, privacy: `${env.origin()}/legal/privacy`, terms: `${env.origin()}/legal/terms`, delete_account: `${env.origin()}/account/settings`,
         store: STORE_LINKS(process.env.IOS_APP_STORE_ID), test: await issuerState().then((s) => s.mode === 'fake').catch(() => false) }; break;
       case 'GET /auth/challenge': data = powChallenge(env.cookieSecret()); break;
       case 'POST /auth/link': {

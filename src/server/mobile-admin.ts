@@ -1,5 +1,4 @@
 import 'server-only';
-import { createHash } from 'node:crypto';
 import { call, dbMessage } from '@/lib/db/repo';
 import { readSid } from '@/lib/auth/cookie';
 import { hashPassword, newSetupPassword } from '@/lib/auth/password';
@@ -11,10 +10,8 @@ import { VIEWS, isDay, isView, ledgerCsv, ledgerTables } from '@almash/kit/ledge
 import { parseAdminChange, scenesText, type AcademyAdminData } from '@almash/kit/src/learn/index.ts';
 import { adminRead, investorLibrary, investorMe, investorNoticesRead, newToken, sha256Hex, adminArchive, adminSaveDocument, adminSaveInvestor, adminSendLink, investorEmail, downloadName, validLink, type InvestorDeps } from '@almash/kit/src/investor/index.ts';
 import { signFileUrl } from '@almash/kit/src/storage/links.ts';
-import { storageKey } from '@almash/kit/src/security/upload.ts';
 import { openAddress } from '@/features/card/address';
 import { learn } from '@/features/learn/server';
-import { checkMedia } from '@/integrations/social/media';
 import { deckNews } from '@/content/deck-news';
 import catalogue from '../../emails/catalogue.json';
 import { fileStore } from './files';
@@ -25,7 +22,9 @@ import { investorDeps, investorFeedItems } from './investor';
 import { queueEmail } from './mail';
 import { simulator } from './card';
 import { runSimulation } from './card-sim';
-import { ApiRefusal, bad, str } from './mobile-core';
+import { ApiRefusal, bad, savedSay, sentFile, str } from './mobile-core';
+import { saveSocialFile, type MediaRules } from './social-file';
+import { once } from './uploads';
 import { isInvestorToken, linkTokenOf } from './investor-link';
 import type { Ext } from './mobile-ext';
 import { clearSharedReads } from '@almash/kit/src/db/index.ts';
@@ -161,22 +160,13 @@ export const adminRoutes: Ext = async (req, path, body) => {
       const s = await staff(req);
       return runSimulation((k) => { const v = body[k]; return typeof v === 'string' || typeof v === 'number' ? String(v) : null; }, { read: (t, n, p) => door(s, 'read', t, n, p), write: (t, n, p) => door(s, 'do', t, n, p) });
     }
-    // A social post's file: base64 from the phone's picker, checked from its bytes like the website's upload.
+    // A social post's file, checked from its bytes like the website's upload.
     case 'POST /admin/social/media': {
       const s = await staff(req, false);
-      const rules = await door<{ image_mb: number; video_mb: number; video_secs: number }>(s, 'read', 'staff', 'social_media_rules').catch((e) => { throw refuse(e); });
-      const lim = { imageBytes: rules.image_mb * 1048576, videoBytes: rules.video_mb * 1048576, videoSecs: rules.video_secs };
-      const id = str(body.id, 40), b64 = typeof body.b64 === 'string' ? body.b64 : '';
-      if (!UUID.test(id) || !b64) throw bad('Choose a file to upload.');
-      const bytes = new Uint8Array(Buffer.from(b64, 'base64')), c = checkMedia(bytes, lim);
-      if (!c.ok) throw bad(c.message);
-      const key = storageKey('social', c.ext), store = fileStore();
-      await store.put(key, bytes, c.contentType);
-      try {
-        const r = await door<{ old_key: string | null }>(s, 'do', 'staff', 'social_media_set', { id, key, type: c.kind, bytes: bytes.length, secs: c.secs, sha256: createHash('sha256').update(bytes).digest('hex') });
-        if (r.old_key) await store.delete(r.old_key).catch(() => undefined);
-      } catch (e) { await store.delete(key).catch(() => undefined); throw refuse(e); }
-      return { message: c.kind === 'video' ? 'Video added. It is checked again before it can be approved.' : 'Image added. It is checked again before it can be approved.' };
+      const rules = await door<MediaRules>(s, 'read', 'staff', 'social_media_rules').catch((e) => { throw refuse(e); });
+      const id = str(body.id, 40), bytes = await sentFile(body, body.b64);
+      if (!UUID.test(id) || !bytes.length) throw bad('Choose a file to upload.');
+      return { message: savedSay(await once(`staff:${s.staff_id}`, 'social-media', req, () => saveSocialFile((kind, name, p) => door(s, kind, 'staff', name, p), rules, id, bytes))) };
     }
     case 'POST /admin/social/media-clear': {
       const s = await staff(req, false);

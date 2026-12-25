@@ -1,6 +1,4 @@
 import 'server-only';
-import { createHash } from 'node:crypto';
-import { checkUpload, storageKey } from '@almash/kit/src/security/upload.ts';
 import { call } from '@/lib/db/repo';
 import { signSid } from '@/lib/auth/cookie';
 import { burnPasswordCheck, verifyPassword } from '@/lib/auth/password';
@@ -20,7 +18,9 @@ import { fileStore } from './files';
 import { saveSupportPhoto, supportPhoto } from './support-photo';
 import { queueEmail } from './mail';
 import { publicSettings } from './public';
-import { ApiRefusal, appSeen, bad, holder, obj, str } from './mobile-core';
+import { ApiRefusal, appSeen, bad, holder, obj, savedSay, sentFile, str } from './mobile-core';
+import { saveEvidence } from './evidence';
+import { once } from './uploads';
 import { ACT_OPS, ISSUER_OPS, MONTH, READ_OPS, UUID, YEAR, prims, referralStart, statementName } from './mobile-account-lib';
 import type { Ext } from './mobile-ext';
 
@@ -120,21 +120,10 @@ export const accountRoutes: Ext = async (req, path, body) => {
     }
     // ------------------------------------------------------------------ dispute evidence and statements (files)
     case 'evidence/add': {
-      // the size is capped (setting card_evidence_max_mb), the type is read from the bytes, the key is built here
-      const h = await writer(req), id = str(body.id, 40);
-      const maxMb = await call<{ card_evidence_max_mb?: number }>('public_settings').then((s) => Number(s.card_evidence_max_mb) || 10).catch(() => 10);
-      const data = typeof body.data === 'string' ? body.data : '';
-      if (!UUID.test(id) || !data) throw bad('Choose a file to upload.');
-      if (data.length > (maxMb + 1) * 1.4 * 1048576) throw new ApiRefusal('refused', `The file is larger than ${maxMb} MB.`, 413);
-      const bytes = new Uint8Array(Buffer.from(data, 'base64'));
-      const c = checkUpload(bytes, { kind: 'image_or_pdf', maxBytes: maxMb * 1048576 });
-      if (!c.ok) throw bad(c.message);
-      const key = storageKey('disputes', c.ext), store = fileStore(), name = str(body.name, 120);
-      await store.put(key, bytes, c.contentType);
-      try {
-        await hDo(h, 'dispute_evidence_add', { id, key, type: c.contentType, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), label: str(body.label, 80) || name.replace(/\.[^.]+$/, '').slice(0, 80) || 'Evidence' });
-      } catch (e) { await store.delete(key).catch(() => undefined); throw e; }
-      return { say: 'File added to the dispute.' };
+      const h = await writer(req), id = str(body.id, 40), bytes = await sentFile(body, body.data);
+      if (!UUID.test(id) || !bytes.length) throw bad('Choose a file to upload.');
+      const label = str(body.label, 80) || str(body.name, 120).replace(/\.[^.]+$/, '');
+      return { say: savedSay(await once(h.id, 'dispute-evidence', req, () => saveEvidence(h, id, bytes, label))) };
     }
     case 'evidence/file': {
       const h = await holder(req), id = str(body.id, 40);
@@ -159,11 +148,9 @@ export const accountRoutes: Ext = async (req, path, body) => {
     }
     case 'support/log': { const h = await holder(req); return call('ch_support', { p_sid: h.sid }); }
     case 'support/photo': {
-      const h = await writer(req), data = typeof body.data === 'string' ? body.data : '';
-      if (!data || data.length > 40 * 1048576) throw bad('Choose a photo.');
-      const r = await saveSupportPhoto(h, new Uint8Array(Buffer.from(data, 'base64')), str(body.body, 4000));
-      if ('error' in r) throw bad(r.error!);
-      return { say: r.ok };
+      const h = await writer(req), bytes = await sentFile(body, body.data);
+      if (!bytes.length) throw bad('Choose a photo.');
+      return { say: savedSay(await once(h.id, 'support-photo', req, () => saveSupportPhoto(h, bytes, str(body.body, 4000)))) };
     }
     case 'support/file': {
       const h = await holder(req), id = str(body.id, 40);

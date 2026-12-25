@@ -13,6 +13,7 @@ import { call } from '@/lib/db/repo';
 import { MotionSwitch } from '@/features/account/motion';
 import { Ask, Footer, Section } from '@/features/card/ui';
 import { accountSignOutAction, emailChangeAction, notifySaveAction, removePasswordAction, setPasswordAction, tgLinkAction, tgUnlinkAction } from '@/server/actions/account';
+import { SignOutForm } from '@/features/uploads/SignOutForm';
 
 interface NotifyPrefs { frequency: string; quiet_from: number | null; quiet_to: number | null; topics: Array<{ topic: string; locked_note: string | null; email: boolean; push: boolean; telegram: boolean }> }
 const LABEL: Record<string, string> = { card: 'Your cards', transactions: 'Payments, declines and refunds', funding: 'Top-ups', rewards: 'Points and tiers', cases: 'Cases and disputes', concierge: 'Concierge orders', support: 'Support replies', account: 'Account and security', news: 'News from PiggyBank' };
@@ -53,7 +54,7 @@ export default async function Page() {
       <Section title="This browser"><div className="card"><MotionSwitch /></div></Section>
       <Section title="Your data"><div className="card">{h.delete_due_at ? <p className="alert" role="status">This account will be deleted on {whenUtc(h.delete_due_at)}. <Link href="/account/delete">See what is in the way, or stop it</Link></p>
         : <p className="muted">See <Link href="/legal/privacy">what we hold about you</Link>, or <Link href="/account/delete">delete your account</Link>.</p>}</div></Section>
-      <form action={accountSignOutAction} style={{ marginTop: 28 }}><button className="btn" type="submit">Sign out</button></form>
+      <SignOutForm as="account" action={accountSignOutAction} style={{ marginTop: 28 }} />
       <Footer />
     </>}
   </>);

@@ -2,6 +2,7 @@ import 'server-only';
 import { call } from '@/lib/db/repo';
 import { readSid } from '@/lib/auth/cookie';
 import { env } from '@/lib/server/env';
+import type { Saved } from './uploads';
 import { clientSeen, deviceHash, type Holder } from './account';
 
 // Shared pieces of the mobile API (apps/piggybank-native): the refusal type, the body readers and the signed-in holder.
@@ -12,6 +13,16 @@ export class ApiRefusal extends Error { constructor(public code: Code, message: 
 export const bad = (m: string) => new ApiRefusal('bad_request', m, 400);
 export const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 export const str = (v: unknown, max: number) => (typeof v === 'string' && v.length <= max ? v : '');
+
+/** The file of a call: a form with `file`, or base64 text from an app version before that. Empty when there is none. */
+export async function sentFile(body: Record<string, unknown>, text: unknown): Promise<Uint8Array> {
+  return body.file instanceof File ? new Uint8Array(await body.file.arrayBuffer()) : new Uint8Array(Buffer.from(typeof text === 'string' ? text : '', 'base64'));
+}
+/** The answer of a save that runs once (uploads.ts), as this API says it. */
+export function savedSay(r: Saved): string {
+  if ('error' in r) throw r.status === 400 ? bad(r.error) : new ApiRefusal('refused', r.error, r.status);
+  return r.ok;
+}
 
 /** After every sign-in in the app: names the phone in the session list. `x-pb-install` is a random value the app keeps (32 to 64 url-safe characters), so a known phone raises no alert. */
 export async function appSeen(req: Request, sid: string): Promise<void> {

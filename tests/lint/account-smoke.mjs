@@ -186,7 +186,7 @@ export async function accountLayout({ ok, sql, BASE, UA, who, shots, only }) {
       }
       await signedIn.close(); await out.close();
     }
-    if (!only) { await toastStays({ ok, browser, BASE, UA, who }); await states({ ok, sql, browser, BASE, UA, who, shots }); }
+    if (!only) { await filesCarryOn({ ok, sql, browser, BASE, UA, who, shots }); await toastStays({ ok, browser, BASE, UA, who }); await states({ ok, sql, browser, BASE, UA, who, shots }); }
   } finally { await browser.close(); }
 }
 /** The same pages in the states a person meets them in: a quote, the address, a transfer on its way, frozen, paused, to activate, terms to accept, deletion asked. */
@@ -213,6 +213,33 @@ async function states({ ok, sql, browser, BASE, UA, who, shots }) {
       await ctx.close();
     }
   }
+}
+/** REQ-112: a person picks several files at once, goes to another page while they are on their way, and finds them saved. */
+async function filesCarryOn({ ok, sql, browser, BASE, UA, who, shots }) {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, userAgent: UA });
+  await ctx.addCookies([{ name: 'pb_acct_dev', value: who.jar, url: BASE }]);
+  const pg = await ctx.newPage(), count = () => Number(sql(`select count(*) from pb.dispute_evidence where cardholder_id = '${who.id}'`)), before = count();
+  let hold = true;
+  await pg.route('**/account/evidence', async (r) => { while (hold) await new Promise((x) => setTimeout(x, 100)); await r.continue(); });
+  await pg.goto(`${BASE}/account/cases`, { waitUntil: 'load' });
+  await pg.getByText('Add evidence', { exact: true }).click();
+  await pg.getByLabel('What is it? (optional)').fill('Chat with the shop');
+  const colours = await pg.evaluate(() => ['#ff4fa3', '#33cc99', '#ffcc00'].map((c) => { const v = document.createElement('canvas'); v.width = v.height = 60; const g = v.getContext('2d'); g.fillStyle = c; g.fillRect(0, 0, 60, 60); return v.toDataURL('image/png').split(',')[1]; }));
+  await pg.getByTestId('evidence-input').setInputFiles(colours.map((b, i) => ({ name: `chat-${i + 1}.png`, mimeType: 'image/png', buffer: Buffer.from(b, 'base64') })));
+  const shown = await pg.getByText('0 of 3 sent. You can carry on.').waitFor({ timeout: 10_000 }).then(() => true, () => false);
+  const kept = await pg.evaluate(async () => (await indexedDB.databases()).some((d) => /piggybank-account/.test(d.name ?? '')) ? new Promise((res) => { const q = indexedDB.open('piggybank-account-uploads'); q.onsuccess = () => { const a = q.result.transaction('rows').objectStore('rows').getAll(); a.onsuccess = () => res(a.result.length); }; q.onerror = () => res(-1); }) : 0);
+  if (shots) await pg.screenshot({ path: `${shots}/evidence-sending-375.png` });
+  await pg.getByRole('navigation', { name: 'Main places' }).getByRole('link', { name: 'Home' }).click();
+  await pg.waitForURL(`${BASE}/account`);
+  const tray = await pg.getByTestId('upload-tray').getByText('Sending 3 files.').waitFor({ timeout: 10_000 }).then(() => true, () => false);
+  if (shots) await pg.screenshot({ path: `${shots}/evidence-tray-375.png` });
+  hold = false;
+  await pg.getByTestId('upload-tray').waitFor({ state: 'detached', timeout: 20_000 }).catch(() => undefined);
+  ok('several files picked at once are saved while the person is on another page', shown && tray && count() === before + 3, `${shown} ${tray} ${before} ${count()}`);
+  ok('evidence is never written to the device', kept === 0, String(kept));
+  await pg.goto(`${BASE}/account/cases`, { waitUntil: 'load' });
+  ok('and they are on the dispute with the label given once', await pg.getByRole('list', { name: 'Your files' }).getByRole('link', { name: 'Chat with the shop' }).count() === 3);
+  await ctx.close();
 }
 /** B12, B22: the form goes away because of what it did, and the message still shows and is read out. */
 async function toastStays({ ok, browser, BASE, UA, who }) {

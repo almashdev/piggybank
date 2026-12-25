@@ -62,7 +62,7 @@ You sign in with your own account and a second sign-in step. You land on the **G
 ## Social {#social}
 1. Open **Social**. The queue is a week calendar. Open a post to see what each channel will show.
 2. **Monthly plan** holds next month, written ahead on the 20th. Change the words or ask for a new version. An approver approves the text.
-3. An image or video post needs its file: press **Add the file**.
+3. An image or video post needs its file: open **Add the file** and choose it. It is sent while you carry on. For a carousel, **Add more files** takes several at once, in the order they show.
 4. If you are a social approver, read the text before you press **Approve this text**.
 
 > Important: Never discuss a balance, a card or a case in public. Never promise a price, a limit or a result that our site does not state.

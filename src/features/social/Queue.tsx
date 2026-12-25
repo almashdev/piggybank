@@ -69,7 +69,7 @@ async function Post({ base, status, v, approver }: { base: string; status: strin
           {m.type === 'image' ? <img src={`/staff/social/media/${m.id}?more=1`} alt={`File ${i + 2} of ${v.title}`} width={120} height={120} loading="lazy" /> : <video src={`/staff/social/media/${m.id}?more=1`} controls preload="metadata" aria-label={`Video ${i + 2} of ${v.title}`} />}
           {!['publishing', 'published'].includes(v.status) && <DropMedia media={m.id} n={i + 2} />}</li>)}</ul>}
         {v.media && !['publishing', 'published'].includes(v.status) && <details><summary>Add more files (a carousel, {v.more.length + 1} now)</summary>
-          <MediaUpload more postId={v.post} format={v.format} hasFile={false} imageMb={rules.image_mb} videoMb={rules.video_mb} videoSecs={rules.video_secs} /></details>}
+          <MediaUpload more already={v.more.length} postId={v.post} format={v.format} hasFile={false} imageMb={rules.image_mb} videoMb={rules.video_mb} videoSecs={rules.video_secs} /></details>}
       </div>}
       {v.status === 'published' && <p className="hint">Sign-ups from this post: {v.signups}</p>}
       {v.lint.errors.map((e, i) => <p key={`e${i}`} className="alert" role="alert">{e.msg}</p>)}

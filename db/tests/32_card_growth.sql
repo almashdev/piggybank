@@ -68,6 +68,7 @@ select test.ok('and each opening is logged', exists (select 1 from pb.audit_log 
 select test.eq('staff see the files on the dispute', (select jsonb_array_length(x -> 'files') from jsonb_array_elements(app._adm_card_disputes(test.id('staff:GrowSupport'), jsonb_build_object('holder', pg_temp.g('b')))) x limit 1), 1);
 update pb.setting set value = '2' where key = 'card_evidence_max_files';
 select app._op_dispute_evidence_add(pg_temp.holder('b'), jsonb_build_object('id', pg_temp.g('d'), 'key', 'disputes/2026/11/' || gen_random_uuid() || '.jpg', 'type', 'image/jpeg', 'bytes', 100, 'sha256', repeat('cd', 32)));
+select test.eq('two files within ten minutes are two files and one notice (0100)', (select count(*) from pb.dispute_evidence where dispute_id = pg_temp.g('d')::uuid) || ':' || (select count(*) from pb.holder_notice where cardholder_id = pg_temp.g('b')::uuid and dedupe like 'dispev:%'), '2:1');
 select test.throws('the number of files is capped', $$select app._op_dispute_evidence_add(pg_temp.holder('b'), jsonb_build_object('id', pg_temp.g('d'), 'key', 'disputes/2026/11/' || gen_random_uuid() || '.jpg', 'type', 'image/jpeg', 'bytes', 100, 'sha256', repeat('cd', 32)))$$, 'up to 2 files');
 update pb.dispute set status = 'lost' where id = pg_temp.g('d')::uuid;
 select test.throws('a closed dispute takes no files', $$select app._op_dispute_evidence_add(pg_temp.holder('b'), jsonb_build_object('id', pg_temp.g('d'), 'key', 'disputes/2026/11/' || gen_random_uuid() || '.jpg', 'type', 'image/jpeg', 'bytes', 100, 'sha256', repeat('cd', 32)))$$, 'closed');

@@ -6,6 +6,7 @@ import { ActionForm } from '@/components/client';
 import { SkelCard, SkelTable } from '@/components/Skeleton';
 import { getHolder, hGet, issuerState, type Holder } from '@/server/account';
 import { acceptTermsAction, accountSignOutAction } from '@/server/actions/account';
+import { SignOutForm } from '@/features/uploads/SignOutForm';
 import { cardAct } from '@/server/actions/card';
 import { Countdown, Until, Watch } from '@/features/card/client';
 import { Ask, CardFace, Empty, Footer, Money, Op, PinField, Progress, Section, TxRows, type CardJson, type TxJson } from '@/features/card/ui';
@@ -29,7 +30,7 @@ export default async function Page() {
     {h.view_as ? <p className="muted">This cardholder has not accepted the current terms yet, so their account pages are closed.</p> : <>
       <form action={acceptTermsAction}><button className="btn btn--primary" type="submit">I accept the terms</button></form>
       <p className="hint" style={{ marginTop: 16 }}>Need to freeze a card first? <Link href="/account/cards">Your cards</Link> and <Link href="/account/cases">Help</Link> stay open.</p>
-      <form action={accountSignOutAction} style={{ marginTop: 16 }}><button className="btn" type="submit">Sign out</button></form></>}
+      <SignOutForm as="account" action={accountSignOutAction} style={{ marginTop: 16 }} /></>}
   </>);
   return (<>
     <h1>Your money</h1>
