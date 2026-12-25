@@ -104,14 +104,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: apps/piggybank-native/package-lock.json }
+      # the app's tests read the site's words for the widget, so the site's packages come first; the contract check lives in the kit
+      - run: npm ci --no-audit --no-fund
       - run: npm ci --no-audit --no-fund
         working-directory: apps/piggybank-native
       - run: npm run typecheck
         working-directory: apps/piggybank-native
       - run: npm test
         working-directory: apps/piggybank-native
-      - name: Install the shared kit (the contract check lives in it)
-        run: npm ci --no-audit --no-fund
       - name: Words outside a Text close the app on a phone (kit REQ-112)
         run: node node_modules/@almash/kit/bin/native-words-check.mjs piggybank
       - name: Phone app contract (docs/apps/native-publish.md)
