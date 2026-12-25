@@ -7,15 +7,19 @@ on:
   workflow_dispatch:
     inputs:
       all: { description: 'Every screen (about an hour), not only the ten main ones', required: false, default: false, type: boolean }
+      only: { description: 'Which devices', required: false, default: all, type: choice, options: [all, apple, android] }
 permissions: { contents: read }
 jobs:
   iphone-ipad:
+    if: inputs.only != 'android'
     uses: ./.github/workflows/apps-native-mac.yml
     with: { runner: macos-26, devices: '["iphone","ipad"]', group: iphone-ipad, sample: true, all: '${{ inputs.all }}' }
   duo:
+    if: inputs.only != 'android'
     uses: ./.github/workflows/apps-native-mac.yml
     with: { runner: "${{ vars.APPLE_RUNNER || 'xcode-27' }}", devices: '["duo"]', group: duo, sample: true, all: '${{ inputs.all }}' }
   android:
+    if: inputs.only != 'apple'
     env: { PB_DEMO: '1' }
     runs-on: ubuntu-24.04
     timeout-minutes: 75
@@ -35,14 +39,23 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=x86_64
       - name: Let the emulator use the machine's virtualisation
         run: sudo chmod 666 /dev/kvm
+      # avdmanager and the emulator look for the device in different folders unless both are told; the disk of the job is nearly full after
+      # the build, so the device gets a small one. An emulator that stops ends the step at once, with its own words.
       - name: Pictures on the emulator
         run: |
           SDK="$ANDROID_HOME"; IMG='system-images;android-35;google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd" PATH="$SDK/platform-tools:$PATH"; mkdir -p "$ANDROID_AVD_HOME"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "$IMG" emulator platform-tools > /dev/null
           echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n shots -k "$IMG" -d pixel_7
-          export PATH="$SDK/platform-tools:$PATH"
-          "$SDK/emulator/emulator" -avd shots -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          df -h / "$RUNNER_TEMP"
+          "$SDK/emulator/emulator" -avd shots -no-window -no-audio -no-boot-anim -no-snapshot -partition-size 4096 -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          EMU=$!
+          for _ in $(seq 300); do
+            kill -0 $EMU 2>/dev/null || break
+            [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && READY=1 && break
+            sleep 2
+          done
+          if [ -z "${READY:-}" ]; then echo '::error::the emulator did not start'; tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; fi
           scripts/shots/android.sh android/app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/shots"
           adb emu kill || true
       - uses: actions/upload-artifact@v4

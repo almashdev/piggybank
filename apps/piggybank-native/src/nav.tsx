@@ -84,13 +84,15 @@ let ids = 0;
 const opened = (name: string, p: Params): Open => ({ id: ++ids, name, p, title: titleOf(name) });
 const same = (a: Open | undefined, name: string, p: Params) => !!a && a.name === name && JSON.stringify(a.p) === JSON.stringify(p);
 
-/** A page asked for from outside (a link, an alert): it opens beside the list where there are two halves, else on top. */
-type Ask = { tab: string; name: string; p: Params };
+/** A page asked for from outside (a link, an alert): it opens beside the list where there are two halves, else on top. A link to a tab itself (no name) closes what was open in it. */
+type Ask = { tab: string; name?: string; p: Params };
 let ask: Ask | null = null;
 const askers = new Set<() => void>();
 export function openIn(tab: string, name: string | undefined, p: Params, two: boolean): void {
-  if (name && two) { ask = { tab, name, p }; navRef.navigate('Main', { screen: tab }); askers.forEach((f) => f()); }
-  else navRef.navigate('Main', { screen: tab, params: name ? { screen: 'Page', params: { name, p }, initial: false } : undefined });
+  if (name && !two) { navRef.navigate('Main', { screen: tab, params: { screen: 'Page', params: { name, p }, initial: false } }); return; }
+  ask = { tab, name, p };
+  navRef.navigate('Main', { screen: tab, params: { screen: 'Root', pop: true } });
+  askers.forEach((f) => f());
 }
 
 /** A tab: its own native stack over its first screen. On a wide window a row opens in the right half, beside the list. */
@@ -99,7 +101,7 @@ export function TabStack({ id, root, title, mark, right, beside }: { id?: string
   const tab = useContext(NavigationContext);
   const [open, set] = useState<Open[]>([]);
   useEffect(() => {
-    const take = () => { if (!ask || ask.tab !== id) return; const { name, p } = ask; ask = null; set((o) => (o.length === 1 && same(o[0], name, p) ? o : [opened(name, p)])); };
+    const take = () => { if (!ask || ask.tab !== id) return; const { name, p } = ask; ask = null; if (!name) { set((o) => (o.length ? [] : o)); return; } set((o) => (o.length === 1 && same(o[0], name, p) ? o : [opened(name, p)])); };
     take(); askers.add(take);
     return () => { askers.delete(take); };
   }, [id]);
