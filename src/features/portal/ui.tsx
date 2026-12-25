@@ -1,9 +1,11 @@
 import { whenUtc } from '@/lib/dates';
 import { StaffBugReport, StaffGuide } from '@/features/guide-me/Help';
 import Link from 'next/link';
-import type { CSSProperties, ReactNode } from 'react';
+import { Suspense, type CSSProperties, type ReactNode } from 'react';
+import { PageSeen } from '@almash/kit/alerts/seen';
 import { ActionForm, Live } from '@/components/client';
 import { ToastHost } from '@/components/toast';
+import { seeAlerts } from '@/server/actions/alert-opened';
 import { act } from '@/server/actions/portal';
 import { signOutAction } from '@/app/sign-in/actions';
 import { isAdmin, read, type Session } from '@/lib/server/session';
@@ -29,6 +31,7 @@ export async function PortalShell({ s, children }: { s: Session; children: React
         </PortalMenu>
       </aside>
       <main className="main" id="main">{children}</main>
+      {s.role !== 'growth' && <Suspense fallback={null}><PageSeen seen={seeAlerts} /></Suspense>}
     </div>
   );
 }

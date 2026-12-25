@@ -26,6 +26,7 @@ import { setHere } from '@almash/kit/native-app/problem';
 import { Boundary, Over, barLook, navRef } from './src/nav';
 import { QUICK, quickRoles } from './src/quick';
 import { glance } from './src/glance';
+import { alertOpened } from './src/screens/staff/kit';
 import { useAlertTaps, useGlance, useQuickActions } from '@almash/kit/native-app/useGlance';
 import { SignIn } from './src/screens/SignIn';
 import { StaffSignIn } from './src/screens/StaffSignIn';
@@ -154,7 +155,7 @@ function Main() {
     });
   }, [askSignIn, signedOut, staffOut]);
   // links, tapped alerts and the menu on the icon; the one that started the app counts once
-  const openUrl = useCallback((u: string | null) => { const p = placeOf(u); if (p) void go(p); }, [go]);
+  const openUrl = useCallback((u: string | null) => { const p = placeOf(u); if (now.current.staff) alertOpened(u); if (p) void go(p); }, [go]);
   useEffect(() => {
     Linking.getInitialURL().then(openUrl).catch(() => {});
     const s = Linking.addEventListener('url', (e) => openUrl(e.url));
