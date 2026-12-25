@@ -20,7 +20,7 @@ const d = await start({ kind, app, out });
 // pages open by their links, and on the iPhone Duo the tabs are pressed by their place (tabSpot), which needs no reader.
 let blind = false;
 const eyes = async () => { for (let i = 0; i < 3; i++) { try { d.tree(); blind = false; return; } catch (e) { if (i === 2) { if (kind === 'duo') d.note(`the screen could not be read: ${why(e)}`); else d.fault(`the screen could not be read, so nothing is pressed: ${why(e)}`); } else await sleep(10_000); } } blind = true; };
-const read = () => { try { return d.tree(); } catch { blind = true; return null; } };
+const read = () => { try { return d.tree(); } catch (e) { blind = true; const said = `the screen could no longer be read: ${why(e)}`; if (kind === 'duo') d.note(said); else d.fault(`${said}. The tabs after this were not pressed`); return null; } };
 /** A picture, and a fault when the page shows an error. */
 async function look(name) { await d.picture(name); const t = blind ? null : trouble(read() ?? []); if (t) d.fault(`${name} shows "${t}"`); }
 /** Presses what has this name. It waits for it: a page may still be loading. */
