@@ -88,6 +88,8 @@ the smoke test. It never talks to the live site and holds no secret. Start it by
 gh workflow run apps-native-look.yml --ref main -f devices=all -f only=
 ```
 
+`devices=widgets` puts the widget on the Home Screen and the Lock Screen of an iPhone, starts a top-up and takes pictures of the Lock Screen card, the Dynamic Island and the icon menu (`scripts/sim/widgets.mjs`; artifact `look-widgets`).
+
 - `devices`: `all`, `iphone and ipad` or `duo`. iPhone and iPad run on `macos-26`. The iPhone Duo needs Xcode 27.1 or newer: the
   repository variable `APPLE_RUNNER`, or the label `xcode-27`. That Mac is scarce, and a job that waits about 15 minutes for it is
   dropped: start the Duo again alone with `devices=duo`. The other devices do not wait for it.

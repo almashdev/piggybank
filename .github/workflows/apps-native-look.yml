@@ -5,11 +5,11 @@ name: apps-native-look
 #   gh workflow run apps-native-look.yml --ref main -f devices=all -f only=
 # iPhone and iPad run on macos-26, which starts at once. The iPhone Duo needs the scarcer label xcode-27 (or the repository
 # variable APPLE_RUNNER): a job that waits about 15 minutes there is dropped. The two halves do not depend on each other: start
-# the Duo again alone with devices=duo. Pictures and videos: the artifacts look-<device>. How to read them: docs/apps/README.md.
+# the Duo again alone with devices=duo. devices=widgets looks at the widget, the Lock Screen card, the Dynamic Island and the icon menu. Pictures and videos: the artifacts look-<device>. How to read them: docs/apps/README.md.
 on:
   workflow_dispatch:
     inputs:
-      devices: { description: Which devices, type: choice, options: [all, iphone and ipad, duo], default: all }
+      devices: { description: Which devices, type: choice, options: [all, iphone and ipad, duo, widgets], default: all }
       only: { description: 'People with commas, empty for all: visitor,partner,cardholder,business,investor,owner,admin,support,growth,by-hand', type: string, default: '' }
 permissions: { contents: read }
 jobs:
@@ -49,11 +49,16 @@ jobs:
         with: { name: demo-site, path: demo, retention-days: 1, if-no-files-found: error }
   iphone-ipad:
     needs: demo-site
-    if: inputs.devices != 'duo'
+    if: inputs.devices != 'duo' && inputs.devices != 'widgets'
     uses: ./.github/workflows/apps-native-mac.yml
     with: { runner: macos-26, devices: '["iphone","ipad"]', group: iphone-ipad, only: '${{ inputs.only }}' }
+  widgets:
+    needs: demo-site
+    if: inputs.devices == 'all' || inputs.devices == 'widgets'
+    uses: ./.github/workflows/apps-native-mac.yml
+    with: { runner: macos-26, devices: '["widgets"]', group: widgets }
   duo:
     needs: demo-site
-    if: inputs.devices != 'iphone and ipad'
+    if: inputs.devices == 'all' || inputs.devices == 'duo'
     uses: ./.github/workflows/apps-native-mac.yml
     with: { runner: "${{ vars.APPLE_RUNNER || 'xcode-27' }}", devices: '["duo"]', group: duo, only: '${{ inputs.only }}' }
