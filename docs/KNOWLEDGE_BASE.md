@@ -81,6 +81,8 @@ The phone app (REQ-084) does every account action of the site through `/api/m/v1
 
 Role agents (migrations 0066 and 0085, REQ-050): one agent for each staff role (support, growth, admin, super_admin), all off until an Admin switches them on. Texts and tools in `docs/agents`; change them there, then add a migration with the output of `node node_modules/@almash/kit/bin/agents-sql.mjs`. What waits for a role: `app._agent_work`. How an agent passes the staff door with a session nobody else can use: `app._agent_door`. The runner calls `POST /api/agent`; the Agents page is `/staff/agents` and `/admin/agents`. Public texts say that the team answers, that a simple question may get an automated answer first and that a person can be asked for: keep that wording. The agent never publishes a review, because the site promises that a person reads each one.
 
+Later in December (migrations 0087 to 0093): guides and academy (0087, 0092), invoices without a buyer email (0088), the list of missing facts and five search pages (0089), money rules after the third review (0090), rules for agents, sign-in, erasure and shared phones (0091), the widget, the Dynamic Island card and alerts that open their page (0093, `src/server/glance-view.ts`, `docs/notifications/map.json`). The real app on Simulators, signed in as every person: workflow `apps-native-look` (docs/apps/README.md).
+
 ## Open
 
 See docs/handoff/NEXT.md and docs/handoff/GO_LIVE.md.
