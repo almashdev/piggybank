@@ -58,7 +58,7 @@
 .main .label > .input, .main .label > select { display: block; margin-top: var(--s-1); font-weight: 400; } .main select.input { width: auto; max-width: 100%; } .main .field select.input, .main .stack > select.input { width: 100%; }
 
 /* ---- tables: a card per row on a phone */
-.tbl td .hint { margin: 0; } .tbl td { min-width: 5rem; } .tbl .pick { min-width: 0; width: 2.75rem; } .tbl td :is(.badge, .btn) { overflow-wrap: normal; } .tbl .btn { white-space: nowrap; } .tbl .tags .btn { white-space: normal; } .tbl .whole { white-space: nowrap; overflow-wrap: normal; } .tbl .hint { overflow-wrap: break-word; } .portal .tile b { font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.75rem); } .tbl td { overflow-wrap: break-word; } .tbl td.num { min-width: 0; }
+.tbl td .hint { margin: 0; } .tbl td { min-width: 5rem; } .tbl .pick { min-width: 0; width: 2.75rem; } .tbl td :is(.badge, .btn) { overflow-wrap: normal; } .tbl .btn { white-space: nowrap; } .tbl .tags .btn { white-space: normal; } .tbl .whole { white-space: nowrap; overflow-wrap: normal; } .tbl .hint { overflow-wrap: break-word; } .portal .tile b { --fig: clamp(1.375rem, 1.1rem + 0.8vw, 1.75rem); } .tbl td { overflow-wrap: break-word; } .tbl td.num { min-width: 0; }
 .pick { padding: 0; } .pick label, label.pick { display: inline-grid; place-items: center; min-width: 44px; min-height: 40px; cursor: pointer; } .pick input, .bulk__all input { width: 20px; height: 20px; accent-color: var(--pink); }
 @media (max-width: 39.99rem) {
   .scroll--rows { border: 0; overflow: visible; } .scroll--rows .tbl, .scroll--rows .tbl tbody { display: block; }
@@ -72,7 +72,7 @@
   .scroll--rows .tbl td.pick { display: block; position: absolute; right: 4px; top: 4px; padding: 0; } .scroll--rows .tbl td.pick::before { content: none; } .scroll--rows .tbl td.pick + td { padding-right: 40px; }
   .main .btn, .main .btn--sm, .pick label, label.pick, .tabs a, .setnav a { min-height: 44px; }
   .portal .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .portal .tiles > :last-child:nth-child(3n+1) { grid-column: auto; } .portal .tiles > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .portal .tile span { font-size: 0.8125rem; overflow-wrap: break-word; } .portal .tile b { font-size: 1.375rem; letter-spacing: 0; overflow-wrap: anywhere; }
+  .portal .tile span { font-size: 0.8125rem; overflow-wrap: break-word; } .portal .tile b { --fig: 1.375rem; letter-spacing: 0; overflow-wrap: anywhere; }
 }
 .dl__bar { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-3); margin: var(--s-4) 0 var(--s-3); } .dl__bar label { display: grid; gap: 4px; min-width: 0; } .dl__bar .label { font-size: 0.8125rem; color: var(--text-2); } .dl__q { flex: 1 1 14rem; max-width: 26rem; } .dl__bar .btn { min-height: 44px; }
 @media (max-width: 39.99rem) { .dl__bar label { flex: 1 1 8rem; } .dl__bar .dl__q { flex: 1 1 10rem; max-width: none; } .main .dl__bar select.input { width: 100%; } }
@@ -140,7 +140,7 @@
 
 .row--form { align-items: flex-end; margin-bottom: var(--s-5); } .main section + section:not(.panel, .card, .lr-card, .lr-slide, .sp-card, .akag-card) > h2:first-child, .main .scroll + h2 { margin-top: var(--s-5); }
 @media (max-width: 22rem) {   /* the smallest phones: the column's name goes above its value, so an email address keeps its line */
-  .scroll--rows .tbl td { grid-template-columns: minmax(0, 1fr); gap: 0; } .work li { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'kind' 'when' 'who' 'line' 'do'; } .work__when { text-align: left; } .main .scroll--rows .tbl .btn { max-width: 100%; } .portal .tiles b { font-size: 1.125rem; } .portal .tiles > * { padding-inline: var(--s-3); } .main :is(.card, .panel) { padding: var(--s-4); }
+  .scroll--rows .tbl td { grid-template-columns: minmax(0, 1fr); gap: 0; } .work li { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'kind' 'when' 'who' 'line' 'do'; } .work__when { text-align: left; } .main .scroll--rows .tbl .btn { max-width: 100%; } .portal .tiles b { --fig: 1.125rem; } .portal .tiles > * { padding-inline: var(--s-3); } .main :is(.card, .panel) { padding: var(--s-4); }
 }
 /* Report a bug inside the search pop-up: under the results, not floating over them or over the menu behind */
 .portal dialog.aksr[open] { flex-direction: column; background: transparent; } .portal .aksr__panel { flex: 0 1 auto; min-height: 0; }

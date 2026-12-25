@@ -17,8 +17,8 @@
 .inline { max-width: 100%; } .inline > .input { max-width: 100%; }
 .side .btn svg { flex: none; width: 18px; height: 18px; } .side .btn span { white-space: nowrap; }
 .sums { list-style: none; margin: 0 0 var(--s-3); padding: 0; max-width: 34rem; } .sums li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s-4); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); } .sums .num { white-space: nowrap; font-variant-numeric: tabular-nums; } .sums .hint { flex-basis: 100%; margin: 0; }
-.money-tiles .tile { overflow-wrap: normal; } .money-tiles .tile b { font-size: 1.375rem; white-space: nowrap; }
-@media (max-width: 39.99rem) { .money-tiles .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .money-tiles .tiles > :last-child:nth-child(3n+1) { grid-column: auto; } .money-tiles .tile b { font-size: 1.1875rem; } }
+.money-tiles .tile { overflow-wrap: normal; } .money-tiles .tile b { --fig: 1.375rem; white-space: nowrap; }
+@media (max-width: 39.99rem) { .money-tiles .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .money-tiles .tiles > :last-child:nth-child(3n+1) { grid-column: auto; } .money-tiles .tile b { --fig: 1.1875rem; } }
 .neg { color: #ffb4b4; }
 .cohort td { white-space: nowrap; }
 .carousel { display: flex; flex-wrap: wrap; gap: var(--s-3); list-style: none; padding: 0; margin: var(--s-3) 0; } .carousel li { display: grid; gap: var(--s-2); width: 120px; }

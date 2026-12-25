@@ -1,7 +1,7 @@
 import { whenUtc } from '@/lib/dates';
 import { StaffBugReport, StaffGuide } from '@/features/guide-me/Help';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { ActionForm, Live } from '@/components/client';
 import { ToastHost } from '@/components/toast';
 import { act } from '@/server/actions/portal';
@@ -9,6 +9,7 @@ import { signOutAction } from '@/app/sign-in/actions';
 import { isAdmin, read, type Session } from '@/lib/server/session';
 import { settle } from '@/lib/settle';
 import { DeskKeys } from './DeskKeys';
+import { longestWord } from './figure';
 import { menuFor } from './menu';
 import { PortalMenu } from './PortalMenu';
 import { WhatsNew } from '@/features/whats-new/WhatsNew';
@@ -51,7 +52,10 @@ export function Tabs({ base, name, value, options }: { base: string; name: strin
   return <nav className="tabs" aria-label="Filter">{options.map(([v, l]) => <Link key={v} href={`${base}?${name}=${v}`} aria-current={v === value ? 'page' : undefined}>{l}</Link>)}</nav>;
 }
 export function Tiles({ items }: { items: Array<{ k: string; v: ReactNode; href?: string; warn?: boolean }> }) {
-  return <div className="tiles">{items.map((t) => t.href ? <Link key={t.k} className={`tile${t.warn ? ' tile--warn' : ''}`} href={t.href}><b>{t.v}</b><span>{t.k}</span></Link> : <div key={t.k} className={`tile${t.warn ? ' tile--warn' : ''}`}><b>{t.v}</b><span>{t.k}</span></div>)}</div>;
+  return <div className="tiles">{items.map((t) => {
+    const cls = `tile${t.warn ? ' tile--warn' : ''}`, in_ = <><b style={{ '--n': longestWord(t.v) } as CSSProperties}>{t.v}</b><span>{t.k}</span></>;
+    return t.href ? <Link key={t.k} className={cls} href={t.href}>{in_}</Link> : <div key={t.k} className={cls}>{in_}</div>;
+  })}</div>;
 }
 
 /** Pink is for the main action of a card. What stops, hides, removes or puts off is a plain button. */
