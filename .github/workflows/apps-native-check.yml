@@ -43,4 +43,4 @@ jobs:
         working-directory: apps/piggybank-native/ios
         run: |
           set -o pipefail
-          xcodebuild -workspace PiggyBank.xcworkspace -scheme PiggyBank -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tail -n 60
+          xcodebuild -workspace PiggyBank.xcworkspace -scheme PiggyBank -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES CLANG_ENABLE_EXPLICIT_MODULES=NO SWIFT_ENABLE_EXPLICIT_MODULES=NO build | tail -n 60

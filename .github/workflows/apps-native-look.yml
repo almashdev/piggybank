@@ -1,0 +1,59 @@
+name: apps-native-look
+# The real app on the iPhone, iPad and iPhone Duo Simulators, signed in as every person: each tab pressed with a finger, the main
+# pages, a picture of each and a video per person. It talks to a copy of the site with made-up people on the same Mac, never to
+# the live site. By hand only, no secrets, read only:
+#   gh workflow run apps-native-look.yml --ref main -f devices=all -f only=
+# iPhone and iPad run on macos-26, which starts at once. The iPhone Duo needs the scarcer label xcode-27 (or the repository
+# variable APPLE_RUNNER): a job that waits about 15 minutes there is dropped. The two halves do not depend on each other: start
+# the Duo again alone with devices=duo. Pictures and videos: the artifacts look-<device>. How to read them: docs/apps/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      devices: { description: Which devices, type: choice, options: [all, iphone and ipad, duo], default: all }
+      only: { description: 'People with commas, empty for all: visitor,partner,cardholder,business,investor,owner,admin,support,growth,by-hand', type: string, default: '' }
+permissions: { contents: read }
+jobs:
+  # the site, its database and its made-up people are made once, on Linux, with the same seed as the smoke test
+  demo-site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17.12-bookworm
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env: { NEXT_TELEMETRY_DISABLED: '1', PB_PGURL: 'postgresql://postgres@127.0.0.1:5432/postgres', PB_SMOKE_DB: pb_demo, PORT: '3109', PB_OFFLINE_TURNSTILE: '1' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npx next build
+      - name: The sample site with its people
+        env: { PB_SMOKE_HOLD: '${{ runner.temp }}/hold.json', PG: '${{ job.services.postgres.id }}' }
+        run: |
+          nohup node --experimental-strip-types --no-warnings tests/lint/smoke.mjs > smoke.log 2>&1 &
+          SMOKE=$!
+          for i in $(seq 1 300); do [ -s "$PB_SMOKE_HOLD" ] && break; kill -0 "$SMOKE" 2>/dev/null || break; sleep 3; done
+          [ -s "$PB_SMOKE_HOLD" ] || { tail -40 smoke.log; exit 1; }
+          sleep 2; mkdir -p demo
+          (cd apps/piggybank-native && node --experimental-strip-types --no-warnings scripts/sim/seed.mjs --sessions "$PB_SMOKE_HOLD" --out "$GITHUB_WORKSPACE/demo/people.json")
+          docker exec "$PG" pg_dump -U postgres pb_demo > demo/site.sql
+          kill "$SMOKE"
+          tar -czf demo/site.tgz .next/standalone
+      - uses: actions/upload-artifact@v4
+        with: { name: demo-site, path: demo, retention-days: 1, if-no-files-found: error }
+  iphone-ipad:
+    needs: demo-site
+    if: inputs.devices != 'duo'
+    uses: ./.github/workflows/apps-native-mac.yml
+    with: { runner: macos-26, devices: '["iphone","ipad"]', group: iphone-ipad, only: '${{ inputs.only }}' }
+  duo:
+    needs: demo-site
+    if: inputs.devices != 'iphone and ipad'
+    uses: ./.github/workflows/apps-native-mac.yml
+    with: { runner: "${{ vars.APPLE_RUNNER || 'xcode-27' }}", devices: '["duo"]', group: duo, only: '${{ inputs.only }}' }

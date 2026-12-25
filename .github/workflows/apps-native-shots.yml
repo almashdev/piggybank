@@ -2,70 +2,21 @@ name: apps-native-shots
 # The real app on the iPhone Duo, iPhone and iPad Simulators and on an Android emulator, with a picture of every screen. It is the
 # sample build (PB_DEMO=1): every screen opens by its link from recorded answers, with no server and no account. Manual only, no
 # secrets, read only. The pictures are the artifacts shots-<device>. How to read them: docs/apps/README.md.
-# The Mac: the repository variable APPLE_RUNNER, or the label xcode-27. The iPhone Duo needs Xcode 27.1 or newer.
+# iPhone and iPad run on macos-26; the iPhone Duo needs Xcode 27.1 or newer: the repository variable APPLE_RUNNER, or the label xcode-27.
 on:
   workflow_dispatch:
     inputs:
       all: { description: 'Every screen (about an hour), not only the ten main ones', required: false, default: false, type: boolean }
 permissions: { contents: read }
-env:
-  PB_DEMO: '1'
 jobs:
-  ios-build:
-    runs-on: ${{ vars.APPLE_RUNNER || 'xcode-27' }}
-    timeout-minutes: 60
-    defaults: { run: { working-directory: apps/piggybank-native } }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: apps/piggybank-native/package-lock.json }
-      - name: Newest Xcode on the Mac
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
-      - run: npm ci --no-audit --no-fund
-      - run: scripts/shots/firebase-placeholders.sh
-      - run: npx expo prebuild --platform ios
-      - name: Build for the Simulator
-        run: |
-          set -o pipefail
-          echo 'export PB_DEMO=1' >> ios/.xcode.env.local
-          cd ios
-          xcodebuild -workspace PiggyBank.xcworkspace -scheme PiggyBank -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E "error:|\*\* BUILD" build.log | sort -u | head -40; tail -n 30 build.log; exit 1; }
-          APP=build/Build/Products/Release-iphonesimulator/PiggyBank.app
-          grep -q 'Corner Grocer' "$APP/main.jsbundle" || { echo 'The sample data is not in this build'; exit 1; }
-          tar -czf "$RUNNER_TEMP/app.tgz" -C "$(dirname "$APP")" PiggyBank.app
-      - uses: actions/upload-artifact@v4
-        with: { name: simulator-app, path: '${{ runner.temp }}/app.tgz', retention-days: 1, if-no-files-found: error }
-  # on another Mac than the build: a build beside a Simulator's first start stands still
-  ios-pictures:
-    needs: ios-build
-    runs-on: ${{ vars.APPLE_RUNNER || 'xcode-27' }}
-    timeout-minutes: 100
-    strategy:
-      fail-fast: false
-      matrix: { device: [duo, iphone, ipad] }
-    steps:
-      - uses: actions/checkout@v4
-        with: { persist-credentials: false }
-      # An open source tool (MIT), pinned. It folds and turns the iPhone Duo Simulator and runs only in this job, which has no secrets.
-      - uses: actions/checkout@v4
-        if: matrix.device == 'duo'
-        with: { repository: skarol/duoctl, ref: c6ff3e961a9858fb061907448e702d7d1617dc4a, path: duoctl, persist-credentials: false }
-      - name: Newest Xcode on the Mac
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
-      - uses: actions/download-artifact@v4
-        with: { name: simulator-app, path: app }
-      - name: Every screen in every shape
-        env: { DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl' }
-        run: |
-          tar -xzf app/app.tgz -C app
-          node apps/piggybank-native/scripts/shots/ios.mjs --kind "${{ matrix.device }}" --app app/PiggyBank.app --out shots ${{ inputs.all && '--all' || '' }}
-      - name: Crash reports
-        if: failure()
-        run: for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -3); do echo "== $f"; head -c 3000 "$f"; done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: 'shots-${{ matrix.device }}', path: shots, if-no-files-found: warn }
+  iphone-ipad:
+    uses: ./.github/workflows/apps-native-mac.yml
+    with: { runner: macos-26, devices: '["iphone","ipad"]', group: iphone-ipad, sample: true, all: '${{ inputs.all }}' }
+  duo:
+    uses: ./.github/workflows/apps-native-mac.yml
+    with: { runner: "${{ vars.APPLE_RUNNER || 'xcode-27' }}", devices: '["duo"]', group: duo, sample: true, all: '${{ inputs.all }}' }
   android:
+    env: { PB_DEMO: '1' }
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     defaults: { run: { working-directory: apps/piggybank-native } }

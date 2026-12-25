@@ -1,0 +1,108 @@
+name: apps-native-mac
+# The Mac part of the Simulator pictures: builds the app, then looks at it on each device. Two workflows call it, each once per
+# kind of Mac: apps-native-look.yml (signed in as every person) and apps-native-shots.yml (the sample build). No secrets.
+on:
+  workflow_call:
+    inputs:
+      runner: { description: The label of the Mac, type: string, required: true }
+      devices: { description: 'JSON list of iphone, ipad, duo', type: string, required: true }
+      group: { description: 'A word for the names of the artifacts, one per call', type: string, required: true }
+      sample: { description: 'The sample build (PB_DEMO=1): no server, no account', type: boolean, default: false }
+      all: { description: 'Sample build: every screen', type: boolean, default: false }
+      only: { description: 'Signed in: these people only', type: string, default: '' }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 90
+    defaults: { run: { working-directory: apps/piggybank-native } }
+    env: { PB_DEMO: "${{ inputs.sample && '1' || '' }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Newest Xcode on the Mac
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
+      - run: npm ci --no-audit --no-fund
+      - run: scripts/shots/firebase-placeholders.sh
+      - name: The app talks to the demo stack of the same Mac
+        if: ${{ !inputs.sample }}
+        run: node scripts/sim/prepare.mjs
+      - run: npx expo prebuild --platform ios
+      # Signed for this Mac only (identity "-"): without any signature the Keychain refuses to keep a sign-in. The three module
+      # switches are what the Firebase frameworks need.
+      - name: Build for the Simulator
+        run: |
+          if [ "$PB_DEMO" = 1 ]; then echo 'export PB_DEMO=1' >> ios/.xcode.env.local; fi
+          cd ios
+          xcodebuild -workspace PiggyBank.xcworkspace -scheme PiggyBank -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES=YES CLANG_ENABLE_EXPLICIT_MODULES=NO SWIFT_ENABLE_EXPLICIT_MODULES=NO > build.log 2>&1 || { grep -E "error:|\*\* BUILD" build.log | sort -u | head -40; tail -n 30 build.log; exit 1; }
+          APP=build/Build/Products/Release-iphonesimulator/PiggyBank.app
+          test -d "$APP"
+          if [ "$PB_DEMO" = 1 ] && ! grep -q 'Corner Grocer' "$APP/main.jsbundle"; then echo 'The sample data is not in this build'; exit 1; fi
+          if [ "$PB_DEMO" != 1 ] && ! grep -rqa '127.0.0.1:3133' "$APP"; then echo 'This build does not talk to the demo stack'; exit 1; fi
+          tar -czf "$RUNNER_TEMP/app.tgz" -C "$(dirname "$APP")" PiggyBank.app
+      - uses: actions/upload-artifact@v4
+        with: { name: 'simulator-app-${{ inputs.group }}', path: '${{ runner.temp }}/app.tgz', retention-days: 1, if-no-files-found: error }
+  # on another Mac than the build: a build beside a Simulator's first start stands still
+  look:
+    needs: build
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: { device: '${{ fromJSON(inputs.devices) }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      # An open source tool (MIT), pinned. It folds, turns and touches the iPhone Duo Simulator, in this job without secrets only.
+      - uses: actions/checkout@v4
+        if: matrix.device == 'duo'
+        with: { repository: skarol/duoctl, ref: c6ff3e961a9858fb061907448e702d7d1617dc4a, path: duoctl, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Newest Xcode on the Mac
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
+      - uses: actions/download-artifact@v4
+        with: { name: 'simulator-app-${{ inputs.group }}', path: app }
+      - run: tar -xzf app/app.tgz -C app
+      # An open source tool that reads the screen, taps and types on a Simulator. One version, checked by its hash; it ships
+      # unsigned, so it is signed for this Mac, as its own installer does.
+      - name: The finger (AXe)
+        if: ${{ !inputs.sample }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/axe" && cd "$RUNNER_TEMP/axe"
+          curl -fsSL --retry 3 -o axe.tgz https://github.com/cameroncooke/AXe/releases/download/v2.3.0/AXe-macOS-homebrew-v2.3.0.tar.gz
+          echo "557bdd7b2b97e1f84ec316e45ab5614f00f37b43f20283a23a50173d039d6c8e  axe.tgz" | shasum -a 256 -c -
+          tar -xzf axe.tgz
+          codesign --force --sign - --timestamp=none Frameworks/FBControlCore.framework Frameworks/FBSimulatorControl.framework axe
+          ./axe --version
+          echo "$PWD" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v4
+        if: ${{ !inputs.sample }}
+        with: { name: demo-site, path: demo }
+      - name: The demo stack (Postgres and the real site, made-up people)
+        if: ${{ !inputs.sample }}
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install postgresql@17
+          PGBIN="$(brew --prefix postgresql@17)/bin"; export PATH="$PGBIN:$PATH"; export LC_ALL=en_US.UTF-8
+          initdb -D "$RUNNER_TEMP/pg" -U postgres -A trust -E UTF8 --locale=C > /dev/null
+          pg_ctl -D "$RUNNER_TEMP/pg" -o "-p 5433 -k $RUNNER_TEMP -c listen_addresses=127.0.0.1" -l "$RUNNER_TEMP/pg.log" -w start
+          tar -xzf demo/site.tgz -C demo
+          nohup node apps/piggybank-native/scripts/sim/stack.mjs --site demo/.next/standalone --dump demo/site.sql --people demo/people.json --pg postgresql://postgres@127.0.0.1:5433 > stack.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3133/people > /dev/null 2>&1 && exit 0; sleep 3; done
+          cat stack.log; tail -20 "$RUNNER_TEMP/pg.log"; exit 1
+      - name: Look at the app
+        env: { DUOCTL: '${{ github.workspace }}/duoctl/bin/duoctl', KIND: '${{ matrix.device }}', SAMPLE: '${{ inputs.sample }}', ALL: "${{ inputs.all && '--all' || '' }}", ONLY: '${{ inputs.only }}' }
+        run: |
+          sudo mdutil -a -i off > /dev/null 2>&1 || true
+          cd apps/piggybank-native/scripts
+          if [ "$SAMPLE" = true ]; then node shots/ios.mjs --kind "$KIND" --app "$GITHUB_WORKSPACE/app/PiggyBank.app" --out "$GITHUB_WORKSPACE/pictures" $ALL
+          else node sim/look.mjs --kind "$KIND" --app "$GITHUB_WORKSPACE/app/PiggyBank.app" --people http://127.0.0.1:3133 --out "$GITHUB_WORKSPACE/pictures" --only "$ONLY"; fi
+      - name: What went wrong
+        if: failure()
+        run: tail -40 stack.log 2>/dev/null; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -3); do echo "== $f"; head -c 3000 "$f"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ inputs.sample && 'shots' || 'look' }}-${{ matrix.device }}", path: pictures, if-no-files-found: warn }
