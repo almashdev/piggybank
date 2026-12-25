@@ -1060,6 +1060,7 @@ try {
     sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
     const small = await crawl({ browser, base: BASE, cookies, widths: [320], paths: ['/staff', '/staff/leads', '/staff/cardholders', '/staff/shipments', '/staff/cases', '/admin', '/admin/cards', '/admin/settings', '/admin/social', '/admin/accounting', '/admin/emails', ...desk] });
     ok('the dense pages fit the smallest phone, 320 wide', small.length === 0, `${small.length} faults\n    ${small.slice(0, 40).join('\n    ')}`);
+    sql(`update pb.cardholder set terms_accepted = (select value #>> '{}' from pb.setting where key = 'terms_version'), deletion_requested_at = null, delete_due_at = null where id = '${rich.id}'`);   // the layout check leaves this person at the terms
     const pops = [...await popups({ browser, base: BASE, cookies, path: '/staff', open: STAFF_POPUPS }), ...await popups({ browser, base: BASE, cookies: [['pb_acct_dev', rich.jar]], path: '/account', open: STAFF_POPUPS.slice(2) }),
       ...await popups({ browser, base: BASE, cookies, path: `/staff/cardholders/${sql("select id from pb.cardholder where telegram_user_id = 555010200")}`, open: [[null, '.akdc']] })];
     ok('Report a bug, What is new, Guide me and Please check open inside the window in words that can be read', pops.length === 0, `${pops.length} faults\n    ${pops.slice(0, 20).join('\n    ')}`);

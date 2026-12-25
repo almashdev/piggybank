@@ -16,58 +16,59 @@ select test.ok('a cardholder can open a support case, answered within the hours 
 select app._case_open(pg_temp.z('vip')::uuid, 'freeze', 'unusual_activity', 'Cards are paused.', '', null, false);
 select test.eq('a paused account of a higher tier gets the shorter time too', (select count(*) from pb.card_case where cardholder_id = pg_temp.z('vip')::uuid and first_reply_due <= now() + interval '2 hours'), 2::bigint);
 
--- one person who used everything; each personal value carries the marker zqx or the Telegram id 977000111
-select pg_temp.zp('h', app.bot_start(977000111, 'zqx_user', 'Zqx First', null) ->> 'id');
-update pb.cardholder set email = 'zqx@example.test', issuer_ref = 'zqxissuer01', password_hash = 'scrypt$zqx', pin_hash = '$2b$10$zqxzqxzqxzqxzqxzqxzqxzqxzqxzqxzqxzqxzqxzqxzqxzqxzqxzq', leaderboard_name = 'Zqx Name', leaderboard_on = true, terms_accepted = app._setting_text('terms_version', '1') where id = pg_temp.z('h')::uuid;
+-- one person who used everything; each personal value carries the marker zqxjvwk or the Telegram id 977000111
+select pg_temp.zp('h', app.bot_start(977000111, 'zqxjvwk_user', 'Zqxjvwk First', null) ->> 'id');
+update pb.cardholder set email = 'zqxjvwk@example.test', issuer_ref = 'zqxjvwkissuer01', password_hash = 'scrypt$zqxjvwk', pin_hash = '$2b$10$zqxjvwkzqxjvwkzqxjvwkzqxjvwkzqxjvwkzqxjvwkzqxjvwkzqxj', leaderboard_name = 'Zqxjvwk Name', leaderboard_on = true, terms_accepted = app._setting_text('terms_version', '1') where id = pg_temp.z('h')::uuid;
 insert into pb.cardholder_session (cardholder_id, expires_at) select pg_temp.z('h')::uuid, now() + interval '20 days';
 select pg_temp.zp('sid', (select id::text from pb.cardholder_session where cardholder_id = pg_temp.z('h')::uuid));
-insert into pb.visitor (id, first_path, last_path) values ('zqxvisitor', '/', '/');
-insert into pb.lead (name, email, telegram_user_id, telegram_username, message, visitor) values ('Zqx Lead', 'zqx@example.test', 977000111, 'zqx_user', 'zqx lead message', 'zqxvisitor');
-insert into pb.chat (key_hash, visitor) values (repeat('7', 64), 'zqxvisitor');
-insert into pb.chat_message (chat_id, sender, body) select id, 'visitor', 'zqx chat words' from pb.chat where visitor = 'zqxvisitor';
-insert into pb.consent (subject, channel, status) values ('zqx@example.test', 'email', 'granted');
-insert into pb.card (id, cardholder_id, issuer_card_id, kind, design, colour, nickname, last4, status) values (test.id('zcard'), pg_temp.z('h')::uuid, 'card_zref_1', 'physical', 'piglet', 'pink', 'Zqx card', '4321', 'active');
-insert into pb.card_shipment (card_id, status, address_enc, tracking, country) values (test.id('zcard'), 'shipped', 'v1.zqxaddress.aa.bb', 'zqxtracking1', 'CA');
+insert into pb.visitor (id, first_path, last_path) values ('zqxjvwkvisitor', '/', '/');
+insert into pb.lead (name, email, telegram_user_id, telegram_username, message, visitor) values ('Zqxjvwk Lead', 'zqxjvwk@example.test', 977000111, 'zqxjvwk_user', 'zqxjvwk lead message', 'zqxjvwkvisitor');
+insert into pb.chat (key_hash, visitor) values (repeat('7', 64), 'zqxjvwkvisitor');
+insert into pb.chat_message (chat_id, sender, body) select id, 'visitor', 'zqxjvwk chat words' from pb.chat where visitor = 'zqxjvwkvisitor';
+insert into pb.consent (subject, channel, status) values ('zqxjvwk@example.test', 'email', 'granted');
+insert into pb.card (id, cardholder_id, issuer_card_id, kind, design, colour, nickname, last4, status) values (test.id('zcard'), pg_temp.z('h')::uuid, 'card_zref_1', 'physical', 'piglet', 'pink', 'Zqxjvwk card', '4321', 'active');
+insert into pb.card_shipment (card_id, status, address_enc, tracking, country) values (test.id('zcard'), 'shipped', 'v1.zqxjvwkaddress.aa.bb', 'zqxjvwktracking1', 'CA');
 insert into pb.card_tx (id, cardholder_id, card_id, auth_id, issuer_tx_id, kind, status, amount_cents, settled_cents, settled_at, merchant_name)
   values (test.id('ztx'), pg_temp.z('h')::uuid, test.id('zcard'), 'zauth_0001', 'ztx_0001', 'purchase', 'settled', 1500, 1500, now(), 'Corner Shop');
-insert into pb.dispute (id, cardholder_id, tx_id, reason, details, amount_cents, deadline_at) values (test.id('zdis'), pg_temp.z('h')::uuid, test.id('ztx'), 'not_received', 'zqx details', 1500, now() + interval '100 days');
-insert into pb.dispute_event (dispute_id, status, note) values (test.id('zdis'), 'submitted', 'zqx note');
-insert into pb.dispute_evidence (dispute_id, cardholder_id, storage_key, content_type, bytes, sha256, label) values (test.id('zdis'), pg_temp.z('h')::uuid, 'disputes/2026/12/97700011-1977-0001-1197-700011100000.pdf', 'application/pdf', 10, repeat('a', 64), 'zqx receipt');
-insert into pb.native_push (cardholder_id, token, platform, device) values (pg_temp.z('h')::uuid, 'zqxpushtoken0000000000000000000000000000', 'ios', 'Zqx phone');
+insert into pb.dispute (id, cardholder_id, tx_id, reason, details, amount_cents, deadline_at) values (test.id('zdis'), pg_temp.z('h')::uuid, test.id('ztx'), 'not_received', 'zqxjvwk details', 1500, now() + interval '100 days');
+insert into pb.dispute_event (dispute_id, status, note) values (test.id('zdis'), 'submitted', 'zqxjvwk note');
+insert into pb.dispute_evidence (dispute_id, cardholder_id, storage_key, content_type, bytes, sha256, label) values (test.id('zdis'), pg_temp.z('h')::uuid, 'disputes/2026/12/97700011-1977-0001-1197-700011100000.pdf', 'application/pdf', 10, repeat('a', 64), 'zqxjvwk receipt');
+insert into pb.native_push (cardholder_id, token, platform, device) values (pg_temp.z('h')::uuid, 'zqxjvwkpushtoken0000000000000000000000000000', 'ios', 'Zqxjvwk phone');
 insert into pb.holder_signal (cardholder_id, kind, value_hash) values (pg_temp.z('h')::uuid, 'device', repeat('b', 64));
-insert into pb.deposit_address (cardholder_id, asset_id, address) values (pg_temp.z('h')::uuid, 'usdt-trc20', 'ZQXADDRESS0000000000000000000001');
+insert into pb.deposit_address (cardholder_id, asset_id, address) values (pg_temp.z('h')::uuid, 'usdt-trc20', 'ZQXJVWKADDRESS0000000000000000000001');
 insert into pb.cardholder_login (token_hash, cardholder_id, expires_at) values (repeat('c', 64), pg_temp.z('h')::uuid, now() + interval '1 hour');
-select app.ch_support_send(pg_temp.z('sid')::uuid, 'zqx support words');
-select app._case_open(pg_temp.z('h')::uuid, 'support', 'support', 'Nothing is restricted.', 'zqx needs this', null, false, 'zqx first case words');
-select app._cev(pg_temp.z('h')::uuid, 'card_security', '{"what": "zqx happened."}', 'zqx:1');
+select app.ch_support_send(pg_temp.z('sid')::uuid, 'zqxjvwk support words');
+select app._case_open(pg_temp.z('h')::uuid, 'support', 'support', 'Nothing is restricted.', 'zqxjvwk needs this', null, false, 'zqxjvwk first case words');
+select app._cev(pg_temp.z('h')::uuid, 'card_security', '{"what": "zqxjvwk happened."}', 'zqxjvwk:1');
 select app._post('zpost:1', 'adjust', pg_temp.z('h')::uuid, 'test', '1', 'Test money', jsonb_build_array(jsonb_build_object('k', 'holder', 'h', pg_temp.z('h'), 'c', 5000), jsonb_build_object('k', 'adjust', 'c', -5000)));
 insert into pb.support_photo (cardholder_id, message_id, storage_key, content_type, bytes, sha256) select cardholder_id, id, 'support/2026/12/97700011-1977-0001-1197-700011100000.jpg', 'image/jpeg', 10, repeat('d', 64) from pb.support_message where cardholder_id = pg_temp.z('h')::uuid limit 1;
-insert into pb.tg_message (chat_id, direction, body) values (977000111, 'in', 'zqx sent a photo');
-insert into pb.tg_file (message_id, storage_key, name, content_type, bytes, sha256) select id, 'telegram/zqx-photo.jpg', 'zqx.jpg', 'image/jpeg', 10, repeat('e', 64) from pb.tg_message where body = 'zqx sent a photo';
-insert into app.agent_item (role, source, source_ref, title, detail, status, outcome) values ('support', 'inbox', 'tg:977000111@1700000000', 'Telegram: @zqx_user waits for an answer', 'Telegram chat 977000111. Open it.', 'done', 'Answered.'),
-  ('support', 'inbox', 'support:' || pg_temp.z('h') || '@1700000000', 'Cardholder support: a cardholder waits for an answer', null, 'done', 'zqx asked about a parcel.'), ('admin', 'staff', null, 'What happened with this account?', null, 'done', 'Read it.'),
+insert into pb.tg_message (chat_id, direction, body) values (977000111, 'in', 'zqxjvwk sent a photo');
+insert into pb.tg_file (message_id, storage_key, name, content_type, bytes, sha256) select id, 'telegram/zqxjvwk-photo.jpg', 'zqxjvwk.jpg', 'image/jpeg', 10, repeat('e', 64) from pb.tg_message where body = 'zqxjvwk sent a photo';
+insert into app.agent_item (role, source, source_ref, title, detail, status, outcome) values ('support', 'inbox', 'tg:977000111@1700000000', 'Telegram: @zqxjvwk_user waits for an answer', 'Telegram chat 977000111. Open it.', 'done', 'Answered.'),
+  ('support', 'inbox', 'support:' || pg_temp.z('h') || '@1700000000', 'Cardholder support: a cardholder waits for an answer', null, 'done', 'zqxjvwk asked about a parcel.'), ('admin', 'staff', null, 'What happened with this account?', null, 'done', 'Read it.'),
   ('support', 'staff', null, 'Somebody else', null, 'done', 'Kept.');
-insert into app.agent_call (item_id, tool, args, hash, state, answer) select id, 'cardholder_messages', jsonb_build_object('id', pg_temp.z('h')), 'x', 'read', '{"zqx": "words"}' from app.agent_item where title = 'What happened with this account?';
-insert into pb.todo (title, url, source, dedupe) values ('Reply in Telegram: @zqx_user', '/staff/inbox/977000111', 'inbox', 'tg:977000111') on conflict do nothing;
-insert into pb.bot_state (tg_user, expects, payload, expires_at) values (977000111, 'support', '{"t": "zqx"}', now() + interval '1 hour') on conflict (tg_user) do update set payload = excluded.payload;
+insert into app.agent_call (item_id, tool, args, hash, state, answer) select id, 'cardholder_messages', jsonb_build_object('id', pg_temp.z('h')), 'x', 'read', '{"zqxjvwk": "words"}' from app.agent_item where title = 'What happened with this account?';
+insert into pb.todo (title, url, source, dedupe) values ('Reply in Telegram: @zqxjvwk_user', '/staff/inbox/977000111', 'inbox', 'tg:977000111') on conflict do nothing;
+insert into pb.bot_state (tg_user, expects, payload, expires_at) values (977000111, 'support', '{"t": "zqxjvwk"}', now() + interval '1 hour') on conflict (tg_user) do update set payload = excluded.payload;
 insert into pb.tg_app_open (hash, tg_user) values (repeat('e', 64), 977000111);
 insert into pb.tg_group (chat_id, title) values (-977000999, 'Community');
 insert into pb.tg_group_member (chat_id, tg_user) values (-977000999, 977000111);
-insert into pb.holder_note (cardholder_id, body) values (pg_temp.z('h')::uuid, 'zqx called about a parcel');
-insert into pb.passkey (id, cardholder_id, public_key, alg, name) values ('zqxpasskey0000000000', pg_temp.z('h')::uuid, 'zqxkey' || repeat('k', 60), -7, 'Zqx laptop');
-insert into pb.sub_allow (cardholder_id, merchant_id, merchant_name) values (pg_temp.z('h')::uuid, 'zqxmerchant', 'Zqx films');
+insert into pb.holder_note (cardholder_id, body) values (pg_temp.z('h')::uuid, 'zqxjvwk called about a parcel');
+insert into pb.passkey (id, cardholder_id, public_key, alg, name) values ('zqxjvwkpasskey0000000000', pg_temp.z('h')::uuid, 'zqxjvwkkey' || repeat('k', 60), -7, 'Zqxjvwk laptop');
+insert into pb.sub_allow (cardholder_id, merchant_id, merchant_name) values (pg_temp.z('h')::uuid, 'zqxjvwkmerchant', 'Zqxjvwk films');
 insert into pb.vault_waitlist (cardholder_id) values (pg_temp.z('h')::uuid);
-insert into pb.leaderboard_prize (month, cardholder_id, place, name, active, cents, status) values ('2026-01-01', pg_temp.z('h')::uuid, 1, 'Zqx Name', 3, 79900, 'paid'), ('2026-02-01', pg_temp.z('h')::uuid, 1, 'Zqx Name', 3, 79900, 'waiting');
-insert into pb.notification_outbox (code, to_address, subject, html, body_text, category) values ('card_security', 'zqx@example.test', 'zqx', '<p>zqx</p>', 'zqx', 'transactional');
+insert into pb.leaderboard_prize (month, cardholder_id, place, name, active, cents, status) values ('2026-01-01', pg_temp.z('h')::uuid, 1, 'Zqxjvwk Name', 3, 79900, 'paid'), ('2026-02-01', pg_temp.z('h')::uuid, 1, 'Zqxjvwk Name', 3, 79900, 'waiting');
+insert into pb.notification_outbox (code, to_address, subject, html, body_text, category) values ('card_security', 'zqxjvwk@example.test', 'zqxjvwk', '<p>zqxjvwk</p>', 'zqxjvwk', 'transactional');
 
 -- every column of every table, as text
 create temp table zleft (t text, n bigint);
+-- the marker is seven letters: a random referral code of eight held the old three-letter one in about 2 runs of 100
 create function pg_temp.scan() returns text language plpgsql as $$
 declare r record; n bigint;
 begin
   delete from zleft;
   for r in select s.nspname, c.relname from pg_class c join pg_namespace s on s.oid = c.relnamespace where c.relkind = 'r' and s.nspname in ('pb', 'app', 'public') loop
-    execute format('select count(*) from %I.%I x where x::text ~* %L', r.nspname, r.relname, 'zqx|977000111|"last4": "4321"') into n;
+    execute format('select count(*) from %I.%I x where x::text ~* %L', r.nspname, r.relname, 'zqxjvwk|977000111|"last4": "4321"') into n;
     if n > 0 then insert into zleft values (r.nspname || '.' || r.relname, n); end if;
   end loop;
   return (select string_agg(t || ' ' || zleft.n, ', ' order by t) from zleft);
@@ -76,7 +77,7 @@ select pg_temp.scan();
 select test.ok('the person is really in many tables before', (select count(*) >= 18 from zleft));
 
 -- the audit log says that it changed, never to what
-select test.eq('the audit log holds no personal value of a cardholder', (select count(*) from pb.audit_log where detail::text ~* 'zqx|977000111'), 0::bigint);
+select test.eq('the audit log holds no personal value of a cardholder', (select count(*) from pb.audit_log where detail::text ~* 'zqxjvwk|977000111'), 0::bigint);
 select test.ok('the audit log names the personal fields that changed', exists (select 1 from pb.audit_log where target_id = pg_temp.z('h') and action = 'row_update' and detail -> 'personal_changed' @> '["email"]'));
 select test.eq('and holds no spending PIN hash of anyone', (select count(*) from pb.audit_log where target_kind = 'cardholder' and detail::text ~ 'pin_hash'), 0::bigint);
 
@@ -118,8 +119,8 @@ select test.eq('its sessions end', app.ch_session(pg_temp.z('sid')::uuid), null)
 select test.eq('its card ends', (select status from pb.card where id = test.id('zcard')), 'terminated');
 select test.eq('the job waits until the issuer ended the card', (select count(*) from jsonb_array_elements(app.deletion_due()) x where x ->> 'id' = pg_temp.z('h')), 0::bigint);
 update pb.issuer_cmd set status = 'done' where cardholder_id = pg_temp.z('h')::uuid;
-select test.eq('then it hands over the email and the stored files', (select (x ->> 'email') || ' ' || (x ->> 'mailed') || ' ' || (select string_agg(k, ' ' order by k) from jsonb_array_elements_text(x -> 'keys') k) from jsonb_array_elements(app.deletion_due()) x where x ->> 'id' = pg_temp.z('h')), 'zqx@example.test false disputes/2026/12/97700011-1977-0001-1197-700011100000.pdf support/2026/12/97700011-1977-0001-1197-700011100000.jpg telegram/zqx-photo.jpg');
-insert into pb.notification_outbox (code, to_address, subject, html, body_text, category, dedupe) values ('account_deletion_done', 'zqx@example.test', 'Deleted', '<p>x</p>', 'x', 'transactional', 'deldone:' || pg_temp.z('h'));
+select test.eq('then it hands over the email and the stored files', (select (x ->> 'email') || ' ' || (x ->> 'mailed') || ' ' || (select string_agg(k, ' ' order by k) from jsonb_array_elements_text(x -> 'keys') k) from jsonb_array_elements(app.deletion_due()) x where x ->> 'id' = pg_temp.z('h')), 'zqxjvwk@example.test false disputes/2026/12/97700011-1977-0001-1197-700011100000.pdf support/2026/12/97700011-1977-0001-1197-700011100000.jpg telegram/zqxjvwk-photo.jpg');
+insert into pb.notification_outbox (code, to_address, subject, html, body_text, category, dedupe) values ('account_deletion_done', 'zqxjvwk@example.test', 'Deleted', '<p>x</p>', 'x', 'transactional', 'deldone:' || pg_temp.z('h'));
 select test.eq('it waits for the last email to leave', (select count(*) from jsonb_array_elements(app.deletion_due()) x where x ->> 'id' = pg_temp.z('h')), 0::bigint);
 update pb.notification_outbox set status = 'sent' where dedupe = 'deldone:' || pg_temp.z('h');
 select test.eq('and then it is ready', (select x ->> 'mailed' from jsonb_array_elements(app.deletion_due()) x where x ->> 'id' = pg_temp.z('h')), 'true');
@@ -133,7 +134,7 @@ select test.eq('it runs once', app.deletion_erase(pg_temp.z('h')::uuid), false);
 select test.ok('the audit chain still verifies', app.audit_chain_ok());
 select test.eq('the erasure is in the audit log, without a name', (select count(*) from pb.audit_log where action = 'cardholder_erased' and target_id = pg_temp.z('h')), 1::bigint);
 select test.throws('nobody can write a name back on an erased row', format($$update pb.cardholder set email = 'x@example.test' where id = %L$$, pg_temp.z('h')), 'cardholder_erased_is_empty');
-select test.ok('the same person can open a new account', (app.bot_start(977000111, 'zqx_user', 'Zqx First', null) ->> 'new')::boolean);
+select test.ok('the same person can open a new account', (app.bot_start(977000111, 'zqxjvwk_user', 'Zqxjvwk First', null) ->> 'new')::boolean);
 
 -- an administrator closes an account: the same holding period, and it can be kept
 select pg_temp.zp('h2', app.bot_start(977000222, 'delb', 'Del B', null) ->> 'id');
