@@ -5,7 +5,7 @@ import type { Fetch } from '../net';
 // leaves the recording out of every other build, and there `demo` is null.
 export type Recorded = Record<string, unknown>;
 const NOTHING = 'This is a sample build. Nothing is sent or changed.';
-const name = (body: string | undefined): string => /"name":"([a-z_0-9]+)"/.exec(body ?? '')?.[1] ?? '';
+const name = (body: string | undefined): string => /"(?:name|op)":"([a-z_0-9]+)"/.exec(body ?? '')?.[1] ?? '';
 
 /** Answers from the recording: the very same question first, then the same page or read asked another way. Anything else is refused in words. */
 export function demoFetch(base: string, all: Recorded): Fetch {
@@ -14,6 +14,7 @@ export function demoFetch(base: string, all: Recorded): Fetch {
   return async (url, init) => {
     const path = url.startsWith(base) ? url.slice(base.length) : url;
     const got = all[`${init.method} ${path} ${init.body ?? ''}`.trim()] ?? near.get(`${init.method} ${path.split('?')[0]} ${name(init.body)}`);
+    if (!got) console.info(`sample build: no answer for ${init.method} ${path} ${init.body ?? ''}`);   // for whoever records the answers again
     return { status: 200, json: async () => got ?? { ok: false, code: 'refused', error: NOTHING } };
   };
 }

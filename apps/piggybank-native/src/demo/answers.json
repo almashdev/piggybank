@@ -16,6 +16,17 @@
    "test": true
   }
  },
+ "GET /me": {
+  "ok": true,
+  "data": {
+   "id": "8dcb5e3f-6a25-4402-8e2c-a27a8566627a",
+   "email": "ben2@example.test",
+   "terms_ok": true,
+   "has_telegram": false,
+   "read_only": false,
+   "deletion_requested": false
+  }
+ },
  "GET /updates": {
   "ok": true,
   "data": {
@@ -103,20 +114,20 @@
     },
     {
      "at": "2026-12-24T23:02:09.667932+00:00",
-     "id": 14,
-     "body": "This deposit is on hold. Your card and the rest of your balance work as normal. Reason: funds source. A person replies by Dec 25 18:02 (Toronto time). Decision by Dec 31.",
-     "link": "/account/cases",
-     "read": true,
-     "title": "Case PB-000001: opened",
-     "urgent": false
-    },
-    {
-     "at": "2026-12-24T23:02:09.667932+00:00",
      "id": 15,
      "body": "Your deposit of 25 USDT is safe and on hold while we check it. Case PB-000001.",
      "link": "/account/cases",
      "read": true,
      "title": "Your top-up is on hold",
+     "urgent": false
+    },
+    {
+     "at": "2026-12-24T23:02:09.667932+00:00",
+     "id": 14,
+     "body": "This deposit is on hold. Your card and the rest of your balance work as normal. Reason: funds source. A person replies by Dec 25 18:02 (Toronto time). Decision by Dec 31.",
+     "link": "/account/cases",
+     "read": true,
+     "title": "Case PB-000001: opened",
      "urgent": false
     },
     {
@@ -139,20 +150,20 @@
     },
     {
      "at": "2026-12-24T23:02:08.648744+00:00",
-     "id": 7,
-     "body": "20 of 20 confirmations. Usual time: about 2 minutes.",
-     "link": "/account/topup",
-     "read": true,
-     "title": "Top-up seen: 100 USDT",
-     "urgent": false
-    },
-    {
-     "at": "2026-12-24T23:02:08.648744+00:00",
      "id": 8,
      "body": "You sent 100 USDT. Funding fee $4.00. Balance $96.00.",
      "link": "/account",
      "read": true,
      "title": "$96.00 is on your card",
+     "urgent": false
+    },
+    {
+     "at": "2026-12-24T23:02:08.648744+00:00",
+     "id": 7,
+     "body": "20 of 20 confirmations. Usual time: about 2 minutes.",
+     "link": "/account/topup",
+     "read": true,
+     "title": "Top-up seen: 100 USDT",
      "urgent": false
     },
     {
@@ -168,15 +179,641 @@
    "unread": 0
   }
  },
- "GET /me": {
+ "POST /account/read {\"op\":\"home\",\"p\":{}}": {
   "ok": true,
   "data": {
-   "id": "8dcb5e3f-6a25-4402-8e2c-a27a8566627a",
+   "tier": "piglet",
+   "cards": [
+    {
+     "id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "atm": true,
+     "exp": "12/30",
+     "kind": "virtual",
+     "label": "Main card ··6601",
+     "last4": "6601",
+     "colour": "pink",
+     "design": "piglet",
+     "online": true,
+     "status": "active",
+     "foreign": true,
+     "in_store": true,
+     "nickname": "Main card",
+     "daily_usd": null,
+     "frozen_by": null,
+     "created_at": "2026-12-24T23:02:08.303446+00:00",
+     "per_tx_usd": null,
+     "contactless": true,
+     "monthly_usd": null,
+     "spent_month": 26601,
+     "spent_today": 10387,
+     "blocked_mccs": [],
+     "vault_number": null,
+     "blocked_merchants": []
+    },
+    {
+     "id": "7d73bf98-cefe-4a43-a2b7-08fad5ad9a19",
+     "atm": true,
+     "exp": "12/30",
+     "kind": "physical",
+     "label": "Physical ··8336",
+     "last4": "8336",
+     "colour": "pink",
+     "design": "piglet",
+     "online": true,
+     "status": "pending_ship",
+     "foreign": true,
+     "in_store": true,
+     "nickname": "Physical",
+     "daily_usd": null,
+     "frozen_by": null,
+     "created_at": "2026-12-24T23:02:10.360553+00:00",
+     "per_tx_usd": null,
+     "contactless": true,
+     "monthly_usd": null,
+     "spent_month": 0,
+     "spent_today": 0,
+     "blocked_mccs": [],
+     "vault_number": null,
+     "blocked_merchants": []
+    }
+   ],
    "email": "ben2@example.test",
-   "terms_ok": true,
-   "has_telegram": false,
-   "read_only": false,
-   "deletion_requested": false
+   "recent": [
+    {
+     "at": "2026-12-24T23:02:09.241599+00:00",
+     "id": "4924e19b-d6e2-410a-b252-283fcc28321b",
+     "mcc": 5411,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "declined",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "pos",
+     "country": "US",
+     "decline": {
+      "fix": "Raise the limit in Cards (within your tier), then try again.",
+      "action": "limits",
+      "reason": "This is over your card limit."
+     },
+     "dispute": null,
+     "category": "Groceries",
+     "currency": "USD",
+     "merchant": "Bright Electronics",
+     "settled_at": null,
+     "merchant_id": null,
+     "amount_cents": -999999,
+     "decline_code": "limit_exceeded",
+     "dispute_until": null,
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-24T23:02:09.21798+00:00",
+     "id": "5f8379ad-c66b-49a1-a9b3-7573d1aff170",
+     "mcc": 5812,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 42,
+     "status": "settled",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "contactless",
+     "country": "US",
+     "decline": null,
+     "dispute": {
+      "id": "c3057861-8780-41d8-adc3-6a9ac4eb5d1d",
+      "status": "submitted"
+     },
+     "category": "Food and dining",
+     "currency": "USD",
+     "merchant": "Cedar Cafe",
+     "settled_at": "2026-12-24T23:02:09.278+00:00",
+     "merchant_id": "m_smoke",
+     "amount_cents": -4218,
+     "decline_code": null,
+     "dispute_until": "2027-04-23T23:02:09.278+00:00",
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-24T22:07:16.453788+00:00",
+     "id": "b9e04c59-cf52-4901-8366-caa6f3b78c50",
+     "mcc": 5942,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "pending",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "online",
+     "country": "US",
+     "decline": null,
+     "dispute": null,
+     "category": "Shopping",
+     "currency": "USD",
+     "merchant": "Lantern Books",
+     "settled_at": null,
+     "merchant_id": "m_render_LanternBooks",
+     "amount_cents": -2199,
+     "decline_code": null,
+     "dispute_until": null,
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-24T20:07:16.360376+00:00",
+     "id": "67de7a05-34c3-4952-955f-593ec403947b",
+     "mcc": 5411,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "settled",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "contactless",
+     "country": "US",
+     "decline": null,
+     "dispute": null,
+     "category": "Groceries",
+     "currency": "USD",
+     "merchant": "Corner Grocer",
+     "settled_at": "2026-12-24T21:07:16.360376+00:00",
+     "merchant_id": "m_render_CornerGrocer",
+     "amount_cents": -3645,
+     "decline_code": null,
+     "dispute_until": "2027-04-23T21:07:16.360376+00:00",
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-24T18:07:16.415031+00:00",
+     "id": "e989cebc-c233-4c81-b199-547f030c1531",
+     "mcc": 4111,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "settled",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "contactless",
+     "country": "US",
+     "decline": null,
+     "dispute": null,
+     "category": "Transport",
+     "currency": "USD",
+     "merchant": "Blue Line Metro",
+     "settled_at": "2026-12-24T19:07:16.415031+00:00",
+     "merchant_id": "m_render_BlueLineMetro",
+     "amount_cents": -325,
+     "decline_code": null,
+     "dispute_until": "2027-04-23T19:07:16.415031+00:00",
+     "refunded_cents": 0
+    }
+   ],
+   "fee_bps": 400,
+   "pin_set": false,
+   "telegram": false,
+   "next_tier": "truffle",
+   "tier_name": "Piglet",
+   "tier_rate": 1,
+   "open_cases": 1,
+   "points_min": 2000,
+   "restricted": false,
+   "grace_until": null,
+   "pause_until": null,
+   "balance_cents": 10182,
+   "pending_cents": 0,
+   "recovery_left": 0,
+   "next_tier_name": "Truffle",
+   "points_pending": 42,
+   "low_balance_usd": 25,
+   "next_tier_cents": 500000,
+   "spend_90d_cents": 27000,
+   "points_available": 0,
+   "points_value_cents": 0
+  }
+ },
+ "POST /account/read {\"op\":\"data_checks\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "mine": [
+    {
+     "fix": "Set your 6-digit PIN in Security.",
+     "key": "cardholder_pin",
+     "label": "PIN set for a cardholder with a card",
+     "message": "No PIN is set, so larger payments, top-up refunds and card details cannot be confirmed.",
+     "severity": "warning",
+     "fingerprint": "74fb65015455755d0a6c1931353054b8"
+    }
+   ],
+   "businesses": []
+  }
+ },
+ "POST /account/read {\"op\":\"spend\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "month": "2026-12",
+   "merchants": [
+    {
+     "cents": 8925,
+     "count": 1,
+     "merchant": "Fern and Thistle Home"
+    },
+    {
+     "cents": 4218,
+     "count": 1,
+     "merchant": "Cedar Cafe"
+    },
+    {
+     "cents": 3645,
+     "count": 1,
+     "merchant": "Corner Grocer"
+    },
+    {
+     "cents": 2750,
+     "count": 1,
+     "merchant": "Northside Cinema"
+    },
+    {
+     "cents": 1480,
+     "count": 1,
+     "merchant": "Harbour Pharmacy"
+    }
+   ],
+   "categories": [
+    {
+     "cents": 13155,
+     "category": "Other"
+    },
+    {
+     "cents": 4828,
+     "category": "Food and dining"
+    },
+    {
+     "cents": 4795,
+     "category": "Groceries"
+    },
+    {
+     "cents": 1299,
+     "category": "Digital and subscriptions"
+    },
+    {
+     "cents": 325,
+     "category": "Transport"
+    }
+   ],
+   "total_cents": 24402,
+   "subscriptions": [
+    {
+     "months": 3,
+     "merchant": "Streamwell",
+     "last_cents": 1299,
+     "merchant_id": "m_render_Streamwell"
+    }
+   ],
+   "previous_cents": 1299,
+   "fees_year_cents": 600
+  }
+ },
+ "POST /account/read {\"op\":\"txs\",\"p\":{\"q\":\"\",\"status\":\"\",\"category\":\"\",\"from\":\"\",\"to\":\"\",\"limit\":50,\"offset\":0}}": {
+  "ok": true,
+  "data": {
+   "rows": [
+    {
+     "at": "2026-12-24T23:02:09.241599+00:00",
+     "id": "4924e19b-d6e2-410a-b252-283fcc28321b",
+     "mcc": 5411,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "declined",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "pos",
+     "country": "US",
+     "decline": {
+      "fix": "Raise the limit in Cards (within your tier), then try again.",
+      "action": "limits",
+      "reason": "This is over your card limit."
+     },
+     "dispute": null,
+     "category": "Groceries",
+     "currency": "USD",
+     "merchant": "Bright Electronics",
+     "settled_at": null,
+     "merchant_id": null,
+     "amount_cents": -999999,
+     "decline_code": "limit_exceeded",
+     "dispute_until": null,
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-24T23:02:09.21798+00:00",
+     "id": "5f8379ad-c66b-49a1-a9b3-7573d1aff170",
+     "mcc": 5812,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 42,
+     "status": "settled",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "contactless",
+     "country": "US",
+     "decline": null,
+     "dispute": {
+      "id": "c3057861-8780-41d8-adc3-6a9ac4eb5d1d",
+      "status": "submitted"
+     },
+     "category": "Food and dining",
+     "currency": "USD",
+     "merchant": "Cedar Cafe",
+     "settled_at": "2026-12-24T23:02:09.278+00:00",
+     "merchant_id": "m_smoke",
+     "amount_cents": -4218,
+     "decline_code": null,
+     "dispute_until": "2027-04-23T23:02:09.278+00:00",
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-24T22:07:16.453788+00:00",
+     "id": "b9e04c59-cf52-4901-8366-caa6f3b78c50",
+     "mcc": 5942,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "pending",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "online",
+     "country": "US",
+     "decline": null,
+     "dispute": null,
+     "category": "Shopping",
+     "currency": "USD",
+     "merchant": "Lantern Books",
+     "settled_at": null,
+     "merchant_id": "m_render_LanternBooks",
+     "amount_cents": -2199,
+     "decline_code": null,
+     "dispute_until": null,
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-24T20:07:16.360376+00:00",
+     "id": "67de7a05-34c3-4952-955f-593ec403947b",
+     "mcc": 5411,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "settled",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "contactless",
+     "country": "US",
+     "decline": null,
+     "dispute": null,
+     "category": "Groceries",
+     "currency": "USD",
+     "merchant": "Corner Grocer",
+     "settled_at": "2026-12-24T21:07:16.360376+00:00",
+     "merchant_id": "m_render_CornerGrocer",
+     "amount_cents": -3645,
+     "decline_code": null,
+     "dispute_until": "2027-04-23T21:07:16.360376+00:00",
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-24T18:07:16.415031+00:00",
+     "id": "e989cebc-c233-4c81-b199-547f030c1531",
+     "mcc": 4111,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "settled",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "contactless",
+     "country": "US",
+     "decline": null,
+     "dispute": null,
+     "category": "Transport",
+     "currency": "USD",
+     "merchant": "Blue Line Metro",
+     "settled_at": "2026-12-24T19:07:16.415031+00:00",
+     "merchant_id": "m_render_BlueLineMetro",
+     "amount_cents": -325,
+     "decline_code": null,
+     "dispute_until": "2027-04-23T19:07:16.415031+00:00",
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-23T20:07:16.494488+00:00",
+     "id": "4ec961e8-b48f-4717-927c-f3316f2f20af",
+     "mcc": 5912,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "settled",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "pos",
+     "country": "US",
+     "decline": null,
+     "dispute": null,
+     "category": "Other",
+     "currency": "USD",
+     "merchant": "Harbour Pharmacy",
+     "settled_at": "2026-12-23T21:07:16.494488+00:00",
+     "merchant_id": "m_render_HarbourPharmacy",
+     "amount_cents": -1480,
+     "decline_code": null,
+     "dispute_until": "2027-04-22T21:07:16.494488+00:00",
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-23T17:07:16.533745+00:00",
+     "id": "13ac77fd-3e78-4624-a92e-a560709812ee",
+     "mcc": 7832,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "settled",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "online",
+     "country": "US",
+     "decline": null,
+     "dispute": null,
+     "category": "Other",
+     "currency": "USD",
+     "merchant": "Northside Cinema",
+     "settled_at": "2026-12-23T18:07:16.533745+00:00",
+     "merchant_id": "m_render_NorthsideCinema",
+     "amount_cents": -2750,
+     "decline_code": null,
+     "dispute_until": "2027-04-22T18:07:16.533745+00:00",
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-23T15:07:16.572876+00:00",
+     "id": "96c82523-3fb2-4f97-86f4-ff317df23368",
+     "mcc": 5814,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "settled",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "contactless",
+     "country": "US",
+     "decline": null,
+     "dispute": null,
+     "category": "Food and dining",
+     "currency": "USD",
+     "merchant": "Paper Boat Coffee",
+     "settled_at": "2026-12-23T16:07:16.572876+00:00",
+     "merchant_id": "m_render_PaperBoatCoffee",
+     "amount_cents": -610,
+     "decline_code": null,
+     "dispute_until": "2027-04-22T16:07:16.572876+00:00",
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-22T17:07:16.611603+00:00",
+     "id": "aa254879-2f28-4ae2-afd1-a0421222af65",
+     "mcc": 5968,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "settled",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "online",
+     "country": "US",
+     "decline": null,
+     "dispute": null,
+     "category": "Digital and subscriptions",
+     "currency": "USD",
+     "merchant": "Streamwell",
+     "settled_at": "2026-12-22T18:07:16.611603+00:00",
+     "merchant_id": "m_render_Streamwell",
+     "amount_cents": -1299,
+     "decline_code": null,
+     "dispute_until": "2027-04-21T18:07:16.611603+00:00",
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-22T16:07:16.649406+00:00",
+     "id": "01edd58f-a9bc-4959-a88f-b608fe4a0860",
+     "mcc": 5411,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "declined",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "pos",
+     "country": "US",
+     "decline": {
+      "fix": "Raise the limit in Cards (within your tier), then try again.",
+      "action": "limits",
+      "reason": "This is over your card limit."
+     },
+     "dispute": null,
+     "category": "Groceries",
+     "currency": "USD",
+     "merchant": "Quick Charge Kiosk",
+     "settled_at": null,
+     "merchant_id": "m_render_QuickChargeKiosk",
+     "amount_cents": -5200,
+     "decline_code": "limit_exceeded",
+     "dispute_until": null,
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-21T17:07:16.691183+00:00",
+     "id": "7db184d1-b253-41d9-9976-e3ac8183af2f",
+     "mcc": 5719,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "settled",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "pos",
+     "country": "US",
+     "decline": null,
+     "dispute": null,
+     "category": "Other",
+     "currency": "USD",
+     "merchant": "Fern and Thistle Home",
+     "settled_at": "2026-12-21T18:07:16.691183+00:00",
+     "merchant_id": "m_render_FernandThistleHome",
+     "amount_cents": -8925,
+     "decline_code": null,
+     "dispute_until": "2027-04-20T18:07:16.691183+00:00",
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-12-21T15:07:16.745205+00:00",
+     "id": "d085706f-0cad-472d-ad64-7176acff4567",
+     "mcc": 5462,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "settled",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "contactless",
+     "country": "US",
+     "decline": null,
+     "dispute": null,
+     "category": "Groceries",
+     "currency": "USD",
+     "merchant": "Maple Street Bakery",
+     "settled_at": "2026-12-21T16:07:16.745205+00:00",
+     "merchant_id": "m_render_MapleStreetBakery",
+     "amount_cents": -1150,
+     "decline_code": null,
+     "dispute_until": "2027-04-20T16:07:16.745205+00:00",
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-11-22T11:07:16.783921+00:00",
+     "id": "3b5e5baa-ce84-4a3d-8af9-a933435e3ff9",
+     "mcc": 5968,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "settled",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "online",
+     "country": "US",
+     "decline": null,
+     "dispute": null,
+     "category": "Digital and subscriptions",
+     "currency": "USD",
+     "merchant": "Streamwell",
+     "settled_at": "2026-11-22T12:07:16.783921+00:00",
+     "merchant_id": "m_render_Streamwell",
+     "amount_cents": -1299,
+     "decline_code": null,
+     "dispute_until": "2027-03-22T12:07:16.783921+00:00",
+     "refunded_cents": 0
+    },
+    {
+     "at": "2026-10-23T11:07:16.823521+00:00",
+     "id": "b26ca338-4e56-4775-9342-a0d89ae2cada",
+     "mcc": 5968,
+     "card": "Main card ··6601",
+     "kind": "purchase",
+     "points": 0,
+     "status": "settled",
+     "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "channel": "online",
+     "country": "US",
+     "decline": null,
+     "dispute": null,
+     "category": "Digital and subscriptions",
+     "currency": "USD",
+     "merchant": "Streamwell",
+     "settled_at": "2026-10-23T12:07:16.823521+00:00",
+     "merchant_id": "m_render_Streamwell",
+     "amount_cents": -1299,
+     "decline_code": null,
+     "dispute_until": "2027-02-20T12:07:16.823521+00:00",
+     "refunded_cents": 0
+    }
+   ],
+   "total": 14,
+   "categories": [
+    "Digital and subscriptions",
+    "Food and dining",
+    "Groceries",
+    "Other",
+    "Shopping",
+    "Transport"
+   ]
   }
  },
  "POST /account/concierge {}": {
@@ -284,20 +921,20 @@
     },
     {
      "at": "2026-12-24T23:02:09.667932+00:00",
-     "id": 14,
-     "body": "This deposit is on hold. Your card and the rest of your balance work as normal. Reason: funds source. A person replies by Dec 25 18:02 (Toronto time). Decision by Dec 31.",
-     "link": "/account/cases",
-     "read": true,
-     "title": "Case PB-000001: opened",
-     "urgent": false
-    },
-    {
-     "at": "2026-12-24T23:02:09.667932+00:00",
      "id": 15,
      "body": "Your deposit of 25 USDT is safe and on hold while we check it. Case PB-000001.",
      "link": "/account/cases",
      "read": true,
      "title": "Your top-up is on hold",
+     "urgent": false
+    },
+    {
+     "at": "2026-12-24T23:02:09.667932+00:00",
+     "id": 14,
+     "body": "This deposit is on hold. Your card and the rest of your balance work as normal. Reason: funds source. A person replies by Dec 25 18:02 (Toronto time). Decision by Dec 31.",
+     "link": "/account/cases",
+     "read": true,
+     "title": "Case PB-000001: opened",
      "urgent": false
     },
     {
@@ -320,20 +957,20 @@
     },
     {
      "at": "2026-12-24T23:02:08.648744+00:00",
-     "id": 7,
-     "body": "20 of 20 confirmations. Usual time: about 2 minutes.",
-     "link": "/account/topup",
-     "read": true,
-     "title": "Top-up seen: 100 USDT",
-     "urgent": false
-    },
-    {
-     "at": "2026-12-24T23:02:08.648744+00:00",
      "id": 8,
      "body": "You sent 100 USDT. Funding fee $4.00. Balance $96.00.",
      "link": "/account",
      "read": true,
      "title": "$96.00 is on your card",
+     "urgent": false
+    },
+    {
+     "at": "2026-12-24T23:02:08.648744+00:00",
+     "id": 7,
+     "body": "20 of 20 confirmations. Usual time: about 2 minutes.",
+     "link": "/account/topup",
+     "read": true,
+     "title": "Top-up seen: 100 USDT",
      "urgent": false
     },
     {
@@ -347,6 +984,747 @@
     }
    ],
    "unread": 0
+  }
+ },
+ "POST /account/read {\"op\":\"cards\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "tier": {
+    "name": "Piglet",
+    "tx_usd": 2500,
+    "day_usd": 2500,
+    "month_usd": 10000,
+    "disposable": false,
+    "virtual_max": 3
+   },
+   "cards": [
+    {
+     "id": "7d73bf98-cefe-4a43-a2b7-08fad5ad9a19",
+     "atm": true,
+     "exp": "12/30",
+     "kind": "physical",
+     "label": "Physical ··8336",
+     "last4": "8336",
+     "colour": "pink",
+     "design": "piglet",
+     "online": true,
+     "status": "pending_ship",
+     "foreign": true,
+     "in_store": true,
+     "nickname": "Physical",
+     "daily_usd": null,
+     "frozen_by": null,
+     "created_at": "2026-12-24T23:02:10.360553+00:00",
+     "per_tx_usd": null,
+     "contactless": true,
+     "monthly_usd": null,
+     "spent_month": 0,
+     "spent_today": 0,
+     "blocked_mccs": [],
+     "vault_number": null,
+     "blocked_merchants": []
+    },
+    {
+     "id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+     "atm": true,
+     "exp": "12/30",
+     "kind": "virtual",
+     "label": "Main card ··6601",
+     "last4": "6601",
+     "colour": "pink",
+     "design": "piglet",
+     "online": true,
+     "status": "active",
+     "foreign": true,
+     "in_store": true,
+     "nickname": "Main card",
+     "daily_usd": null,
+     "frozen_by": null,
+     "created_at": "2026-12-24T23:02:08.303446+00:00",
+     "per_tx_usd": null,
+     "contactless": true,
+     "monthly_usd": null,
+     "spent_month": 26601,
+     "spent_today": 10387,
+     "blocked_mccs": [],
+     "vault_number": null,
+     "blocked_merchants": []
+    }
+   ],
+   "pause_until": null,
+   "physical_usd": 15
+  }
+ },
+ "POST /account/read {\"op\":\"physical\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "open": {
+    "at": "2026-12-24T23:02:10.360553+00:00",
+    "card": "Physical",
+    "status": "ordered",
+    "country": "CA",
+    "tracking": null
+   },
+   "tier": "piglet",
+   "design": "Pink, numberless",
+   "countries": [
+    "US",
+    "CA",
+    "GB",
+    "AU",
+    "NZ",
+    "IE",
+    "DE",
+    "FR",
+    "ES",
+    "IT",
+    "NL",
+    "PT",
+    "AE",
+    "SG",
+    "HK",
+    "JP",
+    "MX",
+    "BR"
+   ],
+   "fee_cents": 1500,
+   "vault_free": [],
+   "vault_number": null,
+   "balance_cents": 10182
+  }
+ },
+ "POST /account/read {\"op\":\"cases\",\"p\":{}}": {
+  "ok": true,
+  "data": [
+   {
+    "id": "0e8aa4e4-adf7-4412-ab88-a1374e4a135c",
+    "type": "funds_review",
+    "needs": "Nothing for now. If we need anything, we ask here. Held funds are never taken: they are credited or sent back.",
+    "number": "PB-000001",
+    "reason": "funds_source",
+    "status": "open",
+    "outcome": null,
+    "decision": null,
+    "messages": [
+     {
+      "at": "2026-12-24T23:02:09.667932+00:00",
+      "body": "Case opened. Reason: funds source. This deposit is on hold. Your card and the rest of your balance work as normal. What we need: Nothing for now. If we need anything, we ask here. Held funds are never taken: they are credited or sent back.",
+      "name": null,
+      "author": "system"
+     }
+    ],
+    "created_at": "2026-12-24T23:02:09.667932+00:00",
+    "restricted": "This deposit is on hold. Your card and the rest of your balance work as normal.",
+    "decision_due": "2026-12-31T23:02:09.667932+00:00",
+    "return_cents": null,
+    "return_status": "none",
+    "first_reply_at": null,
+    "first_reply_due": "2026-12-25T23:02:09.667932+00:00"
+   }
+  ]
+ },
+ "POST /account/read {\"op\":\"disputes\",\"p\":{}}": {
+  "ok": true,
+  "data": [
+   {
+    "id": "c3057861-8780-41d8-adc3-6a9ac4eb5d1d",
+    "tx": "5f8379ad-c66b-49a1-a9b3-7573d1aff170",
+    "files": 1,
+    "events": [
+     {
+      "at": "2026-12-24T23:02:10.074054+00:00",
+      "note": "You added a file: Receipt.",
+      "status": "submitted"
+     }
+    ],
+    "number": 1,
+    "reason": "not_received",
+    "status": "submitted",
+    "merchant": "Cedar Cafe",
+    "created_at": "2026-12-24T23:02:10.03333+00:00",
+    "deadline_at": "2027-04-03T23:02:10.03333+00:00",
+    "amount_cents": 4218
+   }
+  ]
+ },
+ "POST /account/read {\"op\":\"dispute_evidence\",\"p\":{\"id\":\"c3057861-8780-41d8-adc3-6a9ac4eb5d1d\"}}": {
+  "ok": true,
+  "data": [
+   {
+    "at": "2026-12-24T23:02:10.074054+00:00",
+    "id": "8bed5682-baa1-4d9b-9ebe-9ed4967746ff",
+    "type": "image/png",
+    "bytes": 29,
+    "label": "Receipt"
+   }
+  ]
+ },
+ "POST /account/confirm/get {\"t\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}": {
+  "ok": true,
+  "data": null
+ },
+ "POST /account/referral {}": {
+  "ok": true,
+  "data": {
+   "d": {
+    "bps": 25,
+    "code": "",
+    "active": 0,
+    "people": [],
+    "invited": 0,
+    "payouts": [],
+    "active_usd": 100,
+    "month_cents": 0,
+    "pending_cents": 0,
+    "lifetime_cents": 0
+   },
+   "b": {
+    "me": null,
+    "on": false,
+    "name": null,
+    "rows": [],
+    "month": "December 2026",
+    "prizes": "Number 1 gets a free Vault upgrade while numbered cards last; numbers 2 to 5 get 50,000 points."
+   },
+   "link": ""
+  }
+ },
+ "POST /account/read {\"op\":\"rewards\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "min": 2000,
+   "hold": null,
+   "lots": [
+    {
+     "at": "2026-12-24T23:02:09.21798+00:00",
+     "id": 1,
+     "pts": 42,
+     "state": "confirmed",
+     "source": "spend",
+     "merchant": "Cedar Cafe",
+     "available_at": "2026-12-31T23:02:09.292362+00:00"
+    }
+   ],
+   "rate": 1,
+   "moves": [],
+   "merch_x": 1,
+   "pending": 42,
+   "available": 0,
+   "concierge_x": 1.25,
+   "point_cents": 0.5,
+   "redemptions": [],
+   "unlock_days": 7,
+   "value_cents": 0
+  }
+ },
+ "POST /account/read {\"op\":\"security\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "email": "ben2@example.test",
+   "pin_set": false,
+   "reveals": [],
+   "sessions": [
+    {
+     "id": "c1c15f39-14a7-4bfa-b95c-7292f47b46bb",
+     "created_at": "2026-12-25T00:49:52.195593+00:00",
+     "last_seen_at": "2026-12-25T00:49:52.195593+00:00"
+    },
+    {
+     "id": "0034dbab-000e-4afe-b9f8-5d1172858da4",
+     "created_at": "2026-12-25T00:48:38.182423+00:00",
+     "last_seen_at": "2026-12-25T00:48:38.182423+00:00"
+    },
+    {
+     "id": "88b7d013-2c85-44ac-a625-f21fc837eef1",
+     "created_at": "2026-12-25T00:46:18.041431+00:00",
+     "last_seen_at": "2026-12-25T00:46:18.041431+00:00"
+    },
+    {
+     "id": "340be2c1-2539-407e-8430-ec7522518382",
+     "created_at": "2026-12-25T00:45:12.439353+00:00",
+     "last_seen_at": "2026-12-25T00:45:12.439353+00:00"
+    },
+    {
+     "id": "4d64e71d-5f47-4795-b69f-342cadddad3d",
+     "created_at": "2026-12-25T00:43:45.663787+00:00",
+     "last_seen_at": "2026-12-25T00:43:45.663787+00:00"
+    },
+    {
+     "id": "b4ab5992-70a0-4c2d-9f59-43d73e1d5abc",
+     "created_at": "2026-12-25T00:17:26.639014+00:00",
+     "last_seen_at": "2026-12-25T00:17:26.639014+00:00"
+    },
+    {
+     "id": "a14e8983-cfb0-4a3e-815e-bfa59e2e6e5b",
+     "created_at": "2026-12-25T00:15:25.033061+00:00",
+     "last_seen_at": "2026-12-25T00:15:25.033061+00:00"
+    },
+    {
+     "id": "fe162d57-f1a1-4892-a214-ff82432e71cc",
+     "created_at": "2026-12-25T00:15:09.255459+00:00",
+     "last_seen_at": "2026-12-25T00:15:09.255459+00:00"
+    },
+    {
+     "id": "e91907d3-f1ed-44c1-b3bf-7bae9bb397f5",
+     "created_at": "2026-12-25T00:13:46.968485+00:00",
+     "last_seen_at": "2026-12-25T00:13:46.968485+00:00"
+    },
+    {
+     "id": "f35da2eb-7d3c-4c13-a37e-5acd5c482f40",
+     "created_at": "2026-12-25T00:12:34.758985+00:00",
+     "last_seen_at": "2026-12-25T00:12:34.758985+00:00"
+    },
+    {
+     "id": "8ff20064-4768-4e95-a30d-90bb1b0b34f7",
+     "created_at": "2026-12-25T00:10:19.187162+00:00",
+     "last_seen_at": "2026-12-25T00:10:19.187162+00:00"
+    },
+    {
+     "id": "da353ca2-8aca-4b17-9127-e42c573c27dc",
+     "created_at": "2026-12-25T00:08:05.89083+00:00",
+     "last_seen_at": "2026-12-25T00:08:05.89083+00:00"
+    },
+    {
+     "id": "33e5a21f-7d7f-4e90-bcb1-1b804b4671d2",
+     "created_at": "2026-12-25T00:01:26.038306+00:00",
+     "last_seen_at": "2026-12-25T00:06:27.354691+00:00"
+    },
+    {
+     "id": "5272b17a-c0f1-47ec-b235-e92842043726",
+     "created_at": "2026-12-24T23:54:08.365999+00:00",
+     "last_seen_at": "2026-12-24T23:59:09.693074+00:00"
+    },
+    {
+     "id": "d3aaabbe-8114-4367-8ee1-64b6f076ecec",
+     "created_at": "2026-12-24T23:46:40.691518+00:00",
+     "last_seen_at": "2026-12-24T23:51:41.419855+00:00"
+    },
+    {
+     "id": "9d531ed3-0c86-40ad-b55a-19f763a7b1ea",
+     "created_at": "2026-12-24T23:39:21.253352+00:00",
+     "last_seen_at": "2026-12-24T23:44:28.327678+00:00"
+    },
+    {
+     "id": "14b51ba8-440d-411e-a46f-96567c31a58e",
+     "created_at": "2026-12-24T23:33:19.48487+00:00",
+     "last_seen_at": "2026-12-24T23:38:22.578632+00:00"
+    },
+    {
+     "id": "1e1a4925-9a72-4628-8bd7-2be1ac70b6ea",
+     "created_at": "2026-12-24T23:30:41.322344+00:00",
+     "last_seen_at": "2026-12-24T23:30:41.322344+00:00"
+    },
+    {
+     "id": "037c593a-fd07-4ed6-872e-23b31f7263f8",
+     "created_at": "2026-12-24T23:27:51.380025+00:00",
+     "last_seen_at": "2026-12-24T23:27:51.380025+00:00"
+    },
+    {
+     "id": "4166feb1-3f17-4120-b9f5-f8522b591e9a",
+     "created_at": "2026-12-24T23:24:13.793382+00:00",
+     "last_seen_at": "2026-12-24T23:24:13.793382+00:00"
+    },
+    {
+     "id": "bba749ce-f51f-4449-8b2e-f9b9e3833835",
+     "created_at": "2026-12-24T23:23:29.494638+00:00",
+     "last_seen_at": "2026-12-24T23:23:29.494638+00:00"
+    },
+    {
+     "id": "4639fb51-b41e-41ff-a028-05707b9a23cf",
+     "created_at": "2026-12-24T23:20:52.488481+00:00",
+     "last_seen_at": "2026-12-24T23:20:52.488481+00:00"
+    },
+    {
+     "id": "c958fe31-4c73-4896-9315-718729a55ddd",
+     "created_at": "2026-12-24T23:15:50.965257+00:00",
+     "last_seen_at": "2026-12-24T23:15:50.965257+00:00"
+    },
+    {
+     "id": "2e099b50-f2f2-43a9-9456-353ec1e5a563",
+     "created_at": "2026-12-24T23:11:21.495946+00:00",
+     "last_seen_at": "2026-12-24T23:11:21.495946+00:00"
+    },
+    {
+     "id": "9f0ba8de-6cc9-4f01-916b-ef87bf69cded",
+     "created_at": "2026-12-24T23:08:03.056051+00:00",
+     "last_seen_at": "2026-12-24T23:08:03.056051+00:00"
+    },
+    {
+     "id": "8acabb06-765e-4fbd-a8b9-19c514f07af2",
+     "created_at": "2026-12-24T23:07:46.140799+00:00",
+     "last_seen_at": "2026-12-24T23:07:46.140799+00:00"
+    },
+    {
+     "id": "993fae32-702a-44bb-bf75-1e9fa195fa00",
+     "created_at": "2026-12-24T23:07:17.059269+00:00",
+     "last_seen_at": "2026-12-24T23:07:17.059269+00:00"
+    },
+    {
+     "id": "2ac91abd-336d-4063-aa50-ab92703d343e",
+     "created_at": "2026-12-24T23:02:13.610856+00:00",
+     "last_seen_at": "2026-12-24T23:02:13.610856+00:00"
+    }
+   ],
+   "telegram": false,
+   "recovery_left": 0,
+   "last_sign_in_at": "2026-12-25T00:49:52.195593+00:00",
+   "low_balance_usd": 25,
+   "pin_locked_until": null,
+   "money_out_hold_until": null
+  }
+ },
+ "POST /account/read {\"op\":\"tier\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "tier": "piglet",
+   "since": "2026-12-24T23:02:08.18623+00:00",
+   "tiers": [
+    {
+     "cap": 5000,
+     "key": "piglet",
+     "name": "Piglet",
+     "rank": 1,
+     "rate": 1,
+     "perks": "Concierge 25% off",
+     "design": "Pink PVC, numberless",
+     "day_usd": 2500,
+     "one_time": false,
+     "month_usd": 10000,
+     "term_days": null,
+     "disposable": false,
+     "price_cents": null,
+     "virtual_max": 3,
+     "referral_bps": 25,
+     "qualify_cents": 0,
+     "support_hours": 24
+    },
+    {
+     "cap": 20000,
+     "key": "truffle",
+     "name": "Truffle",
+     "rank": 2,
+     "rate": 2,
+     "perks": "Concierge 25% off with priority",
+     "design": "Black PVC, numberless",
+     "day_usd": 10000,
+     "one_time": false,
+     "month_usd": 50000,
+     "term_days": 365,
+     "disposable": true,
+     "price_cents": 9900,
+     "virtual_max": 5,
+     "referral_bps": 40,
+     "qualify_cents": 500000,
+     "support_hours": 8
+    },
+    {
+     "cap": null,
+     "key": "vault",
+     "name": "Vault",
+     "rank": 3,
+     "rate": 4,
+     "perks": "Concierge 25% off, priority, a dedicated agent, black car included",
+     "design": "Black metal, numbered 001 to 100",
+     "day_usd": 25000,
+     "one_time": true,
+     "month_usd": 150000,
+     "term_days": 365,
+     "disposable": true,
+     "price_cents": 79900,
+     "virtual_max": 10,
+     "referral_bps": 60,
+     "qualify_cents": 2500000,
+     "support_hours": 2
+    }
+   ],
+   "source": "spend",
+   "fee_bps": 400,
+   "my_vault": null,
+   "paid_until": null,
+   "vault_free": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ],
+   "vault_left": 100,
+   "grace_until": null,
+   "balance_cents": 10182,
+   "spend_90d_cents": 27000
+  }
+ },
+ "POST /account/read {\"op\":\"funding\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "assets": [
+    {
+     "id": "usdt-trc20",
+     "eta": "about 2 minutes",
+     "min": 10,
+     "symbol": "USDT",
+     "network": "trc20",
+     "decimals": 6,
+     "has_address": true,
+     "maintenance": null,
+     "confirmations": 20,
+     "network_label": "TRON (TRC20)"
+    },
+    {
+     "id": "usdt-erc20",
+     "eta": "about 3 minutes",
+     "min": 20,
+     "symbol": "USDT",
+     "network": "erc20",
+     "decimals": 6,
+     "has_address": false,
+     "maintenance": null,
+     "confirmations": 12,
+     "network_label": "Ethereum (ERC20)"
+    },
+    {
+     "id": "usdt-solana",
+     "eta": "under a minute",
+     "min": 10,
+     "symbol": "USDT",
+     "network": "solana",
+     "decimals": 6,
+     "has_address": false,
+     "maintenance": null,
+     "confirmations": 32,
+     "network_label": "Solana"
+    },
+    {
+     "id": "usdt-ton",
+     "eta": "under a minute",
+     "min": 10,
+     "symbol": "USDT",
+     "network": "ton",
+     "decimals": 6,
+     "has_address": false,
+     "maintenance": null,
+     "confirmations": 1,
+     "network_label": "TON"
+    },
+    {
+     "id": "usdc-erc20",
+     "eta": "about 3 minutes",
+     "min": 20,
+     "symbol": "USDC",
+     "network": "erc20",
+     "decimals": 6,
+     "has_address": false,
+     "maintenance": null,
+     "confirmations": 12,
+     "network_label": "Ethereum (ERC20)"
+    },
+    {
+     "id": "usdc-solana",
+     "eta": "under a minute",
+     "min": 10,
+     "symbol": "USDC",
+     "network": "solana",
+     "decimals": 6,
+     "has_address": false,
+     "maintenance": null,
+     "confirmations": 32,
+     "network_label": "Solana"
+    },
+    {
+     "id": "btc-bitcoin",
+     "eta": "10 to 60 minutes",
+     "min": 0.0002,
+     "symbol": "BTC",
+     "network": "bitcoin",
+     "decimals": 8,
+     "has_address": false,
+     "maintenance": null,
+     "confirmations": 2,
+     "network_label": "Bitcoin"
+    },
+    {
+     "id": "eth-erc20",
+     "eta": "about 3 minutes",
+     "min": 0.005,
+     "symbol": "ETH",
+     "network": "erc20",
+     "decimals": 18,
+     "has_address": false,
+     "maintenance": null,
+     "confirmations": 12,
+     "network_label": "Ethereum"
+    },
+    {
+     "id": "sol-solana",
+     "eta": "under a minute",
+     "min": 0.1,
+     "symbol": "SOL",
+     "network": "solana",
+     "decimals": 9,
+     "has_address": false,
+     "maintenance": null,
+     "confirmations": 32,
+     "network_label": "Solana"
+    },
+    {
+     "id": "trx-trc20",
+     "eta": "about 2 minutes",
+     "min": 50,
+     "symbol": "TRX",
+     "network": "trc20",
+     "decimals": 6,
+     "has_address": false,
+     "maintenance": null,
+     "confirmations": 20,
+     "network_label": "TRON"
+    },
+    {
+     "id": "bnb-bep20",
+     "eta": "about a minute",
+     "min": 0.02,
+     "symbol": "BNB",
+     "network": "bep20",
+     "decimals": 18,
+     "has_address": false,
+     "maintenance": null,
+     "confirmations": 15,
+     "network_label": "BNB Smart Chain"
+    },
+    {
+     "id": "ltc-litecoin",
+     "eta": "about 15 minutes",
+     "min": 0.1,
+     "symbol": "LTC",
+     "network": "litecoin",
+     "decimals": 8,
+     "has_address": false,
+     "maintenance": null,
+     "confirmations": 6,
+     "network_label": "Litecoin"
+    },
+    {
+     "id": "doge-dogecoin",
+     "eta": "about 40 minutes",
+     "min": 50,
+     "symbol": "DOGE",
+     "network": "dogecoin",
+     "decimals": 8,
+     "has_address": false,
+     "maintenance": null,
+     "confirmations": 40,
+     "network_label": "Dogecoin"
+    },
+    {
+     "id": "ton-ton",
+     "eta": "under a minute",
+     "min": 3,
+     "symbol": "TON",
+     "network": "ton",
+     "decimals": 9,
+     "has_address": false,
+     "maintenance": null,
+     "confirmations": 1,
+     "network_label": "TON"
+    }
+   ],
+   "quotes": [],
+   "fee_bps": 400,
+   "deposits": [
+    {
+     "at": "2026-12-24T23:02:09.789457+00:00",
+     "id": "77e63feb-53cf-4294-aafe-9594350e3be3",
+     "eta": "about 2 minutes",
+     "asset": "usdt-trc20",
+     "amount": 50,
+     "needed": 20,
+     "status": "credited",
+     "symbol": "USDT",
+     "network": "TRON (TRC20)",
+     "fee_cents": 200,
+     "net_cents": 4800,
+     "confirmations": 30
+    },
+    {
+     "at": "2026-12-24T23:02:09.667932+00:00",
+     "id": "ed7d29f6-7d56-4b63-b044-d8998648909b",
+     "eta": "about 2 minutes",
+     "asset": "usdt-trc20",
+     "amount": 25,
+     "needed": 20,
+     "status": "held",
+     "symbol": "USDT",
+     "network": "TRON (TRC20)",
+     "fee_cents": null,
+     "net_cents": null,
+     "confirmations": 30
+    },
+    {
+     "at": "2026-12-24T23:02:08.648744+00:00",
+     "id": "02adde5a-0dc8-4ddb-a99b-a35ffd6e7ee1",
+     "eta": "about 2 minutes",
+     "asset": "usdt-trc20",
+     "amount": 100,
+     "needed": 20,
+     "status": "credited",
+     "symbol": "USDT",
+     "network": "TRON (TRC20)",
+     "fee_cents": 400,
+     "net_cents": 9600,
+     "confirmations": 30
+    }
+   ],
+   "lock_min": 15
+  }
+ },
+ "POST /account/read {\"op\":\"tx\",\"p\":{\"tx\":\"67de7a05-34c3-4952-955f-593ec403947b\"}}": {
+  "ok": true,
+  "data": {
+   "at": "2026-12-24T20:07:16.360376+00:00",
+   "id": "67de7a05-34c3-4952-955f-593ec403947b",
+   "mcc": 5411,
+   "card": "Main card ··6601",
+   "kind": "purchase",
+   "points": 0,
+   "status": "settled",
+   "card_id": "7ad067ce-f8a0-4853-8d0a-fd970c73a947",
+   "channel": "contactless",
+   "country": "US",
+   "decline": null,
+   "dispute": null,
+   "category": "Groceries",
+   "currency": "USD",
+   "merchant": "Corner Grocer",
+   "settled_at": "2026-12-24T21:07:16.360376+00:00",
+   "merchant_id": "m_render_CornerGrocer",
+   "amount_cents": -3645,
+   "decline_code": null,
+   "dispute_until": "2027-04-23T21:07:16.360376+00:00",
+   "refunded_cents": 0
   }
  },
  "POST /account/settings {}": {
@@ -434,6 +1812,216 @@
    "quiet_to": null,
    "frequency": "instant",
    "quiet_from": null
+  }
+ },
+ "POST /account/support/log {}": {
+  "ok": true,
+  "data": []
+ },
+ "GET /page": {
+  "ok": true,
+  "data": {
+   "status": "ok",
+   "path": "/",
+   "title": "PiggyBank: the crypto card in Telegram",
+   "trail": [],
+   "blocks": [
+    {
+     "t": "hero",
+     "kicker": "Crypto card",
+     "title": "Spend your crypto.",
+     "em": "Start in Telegram.",
+     "lead": "PiggyBank is a crypto card you get and manage in a Telegram chat. Top up with crypto, pay where cards are accepted, and reach a person in the same chat.",
+     "chat": [
+      {
+       "who": "me",
+       "text": "Get my card"
+      },
+      {
+       "who": "bot",
+       "text": "Your PiggyBank card is ready."
+      },
+      {
+       "who": "me",
+       "text": "Top up with crypto"
+      },
+      {
+       "who": "bot",
+       "text": "Topped up. Pay where cards are accepted."
+      },
+      {
+       "who": "person",
+       "text": "A person is in this chat if you need one."
+      }
+     ]
+    },
+    {
+     "t": "cta",
+     "kind": "telegram",
+     "label": "Open the Telegram bot"
+    },
+    {
+     "t": "cta",
+     "kind": "go",
+     "label": "See how it works",
+     "path": "/how-it-works"
+    },
+    {
+     "t": "heading",
+     "level": 2,
+     "text": "Three steps, all in one chat",
+     "kicker": "How it works"
+    },
+    {
+     "t": "cards",
+     "items": [
+      {
+       "n": 1,
+       "title": "Open the bot",
+       "body": "Tap the button and press Start in Telegram. The bot walks you through getting your card, and a person from our team answers there when you have a question."
+      },
+      {
+       "n": 2,
+       "title": "Top up with crypto",
+       "body": "Choose a coin and a network in the bot and send to the address it shows. The balance lands on your card once the network confirms the transfer."
+      },
+      {
+       "n": 3,
+       "title": "Pay with the card",
+       "body": "Use the card where cards are accepted. Your balance and your recent payments are in the bot whenever you want to check."
+      }
+     ]
+    },
+    {
+     "t": "heading",
+     "level": 2,
+     "text": "Built around the chat you already use",
+     "kicker": "Why PiggyBank"
+    },
+    {
+     "t": "cards",
+     "items": [
+      {
+       "title": "A person replies",
+       "body": "Every message in the bot lands in our team inbox. You are not left with a form and a ticket number."
+      },
+      {
+       "title": "Fees with their sources",
+       "body": "Each fee and limit we publish names where the number comes from and when it was last checked.",
+       "path": "/fees",
+       "meta": "Fees and limits"
+      },
+      {
+       "title": "Little data on this site",
+       "body": "This website keeps an email if you leave one and a first-party visit count. Card details stay with the card issuer.",
+       "path": "/legal/privacy",
+       "meta": "Privacy notice"
+      }
+     ]
+    },
+    {
+     "t": "heading",
+     "level": 2,
+     "text": "The numbers, up front",
+     "kicker": "Fees and limits"
+    },
+    {
+     "t": "facts",
+     "rows": [
+      {
+       "label": "Test fee 1",
+       "value": "test value 1"
+      },
+      {
+       "label": "Test fee 2",
+       "value": "test value 2"
+      },
+      {
+       "label": "Test fee 3",
+       "value": "test value 3"
+      }
+     ]
+    },
+    {
+     "t": "cta",
+     "kind": "go",
+     "label": "See the full schedule",
+     "path": "/fees"
+    },
+    {
+     "t": "heading",
+     "level": 2,
+     "text": "Before you start",
+     "kicker": "Questions"
+    },
+    {
+     "t": "faq",
+     "items": [
+      {
+       "question": "What is PiggyBank?",
+       "answer": "PiggyBank is a crypto card. You top it up with crypto and pay with it where cards are accepted. You get the card and manage it through our Telegram bot."
+      },
+      {
+       "question": "How do I get a card?",
+       "answer": "Open the Telegram bot and press Start. The bot shows each step, and a person from our team replies in the same chat if you get stuck."
+      },
+      {
+       "question": "Which coins and networks can I top up with?",
+       "answer": "The Coins and networks page lists every coin and network the card accepts today. If a coin is missing there, the card does not take it yet."
+      },
+      {
+       "question": "What does it cost?",
+       "answer": "The Fees and limits page shows the schedule, each line with its source and the date it was last checked. For anything not listed, ask in the bot."
+      },
+      {
+       "question": "What does this website keep about me?",
+       "answer": "An email address if you leave one, your Telegram name when you write to the bot, and a first-party count of page visits. Card numbers never touch this website: card details stay with the card issuer."
+      }
+     ]
+    },
+    {
+     "t": "cta",
+     "kind": "go",
+     "label": "All questions",
+     "path": "/faq"
+    },
+    {
+     "t": "heading",
+     "level": 2,
+     "text": "Open the bot and say hello",
+     "kicker": "Get started"
+    },
+    {
+     "t": "text",
+     "text": "It takes one tap. The bot shows each step and a person is there when you need one.",
+     "lead": true
+    },
+    {
+     "t": "cta",
+     "kind": "telegram",
+     "label": "Open the Telegram bot"
+    },
+    {
+     "t": "cta",
+     "kind": "go",
+     "label": "Guess the cookies for a welcome prize",
+     "path": "/play"
+    },
+    {
+     "t": "heading",
+     "level": 3,
+     "text": "Prefer email?"
+    },
+    {
+     "t": "text",
+     "text": "Leave your address and a person will write back.",
+     "muted": true
+    },
+    {
+     "t": "form",
+     "form": "lead"
+    }
+   ]
   }
  },
  "GET /public/shell": {
@@ -684,212 +2272,6 @@
    "support_email": "",
    "legal_line": "PiggyBank.",
    "disclaimer": "Crypto prices move. Nothing on this site is investment advice."
-  }
- },
- "GET /page": {
-  "ok": true,
-  "data": {
-   "status": "ok",
-   "path": "/",
-   "title": "PiggyBank: the crypto card in Telegram",
-   "trail": [],
-   "blocks": [
-    {
-     "t": "hero",
-     "kicker": "Crypto card",
-     "title": "Spend your crypto.",
-     "em": "Start in Telegram.",
-     "lead": "PiggyBank is a crypto card you get and manage in a Telegram chat. Top up with crypto, pay where cards are accepted, and reach a person in the same chat.",
-     "chat": [
-      {
-       "who": "me",
-       "text": "Get my card"
-      },
-      {
-       "who": "bot",
-       "text": "Your PiggyBank card is ready."
-      },
-      {
-       "who": "me",
-       "text": "Top up with crypto"
-      },
-      {
-       "who": "bot",
-       "text": "Topped up. Pay where cards are accepted."
-      },
-      {
-       "who": "person",
-       "text": "A person is in this chat if you need one."
-      }
-     ]
-    },
-    {
-     "t": "cta",
-     "kind": "telegram",
-     "label": "Open the Telegram bot"
-    },
-    {
-     "t": "cta",
-     "kind": "go",
-     "label": "See how it works",
-     "path": "/how-it-works"
-    },
-    {
-     "t": "heading",
-     "level": 2,
-     "text": "Three steps, all in one chat",
-     "kicker": "How it works"
-    },
-    {
-     "t": "cards",
-     "items": [
-      {
-       "n": 1,
-       "title": "Open the bot",
-       "body": "Tap the button and press Start in Telegram. The bot walks you through getting your card, and a person from our team answers there when you have a question."
-      },
-      {
-       "n": 2,
-       "title": "Top up with crypto",
-       "body": "Choose a coin and a network in the bot and send to the address it shows. The balance lands on your card once the network confirms the transfer."
-      },
-      {
-       "n": 3,
-       "title": "Pay with the card",
-       "body": "Use the card where cards are accepted. Your balance and your recent payments are in the bot whenever you want to check."
-      }
-     ]
-    },
-    {
-     "t": "heading",
-     "level": 2,
-     "text": "Built around the chat you already use",
-     "kicker": "Why PiggyBank"
-    },
-    {
-     "t": "cards",
-     "items": [
-      {
-       "title": "A person replies",
-       "body": "Every message in the bot lands in our team inbox. You are not left with a form and a ticket number."
-      },
-      {
-       "title": "Fees with their sources",
-       "body": "Each fee and limit we publish names where the number comes from and when it was last checked.",
-       "path": "/fees",
-       "meta": "Fees and limits"
-      },
-      {
-       "title": "Little data on this site",
-       "body": "This website keeps an email if you leave one and a first-party visit count. Card details stay with the card issuer.",
-       "path": "/legal/privacy",
-       "meta": "Privacy notice"
-      }
-     ]
-    },
-    {
-     "t": "heading",
-     "level": 2,
-     "text": "The numbers, up front",
-     "kicker": "Fees and limits"
-    },
-    {
-     "t": "facts",
-     "rows": [
-      {
-       "label": "Test fee 1",
-       "value": "test value 1"
-      },
-      {
-       "label": "Test fee 2",
-       "value": "test value 2"
-      },
-      {
-       "label": "Test fee 3",
-       "value": "test value 3"
-      }
-     ]
-    },
-    {
-     "t": "cta",
-     "kind": "go",
-     "label": "See the full schedule",
-     "path": "/fees"
-    },
-    {
-     "t": "heading",
-     "level": 2,
-     "text": "Before you start",
-     "kicker": "Questions"
-    },
-    {
-     "t": "faq",
-     "items": [
-      {
-       "question": "What is PiggyBank?",
-       "answer": "PiggyBank is a crypto card. You top it up with crypto and pay with it where cards are accepted. You get the card and manage it through our Telegram bot."
-      },
-      {
-       "question": "How do I get a card?",
-       "answer": "Open the Telegram bot and press Start. The bot shows each step, and a person from our team replies in the same chat if you get stuck."
-      },
-      {
-       "question": "Which coins and networks can I top up with?",
-       "answer": "The Coins and networks page lists every coin and network the card accepts today. If a coin is missing there, the card does not take it yet."
-      },
-      {
-       "question": "What does it cost?",
-       "answer": "The Fees and limits page shows the schedule, each line with its source and the date it was last checked. For anything not listed, ask in the bot."
-      },
-      {
-       "question": "What does this website keep about me?",
-       "answer": "An email address if you leave one, your Telegram name when you write to the bot, and a first-party count of page visits. Card numbers never touch this website: card details stay with the card issuer."
-      }
-     ]
-    },
-    {
-     "t": "cta",
-     "kind": "go",
-     "label": "All questions",
-     "path": "/faq"
-    },
-    {
-     "t": "heading",
-     "level": 2,
-     "text": "Open the bot and say hello",
-     "kicker": "Get started"
-    },
-    {
-     "t": "text",
-     "text": "It takes one tap. The bot shows each step and a person is there when you need one.",
-     "lead": true
-    },
-    {
-     "t": "cta",
-     "kind": "telegram",
-     "label": "Open the Telegram bot"
-    },
-    {
-     "t": "cta",
-     "kind": "go",
-     "label": "Guess the cookies for a welcome prize",
-     "path": "/play"
-    },
-    {
-     "t": "heading",
-     "level": 3,
-     "text": "Prefer email?"
-    },
-    {
-     "t": "text",
-     "text": "Leave your address and a person will write back.",
-     "muted": true
-    },
-    {
-     "t": "form",
-     "form": "lead"
-    }
-   ]
   }
  },
  "GET /page/crypto": {
@@ -4092,7 +5474,7 @@
     {
      "t": "text",
      "muted": true,
-     "text": "Checked every minute. Last check Dec 24, 19:16 (Toronto time)."
+     "text": "Checked every minute. Last check Dec 24, 19:50 (Toronto time)."
     },
     {
      "t": "status",
@@ -4412,29 +5794,16 @@
  "POST /staff/read {\"tier\":\"staff\",\"name\":\"dashboard\",\"p\":{}}": {
   "ok": true,
   "data": {
-   "live": 116,
+   "live": 34,
    "todos": 9,
    "leads_hot": 1,
    "leads_new": 2,
    "unanswered": 0,
    "alerts_unseen": 6,
    "leads_unowned": 2,
-   "visitors_today": 194,
+   "visitors_today": 199,
    "bot_clicks_today": 0,
    "owner_steps_open": 10
-  }
- },
- "POST /staff/read {\"tier\":\"staff\",\"name\":\"agreement\",\"p\":{}}": {
-  "ok": true,
-  "data": {
-   "signed": true,
-   "can_tap": false,
-   "version": "2026-11",
-   "required": true,
-   "drawn_png": null,
-   "signed_at": "2026-12-24T23:02:16.137513+00:00",
-   "engagement": "contractor",
-   "signed_before": false
   }
  },
  "POST /staff/read {\"tier\":\"staff\",\"name\":\"alerts\",\"p\":{}}": {
@@ -4502,6 +5871,25 @@
    }
   ]
  },
+ "POST /staff/read {\"tier\":\"staff\",\"name\":\"live\",\"p\":{\"topics\":[\"alerts\"]}}": {
+  "ok": true,
+  "data": {
+   "v": 6
+  }
+ },
+ "POST /staff/read {\"tier\":\"staff\",\"name\":\"agreement\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "signed": true,
+   "can_tap": false,
+   "version": "2026-11",
+   "required": true,
+   "drawn_png": null,
+   "signed_at": "2026-12-24T23:02:16.137513+00:00",
+   "engagement": "contractor",
+   "signed_before": false
+  }
+ },
  "GET /staff/learn/gate": {
   "ok": true,
   "data": {
@@ -4509,16 +5897,10 @@
    "blocked": false
   }
  },
- "POST /staff/read {\"tier\":\"staff\",\"name\":\"live\",\"p\":{\"topics\":[\"alerts\"]}}": {
-  "ok": true,
-  "data": {
-   "v": 6
-  }
- },
  "POST /staff/read {\"tier\":\"staff\",\"name\":\"live\",\"p\":{\"topics\":[\"leads\",\"inbox\",\"todos\",\"alerts\",\"visitors\"]}}": {
   "ok": true,
   "data": {
-   "v": 2277
+   "v": 2660
   }
  },
  "POST /staff/read {\"tier\":\"staff\",\"name\":\"live\",\"p\":{\"topics\":[\"inbox\"]}}": {
@@ -4823,6 +6205,166 @@
    "pass_bps": 8000
   }
  },
+ "POST /staff/learn/section {\"slug\":\"pb-basics\"}": {
+  "ok": true,
+  "data": {
+   "last": null,
+   "slug": "pb-basics",
+   "blurb": "Sign in, Today, to-dos, alerts and bugs.",
+   "title": "The team portal in five minutes",
+   "status": "open",
+   "lessons": [
+    {
+     "id": "79d42568-8468-456a-a0b3-5bc6bbf365fd",
+     "seen": false,
+     "title": "Signing in",
+     "scenes": [
+      {
+       "caption": "You sign in with your own account and a second sign-in step. Today shows what needs you."
+      },
+      {
+       "caption": "To do: Done when finished, Tomorrow to move it, Add for your own task."
+      }
+     ]
+    },
+    {
+     "id": "10ac7720-f176-4d91-84f4-7deb8aedee71",
+     "seen": false,
+     "title": "Alerts and bugs",
+     "scenes": [
+      {
+       "caption": "Mark all as seen once you read your alerts. Report a bug with the page and what happened."
+      }
+     ]
+    },
+    {
+     "id": "967e6ca2-a5f1-492e-8a24-6f686f51d7da",
+     "seen": false,
+     "title": "See it",
+     "scenes": [
+      {
+       "visual": {
+        "alt": "Three steps: sign in with your second step, open Today, Done or Tomorrow",
+        "kind": "flow",
+        "steps": [
+         {
+          "icon": "lock",
+          "label": "Sign in, second step"
+         },
+         {
+          "icon": "calendar",
+          "label": "Open Today"
+         },
+         {
+          "icon": "check",
+          "label": "Done or Tomorrow"
+         }
+        ],
+        "heading": "Starting the day"
+       },
+       "caption": "Your first minute."
+      },
+      {
+       "visual": {
+        "alt": "Do report a bug with the page and what happened; do not reload over and over",
+        "kind": "dodont",
+        "pairs": [
+         {
+          "do": "Report a bug with the page",
+          "dont": "Keep it to yourself"
+         },
+         {
+          "do": "Reload once",
+          "dont": "Reload ten times"
+         }
+        ],
+        "heading": "Bugs"
+       },
+       "caption": "When something breaks."
+      },
+      {
+       "visual": {
+        "alt": "Your own account, a second step, a super admin to reset it",
+        "kind": "icons",
+        "items": [
+         {
+          "icon": "user",
+          "text": "Your own account"
+         },
+         {
+          "icon": "lock",
+          "text": "A second step"
+         },
+         {
+          "icon": "key",
+          "text": "Reset by a super admin"
+         }
+        ],
+        "heading": "Signing in"
+       },
+       "caption": "Your account's guards."
+      }
+     ]
+    }
+   ],
+   "pass_bps": 8000,
+   "questions": [
+    {
+     "id": "26c04c3c-3199-48c4-853d-68e3d5c271ba",
+     "prompt": "A task must wait until tomorrow. What do you press?",
+     "options": [
+      "Done",
+      "Tell the task a bedtime story",
+      "Tomorrow",
+      "Mark all as seen"
+     ]
+    },
+    {
+     "id": "482c6ba4-53a4-4851-aa09-d7d46372eb05",
+     "prompt": "Where do you report something broken?",
+     "options": [
+      "Report a bug",
+      "A Telegram chat",
+      "A review"
+     ]
+    },
+    {
+     "id": "ead55549-0b80-4680-bcb7-f5b235b6cf1b",
+     "prompt": "What does a second sign-in step protect?",
+     "options": [
+      "Your account, even if your password leaks",
+      "Nothing",
+      "Only the Admins"
+     ]
+    },
+    {
+     "id": "3b311a56-58c2-4db6-8de6-f9885d7c2eb0",
+     "prompt": "You lost your second sign-in step. Who can help?",
+     "options": [
+      "A super admin, with Reset second step",
+      "Any cardholder",
+      "Nobody"
+     ]
+    },
+    {
+     "id": "9ffd5a4f-b0b6-4916-a35e-4466d41f7a68",
+     "prompt": "A page shows an error once. What first?",
+     "options": [
+      "Reload the page once",
+      "Blow on the screen like an old game cartridge",
+      "Sign out",
+      "Clear every setting"
+     ]
+    }
+   ]
+  }
+ },
+ "POST /staff/read {\"tier\":\"staff\",\"name\":\"live\",\"p\":{\"topics\":[\"activity\"]}}": {
+  "ok": true,
+  "data": {
+   "v": 5
+  }
+ },
  "POST /staff/read {\"tier\":\"staff\",\"name\":\"activity\",\"p\":{}}": {
   "ok": true,
   "data": [
@@ -4863,12 +6405,6 @@
    }
   ]
  },
- "POST /staff/read {\"tier\":\"staff\",\"name\":\"live\",\"p\":{\"topics\":[\"activity\"]}}": {
-  "ok": true,
-  "data": {
-   "v": 5
-  }
- },
  "GET /staff/agreement/clauses": {
   "ok": true,
   "data": {
@@ -4897,21 +6433,15 @@
    ]
   }
  },
- "POST /staff/read {\"tier\":\"staff\",\"name\":\"bugs_mine\",\"p\":{}}": {
-  "ok": true,
-  "data": []
- },
  "POST /staff/read {\"tier\":\"staff\",\"name\":\"live\",\"p\":{\"topics\":[\"todos\"]}}": {
   "ok": true,
   "data": {
    "v": 19
   }
  },
- "POST /staff/read {\"tier\":\"staff\",\"name\":\"live\",\"p\":{\"topics\":[\"support\"]}}": {
+ "POST /staff/read {\"tier\":\"staff\",\"name\":\"bugs_mine\",\"p\":{}}": {
   "ok": true,
-  "data": {
-   "v": 2
-  }
+  "data": []
  },
  "POST /staff/read {\"tier\":\"staff\",\"name\":\"cardholders\",\"p\":{}}": {
   "ok": true,
@@ -4943,7 +6473,7 @@
     "is_test": true,
     "waiting": 0,
     "created_at": "2026-12-24T23:02:08.18623+00:00",
-    "last_sign_in_at": "2026-12-25T00:15:25.033061+00:00",
+    "last_sign_in_at": "2026-12-25T00:49:52.195593+00:00",
     "deletion_requested_at": null
    },
    {
@@ -4953,7 +6483,7 @@
     "is_test": true,
     "waiting": 0,
     "created_at": "2026-12-24T23:02:07.344497+00:00",
-    "last_sign_in_at": "2026-12-25T00:15:25.673812+00:00",
+    "last_sign_in_at": "2026-12-25T00:49:52.66249+00:00",
     "deletion_requested_at": null
    },
    {
@@ -4973,10 +6503,16 @@
     "is_test": true,
     "waiting": 0,
     "created_at": "2026-12-24T23:00:53.617808+00:00",
-    "last_sign_in_at": "2026-12-25T00:15:25.110431+00:00",
+    "last_sign_in_at": "2026-12-25T00:49:52.254826+00:00",
     "deletion_requested_at": null
    }
   ]
+ },
+ "POST /staff/read {\"tier\":\"staff\",\"name\":\"live\",\"p\":{\"topics\":[\"support\"]}}": {
+  "ok": true,
+  "data": {
+   "v": 2
+  }
  },
  "POST /staff/read {\"tier\":\"staff\",\"name\":\"cardholder\",\"p\":{\"id\":\"8dcb5e3f-6a25-4402-8e2c-a27a8566627a\"}}": {
   "ok": true,
@@ -4989,7 +6525,7 @@
     "status": "active",
     "created_at": "2026-12-24T23:02:08.18623+00:00",
     "terms_accepted": "2026-11",
-    "last_sign_in_at": "2026-12-25T00:15:25.033061+00:00",
+    "last_sign_in_at": "2026-12-25T00:49:52.195593+00:00",
     "deletion_requested_at": null
    },
    "data_checks": [
@@ -6223,214 +7759,214 @@
    ],
    "visitors": [
     {
-     "id": "dec20b",
+     "id": "d2970a",
      "path": "/",
-     "views": 2,
+     "views": 8,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:16:05.236621+00:00"
+     "last_seen_at": "2026-12-25T00:50:29.969676+00:00"
     },
     {
-     "id": "d1cfd9",
+     "id": "df3962",
      "path": "/transparency",
-     "views": 3,
-     "device": "phone",
-     "last_seen_at": "2026-12-25T00:16:01.854654+00:00"
-    },
-    {
-     "id": "d37737",
-     "path": "/top-up/usdt/bep20/from/metamask",
-     "views": 3,
-     "device": "phone",
-     "last_seen_at": "2026-12-25T00:16:01.293319+00:00"
-    },
-    {
-     "id": "d69c6c",
-     "path": "/status",
-     "views": 2,
-     "device": "phone",
-     "last_seen_at": "2026-12-25T00:16:00.666387+00:00"
-    },
-    {
-     "id": "d0014e",
-     "path": "/spend/usdt/bep20",
-     "views": 3,
-     "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:59.543106+00:00"
-    },
-    {
-     "id": "d984b7",
-     "path": "/spend/usdt",
-     "views": 4,
-     "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:58.986895+00:00"
-    },
-    {
-     "id": "d427be",
-     "path": "/spend",
      "views": 5,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:58.391006+00:00"
+     "last_seen_at": "2026-12-25T00:50:26.913909+00:00"
     },
     {
-     "id": "d692f2",
-     "path": "/tiers",
-     "views": 3,
+     "id": "dd6bb3",
+     "path": "/top-up/usdt/bep20/from/metamask",
+     "views": 9,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:57.832589+00:00"
-    },
-    {
-     "id": "d644d4",
-     "path": "/search",
-     "views": 1,
-     "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:57.213861+00:00"
-    },
-    {
-     "id": "d560c5",
-     "path": "/reviews",
-     "views": 3,
-     "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:56.660136+00:00"
+     "last_seen_at": "2026-12-25T00:50:26.362167+00:00"
     },
     {
      "id": "d900a4",
-     "path": "/play",
-     "views": 4,
+     "path": "/status",
+     "views": 6,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:56.086341+00:00"
+     "last_seen_at": "2026-12-25T00:50:25.798534+00:00"
     },
     {
-     "id": "d59c21",
-     "path": "/nothing-here",
-     "views": 1,
-     "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:55.508875+00:00"
-    },
-    {
-     "id": "d5de05",
-     "path": "/legal/privacy",
+     "id": "d3fedc",
+     "path": "/spend/usdt/bep20/at/airlines",
      "views": 5,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:54.91615+00:00"
+     "last_seen_at": "2026-12-25T00:50:25.237796+00:00"
+    },
+    {
+     "id": "da5b8a",
+     "path": "/spend/usdt/bep20",
+     "views": 6,
+     "device": "phone",
+     "last_seen_at": "2026-12-25T00:50:24.674116+00:00"
     },
     {
      "id": "d00a2c",
-     "path": "/in/canada",
-     "views": 3,
-     "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:54.355627+00:00"
-    },
-    {
-     "id": "d0cfd5",
-     "path": "/in",
-     "views": 4,
-     "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:53.796198+00:00"
-    },
-    {
-     "id": "d4c0a5",
-     "path": "/how-it-works",
+     "path": "/spend/usdt",
      "views": 5,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:53.228411+00:00"
+     "last_seen_at": "2026-12-25T00:50:24.104811+00:00"
     },
     {
-     "id": "dfbc86",
-     "path": "/",
-     "views": 4,
-     "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:52.667494+00:00"
-    },
-    {
-     "id": "d202b1",
-     "path": "/guide",
+     "id": "d3eba8",
+     "path": "/spend",
      "views": 7,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:52.076237+00:00"
+     "last_seen_at": "2026-12-25T00:50:23.531055+00:00"
     },
     {
-     "id": "d72551",
-     "path": "/faq",
+     "id": "daf68c",
+     "path": "/tiers",
+     "views": 5,
+     "device": "phone",
+     "last_seen_at": "2026-12-25T00:50:22.975422+00:00"
+    },
+    {
+     "id": "da2418",
+     "path": "/search",
+     "views": 8,
+     "device": "phone",
+     "last_seen_at": "2026-12-25T00:50:22.425988+00:00"
+    },
+    {
+     "id": "d102ff",
+     "path": "/reviews",
+     "views": 5,
+     "device": "phone",
+     "last_seen_at": "2026-12-25T00:50:21.876493+00:00"
+    },
+    {
+     "id": "d15303",
+     "path": "/nothing-here",
+     "views": 5,
+     "device": "phone",
+     "last_seen_at": "2026-12-25T00:50:20.776785+00:00"
+    },
+    {
+     "id": "dbaedb",
+     "path": "/legal/privacy",
+     "views": 9,
+     "device": "phone",
+     "last_seen_at": "2026-12-25T00:50:20.227598+00:00"
+    },
+    {
+     "id": "dee3c4",
+     "path": "/in/canada",
+     "views": 6,
+     "device": "phone",
+     "last_seen_at": "2026-12-25T00:50:19.67924+00:00"
+    },
+    {
+     "id": "dacdc1",
+     "path": "/in",
+     "views": 7,
+     "device": "phone",
+     "last_seen_at": "2026-12-25T00:50:19.12575+00:00"
+    },
+    {
+     "id": "d44699",
+     "path": "/how-it-works",
+     "views": 6,
+     "device": "phone",
+     "last_seen_at": "2026-12-25T00:50:18.56773+00:00"
+    },
+    {
+     "id": "d644d4",
+     "path": "/",
      "views": 3,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:50.967465+00:00"
+     "last_seen_at": "2026-12-25T00:50:18.010579+00:00"
     },
     {
-     "id": "da9910",
-     "path": "/crypto-list/b",
-     "views": 2,
+     "id": "d91029",
+     "path": "/guide",
+     "views": 11,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:50.420471+00:00"
+     "last_seen_at": "2026-12-25T00:50:17.454314+00:00"
     },
     {
-     "id": "d665e5",
+     "id": "d4f34f",
+     "path": "/fees",
+     "views": 6,
+     "device": "phone",
+     "last_seen_at": "2026-12-25T00:50:16.910968+00:00"
+    },
+    {
+     "id": "d0014e",
+     "path": "/faq",
+     "views": 5,
+     "device": "phone",
+     "last_seen_at": "2026-12-25T00:50:16.372005+00:00"
+    },
+    {
+     "id": "d17fed",
+     "path": "/crypto-list/b",
+     "views": 8,
+     "device": "phone",
+     "last_seen_at": "2026-12-25T00:50:15.825071+00:00"
+    },
+    {
+     "id": "dd04ff",
      "path": "/crypto/bitcoin",
      "views": 4,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:49.865527+00:00"
+     "last_seen_at": "2026-12-25T00:50:15.287186+00:00"
     },
     {
-     "id": "d96198",
+     "id": "d560c5",
      "path": "/crypto",
-     "views": 4,
+     "views": 6,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:49.318344+00:00"
+     "last_seen_at": "2026-12-25T00:50:14.750784+00:00"
     },
     {
-     "id": "dc83a0",
+     "id": "dbb102",
      "path": "/contact",
-     "views": 3,
+     "views": 8,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:48.710767+00:00"
+     "last_seen_at": "2026-12-25T00:50:14.203081+00:00"
     },
     {
-     "id": "d8ee9e",
-     "path": "/compare/networks/usdt/bep20-vs-trc20",
-     "views": 3,
-     "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:48.165272+00:00"
-    },
-    {
-     "id": "d0e5e9",
-     "path": "/compare/prepaid-card-vs-piggybank",
-     "views": 3,
-     "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:47.621717+00:00"
-    },
-    {
-     "id": "d7fc2d",
+     "id": "d67dba",
      "path": "/compare",
-     "views": 3,
+     "views": 8,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:47.079293+00:00"
+     "last_seen_at": "2026-12-25T00:50:12.594966+00:00"
     },
     {
-     "id": "dd339f",
+     "id": "d935f8",
      "path": "/careers/support-agent",
-     "views": 1,
+     "views": 6,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:46.536458+00:00"
+     "last_seen_at": "2026-12-25T00:50:12.052999+00:00"
     },
     {
-     "id": "d82709",
+     "id": "da39ed",
      "path": "/careers",
      "views": 3,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:45.983572+00:00"
+     "last_seen_at": "2026-12-25T00:50:11.526533+00:00"
     },
     {
-     "id": "d7b8f6",
+     "id": "d37737",
      "path": "/alternatives/prepaid-card/for/travel",
-     "views": 3,
+     "views": 6,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:45.450057+00:00"
+     "last_seen_at": "2026-12-25T00:50:10.990464+00:00"
     },
     {
-     "id": "dbe663",
+     "id": "d872ab",
      "path": "/alternatives/prepaid-card",
-     "views": 3,
+     "views": 5,
      "device": "phone",
-     "last_seen_at": "2026-12-25T00:15:44.895395+00:00"
+     "last_seen_at": "2026-12-25T00:50:10.462558+00:00"
+    },
+    {
+     "id": "d0eb26",
+     "path": "/about",
+     "views": 9,
+     "device": "phone",
+     "last_seen_at": "2026-12-25T00:50:09.933662+00:00"
     }
    ]
   }
@@ -7757,7 +9293,7 @@
     "kind": "lead",
     "label": "New lead",
     "since": "2026-12-24T23:00:53.617808+00:00",
-    "waiting_min": 76
+    "waiting_min": 110
    },
    {
     "ref": "a1ed259c-6b57-409b-b5ca-aaccc0840ab3",
@@ -7765,7 +9301,7 @@
     "kind": "chat",
     "label": "/",
     "since": "2026-12-24T23:02:15.077647+00:00",
-    "waiting_min": 74
+    "waiting_min": 109
    },
    {
     "ref": "ddcc4855-17ff-4f33-a7d0-a52cbf2b4ddd",
@@ -7773,7 +9309,7 @@
     "kind": "chat",
     "label": "/",
     "since": "2026-12-24T23:02:15.149164+00:00",
-    "waiting_min": 74
+    "waiting_min": 109
    },
    {
     "ref": "15f841e9-11aa-4fbd-a068-5c9ade8d4f5d",
@@ -7781,303 +9317,317 @@
     "kind": "lead",
     "label": "New lead",
     "since": "2026-12-24T23:02:25.041823+00:00",
-    "waiting_min": 74
+    "waiting_min": 108
    }
   ]
  },
  "POST /staff/read {\"tier\":\"staff\",\"name\":\"live\",\"p\":{\"topics\":[\"visitors\"]}}": {
   "ok": true,
   "data": {
-   "v": 2235
+   "v": 2618
   }
  },
  "POST /staff/read {\"tier\":\"staff\",\"name\":\"visitors\",\"p\":{}}": {
   "ok": true,
   "data": {
-   "live": 111,
+   "live": 34,
    "rows": [
     {
-     "id": "dec20b0533aa02b797648426e3b30856",
+     "id": "d2970a9facf1e99166517d99ec3d6fe5",
      "utm": {},
      "live": true,
-     "views": 2,
+     "views": 8,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
      "last_path": "/",
      "bot_clicks": 0,
-     "first_path": "/compare/networks/usdt/bep20-vs-trc20",
-     "last_seen_at": "2026-12-25T00:16:05.236621+00:00",
-     "first_seen_at": "2026-12-25T00:05:01.126721+00:00"
+     "first_path": "/",
+     "last_seen_at": "2026-12-25T00:50:29.969676+00:00",
+     "first_seen_at": "2026-12-25T00:03:23.189947+00:00"
     },
     {
-     "id": "d1cfd979bd2815d7c288d715f681ee49",
+     "id": "df3962f051c771fcd624032ca9ee3ffa",
      "utm": {},
      "live": true,
-     "views": 3,
+     "views": 5,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
      "last_path": "/transparency",
      "bot_clicks": 0,
-     "first_path": "/spend",
-     "last_seen_at": "2026-12-25T00:16:01.854654+00:00",
-     "first_seen_at": "2026-12-25T00:03:09.470215+00:00"
+     "first_path": "/play",
+     "last_seen_at": "2026-12-25T00:50:26.913909+00:00",
+     "first_seen_at": "2026-12-25T00:04:48.326916+00:00"
     },
     {
-     "id": "d37737f32dd78e0e18190b355c418da1",
+     "id": "dd6bb3d252b971a97ee514d7868b329f",
      "utm": {},
      "live": true,
-     "views": 3,
+     "views": 9,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
      "last_path": "/top-up/usdt/bep20/from/metamask",
      "bot_clicks": 0,
-     "first_path": "/contact",
-     "last_seen_at": "2026-12-25T00:16:01.293319+00:00",
-     "first_seen_at": "2026-12-25T00:12:46.792592+00:00"
-    },
-    {
-     "id": "d69c6ca1036f75089ec8181d18d12ac2",
-     "utm": {},
-     "live": true,
-     "views": 2,
-     "device": "phone",
-     "lead_id": null,
-     "referrer": null,
-     "last_path": "/status",
-     "bot_clicks": 0,
-     "first_path": "/spend/usdt/bep20/at/airlines",
-     "last_seen_at": "2026-12-25T00:16:00.666387+00:00",
-     "first_seen_at": "2026-12-25T00:16:00.109062+00:00"
-    },
-    {
-     "id": "d0014e4bb6748d36dbd22876b45f3229",
-     "utm": {},
-     "live": true,
-     "views": 3,
-     "device": "phone",
-     "lead_id": null,
-     "referrer": null,
-     "last_path": "/spend/usdt/bep20",
-     "bot_clicks": 0,
-     "first_path": "/",
-     "last_seen_at": "2026-12-25T00:15:59.543106+00:00",
-     "first_seen_at": "2026-12-25T00:07:01.762727+00:00"
-    },
-    {
-     "id": "d984b783d598a2ffa4457ec6ae32aa44",
-     "utm": {},
-     "live": true,
-     "views": 4,
-     "device": "phone",
-     "lead_id": null,
-     "referrer": null,
-     "last_path": "/spend/usdt",
-     "bot_clicks": 0,
-     "first_path": "/",
-     "last_seen_at": "2026-12-25T00:15:58.986895+00:00",
-     "first_seen_at": "2026-12-25T00:05:42.788103+00:00"
-    },
-    {
-     "id": "d427be2f94cbf96e65529e5fe51c0ec6",
-     "utm": {},
-     "live": true,
-     "views": 5,
-     "device": "phone",
-     "lead_id": null,
-     "referrer": null,
-     "last_path": "/spend",
-     "bot_clicks": 0,
-     "first_path": "/in",
-     "last_seen_at": "2026-12-25T00:15:58.391006+00:00",
-     "first_seen_at": "2026-12-25T00:04:07.543707+00:00"
-    },
-    {
-     "id": "d692f2f76b4500348b7750539462c9ec",
-     "utm": {},
-     "live": true,
-     "views": 3,
-     "device": "phone",
-     "lead_id": null,
-     "referrer": null,
-     "last_path": "/tiers",
-     "bot_clicks": 0,
-     "first_path": "/",
-     "last_seen_at": "2026-12-25T00:15:57.832589+00:00",
-     "first_seen_at": "2026-12-25T00:04:03.259218+00:00"
-    },
-    {
-     "id": "d644d45d46c0669fc932fed53c77c2a1",
-     "utm": {},
-     "live": true,
-     "views": 1,
-     "device": "phone",
-     "lead_id": null,
-     "referrer": null,
-     "last_path": "/search",
-     "bot_clicks": 0,
-     "first_path": "/search",
-     "last_seen_at": "2026-12-25T00:15:57.213861+00:00",
-     "first_seen_at": "2026-12-25T00:15:57.213861+00:00"
-    },
-    {
-     "id": "d560c59e9791977b00897a2bff0b1c95",
-     "utm": {},
-     "live": true,
-     "views": 3,
-     "device": "phone",
-     "lead_id": null,
-     "referrer": null,
-     "last_path": "/reviews",
-     "bot_clicks": 0,
-     "first_path": "/",
-     "last_seen_at": "2026-12-25T00:15:56.660136+00:00",
-     "first_seen_at": "2026-12-25T00:10:20.321556+00:00"
+     "first_path": "/fees",
+     "last_seen_at": "2026-12-25T00:50:26.362167+00:00",
+     "first_seen_at": "2026-12-25T00:02:53.059936+00:00"
     },
     {
      "id": "d900a4156a2c5f8af2bbe680b7ca6e46",
      "utm": {},
      "live": true,
-     "views": 4,
+     "views": 6,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
-     "last_path": "/play",
+     "last_path": "/status",
      "bot_clicks": 0,
      "first_path": "/compare",
-     "last_seen_at": "2026-12-25T00:15:56.086341+00:00",
+     "last_seen_at": "2026-12-25T00:50:25.798534+00:00",
      "first_seen_at": "2026-12-25T00:01:42.591487+00:00"
     },
     {
-     "id": "d59c2103069f28dbed355530ca447f70",
-     "utm": {},
-     "live": true,
-     "views": 1,
-     "device": "phone",
-     "lead_id": null,
-     "referrer": null,
-     "last_path": "/nothing-here",
-     "bot_clicks": 0,
-     "first_path": "/nothing-here",
-     "last_seen_at": "2026-12-25T00:15:55.508875+00:00",
-     "first_seen_at": "2026-12-25T00:15:55.508875+00:00"
-    },
-    {
-     "id": "d5de057babd2fd4397e1f8d8ab6892d5",
+     "id": "d3fedce17782d1910c5c9ce2969dc044",
      "utm": {},
      "live": true,
      "views": 5,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
-     "last_path": "/legal/privacy",
+     "last_path": "/spend/usdt/bep20/at/airlines",
      "bot_clicks": 0,
-     "first_path": "/reviews",
-     "last_seen_at": "2026-12-25T00:15:54.91615+00:00",
-     "first_seen_at": "2026-12-25T00:00:19.567401+00:00"
+     "first_path": "/",
+     "last_seen_at": "2026-12-25T00:50:25.237796+00:00",
+     "first_seen_at": "2026-12-25T00:05:40.946007+00:00"
+    },
+    {
+     "id": "da5b8a0b6a0fbf3d51728407c9f8fadc",
+     "utm": {},
+     "live": true,
+     "views": 6,
+     "device": "phone",
+     "lead_id": null,
+     "referrer": null,
+     "last_path": "/spend/usdt/bep20",
+     "bot_clicks": 0,
+     "first_path": "/how-it-works",
+     "last_seen_at": "2026-12-25T00:50:24.674116+00:00",
+     "first_seen_at": "2026-12-25T00:04:40.678378+00:00"
     },
     {
      "id": "d00a2c56f3093dbb2ce4a12e4a221ccf",
      "utm": {},
      "live": true,
-     "views": 3,
-     "device": "phone",
-     "lead_id": null,
-     "referrer": null,
-     "last_path": "/in/canada",
-     "bot_clicks": 0,
-     "first_path": "/how-it-works",
-     "last_seen_at": "2026-12-25T00:15:54.355627+00:00",
-     "first_seen_at": "2026-12-25T00:05:45.348224+00:00"
-    },
-    {
-     "id": "d0cfd532509538f2baa45bcd600f4611",
-     "utm": {},
-     "live": true,
-     "views": 4,
-     "device": "phone",
-     "lead_id": null,
-     "referrer": null,
-     "last_path": "/in",
-     "bot_clicks": 0,
-     "first_path": "/in/canada",
-     "last_seen_at": "2026-12-25T00:15:53.796198+00:00",
-     "first_seen_at": "2026-12-25T00:04:09.054062+00:00"
-    },
-    {
-     "id": "d4c0a584fa4afc18d9b9911dc09c7b0f",
-     "utm": {},
-     "live": true,
      "views": 5,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
-     "last_path": "/how-it-works",
+     "last_path": "/spend/usdt",
      "bot_clicks": 0,
-     "first_path": "/play",
-     "last_seen_at": "2026-12-25T00:15:53.228411+00:00",
-     "first_seen_at": "2026-12-25T00:02:04.00177+00:00"
+     "first_path": "/how-it-works",
+     "last_seen_at": "2026-12-25T00:50:24.104811+00:00",
+     "first_seen_at": "2026-12-25T00:05:45.348224+00:00"
     },
     {
-     "id": "dfbc86cbf2eba6e47dadcdc543212417",
-     "utm": {},
-     "live": true,
-     "views": 4,
-     "device": "phone",
-     "lead_id": null,
-     "referrer": null,
-     "last_path": "/",
-     "bot_clicks": 0,
-     "first_path": "/",
-     "last_seen_at": "2026-12-25T00:15:52.667494+00:00",
-     "first_seen_at": "2026-12-25T00:07:55.647181+00:00"
-    },
-    {
-     "id": "d202b1b7baf808d17e2da28ed58e1682",
+     "id": "d3eba8ac23c8c1f57eadb4487c130818",
      "utm": {},
      "live": true,
      "views": 7,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
-     "last_path": "/guide",
+     "last_path": "/spend",
      "bot_clicks": 0,
-     "first_path": "/play",
-     "last_seen_at": "2026-12-25T00:15:52.076237+00:00",
-     "first_seen_at": "2026-12-25T00:05:52.670267+00:00"
+     "first_path": "/crypto-list/b",
+     "last_seen_at": "2026-12-25T00:50:23.531055+00:00",
+     "first_seen_at": "2026-12-25T00:01:50.570255+00:00"
     },
     {
-     "id": "d7255115d665e787ab9856da71224984",
+     "id": "daf68cc78900c8e3ad4ffa98111eaa1f",
+     "utm": {},
+     "live": true,
+     "views": 5,
+     "device": "phone",
+     "lead_id": null,
+     "referrer": null,
+     "last_path": "/tiers",
+     "bot_clicks": 0,
+     "first_path": "/contact",
+     "last_seen_at": "2026-12-25T00:50:22.975422+00:00",
+     "first_seen_at": "2026-12-25T00:00:00.948426+00:00"
+    },
+    {
+     "id": "da24185518e78c58ebc000477cd1d3c6",
+     "utm": {},
+     "live": true,
+     "views": 8,
+     "device": "phone",
+     "lead_id": null,
+     "referrer": null,
+     "last_path": "/search",
+     "bot_clicks": 0,
+     "first_path": "/how-it-works",
+     "last_seen_at": "2026-12-25T00:50:22.425988+00:00",
+     "first_seen_at": "2026-12-25T00:00:12.00069+00:00"
+    },
+    {
+     "id": "d102ffbbeea39d7c3a4de138c0ac1cb6",
+     "utm": {},
+     "live": true,
+     "views": 5,
+     "device": "phone",
+     "lead_id": null,
+     "referrer": null,
+     "last_path": "/reviews",
+     "bot_clicks": 0,
+     "first_path": "/contact",
+     "last_seen_at": "2026-12-25T00:50:21.876493+00:00",
+     "first_seen_at": "2026-12-25T00:11:38.135282+00:00"
+    },
+    {
+     "id": "d1530373f99e9ce3a98135743d914827",
+     "utm": {},
+     "live": true,
+     "views": 5,
+     "device": "phone",
+     "lead_id": null,
+     "referrer": null,
+     "last_path": "/nothing-here",
+     "bot_clicks": 0,
+     "first_path": "/top-up/usdt/bep20/from/metamask",
+     "last_seen_at": "2026-12-25T00:50:20.776785+00:00",
+     "first_seen_at": "2026-12-25T00:12:06.715085+00:00"
+    },
+    {
+     "id": "dbaedbeff2eb2be3446bc801428e746b",
+     "utm": {},
+     "live": true,
+     "views": 9,
+     "device": "phone",
+     "lead_id": null,
+     "referrer": null,
+     "last_path": "/legal/privacy",
+     "bot_clicks": 0,
+     "first_path": "/spend/usdt/bep20",
+     "last_seen_at": "2026-12-25T00:50:20.227598+00:00",
+     "first_seen_at": "2026-12-25T00:00:25.616673+00:00"
+    },
+    {
+     "id": "dee3c41326cda6035f7e316d3affdede",
+     "utm": {},
+     "live": true,
+     "views": 6,
+     "device": "phone",
+     "lead_id": null,
+     "referrer": null,
+     "last_path": "/in/canada",
+     "bot_clicks": 0,
+     "first_path": "/crypto/bitcoin",
+     "last_seen_at": "2026-12-25T00:50:19.67924+00:00",
+     "first_seen_at": "2026-12-25T00:00:03.618768+00:00"
+    },
+    {
+     "id": "dacdc1d6c840ca82f223c4d5d68a52bd",
+     "utm": {},
+     "live": true,
+     "views": 7,
+     "device": "phone",
+     "lead_id": null,
+     "referrer": null,
+     "last_path": "/in",
+     "bot_clicks": 0,
+     "first_path": "/compare/prepaid-card-vs-piggybank",
+     "last_seen_at": "2026-12-25T00:50:19.12575+00:00",
+     "first_seen_at": "2026-12-25T00:06:07.520296+00:00"
+    },
+    {
+     "id": "d446996dec114187dd203069f956e64d",
+     "utm": {},
+     "live": true,
+     "views": 6,
+     "device": "phone",
+     "lead_id": null,
+     "referrer": null,
+     "last_path": "/how-it-works",
+     "bot_clicks": 0,
+     "first_path": "/",
+     "last_seen_at": "2026-12-25T00:50:18.56773+00:00",
+     "first_seen_at": "2026-12-25T00:06:24.634201+00:00"
+    },
+    {
+     "id": "d644d45d46c0669fc932fed53c77c2a1",
      "utm": {},
      "live": true,
      "views": 3,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
-     "last_path": "/faq",
+     "last_path": "/",
      "bot_clicks": 0,
-     "first_path": "/nothing-here",
-     "last_seen_at": "2026-12-25T00:15:50.967465+00:00",
-     "first_seen_at": "2026-12-25T00:03:02.954112+00:00"
+     "first_path": "/search",
+     "last_seen_at": "2026-12-25T00:50:18.010579+00:00",
+     "first_seen_at": "2026-12-25T00:15:57.213861+00:00"
     },
     {
-     "id": "da991020d1588355a06b70825dfdfdb6",
+     "id": "d910297fe18bf02ea5815a24574b31ef",
      "utm": {},
      "live": true,
-     "views": 2,
+     "views": 11,
+     "device": "phone",
+     "lead_id": null,
+     "referrer": null,
+     "last_path": "/guide",
+     "bot_clicks": 0,
+     "first_path": "/contact",
+     "last_seen_at": "2026-12-25T00:50:17.454314+00:00",
+     "first_seen_at": "2026-12-25T00:06:11.0484+00:00"
+    },
+    {
+     "id": "d4f34fa2d9a3079f39ff7ceeb8c8d043",
+     "utm": {},
+     "live": true,
+     "views": 6,
+     "device": "phone",
+     "lead_id": null,
+     "referrer": null,
+     "last_path": "/fees",
+     "bot_clicks": 0,
+     "first_path": "/guide",
+     "last_seen_at": "2026-12-25T00:50:16.910968+00:00",
+     "first_seen_at": "2026-12-25T00:05:50.479626+00:00"
+    },
+    {
+     "id": "d0014e4bb6748d36dbd22876b45f3229",
+     "utm": {},
+     "live": true,
+     "views": 5,
+     "device": "phone",
+     "lead_id": null,
+     "referrer": null,
+     "last_path": "/faq",
+     "bot_clicks": 0,
+     "first_path": "/",
+     "last_seen_at": "2026-12-25T00:50:16.372005+00:00",
+     "first_seen_at": "2026-12-25T00:07:01.762727+00:00"
+    },
+    {
+     "id": "d17fed885a41ebb075ca09ccc864bdea",
+     "utm": {},
+     "live": true,
+     "views": 8,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
      "last_path": "/crypto-list/b",
      "bot_clicks": 0,
-     "first_path": "/compare/prepaid-card-vs-piggybank",
-     "last_seen_at": "2026-12-25T00:15:50.420471+00:00",
-     "first_seen_at": "2026-12-25T00:07:15.355644+00:00"
+     "first_path": "/how-it-works",
+     "last_seen_at": "2026-12-25T00:50:15.825071+00:00",
+     "first_seen_at": "2026-12-25T00:04:05.326687+00:00"
     },
     {
-     "id": "d665e5922500c8102ee29aa333c5b047",
+     "id": "dd04ff69754f84323757b291d9ce9c50",
      "utm": {},
      "live": true,
      "views": 4,
@@ -8086,96 +9636,68 @@
      "referrer": null,
      "last_path": "/crypto/bitcoin",
      "bot_clicks": 0,
-     "first_path": "/crypto",
-     "last_seen_at": "2026-12-25T00:15:49.865527+00:00",
-     "first_seen_at": "2026-12-25T00:03:52.346559+00:00"
+     "first_path": "/",
+     "last_seen_at": "2026-12-25T00:50:15.287186+00:00",
+     "first_seen_at": "2026-12-25T00:04:40.671161+00:00"
     },
     {
-     "id": "d96198cc627b0960060d62dbb6863de8",
+     "id": "d560c59e9791977b00897a2bff0b1c95",
      "utm": {},
      "live": true,
-     "views": 4,
+     "views": 6,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
      "last_path": "/crypto",
      "bot_clicks": 0,
-     "first_path": "/legal/privacy",
-     "last_seen_at": "2026-12-25T00:15:49.318344+00:00",
-     "first_seen_at": "2026-12-25T00:00:15.759135+00:00"
+     "first_path": "/",
+     "last_seen_at": "2026-12-25T00:50:14.750784+00:00",
+     "first_seen_at": "2026-12-25T00:10:20.321556+00:00"
     },
     {
-     "id": "dc83a055f202252d3f32883a5817162c",
+     "id": "dbb102f8ec229817d66359462427f318",
      "utm": {},
      "live": true,
-     "views": 3,
+     "views": 8,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
      "last_path": "/contact",
      "bot_clicks": 0,
-     "first_path": "/compare/networks/usdt/bep20-vs-trc20",
-     "last_seen_at": "2026-12-25T00:15:48.710767+00:00",
-     "first_seen_at": "2026-12-25T00:06:09.129937+00:00"
+     "first_path": "/faq",
+     "last_seen_at": "2026-12-25T00:50:14.203081+00:00",
+     "first_seen_at": "2026-12-25T00:02:51.493638+00:00"
     },
     {
-     "id": "d8ee9eca1936ccc6348ef7c76247a7e8",
+     "id": "d67dba227835dc48a8dc75c0d5066b9a",
      "utm": {},
      "live": true,
-     "views": 3,
-     "device": "phone",
-     "lead_id": null,
-     "referrer": null,
-     "last_path": "/compare/networks/usdt/bep20-vs-trc20",
-     "bot_clicks": 0,
-     "first_path": "/how-it-works",
-     "last_seen_at": "2026-12-25T00:15:48.165272+00:00",
-     "first_seen_at": "2026-12-25T00:05:45.269067+00:00"
-    },
-    {
-     "id": "d0e5e99dcbeb9a497c2f43c2c0556e0a",
-     "utm": {},
-     "live": true,
-     "views": 3,
-     "device": "phone",
-     "lead_id": null,
-     "referrer": null,
-     "last_path": "/compare/prepaid-card-vs-piggybank",
-     "bot_clicks": 0,
-     "first_path": "/status",
-     "last_seen_at": "2026-12-25T00:15:47.621717+00:00",
-     "first_seen_at": "2026-12-25T00:02:14.624528+00:00"
-    },
-    {
-     "id": "d7fc2d2aaa45b5eee17173574fed8b27",
-     "utm": {},
-     "live": true,
-     "views": 3,
+     "views": 8,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
      "last_path": "/compare",
      "bot_clicks": 0,
-     "first_path": "/spend",
-     "last_seen_at": "2026-12-25T00:15:47.079293+00:00",
-     "first_seen_at": "2026-12-25T00:00:23.127724+00:00"
+     "first_path": "/legal/privacy",
+     "last_seen_at": "2026-12-25T00:50:12.594966+00:00",
+     "first_seen_at": "2026-12-25T00:02:01.380285+00:00"
     },
     {
-     "id": "dd339f2c98bd475e5dbe32a659a3a711",
+     "id": "d935f84275ee8493d8c2a3b6444d72d3",
      "utm": {},
      "live": true,
-     "views": 1,
+     "views": 6,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
      "last_path": "/careers/support-agent",
      "bot_clicks": 0,
-     "first_path": "/careers/support-agent",
-     "last_seen_at": "2026-12-25T00:15:46.536458+00:00",
-     "first_seen_at": "2026-12-25T00:15:46.536458+00:00"
+     "first_path": "/",
+     "last_seen_at": "2026-12-25T00:50:12.052999+00:00",
+     "first_seen_at": "2026-12-25T00:03:24.981437+00:00"
     },
     {
-     "id": "d8270919f23a640f84d93ce53df9944f",
+     "id": "da39edbf1dd30de5b56866f167e2efdb",
      "utm": {},
      "live": true,
      "views": 3,
@@ -8184,345 +9706,54 @@
      "referrer": null,
      "last_path": "/careers",
      "bot_clicks": 0,
-     "first_path": "/transparency",
-     "last_seen_at": "2026-12-25T00:15:45.983572+00:00",
-     "first_seen_at": "2026-12-25T00:02:17.007862+00:00"
+     "first_path": "/compare/networks/usdt/bep20-vs-trc20/for/travel",
+     "last_seen_at": "2026-12-25T00:50:11.526533+00:00",
+     "first_seen_at": "2026-12-25T00:19:11.263697+00:00"
     },
     {
-     "id": "d7b8f6c18eddbd9d7fcc685f751110cf",
+     "id": "d37737f32dd78e0e18190b355c418da1",
      "utm": {},
      "live": true,
-     "views": 3,
+     "views": 6,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
      "last_path": "/alternatives/prepaid-card/for/travel",
      "bot_clicks": 0,
-     "first_path": "/tiers",
-     "last_seen_at": "2026-12-25T00:15:45.450057+00:00",
-     "first_seen_at": "2026-12-25T00:03:08.008359+00:00"
+     "first_path": "/contact",
+     "last_seen_at": "2026-12-25T00:50:10.990464+00:00",
+     "first_seen_at": "2026-12-25T00:12:46.792592+00:00"
     },
     {
-     "id": "dbe66311074cdf0804b5bcdbd64211a0",
+     "id": "d872ab0826f60dc22316d7f3cb8a1c11",
      "utm": {},
      "live": true,
-     "views": 3,
+     "views": 5,
      "device": "phone",
      "lead_id": null,
      "referrer": null,
      "last_path": "/alternatives/prepaid-card",
      "bot_clicks": 0,
-     "first_path": "/compare/prepaid-card-vs-piggybank",
-     "last_seen_at": "2026-12-25T00:15:44.895395+00:00",
-     "first_seen_at": "2026-12-25T00:01:43.816145+00:00"
+     "first_path": "/faq",
+     "last_seen_at": "2026-12-25T00:50:10.462558+00:00",
+     "first_seen_at": "2026-12-25T00:01:51.879912+00:00"
+    },
+    {
+     "id": "d0eb26b8dac7edc0e02c94967bcdef0e",
+     "utm": {},
+     "live": true,
+     "views": 9,
+     "device": "phone",
+     "lead_id": null,
+     "referrer": null,
+     "last_path": "/about",
+     "bot_clicks": 0,
+     "first_path": "/spend/usdt/bep20/at/airlines",
+     "last_seen_at": "2026-12-25T00:50:09.933662+00:00",
+     "first_seen_at": "2026-12-25T00:04:26.715387+00:00"
     }
    ],
-   "today": 194
-  }
- },
- "POST /staff/read {\"tier\":\"admin\",\"name\":\"health\",\"p\":{}}": {
-  "ok": true,
-  "data": {
-   "jobs": [
-    {
-     "at": "2026-12-24T23:02:37.504771+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "admin_digest",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.44916+00:00",
-     "ms": 0,
-     "ok": true,
-     "job": "campaigns",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.383054+00:00",
-     "ms": 2,
-     "ok": true,
-     "job": "card",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.384473+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "card_mail",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.462501+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "chat_close",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.502569+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "crash_sweep",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.453919+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "digests",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.440786+00:00",
-     "ms": 2,
-     "ok": true,
-     "job": "email",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.467877+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "gsc",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.500914+00:00",
-     "ms": 32,
-     "ok": true,
-     "job": "health",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.466462+00:00",
-     "ms": 2,
-     "ok": true,
-     "job": "indexnow",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.379304+00:00",
-     "ms": 2,
-     "ok": true,
-     "job": "issuer_commands",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.376146+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "issuer_events",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.443531+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "leads_unassigned",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.451943+00:00",
-     "ms": 2,
-     "ok": true,
-     "job": "ledger",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.508894+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "notices_purge",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.442235+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "payments",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.447638+00:00",
-     "ms": 2,
-     "ok": true,
-     "job": "phone_push",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.506963+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "purge",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.445198+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "push",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.436177+00:00",
-     "ms": 3,
-     "ok": true,
-     "job": "reconcile",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.460863+00:00",
-     "ms": 6,
-     "ok": true,
-     "job": "reminders",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.423263+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "social_calendar",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.420091+00:00",
-     "ms": 7,
-     "ok": true,
-     "job": "social_channels",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.432279+00:00",
-     "ms": 5,
-     "ok": true,
-     "job": "social_inbox",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.427275+00:00",
-     "ms": 4,
-     "ok": true,
-     "job": "social_metrics",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.421935+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "social_publish",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.411826+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "staff_mail",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.409832+00:00",
-     "ms": 25,
-     "ok": true,
-     "job": "status_probe",
-     "error": null
-    },
-    {
-     "at": "2026-12-24T23:02:37.437803+00:00",
-     "ms": 1,
-     "ok": true,
-     "job": "telegram",
-     "error": null
-    }
-   ],
-   "schema": 78,
-   "owner_steps": [
-    {
-     "n": 1,
-     "how": "Create the separate GitHub organisation for this brand and approve the Claude GitHub app on it.",
-     "title": "Code home",
-     "done_at": null,
-     "needed_for": "R1"
-    },
-    {
-     "n": 2,
-     "how": "Order one small VPS in this brand's own provider account and share the address and first login once.",
-     "title": "Server",
-     "done_at": null,
-     "needed_for": "R1"
-    },
-    {
-     "n": 3,
-     "how": "Create a separate Cloudflare account, add the domain, point the registrar at the two Cloudflare nameservers, create the API token.",
-     "title": "Cloudflare",
-     "done_at": null,
-     "needed_for": "R1"
-    },
-    {
-     "n": 4,
-     "how": "Create a separate AWS account and submit the SES production access form.",
-     "title": "Email sending",
-     "done_at": null,
-     "needed_for": "R1"
-    },
-    {
-     "n": 5,
-     "how": "Save the two backup keys shown once into the password manager.",
-     "title": "Backup keys",
-     "done_at": null,
-     "needed_for": "R1"
-    },
-    {
-     "n": 6,
-     "how": "Get the token from BotFather and store it on the server with: pb secret set TELEGRAM_BOT_TOKEN.",
-     "title": "Telegram bot token",
-     "done_at": null,
-     "needed_for": "R1"
-    },
-    {
-     "n": 7,
-     "how": "Open /sign-in, set a password, scan the authenticator code, save the recovery codes.",
-     "title": "First sign-in",
-     "done_at": null,
-     "needed_for": "R1"
-    },
-    {
-     "n": 8,
-     "how": "Sign in to Google once and click Allow on Admin, SEO, Connect Search Console.",
-     "title": "Search Console",
-     "done_at": null,
-     "needed_for": "R1"
-    },
-    {
-     "n": 9,
-     "how": "Sign up at the fallback email provider with the brand email.",
-     "title": "Fallback email",
-     "done_at": null,
-     "needed_for": "R1"
-    },
-    {
-     "n": 10,
-     "how": "Enter the issuer-approved fees, limits, accepted coins and networks in Admin, SEO facts. Pages stay hidden until then.",
-     "title": "Site facts",
-     "done_at": null,
-     "needed_for": "R1"
-    },
-    {
-     "n": 11,
-     "how": "Ask the issuer for API credentials or the portal kit and store the keys with pb secret set.",
-     "title": "Card issuer access",
-     "done_at": null,
-     "needed_for": "R2"
-    },
-    {
-     "n": 12,
-     "how": "Type the receiving wallet addresses per chain into Admin, Settings, Payments yourself.",
-     "title": "Receiving addresses",
-     "done_at": null,
-     "needed_for": "R3"
-    }
-   ],
-   "audit_chain_ok": true
+   "today": 199
   }
  },
  "POST /staff/read {\"tier\":\"admin\",\"name\":\"seo\",\"p\":{}}": {
@@ -9004,6 +10235,311 @@
    "indexnow_waiting": 0
   }
  },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"health\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "jobs": [
+    {
+     "at": "2026-12-24T23:02:37.504771+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "admin_digest",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.44916+00:00",
+     "ms": 0,
+     "ok": true,
+     "job": "campaigns",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.383054+00:00",
+     "ms": 2,
+     "ok": true,
+     "job": "card",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.384473+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "card_mail",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.462501+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "chat_close",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.502569+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "crash_sweep",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.453919+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "digests",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.440786+00:00",
+     "ms": 2,
+     "ok": true,
+     "job": "email",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.467877+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "gsc",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.500914+00:00",
+     "ms": 32,
+     "ok": true,
+     "job": "health",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.466462+00:00",
+     "ms": 2,
+     "ok": true,
+     "job": "indexnow",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.379304+00:00",
+     "ms": 2,
+     "ok": true,
+     "job": "issuer_commands",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.376146+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "issuer_events",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.443531+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "leads_unassigned",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.451943+00:00",
+     "ms": 2,
+     "ok": true,
+     "job": "ledger",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.508894+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "notices_purge",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.442235+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "payments",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.447638+00:00",
+     "ms": 2,
+     "ok": true,
+     "job": "phone_push",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.506963+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "purge",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.445198+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "push",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.436177+00:00",
+     "ms": 3,
+     "ok": true,
+     "job": "reconcile",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.460863+00:00",
+     "ms": 6,
+     "ok": true,
+     "job": "reminders",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.423263+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "social_calendar",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.420091+00:00",
+     "ms": 7,
+     "ok": true,
+     "job": "social_channels",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.432279+00:00",
+     "ms": 5,
+     "ok": true,
+     "job": "social_inbox",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.427275+00:00",
+     "ms": 4,
+     "ok": true,
+     "job": "social_metrics",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.421935+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "social_publish",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.411826+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "staff_mail",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.409832+00:00",
+     "ms": 25,
+     "ok": true,
+     "job": "status_probe",
+     "error": null
+    },
+    {
+     "at": "2026-12-24T23:02:37.437803+00:00",
+     "ms": 1,
+     "ok": true,
+     "job": "telegram",
+     "error": null
+    }
+   ],
+   "schema": 78,
+   "owner_steps": [
+    {
+     "n": 1,
+     "how": "Create the separate GitHub organisation for this brand and approve the Claude GitHub app on it.",
+     "title": "Code home",
+     "done_at": null,
+     "needed_for": "R1"
+    },
+    {
+     "n": 2,
+     "how": "Order one small VPS in this brand's own provider account and share the address and first login once.",
+     "title": "Server",
+     "done_at": null,
+     "needed_for": "R1"
+    },
+    {
+     "n": 3,
+     "how": "Create a separate Cloudflare account, add the domain, point the registrar at the two Cloudflare nameservers, create the API token.",
+     "title": "Cloudflare",
+     "done_at": null,
+     "needed_for": "R1"
+    },
+    {
+     "n": 4,
+     "how": "Create a separate AWS account and submit the SES production access form.",
+     "title": "Email sending",
+     "done_at": null,
+     "needed_for": "R1"
+    },
+    {
+     "n": 5,
+     "how": "Save the two backup keys shown once into the password manager.",
+     "title": "Backup keys",
+     "done_at": null,
+     "needed_for": "R1"
+    },
+    {
+     "n": 6,
+     "how": "Get the token from BotFather and store it on the server with: pb secret set TELEGRAM_BOT_TOKEN.",
+     "title": "Telegram bot token",
+     "done_at": null,
+     "needed_for": "R1"
+    },
+    {
+     "n": 7,
+     "how": "Open /sign-in, set a password, scan the authenticator code, save the recovery codes.",
+     "title": "First sign-in",
+     "done_at": null,
+     "needed_for": "R1"
+    },
+    {
+     "n": 8,
+     "how": "Sign in to Google once and click Allow on Admin, SEO, Connect Search Console.",
+     "title": "Search Console",
+     "done_at": null,
+     "needed_for": "R1"
+    },
+    {
+     "n": 9,
+     "how": "Sign up at the fallback email provider with the brand email.",
+     "title": "Fallback email",
+     "done_at": null,
+     "needed_for": "R1"
+    },
+    {
+     "n": 10,
+     "how": "Enter the issuer-approved fees, limits, accepted coins and networks in Admin, SEO facts. Pages stay hidden until then.",
+     "title": "Site facts",
+     "done_at": null,
+     "needed_for": "R1"
+    },
+    {
+     "n": 11,
+     "how": "Ask the issuer for API credentials or the portal kit and store the keys with pb secret set.",
+     "title": "Card issuer access",
+     "done_at": null,
+     "needed_for": "R2"
+    },
+    {
+     "n": 12,
+     "how": "Type the receiving wallet addresses per chain into Admin, Settings, Payments yourself.",
+     "title": "Receiving addresses",
+     "done_at": null,
+     "needed_for": "R3"
+    }
+   ],
+   "audit_chain_ok": true
+  }
+ },
  "POST /staff/read {\"tier\":\"admin\",\"name\":\"card_overview\",\"p\":{\"q\":\"\"}}": {
   "ok": true,
   "data": {
@@ -9109,6 +10645,118 @@
    "video_mb": 64,
    "video_secs": 90
   }
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"signal_weights\",\"p\":{}}": {
+  "ok": true,
+  "data": [
+   {
+    "kind": "bot_start",
+    "label": "Started the bot",
+    "points": 30
+   },
+   {
+    "kind": "lead_form",
+    "label": "Left an email",
+    "points": 25
+   },
+   {
+    "kind": "telegram_click",
+    "label": "Clicked Open the bot",
+    "points": 25
+   },
+   {
+    "kind": "chat_message",
+    "label": "Wrote in the website chat",
+    "points": 20
+   },
+   {
+    "kind": "account_sign_in",
+    "label": "Signed in to the cardholder portal",
+    "points": 20
+   },
+   {
+    "kind": "bot_message",
+    "label": "Wrote in the bot",
+    "points": 15
+   },
+   {
+    "kind": "form_started",
+    "label": "Started the email form",
+    "points": 10
+   },
+   {
+    "kind": "game_play",
+    "label": "Played the prize game",
+    "points": 10
+   },
+   {
+    "kind": "return_visit",
+    "label": "Came back on another day",
+    "points": 10
+   },
+   {
+    "kind": "fees_view",
+    "label": "Read the fees page",
+    "points": 8
+   },
+   {
+    "kind": "faq_open",
+    "label": "Opened a question",
+    "points": 4
+   },
+   {
+    "kind": "page_view",
+    "label": "Viewed a page",
+    "points": 2
+   }
+  ]
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"email_rules\",\"p\":{}}": {
+  "ok": true,
+  "data": [
+   {
+    "mine": null,
+    "label": "Something needs the team",
+    "locked": false,
+    "default": "digest",
+    "template": "staff_alert"
+   },
+   {
+    "mine": null,
+    "label": "The daily team summary",
+    "locked": false,
+    "default": "now",
+    "template": "staff_daily_digest"
+   },
+   {
+    "mine": null,
+    "label": "A background job failed",
+    "locked": false,
+    "default": "now",
+    "template": "staff_job_failed"
+   },
+   {
+    "mine": null,
+    "label": "The monthly books are ready",
+    "locked": false,
+    "default": "now",
+    "template": "staff_ledger_statement"
+   },
+   {
+    "mine": null,
+    "label": "The site is stuck",
+    "locked": false,
+    "default": "now",
+    "template": "staff_site_alert"
+   },
+   {
+    "mine": null,
+    "label": "The site is healthy again",
+    "locked": false,
+    "default": "digest",
+    "template": "staff_site_recovered"
+   }
+  ]
  },
  "POST /staff/read {\"tier\":\"admin\",\"name\":\"settings\",\"p\":{}}": {
   "ok": true,
@@ -9352,118 +11000,6 @@
     "label": "Referrals in one day that start a review",
     "value": 10,
     "updated_at": "2026-12-24T23:00:49.808618+00:00"
-   }
-  ]
- },
- "POST /staff/read {\"tier\":\"admin\",\"name\":\"signal_weights\",\"p\":{}}": {
-  "ok": true,
-  "data": [
-   {
-    "kind": "bot_start",
-    "label": "Started the bot",
-    "points": 30
-   },
-   {
-    "kind": "lead_form",
-    "label": "Left an email",
-    "points": 25
-   },
-   {
-    "kind": "telegram_click",
-    "label": "Clicked Open the bot",
-    "points": 25
-   },
-   {
-    "kind": "chat_message",
-    "label": "Wrote in the website chat",
-    "points": 20
-   },
-   {
-    "kind": "account_sign_in",
-    "label": "Signed in to the cardholder portal",
-    "points": 20
-   },
-   {
-    "kind": "bot_message",
-    "label": "Wrote in the bot",
-    "points": 15
-   },
-   {
-    "kind": "form_started",
-    "label": "Started the email form",
-    "points": 10
-   },
-   {
-    "kind": "game_play",
-    "label": "Played the prize game",
-    "points": 10
-   },
-   {
-    "kind": "return_visit",
-    "label": "Came back on another day",
-    "points": 10
-   },
-   {
-    "kind": "fees_view",
-    "label": "Read the fees page",
-    "points": 8
-   },
-   {
-    "kind": "faq_open",
-    "label": "Opened a question",
-    "points": 4
-   },
-   {
-    "kind": "page_view",
-    "label": "Viewed a page",
-    "points": 2
-   }
-  ]
- },
- "POST /staff/read {\"tier\":\"admin\",\"name\":\"email_rules\",\"p\":{}}": {
-  "ok": true,
-  "data": [
-   {
-    "mine": null,
-    "label": "Something needs the team",
-    "locked": false,
-    "default": "digest",
-    "template": "staff_alert"
-   },
-   {
-    "mine": null,
-    "label": "The daily team summary",
-    "locked": false,
-    "default": "now",
-    "template": "staff_daily_digest"
-   },
-   {
-    "mine": null,
-    "label": "A background job failed",
-    "locked": false,
-    "default": "now",
-    "template": "staff_job_failed"
-   },
-   {
-    "mine": null,
-    "label": "The monthly books are ready",
-    "locked": false,
-    "default": "now",
-    "template": "staff_ledger_statement"
-   },
-   {
-    "mine": null,
-    "label": "The site is stuck",
-    "locked": false,
-    "default": "now",
-    "template": "staff_site_alert"
-   },
-   {
-    "mine": null,
-    "label": "The site is healthy again",
-    "locked": false,
-    "default": "digest",
-    "template": "staff_site_recovered"
    }
   ]
  },
@@ -10234,240 +11770,240 @@
   "data": {
    "rows": [
     {
-     "at": "2026-12-25T00:15:25.675691+00:00",
-     "id": 672,
+     "at": "2026-12-25T00:49:52.664699+00:00",
+     "id": 720,
      "actor": null,
      "action": "cardholder_sign_in",
      "target_id": "f592fdc5-b40d-4200-bf32-292bb61d5eea",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:15:25.675146+00:00",
-     "id": 671,
+     "at": "2026-12-25T00:49:52.664302+00:00",
+     "id": 719,
      "actor": null,
      "action": "row_update",
      "target_id": "f592fdc5-b40d-4200-bf32-292bb61d5eea",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:15:25.116409+00:00",
-     "id": 670,
+     "at": "2026-12-25T00:49:52.256208+00:00",
+     "id": 718,
      "actor": null,
      "action": "cardholder_sign_in",
      "target_id": "d613d556-6d18-46da-8354-df9303823a54",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:15:25.115212+00:00",
-     "id": 669,
+     "at": "2026-12-25T00:49:52.255702+00:00",
+     "id": 717,
      "actor": null,
      "action": "row_update",
      "target_id": "d613d556-6d18-46da-8354-df9303823a54",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:15:25.034921+00:00",
-     "id": 668,
+     "at": "2026-12-25T00:49:52.199062+00:00",
+     "id": 716,
      "actor": null,
      "action": "cardholder_sign_in",
      "target_id": "8dcb5e3f-6a25-4402-8e2c-a27a8566627a",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:15:25.034383+00:00",
-     "id": 667,
+     "at": "2026-12-25T00:49:52.198505+00:00",
+     "id": 715,
      "actor": null,
      "action": "row_update",
      "target_id": "8dcb5e3f-6a25-4402-8e2c-a27a8566627a",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:15:24.951569+00:00",
-     "id": 666,
+     "at": "2026-12-25T00:49:52.144086+00:00",
+     "id": 714,
      "actor": null,
      "action": "investor_sign_in",
      "target_id": "557785aa-27ce-4761-854d-8efd5c867376",
      "target_kind": "investor"
     },
     {
-     "at": "2026-12-25T00:15:24.158514+00:00",
-     "id": 665,
+     "at": "2026-12-25T00:49:51.531559+00:00",
+     "id": 713,
      "actor": null,
      "action": "row_update",
      "target_id": "8fdad558-034d-4b61-8f20-a0b4b743ded4",
      "target_kind": "referral_partner"
     },
     {
-     "at": "2026-12-25T00:15:09.756776+00:00",
-     "id": 664,
+     "at": "2026-12-25T00:48:38.621127+00:00",
+     "id": 712,
      "actor": null,
      "action": "cardholder_sign_in",
      "target_id": "f592fdc5-b40d-4200-bf32-292bb61d5eea",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:15:09.756356+00:00",
-     "id": 663,
+     "at": "2026-12-25T00:48:38.620819+00:00",
+     "id": 711,
      "actor": null,
      "action": "row_update",
      "target_id": "f592fdc5-b40d-4200-bf32-292bb61d5eea",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:15:09.305418+00:00",
-     "id": 662,
+     "at": "2026-12-25T00:48:38.228696+00:00",
+     "id": 710,
      "actor": null,
      "action": "cardholder_sign_in",
      "target_id": "d613d556-6d18-46da-8354-df9303823a54",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:15:09.30505+00:00",
-     "id": 661,
+     "at": "2026-12-25T00:48:38.228384+00:00",
+     "id": 709,
      "actor": null,
      "action": "row_update",
      "target_id": "d613d556-6d18-46da-8354-df9303823a54",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:15:09.259141+00:00",
-     "id": 660,
+     "at": "2026-12-25T00:48:38.185779+00:00",
+     "id": 708,
      "actor": null,
      "action": "cardholder_sign_in",
      "target_id": "8dcb5e3f-6a25-4402-8e2c-a27a8566627a",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:15:09.257591+00:00",
-     "id": 659,
+     "at": "2026-12-25T00:48:38.18511+00:00",
+     "id": 707,
      "actor": null,
      "action": "row_update",
      "target_id": "8dcb5e3f-6a25-4402-8e2c-a27a8566627a",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:15:09.200383+00:00",
-     "id": 658,
+     "at": "2026-12-25T00:48:38.132522+00:00",
+     "id": 706,
      "actor": null,
      "action": "investor_sign_in",
      "target_id": "557785aa-27ce-4761-854d-8efd5c867376",
      "target_kind": "investor"
     },
     {
-     "at": "2026-12-25T00:15:08.534065+00:00",
-     "id": 657,
+     "at": "2026-12-25T00:48:37.571478+00:00",
+     "id": 705,
      "actor": null,
      "action": "row_update",
      "target_id": "8fdad558-034d-4b61-8f20-a0b4b743ded4",
      "target_kind": "referral_partner"
     },
     {
-     "at": "2026-12-25T00:13:47.640419+00:00",
-     "id": 656,
+     "at": "2026-12-25T00:46:18.475955+00:00",
+     "id": 704,
      "actor": null,
      "action": "cardholder_sign_in",
      "target_id": "f592fdc5-b40d-4200-bf32-292bb61d5eea",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:13:47.639574+00:00",
-     "id": 655,
+     "at": "2026-12-25T00:46:18.475589+00:00",
+     "id": 703,
      "actor": null,
      "action": "row_update",
      "target_id": "f592fdc5-b40d-4200-bf32-292bb61d5eea",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:13:47.057274+00:00",
-     "id": 654,
+     "at": "2026-12-25T00:46:18.086262+00:00",
+     "id": 702,
      "actor": null,
      "action": "cardholder_sign_in",
      "target_id": "d613d556-6d18-46da-8354-df9303823a54",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:13:47.056547+00:00",
-     "id": 653,
+     "at": "2026-12-25T00:46:18.085754+00:00",
+     "id": 701,
      "actor": null,
      "action": "row_update",
      "target_id": "d613d556-6d18-46da-8354-df9303823a54",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:13:46.969771+00:00",
-     "id": 652,
+     "at": "2026-12-25T00:46:18.042657+00:00",
+     "id": 700,
      "actor": null,
      "action": "cardholder_sign_in",
      "target_id": "8dcb5e3f-6a25-4402-8e2c-a27a8566627a",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:13:46.969378+00:00",
-     "id": 651,
+     "at": "2026-12-25T00:46:18.042325+00:00",
+     "id": 699,
      "actor": null,
      "action": "row_update",
      "target_id": "8dcb5e3f-6a25-4402-8e2c-a27a8566627a",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:13:46.908468+00:00",
-     "id": 650,
+     "at": "2026-12-25T00:46:17.991241+00:00",
+     "id": 698,
      "actor": null,
      "action": "investor_sign_in",
      "target_id": "557785aa-27ce-4761-854d-8efd5c867376",
      "target_kind": "investor"
     },
     {
-     "at": "2026-12-25T00:13:46.146033+00:00",
-     "id": 649,
+     "at": "2026-12-25T00:46:17.436036+00:00",
+     "id": 697,
      "actor": null,
      "action": "row_update",
      "target_id": "8fdad558-034d-4b61-8f20-a0b4b743ded4",
      "target_kind": "referral_partner"
     },
     {
-     "at": "2026-12-25T00:12:35.270909+00:00",
-     "id": 648,
+     "at": "2026-12-25T00:45:12.894166+00:00",
+     "id": 696,
      "actor": null,
      "action": "cardholder_sign_in",
      "target_id": "f592fdc5-b40d-4200-bf32-292bb61d5eea",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:12:35.270507+00:00",
-     "id": 647,
+     "at": "2026-12-25T00:45:12.893804+00:00",
+     "id": 695,
      "actor": null,
      "action": "row_update",
      "target_id": "f592fdc5-b40d-4200-bf32-292bb61d5eea",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:12:34.824374+00:00",
-     "id": 646,
+     "at": "2026-12-25T00:45:12.489615+00:00",
+     "id": 694,
      "actor": null,
      "action": "cardholder_sign_in",
      "target_id": "d613d556-6d18-46da-8354-df9303823a54",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:12:34.823888+00:00",
-     "id": 645,
+     "at": "2026-12-25T00:45:12.489014+00:00",
+     "id": 693,
      "actor": null,
      "action": "row_update",
      "target_id": "d613d556-6d18-46da-8354-df9303823a54",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:12:34.7634+00:00",
-     "id": 644,
+     "at": "2026-12-25T00:45:12.443193+00:00",
+     "id": 692,
      "actor": null,
      "action": "cardholder_sign_in",
      "target_id": "8dcb5e3f-6a25-4402-8e2c-a27a8566627a",
      "target_kind": "cardholder"
     },
     {
-     "at": "2026-12-25T00:12:34.761912+00:00",
-     "id": 643,
+     "at": "2026-12-25T00:45:12.441899+00:00",
+     "id": 691,
      "actor": null,
      "action": "row_update",
      "target_id": "8dcb5e3f-6a25-4402-8e2c-a27a8566627a",
@@ -10502,6 +12038,13 @@
      "button_label": "See the fees"
     }
    ]
+  }
+ },
+ "POST /admin/cards/simulator {}": {
+  "ok": true,
+  "data": {
+   "on": false,
+   "holders": []
   }
  },
  "POST /staff/read {\"tier\":\"admin\",\"name\":\"careers\",\"p\":{}}": {
@@ -10631,6 +12174,1770 @@
      ]
     }
    ]
+  }
+ },
+ "POST /admin/deck {}": {
+  "ok": true,
+  "data": {
+   "deck": {
+    "business": "PiggyBank",
+    "title": "PiggyBank: investor deck",
+    "asOf": "2026-11-14",
+    "slides": [
+     {
+      "kind": "title",
+      "title": "PiggyBank",
+      "subtitle": "A crypto card you get through Telegram, with a cardholder portal and a concierge discount service."
+     },
+     {
+      "kind": "points",
+      "title": "The problem",
+      "points": [
+       "People who hold crypto want to spend it without a long sign-up.",
+       "Card providers leave cardholders with little support and no view of their card.",
+       "Businesses that want to offer a card or discounts to their own customers have no ready, branded way to do it."
+      ]
+     },
+     {
+      "kind": "points",
+      "title": "Our answer",
+      "points": [
+       "The card is ordered through the PiggyBank Telegram bot, the main call to action on the site.",
+       "A cardholder portal: card status, recent payments, top-up addresses, support and data deletion.",
+       "A concierge: discounted services for cardholders, paid in crypto, also sold to other businesses under licence."
+      ]
+     },
+     {
+      "kind": "points",
+      "title": "The product today",
+      "points": [
+       "Marketing site with sourced facts on coins, networks and top-ups.",
+       "Team portal: leads, the Telegram inbox, website chat, cardholders, reviews and search.",
+       "Admin: settings, facts, the concierge, tax and promo codes, campaigns, referral partners, licensees and health.",
+       "Card data stays with the issuer: the full card number, security code and PIN are never shown or stored on the site."
+      ],
+      "note": "Issuer and crypto payments stay behind settings with fake adapters until the issuer shares its API."
+     },
+     {
+      "kind": "points",
+      "title": "Revenue model",
+      "points": [
+       "Concierge: a margin on discounted services bought by cardholders.",
+       "Licensing: monthly licence invoices to businesses that run the concierge under their own brand.",
+       "Card fees and the share PiggyBank keeps: to confirm with the issuer."
+      ],
+      "note": "Licensing and licence invoices are release R4 in docs/handoff/BUILD_PLAN.md."
+     },
+     {
+      "kind": "figures",
+      "title": "Search reach",
+      "figures": [
+       {
+        "label": "Launch sitemap",
+        "value": "1,780 pages",
+        "source": "docs/handoff/SEO_PAGES.md, header table"
+       },
+       {
+        "label": "Addressable search page addresses",
+        "value": "261.7 million",
+        "source": "docs/handoff/SEO_PAGES.md, header table"
+       }
+      ],
+      "note": "Coin, network, comparison and top-up pages; each fact on a page names its source."
+     },
+     {
+      "kind": "figures",
+      "title": "Traction",
+      "figures": [
+       {
+        "label": "Cardholders",
+        "value": "to confirm",
+        "source": "Team portal, Cardholders, once the issuer API is live"
+       },
+       {
+        "label": "Concierge requests",
+        "value": "to confirm",
+        "source": "Admin, Concierge, once live"
+       }
+      ]
+     },
+     {
+      "kind": "points",
+      "title": "Operations",
+      "points": [
+       "A small support team answers Telegram and website chat; automatic answers wait while a person is talking.",
+       "Every fact on the site has a source and a checked-on date.",
+       "Team accounts use a second sign-in step; every sensitive change is in the audit log.",
+       "Each role trains in the academy."
+      ]
+     },
+     {
+      "kind": "points",
+      "title": "Roadmap",
+      "points": [
+       "The cardholder portal on the issuer API.",
+       "Apps for iOS and Android under PiggyBank's own developer account.",
+       "The concierge widget and business-admin portal, then white label and licensing.",
+       "Games, rewards and more languages."
+      ],
+      "note": "From docs/handoff/BUILD_PLAN.md, releases R2 to R5."
+     },
+     {
+      "kind": "text",
+      "title": "Risks we name",
+      "body": "The card depends on the issuer and its API, and app stores may refuse a card app without identity checks (docs/handoff/OPEN_QUESTIONS.md). Both are tracked as open questions with a default."
+     },
+     {
+      "kind": "text",
+      "title": "The ask",
+      "body": "The amount, its use and the terms are to confirm with the owner before this deck is shared."
+     },
+     {
+      "kind": "updates",
+      "title": "Latest updates",
+      "count": 3
+     }
+    ]
+   },
+   "updates": [
+    {
+     "id": "r48-port",
+     "title": "R48 port",
+     "date": "2026-11-20",
+     "summary": "PiggyBank keeps its own books, every cardholder and team member chooses how alerts reach them, and the phone app is built.",
+     "points": [
+      "Choose email, push or Telegram for each kind of update, set quiet hours, and pick a daily or weekly digest. Security, price and payment notices always arrive.",
+      "A phone app (iPhone and Android) with your card, updates, support and settings.",
+      "Accounting: the books post themselves; CSV and PDF reports; a monthly statement email.",
+      "A staff agreement is signed before the academy opens; staff set their own alert and quiet hours."
+     ]
+    },
+    {
+     "id": "r6",
+     "title": "R6 growth, safety, social and our own servers",
+     "date": "2026-11-21",
+     "summary": "Date: 2026-11-21",
+     "points": [
+      "Order your tier's numberless physical card; Vault holders pick their engraved number. Your address is sealed at once and deleted 90 days after delivery.",
+      "Add receipts and screenshots to a dispute (JPEG, PNG or PDF).",
+      "Join the monthly referral leaderboard under a name you choose, or stay hidden.",
+      "Switch on news in the bot if you want announcements; it is off until you do.",
+      "Top up at your own deposit address, with every deposit checked on chain before it is credited.",
+      "Referral payouts between accounts that share a device, a funding wallet or a payout card are held for review."
+     ]
+    },
+    {
+     "id": "r5-card",
+     "title": "R5 card platform",
+     "date": "2026-11-21",
+     "summary": "Date: 2026-11-21",
+     "points": [
+      "Sign up in the Telegram bot with one tap; approve web sign-ins in the bot. No passwords in chat.",
+      "Top up with crypto and see what you send, the 4% fee and what arrives before you confirm. The rate is locked for 15 minutes.",
+      "Freeze in one tap, a lost card flow, holiday pause, limits, blocked kinds of shop and merchants, and single-use cards.",
+      "See card details only on the issuer's secure screen, after your PIN, for 60 seconds.",
+      "Earn points (1, 2 or 4 per dollar by tier), use them from 2,000 as card balance, at the concierge at 1.25x, or for merch.",
+      "Piglet, Truffle and Vault tiers, with numbered metal Vault cards."
+     ]
+    },
+    {
+     "id": "r4",
+     "title": "R4: white label and B2B licensing (in progress)",
+     "date": "2026-11-13",
+     "summary": "The team portal now has written guides and a training path for every role, the investor deck is written from sourced facts only, and every page fits a small phone.",
+     "points": [
+      "Licensing: Licensees with their own brand and sending domain, API keys that read only their own offers and orders, monthly licence invoices paid through the crypto flow, the sender guard and the...",
+      "Automatic answers: The Telegram out-of-hours reply and the website chat's AI wait while a person is talking with that customer (30 minutes after a staff reply, on either channel)",
+      "Portal on a phone: The menu is a Menu button that opens over the page and always closes; Esc closes it",
+      "Kit 0.1.4: Re-vendored: the e-sign dash fix, the capture re-check (used when the issuer's card payments arrive)",
+      "Guides: Team, admin and cardholder guides, each with an If something goes wrong table",
+      "Academy: Super admin, Admin and Support paths with quizzes"
+     ]
+    },
+    {
+     "id": "r4-2",
+     "title": "Release 4.2: updates on every channel",
+     "date": "2026-11-15",
+     "summary": "Every cardholder update now reaches people where they look: email, their account, browser notices and, when it cannot wait, the Telegram bot.",
+     "points": [
+      "Every email about your card, the concierge or support is also kept in your account under Updates, newest first, with a count of new ones.",
+      "Urgent news (a concierge payment window about to close, a change to your sign-in) also comes from the PiggyBank bot on Telegram, at most three a day.",
+      "Admin, Settings, Notify: the Telegram switch for urgent notices, the daily cap and how long updates are kept."
+     ]
+    },
+    {
+     "id": "r4-1",
+     "title": "Release 4.1: About and cardholder guide pages, exact amounts with six decimals, kit 0.1.7",
+     "date": "2026-11-15",
+     "summary": "Built 2026-11-15. Schema marker unchanged. Change record: docs/changes/2026-11-15-r4-1-pages.md.",
+     "points": [
+      "About (what the card does and does not do, support in Telegram, a site without trackers) and the cardholder guide (the written cardholder chapters, public at /guide), in the footer, the sitemap...",
+      "The amount to send always shows six decimals (25.000740 USDT, never 25.00074), on the cardholder, business and Admin pages, so it reads exactly as the payment is matched.",
+      "No crawler is restricted in robots.txt or at the door; the Search Console and Bing verification slot; pages survive browser translation (kit 0.1.7)."
+     ]
+    },
+    {
+     "id": "r3",
+     "title": "R3 core: concierge requests, quotes and crypto payments (everything that does not need a live chain)",
+     "date": "2026-11-13",
+     "summary": "Built 2026-11-13. Not deployed. Concierge is off by default and payments run on the built-in test chain until a live block explorer client exists (OPEN_QUESTIONS 2).",
+     "points": [
+      "concierge_on: off by default. Off hides every offer and refuses requests.",
+      "payments_mode: fake (the test chain: a cardholder can send a test payment and it confirms over a few ticks) or live (the explorer client fails closed until it is written, so no order is marked...",
+      "pay_confirmations (3), quote_minutes (60).",
+      "Businesses: An Admin adds a partner business, its admins (by email) and the sites that may embed its widget.",
+      "Business admin page: /account/business: a partner signs in with the same magic link, sees only their own offers and requests (cardholder emails masked), adds offers, answers a request with a price...",
+      "Cardholder: /account/concierge: offers, \"ask for this offer\", the pay page (exact amount, token, network, address, deadline, confirmations seen), cancel."
+     ]
+    },
+    {
+     "id": "r2a",
+     "title": "R2A prep: iOS and Android apps",
+     "date": "2026-11-13",
+     "summary": "Prepared 2026-11-13. Nothing is built or submitted: that needs PiggyBank's own developer accounts, signing keys and a Mac build runner. See docs/apps/README.md for what is in place and the numbered list of what is left.",
+     "points": []
+    },
+    {
+     "id": "r2",
+     "title": "R2: cardholder portal (everything that does not need the issuer's API)",
+     "date": "2026-11-13",
+     "summary": "Built 2026-11-13. Not deployed. The live issuer client is not written: the issuer has not shared its API (OPEN_QUESTIONS 1). Everything else runs against the built-in test issuer, behind one setting.",
+     "points": [
+      "Sign-in: Email magic link (single use, 20 minutes, same answer for every address, rate limited). 30-day session, 7 days idle. No password, no identity document.",
+      "Account page: Masked card (last four digits only), status, balance, freeze and unfreeze, top-up routes, recent payments, support thread, deletion request, sign-out.",
+      "Issuer adapter: Interface, test issuer, live stub. sanitizeCard is the one gate: only whitelisted fields leave the adapter and the number is cut to four digits. The database also refuses to store...",
+      "Issuer down: The page shows the last good copy with its time and hides the controls.",
+      "Terms: Changing the terms version in Settings asks every cardholder to accept again before the account opens.",
+      "Staff: Cardholders list (who is waiting), one person's page with the support thread and their lead, reply (saved and emailed in the brand theme), Admin closes an account after a deletion request...."
+     ]
+    },
+    {
+     "id": "r1",
+     "title": "R1: marketing site and Telegram-first leads",
+     "date": "2026-11-13",
+     "summary": "Built 2026-11-13. Not deployed: there is no code home, server or domain access yet (docs/handoff/OWNER_STEPS.md).",
+     "points": [
+      "Hosting (2026-11-13): no Vercel and no Cloudflare Workers. Next.js standalone in a container behind Caddy on the brand's own server; Cloudflare is DNS and proxy only. Email: SES for transactional...",
+      "Every email is in the PiggyBank theme (emails/, checked by emails/check.mjs).",
+      "No other company is named in code, copy, emails or commits. No fake reviews, no invented numbers.",
+      "Careers publish /careers/feed.json in the fixed contract shape for the central careers page to read (the optional push was removed). Pay figures are refused in postings.",
+      "The lead-capture prize game is built (off until prizes exist).",
+      "Public site: Home, how it works, fees, questions, contact, careers, prize game, privacy, terms, cookies. Dark look with pink and coin yellow, scroll reveal, the Telegram button on every page, an..."
+     ]
+    }
+   ]
+  }
+ },
+ "POST /admin/emails {}": {
+  "ok": true,
+  "data": {
+   "catalogue": [
+    {
+     "code": "lead_welcome",
+     "to": "visitor",
+     "category": "transactional",
+     "when": "A visitor leaves an email on a form instead of opening the bot",
+     "vars": [
+      "name",
+      "bot_url"
+     ]
+    },
+    {
+     "code": "game_prize",
+     "to": "visitor",
+     "category": "transactional",
+     "when": "A visitor wins a prize in the game",
+     "vars": [
+      "prize",
+      "detail",
+      "code",
+      "bot_url"
+     ]
+    },
+    {
+     "code": "job_application_received",
+     "to": "applicant",
+     "category": "transactional",
+     "when": "Someone applies on the careers page",
+     "vars": [
+      "name",
+      "title"
+     ]
+    },
+    {
+     "code": "cardholder_magic_link",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "A cardholder asks to sign in",
+     "vars": [
+      "link"
+     ]
+    },
+    {
+     "code": "cardholder_support_reply",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "Staff reply to a cardholder's support message",
+     "vars": [
+      "body"
+     ]
+    },
+    {
+     "code": "cardholder_security_notice",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "A password is set, changed or removed, or a change of email is asked for or done",
+     "vars": [
+      "what"
+     ]
+    },
+    {
+     "code": "cardholder_email_change",
+     "to": "cardholder (new address)",
+     "category": "transactional",
+     "when": "A cardholder asks to change their email",
+     "vars": [
+      "link"
+     ]
+    },
+    {
+     "code": "data_check",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "Staff remind a cardholder or a business admin of details to check or fix (once a day at most)",
+     "vars": [
+      "what",
+      "count",
+      "items"
+     ]
+    },
+    {
+     "code": "concierge_closed",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "A concierge request is cancelled, declined by the business or its price runs out",
+     "vars": [
+      "offer",
+      "why"
+     ]
+    },
+    {
+     "code": "concierge_payment_problem",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "A concierge payment arrives with an amount that does not match the quote",
+     "vars": [
+      "offer"
+     ]
+    },
+    {
+     "code": "concierge_quote_reminder",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "A quote is about to run out and no payment was seen",
+     "vars": [
+      "offer",
+      "minutes"
+     ]
+    },
+    {
+     "code": "business_request_waiting",
+     "to": "business admin",
+     "category": "transactional",
+     "when": "A concierge request has waited for a price",
+     "vars": [
+      "offer",
+      "business"
+     ]
+    },
+    {
+     "code": "review_request",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "Some days after a concierge order is paid, once, when it has no review",
+     "vars": [
+      "offer"
+     ]
+    },
+    {
+     "code": "marketing_campaign",
+     "to": "people who agreed to news",
+     "category": "marketing",
+     "when": "An Admin sends a campaign",
+     "vars": [
+      "subject",
+      "heading",
+      "body",
+      "promo_code",
+      "button_label",
+      "button_path"
+     ]
+    },
+    {
+     "code": "concierge_quote",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "A business answers a concierge request with a price",
+     "vars": [
+      "offer",
+      "amount",
+      "network"
+     ]
+    },
+    {
+     "code": "concierge_paid",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "A concierge payment reaches the set confirmations",
+     "vars": [
+      "offer"
+     ]
+    },
+    {
+     "code": "staff_invite",
+     "to": "staff",
+     "category": "staff",
+     "when": "The super admin invites a team member",
+     "vars": [
+      "name"
+     ]
+    },
+    {
+     "code": "staff_daily_digest",
+     "to": "staff",
+     "category": "staff",
+     "when": "Once a day when something is open",
+     "vars": [
+      "todos",
+      "leads",
+      "support",
+      "requests"
+     ]
+    },
+    {
+     "code": "staff_site_alert",
+     "to": "admins",
+     "category": "staff",
+     "when": "The health check finds something stuck",
+     "vars": [
+      "note"
+     ]
+    },
+    {
+     "code": "staff_site_recovered",
+     "to": "admins",
+     "category": "staff",
+     "when": "The health check passes again after a failure",
+     "vars": []
+    },
+    {
+     "code": "cardholder_digest",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "A cardholder who chose a daily or weekly digest has held updates",
+     "vars": [
+      "count",
+      "titles"
+     ]
+    },
+    {
+     "code": "staff_ledger_statement",
+     "to": "admins",
+     "category": "staff",
+     "when": "On the 1st, once, for the month that ended",
+     "vars": [
+      "month",
+      "revenue",
+      "expenses",
+      "net",
+      "currency"
+     ]
+    },
+    {
+     "code": "staff_job_failed",
+     "to": "admins",
+     "category": "staff",
+     "when": "A background job fails after a success",
+     "vars": [
+      "job",
+      "error"
+     ]
+    },
+    {
+     "code": "card_auth_ok",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "A card payment is approved",
+     "vars": [
+      "amount",
+      "merchant",
+      "card",
+      "balance"
+     ]
+    },
+    {
+     "code": "card_declined",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "A card payment is declined (with the reason and the fix)",
+     "vars": [
+      "amount",
+      "merchant",
+      "card",
+      "reason",
+      "fix"
+     ]
+    },
+    {
+     "code": "card_refund",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "A refund lands",
+     "vars": [
+      "amount",
+      "merchant",
+      "balance",
+      "points"
+     ]
+    },
+    {
+     "code": "card_reversal",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "A merchant releases a hold",
+     "vars": [
+      "amount",
+      "merchant",
+      "balance"
+     ]
+    },
+    {
+     "code": "card_low_balance",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "The balance goes under the alert the cardholder set",
+     "vars": [
+      "balance",
+      "threshold"
+     ]
+    },
+    {
+     "code": "fund_detected",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "A top-up is seen on chain",
+     "vars": [
+      "sent",
+      "confirmations",
+      "needed",
+      "eta"
+     ]
+    },
+    {
+     "code": "fund_credited",
+     "to": "cardholder",
+     "category": "transactional",
+     "when": "A top-up is credited",
+     "vars": [
+      "net",
+      "sent",
+      "fee",
+      "balance"
+     ]
+    }
+   ]
+  }
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"emails\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "rows": [
+    {
+     "id": "2dacd282-c443-46de-876d-fbbd3bece267",
+     "code": "marketing_campaign",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:37.439774+00:00",
+     "attempts": 1,
+     "category": "marketing",
+     "provider": null,
+     "to_masked": "n***@example.test",
+     "created_at": "2026-12-24T23:02:37.312939+00:00",
+     "last_error": null
+    },
+    {
+     "id": "c56e0dd4-dbf2-491b-a29c-51c7d42ce160",
+     "code": "cardholder_support_reply",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:26.123645+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "a***@example.test",
+     "created_at": "2026-12-24T23:02:26.014953+00:00",
+     "last_error": null
+    },
+    {
+     "id": "fdabaf48-1917-409b-bfa6-38757a30aab5",
+     "code": "staff_daily_digest",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:24.791197+00:00",
+     "attempts": 1,
+     "category": "staff",
+     "provider": null,
+     "to_masked": "o***@example.test",
+     "created_at": "2026-12-24T23:02:23.654547+00:00",
+     "last_error": null
+    },
+    {
+     "id": "443a0df8-e656-4330-b81a-06b74765453e",
+     "code": "concierge_paid",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:23.62364+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "r***@example.test",
+     "created_at": "2026-12-24T23:02:14.466901+00:00",
+     "last_error": null
+    },
+    {
+     "id": "5dea2f79-97ed-4c98-88ab-b4191b39a9b1",
+     "code": "card_issued",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:14.299648+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "r***@example.test",
+     "created_at": "2026-12-24T23:02:14.258217+00:00",
+     "last_error": null
+    },
+    {
+     "id": "b6e560fc-e244-4aed-9a6b-c7d3750a60b9",
+     "code": "concierge_quote",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:14.299201+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "r***@example.test",
+     "created_at": "2026-12-24T23:02:14.133664+00:00",
+     "last_error": null
+    },
+    {
+     "id": "7149e667-537e-44a5-b476-514abbc85573",
+     "code": "cardholder_magic_link",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:14.298324+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "r***@example.test",
+     "created_at": "2026-12-24T23:02:13.783003+00:00",
+     "last_error": null
+    },
+    {
+     "id": "66a3108d-c537-4ee6-86d6-65b6927b68cb",
+     "code": "cardholder_magic_link",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:14.297643+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:13.552956+00:00",
+     "last_error": null
+    },
+    {
+     "id": "b993771c-a415-4fa9-ad8c-bbb509ecc283",
+     "code": "cardholder_security_notice",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:14.297182+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:13.468971+00:00",
+     "last_error": null
+    },
+    {
+     "id": "aadb33e0-121e-45d5-93da-d08fad5b97a7",
+     "code": "cardholder_security_notice",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:14.296471+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:13.288589+00:00",
+     "last_error": null
+    },
+    {
+     "id": "e34ac9a3-8490-4698-b61a-e7a1b09d1c09",
+     "code": "cardholder_email_change",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:14.295438+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:13.284785+00:00",
+     "last_error": null
+    },
+    {
+     "id": "949c568b-10e8-4d54-897e-9fbd71d82d03",
+     "code": "cardholder_security_notice",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:14.290022+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "a***@example.test",
+     "created_at": "2026-12-24T23:02:12.265377+00:00",
+     "last_error": null
+    },
+    {
+     "id": "80ea87f8-afeb-48df-a2f7-a6f84bbb935c",
+     "code": "concierge_paid",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:14.289329+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "a***@example.test",
+     "created_at": "2026-12-24T23:02:11.818519+00:00",
+     "last_error": null
+    },
+    {
+     "id": "b6786488-dd81-4616-979c-1c26498a814d",
+     "code": "concierge_quote",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:11.585489+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "a***@example.test",
+     "created_at": "2026-12-24T23:02:11.388003+00:00",
+     "last_error": null
+    },
+    {
+     "id": "d8485ff5-f51c-425c-b02e-2ebc8cecf8f2",
+     "code": "cardholder_magic_link",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:11.584271+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:11.190561+00:00",
+     "last_error": null
+    },
+    {
+     "id": "0be5eff6-baba-4ca4-ad79-004ebdb8d307",
+     "code": "card_issued",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:10.616691+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:10.531018+00:00",
+     "last_error": null
+    },
+    {
+     "id": "fa6abfd1-71b0-498b-8299-58d5be7792b4",
+     "code": "physical_order",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:10.615976+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:10.524845+00:00",
+     "last_error": null
+    },
+    {
+     "id": "c53b9686-4fa0-40f3-a833-2eb1f8eb98de",
+     "code": "dispute_update",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:10.614968+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:10.521152+00:00",
+     "last_error": null
+    },
+    {
+     "id": "6d09c87b-3fcb-4945-9b9d-03ece6701d31",
+     "code": "fund_credited",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:10.614167+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:10.517081+00:00",
+     "last_error": null
+    },
+    {
+     "id": "59c5e2a4-2665-4d84-9be4-f747e3c167ef",
+     "code": "fund_detected",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:10.61346+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:10.511388+00:00",
+     "last_error": null
+    },
+    {
+     "id": "3ee49a07-c3a6-476d-8683-f86e751ce005",
+     "code": "fund_held",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:10.612683+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:10.501906+00:00",
+     "last_error": null
+    },
+    {
+     "id": "822947c2-1a35-46cc-8475-e64bb4dc7f27",
+     "code": "case_update",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:10.611567+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:10.498035+00:00",
+     "last_error": null
+    },
+    {
+     "id": "b92141a1-f0f0-46f3-b246-93c4f2f0dc79",
+     "code": "fund_detected",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:10.610562+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:10.491027+00:00",
+     "last_error": null
+    },
+    {
+     "id": "f9e9e49a-9d25-4955-85bd-2ea4076bbc40",
+     "code": "card_declined",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:10.609672+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:10.487068+00:00",
+     "last_error": null
+    },
+    {
+     "id": "db0f9888-d4a5-4f13-a2d4-8e34ee37e77a",
+     "code": "card_auth_ok",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:10.608577+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:10.48191+00:00",
+     "last_error": null
+    },
+    {
+     "id": "fa40d6b1-e7c1-4326-86a9-adce783ff588",
+     "code": "fund_credited",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:08.986322+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:08.913349+00:00",
+     "last_error": null
+    },
+    {
+     "id": "7d665a80-73f6-4081-93b7-b3da7662c0ab",
+     "code": "fund_detected",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:08.984444+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:08.908208+00:00",
+     "last_error": null
+    },
+    {
+     "id": "3674f5c2-dde7-4c38-841f-9b145ed83c90",
+     "code": "card_issued",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:08.416113+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:08.366685+00:00",
+     "last_error": null
+    },
+    {
+     "id": "1100bacb-c50c-4a48-a24a-4ca6084276db",
+     "code": "card_status",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:08.415497+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "a***@example.test",
+     "created_at": "2026-12-24T23:02:08.360752+00:00",
+     "last_error": null
+    },
+    {
+     "id": "31dc4272-05cd-408d-940a-3f4c870ea5fb",
+     "code": "cardholder_magic_link",
+     "status": "sent",
+     "sent_at": "2026-12-24T23:02:08.41452+00:00",
+     "attempts": 1,
+     "category": "transactional",
+     "provider": null,
+     "to_masked": "b***@example.test",
+     "created_at": "2026-12-24T23:02:08.19213+00:00",
+     "last_error": null
+    }
+   ],
+   "suppressed": 0
+  }
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"games\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "plays": [],
+   "prizes": [
+    {
+     "id": "9be94758-4af5-47e6-abf7-7487e488440a",
+     "label": "Smoke prize",
+     "active": true,
+     "detail": null,
+     "weight": 1,
+     "created_at": "2026-12-24T23:00:53.617808+00:00"
+    }
+   ]
+  }
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"bugs\",\"p\":{}}": {
+  "ok": true,
+  "data": []
+ },
+ "POST /admin/investors {}": {
+  "ok": true,
+  "data": {
+   "library": {
+    "kinds": [
+     {
+      "key": "business_plan",
+      "items": [],
+      "label": "Business plan"
+     },
+     {
+      "key": "financial_forecast",
+      "items": [],
+      "label": "Financial forecast"
+     },
+     {
+      "key": "pitch_deck",
+      "items": [],
+      "label": "Pitch deck"
+     },
+     {
+      "key": "feature_decks",
+      "items": [],
+      "label": "Feature decks"
+     }
+    ]
+   },
+   "investors": [
+    {
+     "id": "557785aa-27ce-4761-854d-8efd5c867376",
+     "name": "Sample Investor",
+     "note": null,
+     "email": "investor@example.test",
+     "status": "active",
+     "created_at": "2026-12-24T23:07:16.293749+00:00",
+     "last_seen_at": "2026-12-25T00:45:01.89496+00:00"
+    }
+   ]
+  }
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"kpis\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "won": 0,
+   "chats": 3,
+   "leads": 3,
+   "visitors": 401,
+   "hot_leads": 1,
+   "cardholders": 2,
+   "first_reply_min": 0,
+   "new_cardholders": 2
+  }
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"money\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "promos": [
+    {
+     "pct": 20,
+     "code": "FORM20",
+     "used": 0,
+     "active": true,
+     "business": null,
+     "max_uses": null,
+     "expires_at": null
+    },
+    {
+     "pct": 10,
+     "code": "SMOKE10",
+     "used": 1,
+     "active": true,
+     "business": null,
+     "max_uses": 5,
+     "expires_at": null
+    }
+   ],
+   "invoices": [
+    {
+     "id": "fc24c5ac-5530-444a-a3bd-42c783559429",
+     "paid": 99.003746,
+     "txid": "sample_transaction",
+     "buyer": "ref@example.test",
+     "price": 100,
+     "token": "USDT",
+     "total": 99,
+     "number": "PB-000002",
+     "seller": "Alpha Co",
+     "network": "trc20",
+     "discount": 10,
+     "tax_rate": 10,
+     "issued_at": "2026-12-24T23:02:14.453327+00:00",
+     "tax_label": "Test tax",
+     "promo_code": "SMOKE10",
+     "tax_amount": 9,
+     "description": "Smoke offer",
+     "legal_entity": null,
+     "tax_included": false
+    },
+    {
+     "id": "c743640c-fdf1-4ff9-8609-a16f71aa3d5b",
+     "paid": 25.00289,
+     "txid": "sample_transaction",
+     "buyer": "amy@example.test",
+     "price": 25,
+     "token": "USDT",
+     "total": 25,
+     "number": "PB-000001",
+     "seller": "Alpha Co",
+     "network": "trc20",
+     "discount": 0,
+     "tax_rate": null,
+     "issued_at": "2026-12-24T23:02:11.811366+00:00",
+     "tax_label": null,
+     "promo_code": null,
+     "tax_amount": 0,
+     "description": "Smoke offer",
+     "legal_entity": null,
+     "tax_included": false
+    }
+   ],
+   "tax_rules": [
+    {
+     "label": "Test tax",
+     "active": true,
+     "region": "ZZ",
+     "included": false,
+     "rate_pct": 10,
+     "updated_at": "2026-12-24T23:02:13.993366+00:00"
+    }
+   ],
+   "businesses": [
+    {
+     "id": "dea657f3-82c3-4d99-aa2f-efe32705a11b",
+     "name": "Alpha Co",
+     "tax_region": "ZZ"
+    }
+   ]
+  }
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"referrals\",\"p\":{}}": {
+  "ok": true,
+  "data": [
+   {
+    "id": "8fdad558-034d-4b61-8f20-a0b4b743ded4",
+    "code": "render1",
+    "name": "Sample Partner",
+    "owed": {},
+    "paid": {},
+    "email": "partner@example.test",
+    "leads": 0,
+    "clicks": 0,
+    "orders": 0,
+    "status": "active",
+    "accounts": 0,
+    "rate_pct": 10,
+    "clicks_30": 0,
+    "created_at": "2026-12-24T23:07:16.293749+00:00",
+    "commissions": []
+   },
+   {
+    "id": "5f7c6b63-a494-423d-89cf-c4af9a44a393",
+    "code": "formp1",
+    "name": "Form Partner",
+    "owed": {},
+    "paid": {},
+    "email": null,
+    "leads": 0,
+    "clicks": 0,
+    "orders": 0,
+    "status": "active",
+    "accounts": 0,
+    "rate_pct": 5,
+    "clicks_30": 0,
+    "created_at": "2026-12-24T23:02:37.0929+00:00",
+    "commissions": []
+   },
+   {
+    "id": "f7613fc3-1c62-497d-beb6-3e103571a1a0",
+    "code": "smoke1",
+    "name": "Smoke Partner",
+    "owed": {
+     "USDT": 9
+    },
+    "paid": {},
+    "email": null,
+    "leads": 1,
+    "clicks": 1,
+    "orders": 1,
+    "status": "active",
+    "accounts": 1,
+    "rate_pct": 10,
+    "clicks_30": 1,
+    "created_at": "2026-12-24T23:00:53.617808+00:00",
+    "commissions": [
+     {
+      "at": "2026-12-24T23:02:14.453327+00:00",
+      "id": 1,
+      "base": 90,
+      "token": "USDT",
+      "amount": 9,
+      "status": "owed",
+      "paid_at": null,
+      "rate_pct": 10
+     }
+    ]
+   }
+  ]
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"reports\",\"p\":{}}": {
+  "ok": true,
+  "data": [
+   {
+    "day": "2026-12-25",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 199,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-24",
+    "chats": 3,
+    "leads": 3,
+    "visitors": 202,
+    "cardholders": 2
+   },
+   {
+    "day": "2026-12-23",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-22",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-21",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-20",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-19",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-18",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-17",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-16",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-15",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-14",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-13",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-12",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-11",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-10",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-09",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-08",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-07",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-06",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-05",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-04",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-03",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-02",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-12-01",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-11-30",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-11-29",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-11-28",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-11-27",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   },
+   {
+    "day": "2026-11-26",
+    "chats": 0,
+    "leads": 0,
+    "visitors": 0,
+    "cardholders": 0
+   }
+  ]
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"site_errors\",\"p\":{}}": {
+  "ok": true,
+  "data": [
+   {
+    "kind": "crash",
+    "count": 1,
+    "pages": [
+     "/fees"
+    ],
+    "last_at": "2026-12-24T23:02:22.305528+00:00",
+    "message": "TypeError: x is undefined for [email] [number]",
+    "first_at": "2026-12-24T23:02:22.305528+00:00",
+    "signature": "TypeError: x is undefined for [email] [number]"
+   }
+  ]
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"self_healing\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "note": "The site fixes what a whitelisted, reversible action can fix (a retry, a repair of a counter, clearing old limits). It cannot rewrite its own code: a code bug is filed as a bug report with the evidence. Money (card top-ups, the ledger, payouts, concierge payments) is never fixed automatically.",
+   "counts": {
+    "open": 0,
+    "escalated": 0,
+    "healed_7d": 0,
+    "attempts_7d": 0,
+    "healed_by_playbook_7d": 0
+   },
+   "server": {
+    "web_tag": null,
+    "disk_pct": null,
+    "cert_days": null,
+    "web_health": null,
+    "deployed_at": null,
+    "reported_at": null,
+    "previous_tag": null
+   },
+   "actions": [
+    {
+     "key": "rerun_job",
+     "kind": "db",
+     "label": "Run the failed job again",
+     "description": "The minute tick runs the failed job again at its next minute, once (never a money job)."
+    },
+    {
+     "key": "requeue_outbox",
+     "kind": "db",
+     "label": "Send failed emails again",
+     "description": "Emails that failed in the last day on a passing error (a timeout, a limit, the provider down) go back to the queue for one more try, once each."
+    },
+    {
+     "key": "purge_expired",
+     "kind": "db",
+     "label": "Clear expired limits",
+     "description": "Rate limit counts past their time are removed."
+    },
+    {
+     "key": "resync_sequences",
+     "kind": "db",
+     "label": "Repair id counters",
+     "description": "A table's id counter left behind its highest id (after a restore or a copy every insert failed with a duplicate key) is moved past it. Never lowers a counter."
+    },
+    {
+     "key": "recheck",
+     "kind": "db",
+     "label": "Wait and check again",
+     "description": "Nothing is changed: the problem is checked again after the wait (a single failure is often a passing hiccup)."
+    }
+   ],
+   "enabled": true,
+   "crawlers": {
+    "day": [],
+    "days": [],
+    "failing": [],
+    "last_minute": null
+   },
+   "incidents": [],
+   "playbooks": [
+    {
+     "id": "93c2c188-2dea-4a60-8674-9d5d3ec80eb2",
+     "key": "queue.outbox",
+     "title": "Send emails that failed on a passing error again",
+     "action": "requeue_outbox",
+     "source": "queue",
+     "builtin": true,
+     "enabled": true,
+     "failures": 0,
+     "successes": 0,
+     "action_kind": "db",
+     "last_run_at": null,
+     "action_label": "Send failed emails again",
+     "learned_from": "Reference platform hotfix of November 6: the email backlog",
+     "disabled_reason": null,
+     "consecutive_failures": 0
+    },
+    {
+     "id": "6bb95f0b-e2f3-4a7a-8a7a-da6f83babf7d",
+     "key": "site-error.wait",
+     "title": "Wait out a spike of browser crashes",
+     "action": "recheck",
+     "source": "site_error",
+     "builtin": true,
+     "enabled": true,
+     "failures": 0,
+     "successes": 0,
+     "action_kind": "db",
+     "last_run_at": null,
+     "action_label": "Wait and check again",
+     "learned_from": "Reference platform 5052: crash To dos grouped by error",
+     "disabled_reason": null,
+     "consecutive_failures": 0
+    },
+    {
+     "id": "b64b1e62-3027-4d48-a797-09378fef7528",
+     "key": "tick.sequences",
+     "title": "Repair id counters when a job fails with a duplicate key",
+     "action": "resync_sequences",
+     "source": "tick",
+     "builtin": true,
+     "enabled": true,
+     "failures": 0,
+     "successes": 0,
+     "action_kind": "db",
+     "last_run_at": null,
+     "action_label": "Repair id counters",
+     "learned_from": "Reference platform 0970: a sequence left at 1 after a copy made every insert fail",
+     "disabled_reason": null,
+     "consecutive_failures": 0
+    },
+    {
+     "id": "afb66212-b0dd-43a9-9b5b-af9bcb92ebe0",
+     "key": "tick.rerun",
+     "title": "Run a failed job again",
+     "action": "rerun_job",
+     "source": "tick",
+     "builtin": true,
+     "enabled": true,
+     "failures": 0,
+     "successes": 0,
+     "action_kind": "db",
+     "last_run_at": null,
+     "action_label": "Run the failed job again",
+     "learned_from": "Reference platform 0075: a run that failed once",
+     "disabled_reason": null,
+     "consecutive_failures": 0
+    }
+   ]
+  }
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"search_terms\",\"p\":{}}": {
+  "ok": true,
+  "data": [
+   {
+    "n": 2,
+    "q": "fees",
+    "hits": 3
+   },
+   {
+    "n": 1,
+    "q": "<script>alert(1)</script>",
+    "hits": 0
+   },
+   {
+    "n": 1,
+    "q": "usdt trc20",
+    "hits": 1
+   },
+   {
+    "n": 1,
+    "q": "zzzzqq",
+    "hits": 0
+   }
+  ]
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"gsc\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "link": {
+    "ctr": null,
+    "clicks": 0,
+    "status": "not_connected",
+    "position": null,
+    "property": null,
+    "last_error": null,
+    "sitemap_at": null,
+    "window_end": null,
+    "impressions": 0,
+    "connected_at": null,
+    "last_sync_at": null,
+    "window_start": null,
+    "account_email": null,
+    "last_error_at": null,
+    "sitemap_error": null,
+    "inspected_last": 0
+   },
+   "pages": [],
+   "vault": false,
+   "queries": [],
+   "rewrite": [],
+   "coverage": {},
+   "not_indexed": []
+  }
+ },
+ "POST /staff/read {\"tier\":\"super\",\"name\":\"staff\",\"p\":{}}": {
+  "ok": true,
+  "data": [
+   {
+    "id": "908e8351-3baf-4dd1-b8da-b6d437adf70e",
+    "name": "Owner",
+    "role": "super_admin",
+    "email": "owner@example.test",
+    "status": "active",
+    "enrolled": true,
+    "created_at": "2026-12-24T23:00:53.554338+00:00",
+    "last_seen_at": "2026-12-25T00:50:52.790417+00:00"
+   }
+  ]
+ },
+ "POST /staff/read {\"tier\":\"staff\",\"name\":\"card_status\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "at": "2026-12-25T00:51:05.905931+00:00",
+   "open": [],
+   "overall": 0,
+   "incidents": [],
+   "components": [
+    {
+     "key": "authorizations",
+     "days": [],
+     "name": "Card payments",
+     "note": null,
+     "status": "operational",
+     "uptime_90d": null
+    },
+    {
+     "key": "topups_btc",
+     "days": [],
+     "name": "Top-ups: Bitcoin",
+     "note": null,
+     "status": "operational",
+     "uptime_90d": null
+    },
+    {
+     "key": "topups_eth",
+     "days": [],
+     "name": "Top-ups: Ethereum",
+     "note": null,
+     "status": "operational",
+     "uptime_90d": null
+    },
+    {
+     "key": "topups_tron",
+     "days": [],
+     "name": "Top-ups: TRON",
+     "note": null,
+     "status": "operational",
+     "uptime_90d": null
+    },
+    {
+     "key": "topups_solana",
+     "days": [],
+     "name": "Top-ups: Solana",
+     "note": null,
+     "status": "operational",
+     "uptime_90d": null
+    },
+    {
+     "key": "topups_ton",
+     "days": [],
+     "name": "Top-ups: TON",
+     "note": null,
+     "status": "operational",
+     "uptime_90d": null
+    },
+    {
+     "key": "bot",
+     "days": [
+      {
+       "d": "2026-12-24",
+       "ok": 100
+      }
+     ],
+     "name": "Telegram bot",
+     "note": null,
+     "status": "operational",
+     "uptime_90d": 100
+    },
+    {
+     "key": "web",
+     "days": [
+      {
+       "d": "2026-12-24",
+       "ok": 100
+      }
+     ],
+     "name": "Website and account",
+     "note": null,
+     "status": "operational",
+     "uptime_90d": 100
+    },
+    {
+     "key": "concierge",
+     "days": [],
+     "name": "Concierge",
+     "note": null,
+     "status": "operational",
+     "uptime_90d": null
+    },
+    {
+     "key": "issuer",
+     "days": [
+      {
+       "d": "2026-12-24",
+       "ok": 100
+      }
+     ],
+     "name": "Card issuer",
+     "note": null,
+     "status": "operational",
+     "uptime_90d": 100
+    },
+    {
+     "key": "email",
+     "days": [
+      {
+       "d": "2026-12-24",
+       "ok": 100
+      }
+     ],
+     "name": "Email",
+     "note": null,
+     "status": "operational",
+     "uptime_90d": 100
+    }
+   ]
+  }
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"usage\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "caps": {
+    "ai": 500,
+    "chat": 3000,
+    "push": 5000,
+    "email": 5000,
+    "campaign": 2000
+   },
+   "days": [
+    {
+     "day": "2026-12-24",
+     "meter": "ai",
+     "units": 3,
+     "refused": 0
+    },
+    {
+     "day": "2026-12-24",
+     "meter": "campaign",
+     "units": 1,
+     "refused": 0
+    },
+    {
+     "day": "2026-12-24",
+     "meter": "chat",
+     "units": 4,
+     "refused": 0
+    },
+    {
+     "day": "2026-12-24",
+     "meter": "email",
+     "units": 32,
+     "refused": 0
+    },
+    {
+     "day": "2026-12-24",
+     "meter": "push",
+     "units": 1,
+     "refused": 0
+    }
+   ],
+   "today": {}
   }
  },
  "POST /investor/home {}": {

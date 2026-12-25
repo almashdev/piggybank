@@ -62,3 +62,7 @@ test('a shortcut on the icon that starts the app is asked for once', () => {
 test('an error is reported to our own site, never from the sample build', () => {
   assert.match(read('index.ts'), /if \(!isSample\) startErrorReports\(\{ url: 'https:\/\/piggybank\.cards\/api\/track'/);
 });
+test("the native code of the app's own modules is in the repository and in the store build", () => {
+  // "ios/" without the first slash also hid modules/<name>/ios
+  for (const f of ['.gitignore', '.easignore']) assert.doesNotMatch(read(f), /^(ios|android)\/?$/m, f);
+});

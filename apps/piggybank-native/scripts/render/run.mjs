@@ -126,6 +126,9 @@ async function every(size, each, extra = {}) {
   }));
 }
 
+// The calls that only read, as the app makes them (every other POST changes something).
+const READ = /^\/(staff\/(read|learn\/section)|account\/(read|business|concierge|invoice|referral|settings|support\/log|confirm\/get)|admin\/(academy|accounting|cards\/simulator|deck|emails|investors)|investor\/(home|updates)|partner\/page|auth\/options|public\/(shell|search))$/;
+
 if (mode === 'look') {
   for (const size of arg('size', ['se', 'phone', 'max', 'large', 'side', ...DUO, 'duolarge', 'duoopenlarge', 'ipad', 'land', 'split', 'slide'].join()).split(',')) {
     fs.mkdirSync(path.join(OUT, size, 'first'), { recursive: true }); console.log(size);
@@ -176,6 +179,7 @@ if (mode === 'fold') {
     g = await open(first, 'card'); await page(g, 'card', 'AccountTopup', {}); await g.getByText('BTC', { exact: true }).first().click(); await g.waitForTimeout(400); const step = await words(g); await walk(g, 'the step of a top-up', async () => ((await words(g)).includes('Which coin do you send?') || !step ? 'back at the first step' : null));
     console.log(`${[first, ...then].join(', ')}: done`);
   }
+  const g = await open('duoopen', 'explore', { store: { 'ss.piggybank.consent': '' } }); await quiet(g); const n = await g.getByRole('button', { name: 'Decline' }).count(); check('the cookie question stands once on an open phone', n === 1, `${n} times`); await g.context().close();
   console.log(`${passed.length} checks passed`);
 }
 
@@ -214,12 +218,11 @@ if (mode === 'record') {
   // The answers of the sample build (src/demo): what the sample server says to every screen, with no key, token or address of this
   // machine, and the list of links the Simulator pictures open (scripts/shots/screens.json).
   const APP = path.join(import.meta.dirname, '../..'), all = {}, bare = '/api/m/v1', LONG = 30, refused = new Set();
-  const READS = /^\/(staff\/read|staff\/search|account\/(home|cards|spend|txs|tx|funding|rewards|tier|refer|board|security|cases|physical|concierge|business|invoice|settings|supportlog|checks|evidence|disputes)|admin\/[a-z-]+|investor\/(home|updates)|partner[a-z/]*|public\/(shell|search))$/;
   const short = (v) => (Array.isArray(v) ? v.slice(0, LONG).map(short) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, short(x)])) : v);
   const route = async (r) => {
     const q = r.request(), u = new URL(q.url()), p = u.pathname.slice(bare.length), a = await r.fetch(), j = await a.json().catch(() => null);
-    if (j?.ok && (q.method() === 'GET' ? !/^\/public\/key/.test(p) : READS.test(p))) all[`${q.method()} ${p}${u.search} ${q.postData() ?? ''}`.trim()] ??= short(j);
-    else if (j && !j.ok && (q.method() === 'GET' || READS.test(p)) && !/^\/(staff\/me|investor)/.test(p)) refused.add(`${p} ${(q.postData() ?? '').slice(0, 80)}: ${j.error}`);
+    if (j?.ok && (q.method() === 'GET' ? !/^\/public\/key/.test(p) : READ.test(p))) all[`${q.method()} ${p}${u.search} ${q.postData() ?? ''}`.trim()] ??= short(j);
+    else if (j && !j.ok && (q.method() === 'GET' || READ.test(p)) && !/^\/(staff\/me|investor)/.test(p)) refused.add(`${p} ${(q.postData() ?? '').slice(0, 80)}: ${j.error}`);
     await r.fulfill({ response: a });
   };
   // the cardholder first, so the shared pages are hers; then the screens other accounts own
@@ -247,11 +250,12 @@ if (mode === 'links') {
   for (const size of arg('size', 'phone,duoopen').split(',')) {
     fs.mkdirSync(path.join(OUT, `links-${size}`), { recursive: true });
     const [w, h, , safe] = SIZES[size], cx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, colorScheme: 'dark' }), g = await cx.newPage(); g.errs = []; g.on('pageerror', (e) => g.errs.push(`page error: ${e.message.slice(0, 160)}`));
+    g.on('console', (m) => { if (/^sample build: no answer for/.test(m.text()) && !/ \/(public\/(track|key)|staff\/push|push)/.test(m.text())) g.errs.push(m.text().slice(0, 200)); });
     await g.route((u) => u.pathname.startsWith('/api/') || u.hostname !== '127.0.0.1', (r) => { g.errs.push(`asked the network: ${r.request().url().slice(0, 90)}`); return r.abort(); });
     await edges(g, safe); await g.goto(BASE); await g.waitForFunction(() => globalThis.__app?.nav.isReady()); await g.waitForTimeout(500);
     for (const s of list) {
       g.errs.length = 0; await g.evaluate((u) => globalThis.__tap(u), `/${s.path}`); await quiet(g, 3000); const t = await words(g);
-      check(`${size} ${s.name}`, !/did not open|sample build|Try again|not in the app yet|Page not found|Sign in with the link|Sign in to|No connection/i.test(t) && t.trim().length > 40, `shows "${(/.*(did not open|sample build|Try again|Page not found|Sign in with|No connection).*/i.exec(t)?.[0] ?? t.slice(0, 60)).replace(/\n/g, ' ')}"`);
+      check(`${size} ${s.name}`, !/did not open|sample build|Try again|not in the app yet|Page not found|Welcome to PiggyBank|Team sign-in|No connection/.test(t) && t.trim().length > 40, `shows "${(/.*(did not open|sample build|Try again|Page not found|Welcome to PiggyBank|Team sign-in|No connection).*/.exec(t)?.[0] ?? t.slice(0, 60)).replace(/\n/g, ' ')}"`);
       note(`${size} ${s.name}`, g.errs); await g.screenshot({ path: path.join(OUT, `links-${size}`, `${s.name}.png`) });
     }
     await cx.close();
@@ -317,8 +321,7 @@ if (mode === 'shots') {
 
 if (mode === 'tap') {
   // Every control once. A write is answered with a plain refusal here, so a tap changes nothing and still has to say something.
-  const READ = /\/(staff\/read|account\/(home|cards|spend|txs|tx|funding|rewards|tier|refer|board|security|cases|physical|concierge|business|invoice|settings|supportlog|checks|confirm|evidence|disputes)|admin\/[a-z-]+|investor\/(home|updates)|partner[a-z/]*|public\/(shell|search|track|key))$/;
-  const route = async (r) => { const q = r.request(), u = new URL(q.url()).pathname; if (q.method() === 'GET' || READ.test(u)) return r.continue(); return r.fulfill({ status: 200, json: { ok: false, code: 'refused', error: 'Refused by the test.' } }); };
+  const route = async (r) => { const q = r.request(), u = new URL(q.url()).pathname; if (q.method() === 'GET' || READ.test(u.slice('/api/m/v1'.length))) return r.continue(); return r.fulfill({ status: 200, json: { ok: false, code: 'refused', error: 'Refused by the test.' } }); };
   let taps = 0; const dead = [];
   const controls = (g) => g.evaluate(() => { for (const e of document.querySelectorAll('[data-tap]')) e.removeAttribute('data-tap'); const vis = (e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('[aria-hidden=true]')) return false; return true; }; let i = 0; return [...document.querySelectorAll('button,[role=button],[role=link],[role=radio],[role=checkbox],[role=switch],input[type=checkbox]')].filter((e) => vis(e) && !e.closest('[role=tablist]')).map((e) => { e.setAttribute('data-tap', String(i)); return { i: i++, label: (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 60), off: e.getAttribute('aria-disabled') === 'true' || e.disabled, chosen: e.getAttribute('aria-checked') === 'true' || e.getAttribute('aria-selected') === 'true' }; }); });
   const state = (g) => g.evaluate(() => { const n = globalThis.__app.nav; return JSON.stringify(n.getRootState(), (k, v) => (k === 'key' ? undefined : v)).length + '|' + document.getElementById('root').parentElement.innerText + '|' + document.getElementById('root').innerHTML.replace(/ data-tap="\d+"/g, '') + '|' + document.querySelectorAll('[aria-checked=true],[aria-selected=true],[aria-expanded=true],input:checked').length + '|' + (globalThis.__alerts?.length ?? 0) + '|' + (globalThis.__shared?.length ?? 0) + '|' + (globalThis.__opened?.length ?? 0) + '|' + scrollY; });

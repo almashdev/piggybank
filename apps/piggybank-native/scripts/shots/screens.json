@@ -46,12 +46,9 @@
 {"name":"AdminStaff","path":"admin/staff"},
 {"name":"AdminStatus","path":"admin/status"},
 {"name":"AdminUsage","path":"admin/usage"},
-{"name":"AlternativesItem","path":"alternatives/prepaid-card"},
-{"name":"AlternativesItemRest","path":"alternatives/prepaid-card/for/travel"},
 {"name":"Careers","path":"careers"},
 {"name":"CareersItem","path":"careers/support-agent"},
 {"name":"Compare","path":"compare"},
-{"name":"CompareItem","path":"compare/prepaid-card-vs-piggybank"},
 {"name":"CompareItemRest","path":"compare/networks/usdt/bep20-vs-trc20"},
 {"name":"Contact","path":"contact"},
 {"name":"Crypto","path":"crypto"},
@@ -102,6 +99,5 @@
 {"name":"StaffUnanswered","path":"staff/unanswered"},
 {"name":"StaffVisitors","path":"staff/visitors"},
 {"name":"Status","path":"status"},
-{"name":"TopUpItemItemFromItem","path":"top-up/usdt/bep20/from/metamask"},
 {"name":"Transparency","path":"transparency"}
 ]

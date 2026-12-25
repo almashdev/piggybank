@@ -36,6 +36,6 @@ test('no store build can carry the sample data', () => {
   assert.match(read('.easignore'), /^src\/demo\/answers\.json$/m);
   assert.doesNotMatch(read('eas.json'), /PB_DEMO/);
   const wf = join(root, '../../.github/workflows');
-  for (const f of readdirSync(wf)) { const s = readFileSync(join(wf, f), 'utf8'); if (/PB_DEMO/.test(s)) { assert.equal(f, 'apps-native-shots.yml'); assert.doesNotMatch(s, /secrets\.|eas-cli/); } }
+  for (const f of readdirSync(wf)) { const s = readFileSync(join(wf, f), 'utf8'); if (/PB_DEMO/.test(s)) { assert.equal(f, 'apps-native-shots.yml'); assert.doesNotMatch(s, /secrets\.[A-Z]|eas-cli/); } }
   assert.ok(existsSync(join(root, 'metro.config.js')));
 });

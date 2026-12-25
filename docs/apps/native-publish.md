@@ -1,8 +1,8 @@
 # PiggyBank app: publish steps
 
 The app is `apps/piggybank-native`. CI type-checks it, runs its tests and checks its contract with the site on every run
-(`native` job). The two workflows that build it are started by hand only: `apps-native-check` (proves it compiles, no keys)
-and `apps-native` (store build).
+(`native` job). The workflows that build it are started by hand only: `apps-native-check` (proves it compiles, no keys),
+`apps-native-shots` (pictures of every screen on Simulators and an emulator, no keys) and `apps-native` (store build).
 
 ## What is ready
 
@@ -27,9 +27,9 @@ another company's account. Claude never types a password, a key or a code: paste
 
 ## Build and submit (Claude, once the steps above are done)
 
-1. Run the workflow `apps-native-check`. Both jobs must be green.
+1. Run the workflow `apps-native-check`. Both jobs must be green. Run `apps-native-shots` and look at the pictures, the iPhone Duo first.
 2. Run the workflow `apps-native` with platform `all`. It makes signed builds; the build service counts the build number up by itself.
-3. On a real iPhone and a real Android phone from TestFlight and the Play internal track: sign in, turn alerts on (one arrives at once and shows the pig icon), open a link from an email, freeze from the icon's shortcut, see card details, leave the app and come back (the cover, then Face ID), and use the phone at its largest text size.
+3. On a real iPhone and a real Android phone from TestFlight and the Play internal track: sign in, turn alerts on (one arrives at once and shows the pig icon), open a link from an email, freeze from the icon's shortcut with the app closed and with it open, see card details, leave the app and come back (the cover, then Face ID), and use the phone at its largest text size.
 4. Run `apps-native-check` with the widget ticked, then make one internal build with `PB_WIDGET=1`. Turn the widget on for the stores only when it has shown the card, the hidden balance and the signed-out words on both phones.
 5. Make the demo account (`apps/piggybank-native/scripts/demo-account.mjs`, staging only). The store build talks to the live site, so the review account on the live site is made by the owner: sign in once with an email address you own, set a password in Settings, and type both into the sign-in fields of the two consoles.
 6. Copy the words and pictures from `apps/piggybank-native/store`. The privacy answers are in `privacy-labels.md` and `data-safety.md`. Check the pack with `node node_modules/@almash/kit/bin/native-store-check.mjs`.
