@@ -84,6 +84,9 @@ select test.eq('and a sender that died, after five minutes', pg_temp.due('rf onc
 select app.tg_outbox_done((select id from pb.tg_message where body = 'rf once'), true, 5);
 select test.eq('sent is sent', pg_temp.due('rf once'), 0::bigint);
 
+select app.tg_inbound('{"update_id":840077,"chat_id":840001,"user_id":840001,"message_id":1,"text":"/start login_abcdefgh12345678","first_name":"Rf"}');
+select test.eq('the code of a bot link is not kept in the conversation', (select body from pb.tg_message where update_id = 840077), '/start');
+
 -- ---------------------------------------------------------------- 13. an email is done when it is queued, not when it is read
 insert into pb.comms_mail (code, to_address, vars, dedupe) values ('card_security', 'rf-mail@example.test', '{}', 'rf:c');
 insert into pb.card_mail (cardholder_id, code, vars, dedupe) values (pg_temp.c('dep')::uuid, 'card_security', '{}', 'rf:h');

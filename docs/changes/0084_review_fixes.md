@@ -11,6 +11,7 @@ Money
 
 Messages
 - A Telegram message is claimed by one sender (`tg_message.claimed_at`). It is offered again after a failure, or after 5 minutes when the sender died.
+- The one-time code behind a bot link is no longer kept in the conversation the team reads: it shows `/start`.
 - Emails the database asks for (`comms_mail`, `card_mail`, `staff_mail`) are marked as sent after they are in the outbox (`app.mail_queued`), not when they are read.
 
 Deletion

@@ -938,6 +938,8 @@ try {
           ok(`${name} at ${w}px has no sideways scroll`, m.over <= 1, `${m.over}px too wide: ${m.wide.join(' ')}`);
           // accessibility: axe, WCAG 2 A and AA, serious and critical findings fail the run
           await pg.addScriptTag({ content: AXE_SRC });
+          // a bar that is still fading in has no colours to measure yet
+          await pg.evaluate(() => Promise.race([Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished)), new Promise((r) => { setTimeout(r, 4000); })]));
           const bad = await pg.evaluate(async () => (await globalThis.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => `${x.id} x${x.nodes.length}`));
           ok(`${name} at ${w}px has no serious accessibility problem (axe)`, bad.length === 0, bad.join(', '));
         }

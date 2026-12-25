@@ -67,6 +67,10 @@ create or replace function app.tg_outbox_due(p_limit integer default 20) returns
 $$;
 select pg_temp.patch_fn('app.tg_outbox_done(bigint,boolean,bigint,text)', $o$error = left(p_error, 300)$o$, $n$error = left(p_error, 300), claimed_at = null$n$);
 
+-- The code behind a bot link (a sign-in, a visit) is used once and tells the team nothing: the conversation keeps "/start" only.
+select pg_temp.patch_fn('app.tg_inbound(jsonb)', $o$values (v_chat, 'in', v_text, v_update,$o$, $n$values (v_chat, 'in', case when v_text ~ '^/start\s' then '/start' else v_text end, v_update,$n$);
+update pb.tg_message set body = '/start' where direction = 'in' and body ~ '^/start\s';
+
 -- The three lists of emails the database asks for (cards, team, notices): the same rule. The outbox has a dedupe key, so a second try sends nothing twice.
 alter table pb.comms_mail add column claimed_at timestamptz;
 alter table pb.card_mail add column claimed_at timestamptz;
