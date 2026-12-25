@@ -137,3 +137,5 @@
 .portal dialog.aksr[open] { flex-direction: column; background: transparent; } .portal .aksr__panel { flex: 0 1 auto; min-height: 0; }
 @media (max-width: 47.99rem) { .portal dialog.aksr[open] { background: var(--surface); } }
 .portal dialog.aksr .akbr-float { position: static; flex: none; align-self: flex-start; margin: var(--s-2); min-height: 44px; padding: 0 var(--s-4); border: 1px solid var(--line-strong); border-radius: 999px; color: var(--text); background: var(--ink-3); box-shadow: none; } .portal dialog.aksr .akbr-float span { position: static; width: auto; height: auto; clip: auto; clip-path: none; }
+/* The push switch sits between a line of text and a list: room on both sides */
+.portal .push-toggle { margin: var(--s-2) 0 var(--s-4); }

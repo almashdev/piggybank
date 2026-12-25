@@ -39,7 +39,7 @@ export function PushToggle({ publicKey, as }: { publicKey: string; as: 'cardhold
   if (state === 'unknown') return null;
   if (state === 'unsupported') return <p className="muted">This browser does not support push notices.</p>;
   if (state === 'blocked') return <p className="muted">Notices are blocked for this site in your browser settings.</p>;
-  return (<div>
+  return (<div className="push-toggle">
     {state === 'on' ? <><p className="ok-note">Push notices are on in this browser.</p><button type="button" className="btn btn--sm" onClick={turnOff}>Turn notices off</button></>
       : <button type="button" className="btn btn--sm" onClick={turnOn}>Turn on push notices</button>}
     {note && <p className="alert" role="alert">{note}</p>}
