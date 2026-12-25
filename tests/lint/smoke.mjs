@@ -977,7 +977,7 @@ try {
     await browser.close();
   }
   // REQ-079: one person's whole life with the bot, through the webhook
-  const life = await botLife({ BASE, get, submit, jar, sql, ok, hook: (b) => hook(b, WEBHOOK_SECRET), signed, secret: WEBHOOK_SECRET, logFile: TG_LOG, tick: () => get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } }) });
+  const life = await botLife({ BASE, get, submit, jar, sql, ok, hook: (b) => hook(b, WEBHOOK_SECRET), signed, secret: WEBHOOK_SECRET, logFile: TG_LOG, biz: bizJar, tick: () => get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } }) });
   page = await get('/admin/telegram');
   ok('the Admin page of the bot shows its groups', page.status === 200 && page.body.includes('Test group'), String(page.status));
   r = await submit('/admin/telegram', page.body, (f) => f.includes('Set it now'), {});
@@ -1060,8 +1060,9 @@ try {
     sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
     const small = await crawl({ browser, base: BASE, cookies, widths: [320], paths: ['/staff', '/staff/leads', '/staff/cardholders', '/staff/shipments', '/staff/cases', '/admin', '/admin/cards', '/admin/settings', '/admin/social', '/admin/accounting', '/admin/emails', ...desk] });
     ok('the dense pages fit the smallest phone, 320 wide', small.length === 0, `${small.length} faults\n    ${small.slice(0, 40).join('\n    ')}`);
-    const pops = [...await popups({ browser, base: BASE, cookies, path: '/staff', open: STAFF_POPUPS }), ...await popups({ browser, base: BASE, cookies: [['pb_acct_dev', rich.jar]], path: '/account', open: STAFF_POPUPS.slice(2) })];
-    ok('Report a bug, What is new and Guide me open inside the window in words that can be read', pops.length === 0, `${pops.length} faults\n    ${pops.slice(0, 20).join('\n    ')}`);
+    const pops = [...await popups({ browser, base: BASE, cookies, path: '/staff', open: STAFF_POPUPS }), ...await popups({ browser, base: BASE, cookies: [['pb_acct_dev', rich.jar]], path: '/account', open: STAFF_POPUPS.slice(2) }),
+      ...await popups({ browser, base: BASE, cookies, path: `/staff/cardholders/${sql("select id from pb.cardholder where telegram_user_id = 555010200")}`, open: [[null, '.akdc']] })];
+    ok('Report a bug, What is new, Guide me and Please check open inside the window in words that can be read', pops.length === 0, `${pops.length} faults\n    ${pops.slice(0, 20).join('\n    ')}`);
     // the search pop-up: Report a bug is part of the box, never a pill over the results or the menu
     for (const width of [375, 1440]) {
       const c = await browser.newContext({ viewport: { width, height: 812 } }); await c.addCookies(cookies.map(([name, value]) => ({ name, value, url: BASE })));

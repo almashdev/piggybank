@@ -30,3 +30,7 @@ html .gm-card { box-shadow: 0 0 0 1px var(--line-strong), 0 12px 32px rgb(0 0 0 
 html dialog.aknew .akbr-float, html body:has(.gm-menu) .akbr-float { display: none; }
 html .ckbar :is(.ckbar__ok, .ckbar__quiet) { min-height: 44px; } html .ckbar .ckbar__ok { border-radius: var(--r-pill); }
 .portal .menu__tools .btn { min-height: 44px; }
+/* "Please check" on a record: a dark box with a coloured edge, so its answers (this brand's light-on-dark buttons and fields) can be read */
+:root { --akdc-ink: var(--text); --akdc-muted: var(--text-2); --akdc-warn: var(--coin); --akdc-warn-bg: var(--ink-2); --akdc-block: var(--bad); --akdc-block-bg: var(--ink-2); --akdc-line: var(--line-strong); --akdc-focus: var(--coin); }
+html .akdc { border-width: 1px; box-shadow: none; } html .akdc-btn { background: transparent; border-radius: var(--r-pill); font-weight: 650; }
+html .lr .lr-slide ul { padding-left: 1.25rem; }

@@ -21,7 +21,7 @@ export default async function Page() {
   if (d.businesses.length === 0) return (<><p className="kicker">Business</p><h1>No business on this account</h1><p className="lead">This page is for partner businesses. Ask PiggyBank to add your email to your business.</p><p><Link href="/account">Back to your account</Link></p></>);
   const wait = d.requests.filter((r) => r.status === 'requested').sort((x, y) => x.created_at.localeCompare(y.created_at)), rest = d.requests.filter((r) => r.status !== 'requested'), sales = salesByMonth(inv);
   const one = (r: Req) => (<div className="card" key={r.id} style={{ marginBottom: 12 }}>
-    <h3>{r.offer}</h3><p className="muted">{`${r.who} · ${r.status === 'requested' ? `waiting ${waited(r.created_at)}` : `${r.status}, ${longDate(r.created_at)}`}${r.pay_amount ? ` · ${Number(r.pay_amount).toFixed(6)} ${routeName(r.token ?? '', r.network ?? '')}` : ''}`}</p>{details(r) && <p>{details(r)}</p>}{r.note && <p className="bubble">{r.note}</p>}
+    <h3>{r.offer}</h3><p className="muted">{`${r.who ?? 'A cardholder'} · ${r.status === 'requested' ? `waiting ${waited(r.created_at)}` : `${r.status}, ${longDate(r.created_at)}`}${r.pay_amount ? ` · ${Number(r.pay_amount).toFixed(6)} ${routeName(r.token ?? '', r.network ?? '')}` : ''}`}</p>{details(r) && <p>{details(r)}</p>}{r.note && <p className="bubble">{r.note}</p>}
     {r.status === 'requested' && r.promo_code && <p className="hint">{`Promo code ${r.promo_code} is on this request: its discount comes off the price you enter.`}</p>}
     {r.status === 'requested' && (d.routes.length ? <>
       <ActionForm action={bizQuoteAction} submit="Send quote" small><input type="hidden" name="request" value={r.id} />

@@ -28,7 +28,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       {Number(i.discount) > 0 && <tr><th scope="row">Discount{i.promo_code ? ` (${i.promo_code})` : ''}</th><td>{`-${n(i.discount)} ${i.token}`}</td></tr>}
       {i.tax_label && <tr><th scope="row">{i.tax_label} {Number(i.tax_rate)}%{i.tax_included ? ' (included in the price)' : ''}</th><td>{`${n(i.tax_amount)} ${i.token}`}</td></tr>}
       <tr><th scope="row">Total</th><td><strong>{`${n(i.total)} ${i.token}`}</strong></td></tr>
-      <tr><th scope="row">Paid</th><td className="mono">{paidWith(i).text}{paidWith(i).crypto && <small>The last digits are the remainder that matched your payment to this order.</small>}</td></tr>
+      <tr><th scope="row">Paid</th><td className={paidWith(i).crypto ? 'mono' : undefined}>{paidWith(i).text}{paidWith(i).crypto && <small>The last digits are the remainder that matched your payment to this order.</small>}</td></tr>
       {i.txid && <tr><th scope="row">Transaction</th><td className="mono" style={{ overflowWrap: 'anywhere' }}>{i.txid}</td></tr>}
     </tbody></table>
     <p className="hint">To keep a copy, use your browser&apos;s Print and choose Save as PDF.</p>

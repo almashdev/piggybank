@@ -63,7 +63,7 @@ export function popupFaults(sel) {
   }
   return out;
 }
-/** Opens the pop-ups that no page shows by itself: Report a bug, What's new and Guide me, on a phone and on a wide screen. */
+/** Opens the pop-ups that no page shows by itself: Report a bug, What's new and Guide me, on a phone and on a wide screen. A box that is open from the start has no button (null). */
 export async function popups({ browser, base, cookies, path, open, widths = [375, 1440] }) {
   const faults = [];
   for (const w of widths) for (const [button, sel] of open) {
@@ -72,8 +72,9 @@ export async function popups({ browser, base, cookies, path, open, widths = [375
     const pg = await ctx.newPage();
     try {
       await pg.goto(base + path, { waitUntil: 'load' }); await pg.waitForTimeout(500); await pg.keyboard.press('Escape');
-      const menu = pg.locator('.menu-btn:visible'); if (await menu.count()) await menu.first().click();
-      await pg.getByRole('button', { name: button }).and(pg.locator(':visible')).first().click({ timeout: 4000 }); await pg.waitForTimeout(500);
+      if (button) { const menu = pg.locator('.menu-btn:visible'); if (await menu.count()) await menu.first().click();
+      await pg.getByRole('button', { name: button }).and(pg.locator(':visible')).first().click({ timeout: 4000 }); await pg.waitForTimeout(500); }
+      else await pg.locator(sel).first().scrollIntoViewIfNeeded();
       faults.push(...(await pg.evaluate(popupFaults, sel)).map((x) => `${path} at ${w}: ${x}`));
     } catch (e) { faults.push(`${path} at ${w}: ${sel}: ${String(e.message).split('\n')[0]}`); }
     await ctx.close();

@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { signInitData } from '../../src/integrations/telegram/webapp.ts';
 
-export async function botLife({ BASE, get, submit, jar, sql, ok, hook, signed, tick, secret, logFile }) {
+export async function botLife({ BASE, get, submit, jar, sql, ok, hook, signed, tick, secret, logFile, biz }) {
   const ME = 555010200, PIN = '482916';
   const log = () => (existsSync(logFile) ? readFileSync(logFile, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
   let update = 920000;
@@ -157,8 +157,15 @@ export async function botLife({ BASE, get, submit, jar, sql, ok, hook, signed, t
   await tap(a, /Smoke offer/); a = await say('Two people on Friday');
   const cg = sql(`select id from pb.concierge_request where cardholder_id = '${holder}'`);
   ok('bot life: a request is made with the words', sql(`select note from pb.concierge_request where id = '${cg}'`) === 'Two people on Friday', words(a));
-  sql(`update pb.concierge_request set status = 'quoted', amount = 20, token = 'USDT', network = 'trc20', address = 'TEST-RECEIVING-ADDRESS-000001', pay_amount = 20.0077, quoted_at = now(), expires_at = now() + interval '1 day' where id = '${cg}'`);
-  from = log().length; await tick(); a = log().slice(from).filter((x) => x.chatId === ME);
+  // the business sends the price from its own page: this person has no email address, which used to end in "Something went wrong"
+  jar.set('pb_acct_dev', biz);
+  let desk = await get('/account/business');
+  ok('bot life: the business sees a request from a person without an email in words', desk.body.includes('Two people on Friday') && !/>null ·/.test(desk.body));
+  from = log().length;
+  desk = await submit('/account/business', desk.body, (f) => f.includes(cg) && f.includes('name="amount"'), { amount: '20', route: 'USDT/trc20' });
+  ok('bot life: the business sends its price without an error', !desk.body.includes('Something went wrong') && sql(`select status from pb.concierge_request where id = '${cg}'`) === 'quoted', String(desk.status));
+  jar.set('pb_acct_dev', mine);
+  await tick(); a = log().slice(from).filter((x) => x.chatId === ME);
   ok('bot life: the price comes to the chat', !!find(a, 'See and pay'), JSON.stringify(a).slice(0, 500));
   a = await tap(a, 'See and pay'); a = await tap(a, 'Pay from balance'); a = await tap(a, /^Pay/);
   ok('bot life: and is paid from the balance after Confirm', sql(`select status from pb.concierge_request where id = '${cg}'`) === 'paid', words(a));

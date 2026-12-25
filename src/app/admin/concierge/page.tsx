@@ -24,7 +24,7 @@ export default async function Page() {
       <ul>{a.addresses.map((x) => <li key={x.token + x.network} className="mono">{routeName(x.token, x.network)}: {x.address}</li>)}</ul>
       {me?.role === 'super_admin' && <Do tier="super" name="pay_address_set" path={P} submit="Save address"><input className="input" name="token" aria-label="Token" placeholder="USDT" required /><input className="input" name="network" aria-label="Network" placeholder="trc20" required /><input className="input" name="address" aria-label="Address (empty removes it)" placeholder="address" /></Do>}</section>
     <h2>Requests</h2>
-    <Table rows={a.requests} rowKey={(r) => r.id} empty="No requests yet." cols={[{ label: 'When', cell: (r) => when(r.created_at) }, { label: 'Offer', cell: (r) => r.offer }, { label: 'Business', cell: (r) => r.business }, { label: 'From', cell: (r) => r.who },
+    <Table rows={a.requests} rowKey={(r) => r.id} empty="No requests yet." cols={[{ label: 'When', cell: (r) => when(r.created_at) }, { label: 'Offer', cell: (r) => r.offer }, { label: 'Business', cell: (r) => r.business }, { label: 'From', cell: (r) => r.who ?? 'A cardholder' },
       { label: 'Status', cell: (r) => <Badge s={r.status} /> }, { label: 'To pay', cell: (r) => (r.pay_amount ? `${Number(r.pay_amount).toFixed(6)} ${routeName(r.token ?? '', r.network ?? '')}` : '') },
       { label: 'Paid from', cell: (r) => (r.status !== 'paid' ? '' : !['balance', 'points', 'mixed'].includes(r.paid_from ?? '') ? 'Crypto' : r.refund_waiting ? `Card ${r.paid_from}. Refund waits for a second Admin` : <span className="row">Card {r.paid_from}<Do tier="admin" name="card_concierge_refund" path={P} set={{ id: r.id }} submit="Refund" /></span>) }]} />
     <h2>Payment ledger</h2>
