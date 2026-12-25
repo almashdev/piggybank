@@ -16,7 +16,6 @@ export const staffApi = {
   attempt: (slug: string, answers: number[]) => c.post<{ correct: number; total: number; score_bps: number; passed: boolean }>('/staff/learn/attempt', { slug, answers }),
   seen: (lesson: string) => c.post<{ ok: boolean }>('/staff/learn/seen', { lesson }),
   file: (kind: 'evidence' | 'social', id: string) => c.post<{ type: string; name: string; base64: string }>('/staff/file', { kind, id }),
-  media: (id: string, base64: string) => c.post<{ done: string }>('/staff/social/media', { id, base64 }),
   mediaRemove: (id: string) => c.post<{ done: string }>('/staff/social/media', { id, remove: true })
 };
 

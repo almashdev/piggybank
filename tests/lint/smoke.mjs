@@ -12,7 +12,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
-import { createHash, createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { runAudit } from '@almash/kit/src/seo/audit.ts';
 import { rankItems } from '@almash/kit/src/search/rank.ts';
 import { codeAt } from '@almash/kit/src/auth/totp.ts';
@@ -438,6 +438,18 @@ try {
   const evId = sql(`select id from pb.dispute_evidence where dispute_id = '${dispId}' limit 1`);
   const evGet = await get(`/account/evidence/${evId}`);
   ok('the owner downloads it with no sniffing and no framing', evGet.status === 200 && evGet.headers.get('x-content-type-options') === 'nosniff' && /attachment/.test(evGet.headers.get('content-disposition') ?? ''));
+  // REQ-112: a file has the key its device made. Sent again after a lost answer it is stored once, and only for its owner.
+  const once = (path, key, fields, name, bytes, headers) => { const fd = new FormData(); for (const [k, v] of Object.entries(fields)) fd.set(k, v); fd.set('file', new Blob([bytes], { type: 'image/png' }), name); return get(path, { method: 'POST', body: fd, headers: { origin: BASE, 'idempotency-key': key, ...headers } }); };
+  const evCount = () => sql(`select count(*) from pb.dispute_evidence where dispute_id = '${dispId}'`), k1 = randomUUID(), k2 = randomUUID();
+  const e1 = await once('/account/evidence', k1, { id: dispId, label: 'Chat' }, 'file.png', png), e2 = await once('/account/evidence', k1, { id: dispId, label: 'Chat' }, 'file.png', png);
+  ok('evidence sent twice with one key is stored once, with the same answer', e1.status === 200 && e2.body === e1.body && evCount() === '2', `${e1.status} ${e2.status} ${evCount()}`);
+  const phone = { authorization: `Bearer ${jar.get('pb_acct_dev')}`, 'x-pb-build': '99', cookie: '' };
+  const m1 = await once('/api/m/v1/account/evidence/add', k2, { id: dispId, label: 'From the phone' }, 'x.png', png, phone), m2 = await once('/api/m/v1/account/evidence/add', k2, { id: dispId, label: 'From the phone' }, 'x.png', png, phone);
+  ok('the phone sends a file as a form, and twice is once', m1.status === 200 && m2.status === 200 && evCount() === '3', `${m1.status} ${m1.body.slice(0, 120)} ${evCount()}`);
+  const other = sql(`insert into pb.cardholder (email, is_test) values ('evidence-other@example.test', true) returning id`), oSid = sql(`insert into pb.cardholder_session (cardholder_id, expires_at) values ('${other}', now() + interval '1 day') returning id`);
+  const bad = await once('/api/m/v1/account/evidence/add', k2, { id: dispId }, 'x.png', png, { ...phone, authorization: `Bearer ${signSid(COOKIE_SECRET, oSid)}` });
+  ok('another person with the same key gets nothing and stores nothing', bad.status === 400 && /not found/.test(bad.body) && evCount() === '3', `${bad.status} ${bad.body.slice(0, 120)}`);
+  ok('a form without a signed-in person is turned away', (await once('/api/m/v1/account/evidence/add', randomUUID(), { id: dispId }, 'x.png', png, { ...phone, authorization: '' })).status === 401 && evCount() === '3');
   ok('a cross-site upload is refused', (await get('/account/evidence', { method: 'POST', body: new FormData(), headers: { origin: 'https://evil.example.test' } })).status === 403);
   // R6: the physical card order form: the address is sealed before it reaches the database
   let phys = await get('/account/cards/physical');
@@ -822,7 +834,7 @@ try {
   const mpost = JSON.parse(sql(`select app._adm_social_post_new('${ownerId}', jsonb_build_object('pillar', 'product', 'format', 'image', 'title', 'Smoke image post', 'caption', 'No number on the card. The details live behind your PIN.', 'channels', '["x"]'::jsonb, 'at', (now() + interval '3 days')::text, 'link', 'https://piggybank.cards/how-it-works'))`));
   const mv = sql(`select id from pb.social_variant where post_id = '${mpost.post}'`);
   soc = await get(`/admin/social?view=queue&id=${mv}`);
-  ok('a post with its file missing says so and offers the upload', soc.body.includes('No file yet') && soc.body.includes('Add the image before approving') && soc.body.includes('name="file"'));
+  ok('a post with its file missing says so and offers the upload', soc.body.includes('No file yet') && soc.body.includes('Add the image before approving') && soc.body.includes('data-testid="social-file-input"'));
   ok('the post link carries the tag of its post', sql(`select final_text like '%utm_source=x&utm_medium=social&utm_campaign=%&utm_content=' || left(id::text, 8) || '%' from pb.social_variant where id = '${mv}'`) === 't');
   const mup = (bytes, name, type) => { const fd = new FormData(); fd.set('id', mpost.post); fd.set('file', new Blob([bytes], { type }), name); return get('/staff/social/media', { method: 'POST', body: fd, headers: { origin: BASE } }); };
   let ur = await mup(Buffer.from('<?php echo 1; ?> not an image'), 'evil.png', 'image/png');

@@ -21,6 +21,8 @@ import { forget } from './src/offline';
 import { covered, onAppState, type Away } from './src/lock';
 import { placeOf, type Place } from './src/links';
 import { endAlerts, prepareAlerts, refreshAlerts, registerStaffAlerts, removeStaffAlerts } from './src/push';
+import { UploadTray } from '@almash/kit/native-app/upload-parts';
+import { dropFiles, signedInAs, uploads, usePhone } from './src/uploads';
 import { Shell, type PortalDef, type Target } from './src/shell';
 import { setHere } from '@almash/kit/native-app/problem';
 import { Boundary, Over, barLook, navRef } from './src/nav';
@@ -45,6 +47,7 @@ const Root = createNativeStackNavigator<any>();
 const navTheme = { ...DarkTheme, colors: { ...DarkTheme.colors, primary: colors.ink, background: colors.bg, card: colors.bg, text: colors.text, border: colors.line } };
 
 function Main() {
+  const phone = usePhone();
   const [turn, setTurn] = useState(0);   // counts sign-ins: another person on the phone reads the widget again
   const [state, setState] = useState<'loading' | 'ready' | 'update'>('loading');
   const [customer, setCustomer] = useState(false);
@@ -61,12 +64,12 @@ function Main() {
   useEffect(() => { now.current = { customer, staff, ready: state === 'ready', locked }; }, [customer, staff, state, locked]);
 
   const signedOut = useCallback(async (server: boolean) => {
-    if (server) await endAlerts(!!now.current.staff);
+    if (server) { await dropFiles('card'); await endAlerts(!!now.current.staff); }
     await setToken(null); await forget(); clearBadges('card');
     setCustomer(false); setPid((p) => (p === 'card' ? 'explore' : p));
   }, []);
   const staffOut = useCallback(async (server: boolean) => {
-    if (server) { await removeStaffAlerts().catch(() => {}); await door.signOut().catch(() => null); }
+    if (server) { await dropFiles('team'); await removeStaffAlerts().catch(() => {}); await door.signOut().catch(() => null); }
     await setStaffToken(null); clearBadges('team'); setStaff(null); setPid((p) => (p === 'team' || p === 'admin' ? (now.current.customer ? 'card' : 'explore') : p));
   }, []);
   const askSignIn = useCallback((kind: 'customer' | 'staff') => { if (navRef.isReady()) navRef.navigate(kind === 'staff' ? 'StaffSignIn' : 'SignIn'); }, []);
@@ -105,12 +108,14 @@ function Main() {
     await setToken(token);
     now.current = { ...now.current, customer: true };
     setCustomer(true); setTurn((n) => n + 1);
+    void signedInAs('card');
     refreshAlerts().catch(() => {});
     const next = after.current; after.current = null;
     void go(next ?? { k: 'go', portal: 'card', tab: 'card' });
   }, [go]);
   const staffIn = useCallback((me: StaffMe) => {
     void rememberStaff(me);
+    void signedInAs('team');
     now.current = { ...now.current, staff: me };
     setStaff(me); setTurn((n) => n + 1);
     const next = after.current; after.current = null;
@@ -217,6 +222,7 @@ function Main() {
             </Root.Navigator>
           </NavigationContainer>
           <Sheet open={!!say} onClose={() => setSay(null)} title={say?.title ?? ''}><P>{say?.text ?? ''}</P><View style={{ paddingTop: space.s }}><Button title="OK" onPress={() => setSay(null)} /></View></Sheet>
+          <UploadTray box={uploads} user={phone} open={() => {}} bottom={56} />
           <Cover />
         </View>
       </CoverCtx.Provider>

@@ -109,11 +109,10 @@ export function createAccount(c: Client) {
     physicalOrder: (b: Record<string, string>) => c.post<Said>('/account/physical', b),
     confirmGet: (t: string) => c.post<Confirm | null>('/account/confirm/get', { t }),
     confirmRun: (t: string, pin: string) => c.post<Said>('/account/confirm/run', { t, pin }),
-    evidenceAdd: (b: { id: string; label: string; name: string; data: string }) => c.post<Said>('/account/evidence/add', b),
     evidenceFile: (id: string) => c.post<File64>('/account/evidence/file', { id }),
     /** A month (2026-12) or a whole year (2026). */
     statement: (when: string, format: 'csv' | 'pdf') => c.post<File64>('/account/statement', { [when.length === 4 ? 'year' : 'month']: when, format }),
-    supportPhoto: (data: string, body: string) => c.post<Said>('/account/support/photo', { data, body }), supportFile: (id: string) => c.post<{ type: string; data: string }>('/account/support/file', { id }),
+    supportFile: (id: string) => c.post<{ type: string; data: string }>('/account/support/file', { id }),
     deleteAccount: () => c.post<Said>('/account/delete', {}),
     deleteState: () => c.post<DeleteState>('/account/delete/state', {}),
     deleteCancel: () => c.post<Said>('/account/delete/cancel', {}),
@@ -135,6 +134,7 @@ export type AccountApi = ReturnType<typeof createAccount>;
 
 /** The site's evidence limits (JPEG, PNG or PDF, setting card_evidence_max_mb, default 10); the server checks the bytes again. */
 export const EVIDENCE_MAX_MB = 10;
+export interface Limits { files: number; mb: number }
 export function evidenceCheck(f: { name?: string | null; mimeType?: string | null; size?: number | null }, maxMb = EVIDENCE_MAX_MB): string | null {
   const t = (f.mimeType ?? '').toLowerCase(), n = (f.name ?? '').toLowerCase();
   const typeOk = ['image/jpeg', 'image/png', 'application/pdf'].includes(t) || (!t && /\.(jpe?g|png|pdf)$/.test(n));

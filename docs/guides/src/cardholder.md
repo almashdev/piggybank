@@ -76,7 +76,7 @@ sort: 12
 
 ## Get help {#support}
 1. Open **Help**, write your message and press **Send to support**. Our team answers in the same thread, and you see by when. Simple questions may get an automated answer first, and you can ask for a person at any time.
-2. To show us something, open **Send a photo**. Leave out card numbers, codes and PINs. In the bot you can send a photo or a PDF too.
+2. To show us something, open **Send photos**. Choose up to 10 photos or PDFs at once. They are sent as soon as you choose them, and you can go to another page meanwhile. Leave out card numbers, codes and PINs. In the bot you can send a photo or a PDF too.
 3. On the status page, press **Send me updates** to hear by email when something is wrong and when it is fixed.
 
 ## Your updates {#updates}
@@ -134,7 +134,9 @@ sort: 12
 2. The code comes by email. One play for each person.
 
 ## Add evidence to a dispute {#evidence}
-1. Open **Help**, find the dispute, open **Add evidence**, choose a JPEG, PNG or PDF and press **Add the file**. Up to 5 files of 10 MB each.
+1. Open **Help**, find the dispute and open **Add evidence**. Say what it is, then choose your files: several at once, JPEG, PNG or PDF. A dispute takes up to 5 files of 10 MB each.
+2. They are sent as soon as you choose them. You can go to another page meanwhile, but keep PiggyBank open: these files are never kept on your device, so closing it stops them.
+3. A file that did not go shows why. Press **Retry** or **Remove**.
 
 ## The bot {#news}
 1. In the bot you can see your balance, top up, freeze a card, ask the concierge and write to support. Open the account button to see your account inside Telegram.

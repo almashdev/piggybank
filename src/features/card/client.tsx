@@ -7,6 +7,8 @@ import { say } from '@/components/toast';
 import { cardAct, conciergePreviewAction, revealAction, willItWorkAction, type CheckState, type PayPreview, type RevealState } from '@/server/actions/card';
 import { pts, usd } from './format';
 import { pointsFor, pointsValue } from './points';
+import { MultiPhoto } from '@almash/kit/uploads/picker';
+import { PHOTO_OR_PDF, uploads } from '@/features/uploads/queue';
 
 const tick = (f: () => void) => { const t = setInterval(f, 1000); return () => clearInterval(t); };
 /** Minutes and seconds left until a time; "ended" after it. The server's HTML has no clock in it, so the page never
@@ -145,28 +147,14 @@ export function Thread({ n, children }: { n: number; children: React.ReactNode }
   return <div ref={box} className="thread" role="log" aria-label="Messages" tabIndex={0}>{children}</div>;
 }
 
-/** Send a file (JPEG, PNG or PDF): the server checks the size and reads the type from the bytes. */
-export function FileUpload({ to, id, maxMb, title, submit, set = {}, children }: { to: string; id: string; maxMb: number; title: string; submit: string; set?: Record<string, string>; children?: React.ReactNode }) {
-  const [error, setError] = useState('');
-  const [pending, start] = useTransition();
-  const router = useRouter();
-  return (
-    <form className="stack" encType="multipart/form-data" onSubmit={(e) => { e.preventDefault(); const form = e.currentTarget, fd = new FormData(form); start(async () => {
-      const f = fd.get('file');
-      setError('');
-      if (!(f instanceof File) || f.size === 0) { setError('Choose a file first.'); return; }
-      if (f.size > maxMb * 1048576) { setError(`The file is larger than ${maxMb} MB.`); return; }
-      try {
-        const r = await fetch(to, { method: 'POST', body: fd });
-        const j = (await r.json().catch(() => ({ error: 'The upload did not finish. Try again.' }))) as { ok?: string; error?: string };
-        if (j.ok) { say(j.ok); form.reset(); router.refresh(); } else setError(j.error ?? 'The upload did not finish. Try again.');
-      } catch { setError('The upload did not finish. Check your connection and try again.'); }
-    }); }}>
-      {Object.entries(set).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      <div className="field"><label className="label" htmlFor={id}>{title} (JPEG, PNG or PDF, up to {maxMb} MB)</label>
-        <input className="input" id={id} name="file" type="file" accept="image/jpeg,image/png,application/pdf" required /></div>
-      {children}
-      {error && <p className="alert" role="alert">{error}</p>}
-      <button className="btn" type="submit" disabled={pending} title={pending ? 'One moment: this is still working.' : undefined}>{pending ? 'Sending' : submit}</button>
-    </form>);
+/** Photos and PDFs, several from one pick, for a dispute or for support: sent while the person carries on. The server checks the size
+ *  and reads the type from the bytes. They can show card details, so they are never kept on the device. */
+export function FilePicks({ to, id, title, ask, askMax, max, already = 0, maxMb, hint = '' }: { to: 'evidence' | 'support'; id: string; title: string; ask: string; askMax: number; max: number; already?: number; maxMb: number; hint?: string }) {
+  const [words, setWords] = useState(''), group = `${to}:${id}`, field = `${to}-words-${id}`;
+  useEffect(() => uploads.onSaved((g) => { if (g === group) say(to === 'evidence' ? 'Added to the dispute.' : 'Sent. Our team replies here.'); }), [group, to]);
+  return (<div className="stack">
+    <div className="field"><label className="label" htmlFor={field}>{ask}</label><input className="input" id={field} maxLength={askMax} value={words} onChange={(e) => setWords(e.target.value)} /></div>
+    <MultiPhoto box={uploads} group={group} sender={to} args={to === 'evidence' ? { id, label: words.trim() } : { body: words.trim() }} label={title} accept={PHOTO_OR_PDF} max={max} already={already} maxMb={maxMb} keep={false} alone buttonClass="btn" testId={to}
+      hint={already >= max ? `This dispute has its ${max} files.` : `JPEG, PNG or PDF, up to ${maxMb} MB each, ${to === 'evidence' ? `${max} in all` : `${max} at once`}. They are sent as soon as you choose them. ${hint}`.trim()} />
+  </div>);
 }

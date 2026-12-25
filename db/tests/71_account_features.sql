@@ -123,6 +123,9 @@ select test.ok('messages, the case and the photo are one thread', (select count(
 select test.eq('the promised reply time is the tier''s', (app.ch_get(pg_temp.sid('pig'), 'thread', '{}') ->> 'reply_by')::timestamptz, (select min(at) + interval '24 hours' from pb.support_message where cardholder_id = pg_temp.g('pig')::uuid));
 select test.ok('only the owner opens a photo', app.ch_support_photo(pg_temp.sid('pig'), (select id from pb.support_photo where cardholder_id = pg_temp.g('pig')::uuid)) is not null and app.ch_support_photo(pg_temp.sid('tru'), (select id from pb.support_photo where cardholder_id = pg_temp.g('pig')::uuid)) is null);
 select test.throws('a file from elsewhere is not a support photo', $$select app.ch_do(pg_temp.sid('pig'), 'support_photo', jsonb_build_object('key', 'disputes/2026/12/68686868-0000-4000-8000-000000000002.png', 'type', 'image/png', 'bytes', 10, 'sha256', repeat('ab', 32)))$$, 'storage_key');
+-- photos of one pick are one message (0100); other words, or an answer in between, start a new one
+select app.ch_do(pg_temp.sid('pig'), 'support_photo', jsonb_build_object('key', 'support/2026/12/' || gen_random_uuid() || '.png', 'type', 'image/png', 'bytes', 1000, 'sha256', repeat('ab', 32), 'body', w)) from unnest(array['Three pictures', 'Three pictures', 'Three pictures', 'Another thing']) w;
+select test.eq('photos with the same words within ten minutes are one message', (select string_agg(m.body || ':' || (select count(*) from pb.support_photo f where f.message_id = m.id), ', ' order by m.id) from pb.support_message m where m.cardholder_id = pg_temp.g('pig')::uuid and m.body in ('Three pictures', 'Another thing')), 'Three pictures:3, Another thing:1');
 
 -- wrong network
 select test.throws('a recovery needs the transaction id', $$select app.ch_do(pg_temp.sid('pig'), 'recovery_open', '{"coin": "USDT", "network": "Polygon", "amount": "50", "tx_hash": "lost it"}')$$, 'transaction id');

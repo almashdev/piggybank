@@ -1,6 +1,7 @@
 import { readForm } from '@/lib/server/body';
 import { getHolder } from '@/server/account';
 import { photoMaxMb, saveSupportPhoto } from '@/server/support-photo';
+import { once } from '@/server/uploads';
 
 // A message to support with a photo. Text alone goes through the page's form.
 export const dynamic = 'force-dynamic';
@@ -13,6 +14,7 @@ export async function POST(req: Request) {
   const fd = await readForm(req, (maxMb + 1) * 1048576), file = fd === 'large' ? null : fd?.get('file');
   if (fd === 'large') return Response.json({ error: `The file is larger than ${maxMb} MB.` }, { status: 413, headers: H });
   if (!(file instanceof File) || file.size === 0) return Response.json({ error: 'Choose a photo.' }, { status: 400, headers: H });
-  const r = await saveSupportPhoto(h, new Uint8Array(await file.arrayBuffer()), String(fd?.get('body') ?? ''));
-  return Response.json(r, { status: 'error' in r ? 400 : 200, headers: H });
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const r = await once(h.id, 'support-photo', req, () => saveSupportPhoto(h, bytes, String(fd?.get('body') ?? '')));
+  return 'error' in r ? Response.json({ error: r.error }, { status: r.status, headers: H }) : Response.json(r, { headers: H });
 }

@@ -5,7 +5,8 @@ import { Button, Note, P, Row } from '../../ui/ui';
 import { adminApi } from '../../admin-api';
 import { label, usd, when, type FieldDef } from '../../admin-form';
 import { Act, Form, Page, Section, Status, Tiles, rd, type Block } from './kit';
-import { pickMedia } from './files';
+import { PostFile } from '../staff/PostFile';
+import { uploads } from '../../uploads';
 import { ACTION_WORDS, SOCIAL_EMPTY, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 
 // Social (Admin): the approval queue with each channel's exact preview, a new post with its picture or video, channels and the
@@ -41,13 +42,9 @@ export function AdminSocial() {
   return <Queue filter={sub('Status', STATUSES, status, setStatus)} views={filter} status={status} />;
 }
 
-/** Choose a file for a post: the camera or the library, then send it to the server, which reads the type from the bytes. */
+/** The file of a post: chosen from the library or the camera and sent in the background. The server reads the type from the bytes. */
 function Media({ v, rules, reload }: { v: V; rules: Rules; reload: () => void }) {
   const kinds: Array<'images' | 'videos'> = v.format === 'image' ? ['images'] : v.format === 'video' ? ['videos'] : ['images', 'videos'];
-  const send = (source: 'library' | 'camera') => async () => {
-    try { const b = await pickMedia(source, kinds); if (!b) return { ok: false as const, error: 'No file chosen.', code: 'bad_request' as const }; return adminApi.post('/admin/social/media', { id: v.post, b64: b }); }
-    catch (e) { return { ok: false as const, error: (e as Error).message, code: 'refused' as const }; }
-  };
   const [uri, setUri] = useState<string | null>(null);
   return <>
     <P quiet>{v.format === 'image' ? `JPEG or PNG, up to ${rules.image_mb} MB` : v.format === 'video' ? `MP4, up to ${rules.video_mb} MB and ${rules.video_secs} seconds` : `JPEG or PNG up to ${rules.image_mb} MB, or MP4 up to ${rules.video_mb} MB and ${rules.video_secs} seconds`}</P>
@@ -55,9 +52,8 @@ function Media({ v, rules, reload }: { v: V; rules: Rules; reload: () => void })
       <P>{`${label(v.media.type)}, ${(v.media.bytes / 1048576).toFixed(1)} MB${v.media.secs ? `, ${v.media.secs} seconds` : ''}`}</P>
       {v.media.type === 'image' ? (uri ? <Image accessibilityLabel={v.alt_text ?? `Image for ${v.title}`} source={{ uri }} style={{ width: '100%', aspectRatio: 1, borderRadius: 12 }} /> : <Act title="Show the picture" call={() => adminApi.post<{ uri: string | null }>('/admin/social/media-view', { id: v.post })} done="Loaded." onDone={(d) => setUri((d as { uri: string | null }).uri)} />) : null}</> : <Note kind="bad">{`No file yet. This post stays blocked until the ${v.format === 'video' ? 'video' : 'image'} is added.`}</Note>}
     {['publishing', 'published'].includes(v.status) ? null : <>
-      <Act title={v.media ? 'Replace the file from the library' : 'Add a file from the library'} call={send('library')} done="Added. It is checked again before it can be approved." onDone={reload} />
-      <Act title="Take a picture" call={send('camera')} done="Added. It is checked again before it can be approved." onDone={reload} />
-      {v.media ? <Act title="Remove the file" call={() => adminApi.post('/admin/social/media-clear', { id: v.post })} done="File removed." confirm="Remove the file from this post?" onDone={reload} /> : null}</>}
+      <PostFile postId={v.post} title={v.media ? 'Replace the file from the library' : 'Add a file from the library'} kinds={kinds} camera="Take a picture" mb={Math.max(rules.image_mb, rules.video_mb)} onDone={reload} />
+      {v.media ? <Act title="Remove the file" call={() => { uploads.clear(`social:${v.post}`); return adminApi.post('/admin/social/media-clear', { id: v.post }); }} done="File removed." confirm="Remove the file from this post?" onDone={reload} /> : null}</>}
   </>;
 }
 
