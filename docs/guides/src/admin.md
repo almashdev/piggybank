@@ -107,6 +107,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 2. Fill Add or update a fact and press **Save fact**. **Remove** takes one off.
 3. Keep redirects with **Save redirect**.
 4. With Google Search Console connected, the page shows the words people searched and which pages need new text.
+5. The list Facts still missing names what the search pages cannot say yet, such as the card network. Pick one and the form opens with its name filled in. One to-do on Today points to this list until it is empty.
 
 > Important: A fact without a source is never published. Never write a fee or a limit the card issuer has not confirmed.
 
@@ -183,7 +184,7 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 > blurb: Held referrals, the leaderboard, team broadcasts and physical card orders.
 
 1. A referral earning between two people who share a device, a funding wallet or a payout card is held, never paid by itself. You get a to-do, a push, a bot message and an email. Under Referral payouts press **Release** to pay it after review, or void it.
-2. Leaderboard lists only the cardholders who opted in, under the names they chose, with earnings as a range. Once a month you get a to-do to approve the prizes; a prize shows a warning when friends share a device or a card with the winner.
+2. Leaderboard lists only the cardholders who opted in, under the names they chose, with earnings as a range. Once a month you get a to-do to approve the prizes; a prize shows a warning when friends share a device or a card with the winner. A prize above the limit for one Admin, and any change to the prize amounts, waits for a second Admin under **Approvals**, on the website and in the app.
 3. Broadcasts: pick the audience, write the message, preview the exact text and the number of people, then press **Ask a second Admin to approve**. Another Admin approves it under Approvals; it goes out slowly to people who switched news on. Three a day at most. In the bot, /a_broadcast does the same.
 4. Physical cards: each order moves ordered, engraving (Vault only), shipped with its tracking number, delivered. Press **Open the address** to see where to send it; every opening is in the audit log, and the address is deleted 90 days after delivery.
 

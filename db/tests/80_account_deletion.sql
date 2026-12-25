@@ -50,6 +50,9 @@ insert into app.agent_item (role, source, source_ref, title, detail, status, out
 insert into app.agent_call (item_id, tool, args, hash, state, answer) select id, 'cardholder_messages', jsonb_build_object('id', pg_temp.z('h')), 'x', 'read', '{"zqxolo": "words"}' from app.agent_item where title = 'What happened with this account?';
 insert into pb.todo (title, url, source, dedupe) values ('Reply in Telegram: @zqxolo_user', '/staff/inbox/977000111', 'inbox', 'tg:977000111') on conflict do nothing;
 insert into pb.bot_state (tg_user, expects, payload, expires_at) values (977000111, 'support', '{"t": "zqxolo"}', now() + interval '1 hour') on conflict (tg_user) do update set payload = excluded.payload;
+insert into pb.native_push (staff_id, token, platform) values (test.id('staff:DelSupport'), 'teamphonetoken00000000000000000000000000', 'ios');
+insert into pb.native_push_outbox (device_id, topic, payload) select id, 'support', '{"title": "Telegram", "url": "/staff/inbox/977000111"}' from pb.native_push where token like 'teamphonetoken%';
+insert into pb.staff_mail (staff_id, code, vars, dedupe) values (test.id('staff:DelSupport'), 'staff_alert', '{"title": "Telegram", "link": "/staff/inbox/977000111"}', 'ztest:mail');
 insert into pb.tg_app_open (hash, tg_user) values (repeat('e', 64), 977000111);
 insert into pb.tg_group (chat_id, title) values (-977000999, 'Community');
 insert into pb.tg_group_member (chat_id, tg_user) values (-977000999, 977000111);

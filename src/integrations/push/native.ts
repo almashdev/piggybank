@@ -1,4 +1,4 @@
-import { parseFcmAccount, pushSender, sendFcm, type PushSender as KitPushSender } from '@almash/kit/push';
+import { parseFcmAccount, pushSender, sendFcm, sendFcmLive, type PushSender as KitPushSender } from '@almash/kit/push';
 import { categoryOf, withButtons } from '@/server/mobile-push';
 
 // Phone alerts for the native app: Firebase when the service account is set; in tests (PB_FAKE_INTEGRATIONS) a fake that
@@ -12,5 +12,5 @@ export function nativePushSender(): NativePushSender | null {
   return { name: 'fcm', send: (d) => sendFcm(d, acc, BRAND, async (url, init) => {
     if (!String(url).endsWith('/messages:send')) return fetch(url, init);
     return fetch(url, { ...init, body: JSON.stringify(withButtons(JSON.parse(String(init?.body)), categoryOf(d.payload), d.platform, process.env.APP_ANDROID_ALERT_BUTTONS === '1')) });
-  }) };
+  }), sendLive: (d) => sendFcmLive(d, acc) };
 }

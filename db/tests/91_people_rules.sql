@@ -100,3 +100,22 @@ update pb.staff set totp_confirmed_at = now(), status = 'active', locked_until =
 insert into pb.session (id, staff_id, aal, expires_at) values (test.id('pr:s'), test.id('staff:PrEve'), 'aal1', now() + interval '1 hour');
 select app.staff_passkey_start(test.id('pr:s'), repeat('9', 64));
 select test.eq('a passkey still passes the second step', app.staff_passkey_pass(test.id('pr:s'), repeat('9', 64), 'prpass' || repeat('0', 20), 1), true);
+
+-- ---- a shared phone: alerts that wait for one person never reach the next person who signs in on it
+select app.bot_start(977100001, 'phone_one', 'Phone One', null), app.bot_start(977100002, 'phone_two', 'Phone Two', null);
+insert into pb.native_push (cardholder_id, staff_id, token, platform) select id, test.id('staff:PrEve'), 'sharedphonetoken0000000000000000', 'ios' from pb.cardholder where telegram_user_id = 977100001;
+insert into pb.native_push_outbox (device_id, topic, payload) select id, t, '{"title": "waits"}' from pb.native_push, unnest(array['staff', 'support']) t where token = 'sharedphonetoken0000000000000000';
+update pb.native_push set cardholder_id = (select id from pb.cardholder where telegram_user_id = 977100001), last_seen_at = now() where token = 'sharedphonetoken0000000000000000';
+select test.eq('the same person signing in again keeps what waits', (select count(*) from pb.native_push_outbox o join pb.native_push d on d.id = o.device_id where d.token = 'sharedphonetoken0000000000000000'), 2::bigint);
+update pb.native_push set cardholder_id = (select id from pb.cardholder where telegram_user_id = 977100002) where token = 'sharedphonetoken0000000000000000';
+select test.eq('another cardholder gets none of them, and the team member keeps theirs', (select string_agg(o.topic, ',') from pb.native_push_outbox o join pb.native_push d on d.id = o.device_id where d.token = 'sharedphonetoken0000000000000000'), 'staff');
+update pb.native_push set staff_id = null where token = 'sharedphonetoken0000000000000000';
+select test.eq('a team member who signs out leaves nothing waiting', (select count(*) from pb.native_push_outbox o join pb.native_push d on d.id = o.device_id where d.token = 'sharedphonetoken0000000000000000'), 0::bigint);
+insert into pb.push_subscription (endpoint, endpoint_hash, cardholder_id) select 'https://fcm.googleapis.com/send/shared-1', repeat('5', 64), id from pb.cardholder where telegram_user_id = 977100001;
+insert into pb.push_notice (subscription_id, topic, title, url) select id, 'support', 'waits', '/account' from pb.push_subscription where endpoint_hash = repeat('5', 64);
+update pb.push_subscription set cardholder_id = (select id from pb.cardholder where telegram_user_id = 977100002) where endpoint_hash = repeat('5', 64);
+select test.eq('a shared browser too', (select count(*) from pb.push_notice n join pb.push_subscription s on s.id = n.subscription_id where s.endpoint_hash = repeat('5', 64)), 0::bigint);
+-- an alert held for later is kept by the time it is due
+insert into pb.native_push_outbox (device_id, topic, payload, created_at, send_after) select id, 'support', jsonb_build_object('title', x.k), now() - interval '20 days', x.due from pb.native_push, (values ('late', now() + interval '1 hour'), ('old', now() - interval '15 days')) x (k, due) where token = 'sharedphonetoken0000000000000000';
+select app.native_push_done('{"results": []}');
+select test.eq('old alerts go by the time they were due', (select string_agg(o.payload ->> 'title', ',') from pb.native_push_outbox o join pb.native_push d on d.id = o.device_id where d.token = 'sharedphonetoken0000000000000000'), 'late');

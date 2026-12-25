@@ -123,6 +123,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 ## My passkeys {#passkeys}
 1. Open **My passkeys** and add a passkey. At your next sign-in use your finger, face or device PIN in place of the authenticator code.
 2. Lost the device? Remove its passkey there. Ten wrong codes in 15 minutes lock the second step for 15 minutes.
+3. Five wrong passwords from one place lock sign-in from that place for 15 minutes. If someone keeps trying a wrong password on your account, you get an alert: tell an Admin if it was not you.
 
 ## Your own alerts {#notifications}
 1. Open **My notifications**. Turn **Push alerts** and the **Daily summary email** on or off, and pick **Quiet from** and **Quiet until** so push stays silent overnight. Press **Save**.

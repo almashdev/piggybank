@@ -92,8 +92,8 @@
       "kind": "chapter",
       "title": "My passkeys",
       "blurb": "",
-      "body_md": "1. Open **My passkeys** and add a passkey. At your next sign-in use your finger, face or device PIN in place of the authenticator code.\n2. Lost the device? Remove its passkey there. Ten wrong codes in 15 minutes lock the second step for 15 minutes.",
-      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">My passkeys</b> and add a passkey. At your next sign-in use your finger, face or device PIN in place of the authenticator code.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Lost the device? Remove its passkey there. Ten wrong codes in 15 minutes lock the second step for 15 minutes.</div></li></ol></div>"
+      "body_md": "1. Open **My passkeys** and add a passkey. At your next sign-in use your finger, face or device PIN in place of the authenticator code.\n2. Lost the device? Remove its passkey there. Ten wrong codes in 15 minutes lock the second step for 15 minutes.\n3. Five wrong passwords from one place lock sign-in from that place for 15 minutes. If someone keeps trying a wrong password on your account, you get an alert: tell an Admin if it was not you.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">My passkeys</b> and add a passkey. At your next sign-in use your finger, face or device PIN in place of the authenticator code.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Lost the device? Remove its passkey there. Ten wrong codes in 15 minutes lock the second step for 15 minutes.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Five wrong passwords from one place lock sign-in from that place for 15 minutes. If someone keeps trying a wrong password on your account, you get an alert: tell an Admin if it was not you.</div></li></ol></div>"
     },
     {
       "slug": "notifications",

@@ -133,6 +133,11 @@ begin
   end if;
   raise exception 'Money entries are never changed. Post a reversing entry.' using errcode = '42501';
 end $$;
+select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$'%Telegram chat ' || c.telegram_user_id || '.%'];$o$, $n$'%Telegram chat ' || c.telegram_user_id || '.%', '%/staff/inbox/' || c.telegram_user_id || '"%'];$n$);
+select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$    delete from pb.activity where url like any (v_talk);$o$, $n$    delete from pb.activity where url like any (v_talk);
+    delete from pb.push_notice where url like any (v_talk);
+    delete from pb.native_push_outbox where payload::text like any (v_talk);
+    delete from pb.staff_mail where vars::text like any (v_talk);$n$);
 select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$  -- the account itself
 $o$, $n$  -- what the team wrote about the person beside the money, and the counters that carry their number or address
   declare v_appr uuid[]; begin
@@ -145,5 +150,26 @@ $o$, $n$  -- what the team wrote about the person beside the money, and the coun
 
   -- the account itself
 $n$);
+
+-- ================================================================ shared phones: what waits for one person never reaches the next
+-- one phone may hold a cardholder and a team member side by side, so only the alerts of the person who left are taken away
+create function app._phone_owner_changed() returns trigger language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+begin
+  if tg_table_name = 'push_subscription' then
+    delete from pb.push_notice where subscription_id = old.id;
+  else
+    delete from pb.native_push_outbox where device_id = old.id
+      and ((old.staff_id is not null and new.staff_id is distinct from old.staff_id and topic = 'staff')
+        or (old.cardholder_id is not null and new.cardholder_id is distinct from old.cardholder_id and topic is distinct from 'staff'));
+  end if;
+  return null;
+end $$;
+revoke all on function app._phone_owner_changed() from public;
+create trigger native_push_owner after update on pb.native_push for each row
+  when (old.cardholder_id is distinct from new.cardholder_id or old.staff_id is distinct from new.staff_id) execute function app._phone_owner_changed();
+create trigger push_subscription_owner after update on pb.push_subscription for each row
+  when (old.cardholder_id is distinct from new.cardholder_id or old.staff_id is distinct from new.staff_id) execute function app._phone_owner_changed();
+-- an alert is old by the time it was due, not by the time it was written
+select pg_temp.patch_fn('app.native_push_done(jsonb)'::regprocedure, $o$delete from pb.native_push_outbox where created_at < now()$o$, $n$delete from pb.native_push_outbox where send_after < now()$n$);
 
 update app.schema_marker set version = 91, applied_at = now();
