@@ -12,7 +12,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 
 1. Sign in. You land on **Today**: one list of everything that waits for a person, in the order to do it. Late work is first, then money, then hot leads, then the longest wait.
 2. Each row has its action: **Reply**, **Claim**, **Done** or **Open**. Work from the top.
-3. Open **To do** for your own tasks. Press **Done** when one is finished or **Tomorrow** to move it. Tick several rows to finish them together.
+3. Open **To do** for your own tasks. Press **Done** when one is finished or **Tomorrow** to move it. Tick several rows to finish them together. The same fault makes one To do, and it opens again if the fault comes back.
 4. Read this guide, then pass your path in the **Academy**.
 
 | Menu item | What it is for |

@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25-todos', date: '2026-12-25', summary: 'To dos close by themselves, and a bug that comes back opens again.',
+    items: [
+      'The same fault makes one To do, not one for each person who meets it. It opens again if the fault comes back after the fix.',
+      'You get an email when somebody decides on the approval you asked for.',
+      'The To do about the monthly budget of the agents closes when the new month starts.'
+    ] },
   { release: 'p2026-12-25-uploads', date: '2026-12-25', summary: 'Choose several files at once and carry on while they are sent.',
     items: [
       'Social: the file of a post is sent while you carry on. Add more files takes the rest of a carousel at once, in the order they show.',
@@ -81,6 +87,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2026-12-25-todos': ['staff#getting-started', 'staff#alerts'],
   'p2026-12-25-uploads': ['staff#social', 'growth#social', 'cardholder#evidence', 'cardholder#support'],
   'p2026-12-25-map': ['staff#visitors', 'staff#alerts', 'growth#visitors'],
   'p2026-12-25-widget': ['staff#alerts', 'cardholder#app'],
