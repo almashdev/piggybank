@@ -417,7 +417,7 @@ try {
   ok('a deposit from a flagged wallet is held by our second-layer check, with a case', w.status === 200 && sql(`select status from pb.fund_deposit where tx_hash = 'smokedephashflag1'`) === 'held' && sql(`select count(*) from pb.card_case where cardholder_id = '${benId}' and type = 'funds_review'`) === '1');
   w = await dep('ok1', '50', 'TCLEANSENDER000000000000000000001');
   ok('a clean deposit at the issuer address is credited after the fee', sql(`select status || ':' || net_cents from pb.fund_deposit where tx_hash = 'smokedephashok1'`) === 'credited:4800');
-  w = await dep('word1', '10', 'TCLEANSENDER000000000000000000002', 'under_watch');
+  w = await dep('word1', '10', 'TCLEANSENDER000000000000000000001', 'under_watch');
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   ok('a deposit the issuer has a doubt about is held, and stays held at the next look', w.status === 200 && sql(`select status || ':' || issuer_screening from pb.fund_deposit where tx_hash = 'smokedephashword1'`) === 'held:review');
   ok('the sending wallet is kept only as a hash for the self-referral check', sql(`select count(*) from pb.holder_signal where cardholder_id = '${benId}' and kind = 'wallet' and value_hash ~ '^[0-9a-f]{64}$'`) === '2');
@@ -497,7 +497,7 @@ try {
   ok('the cardholder sees it paid and gets the email', (await get('/account/concierge')).body.includes('Paid. The business has your order.') && sql(`select count(*) from pb.notification_outbox where code = 'concierge_paid'`) === '1');
   {   // a paid order cannot be cancelled: the person reads that, in the browser and in the app
     const late = await submit('/account/concierge', cg.body, (x) => x.includes('>Cancel request<'), {}), id = sql(`select id from pb.concierge_request where note = 'For two people'`);
-    const app = await get('/api/m/v1/concierge/act', { method: 'POST', body: JSON.stringify({ action: 'cancel', request: id }), headers: { 'content-type': 'application/json', 'x-pb-build': '99', authorization: `Bearer ${amyJar}`, cookie: '' } });
+    const app = await get('/api/m/v1/account/concierge/act', { method: 'POST', body: JSON.stringify({ action: 'cancel', request: id }), headers: { 'content-type': 'application/json', 'x-pb-build': '99', authorization: `Bearer ${amyJar}`, cookie: '' } });
     ok('cancelling an order that is not open says so, on the site and in the app', late.body.includes('That request is not open any more.') && app.status >= 400 && app.body.includes('That request is not open any more.') && sql(`select status from pb.concierge_request where id = '${id}'`) === 'paid', `${late.status} ${app.status} ${app.body.slice(0, 160)}`); }
   const wd = await get('/widget/alpha-co');
   ok('the widget renders the offers', wd.status === 200 && wd.body.includes('Smoke offer') && !/<script/.test(wd.body));
@@ -917,7 +917,7 @@ try {
   // a leaderboard prize above the limit of one Admin waits for a second one, and both pages say so
   sql(`insert into pb.leaderboard_prize (month, cardholder_id, place, name, active, cents) select '2025-03-01', id, 1, 'Amy', 5, 79900 from pb.cardholder where email = 'amy@example.test'`);
   page = await get('/admin/cards?view=leaderboard');
-  x = await submit('/admin/cards?view=leaderboard', page.body, (f) => f.includes('>Approve<'), {});
+  x = await submit('/admin/cards?view=leaderboard', page.body, (f) => f.includes('card_prize_decide') && f.includes('>Yes, approve<'), {});
   page = await get('/admin/cards?view=approvals');
   ok('a prize above the limit waits for a second Admin under its own label', x.body.includes('Waiting for a second Admin') && page.body.includes('Leaderboard prize') && page.body.includes('$799.00') && sql(`select status from pb.leaderboard_prize where month = '2025-03-01'`) === 'waiting', x.body.match(/role="(?:alert|status)">[^<]*/)?.[0] ?? '');
   page = await get('/admin/money');
