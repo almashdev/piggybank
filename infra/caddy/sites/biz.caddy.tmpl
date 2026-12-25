@@ -25,7 +25,15 @@ api.__DOMAIN__ {
 	request_body {
 		max_size 60MB
 	}
-	handle_path /auth/v1/* {
+	# REQ-112: the sign-in service answers the public only on the routes named here; every other one is the 404 below, so nobody
+	# signs up or tries passwords past the site's own forms and limits. An app whose browser
+	# code or email links need more names them in its own infra/site.caddy (test: src/server/auth-routes.test.ts).
+	@auth_open {
+		method GET
+		path /auth/v1/health
+	}
+	handle @auth_open {
+		uri strip_prefix /auth/v1
 		reverse_proxy __SLUG__-auth:9999
 	}
 	handle_path /rest/v1/* {
