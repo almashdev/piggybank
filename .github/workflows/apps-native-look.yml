@@ -49,14 +49,9 @@ jobs:
         with: { name: demo-site, path: demo, retention-days: 1, if-no-files-found: error }
   iphone-ipad:
     needs: demo-site
-    if: inputs.devices != 'duo' && inputs.devices != 'widgets'
+    if: inputs.devices != 'duo'
     uses: ./.github/workflows/apps-native-mac.yml
-    with: { runner: macos-26, devices: '["iphone","ipad"]', group: iphone-ipad, only: '${{ inputs.only }}' }
-  widgets:
-    needs: demo-site
-    if: inputs.devices == 'all' || inputs.devices == 'widgets'
-    uses: ./.github/workflows/apps-native-mac.yml
-    with: { runner: macos-26, devices: '["widgets"]', group: widgets }
+    with: { runner: macos-26, devices: "${{ inputs.devices == 'widgets' && '[\"widgets\"]' || inputs.devices == 'all' && '[\"iphone\",\"ipad\",\"widgets\"]' || '[\"iphone\",\"ipad\"]' }}", group: iphone-ipad, only: '${{ inputs.only }}' }
   duo:
     needs: demo-site
     if: inputs.devices == 'all' || inputs.devices == 'duo'
