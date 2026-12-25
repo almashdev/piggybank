@@ -24,6 +24,6 @@ test('every kind of request for a second Admin has its words, the same on the si
   const sql = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n');
   const kinds = [...[...sql.matchAll(/constraint card_approval_kind_check check \(kind in \(([^)]*)\)\)/g)].at(-1)![1]!.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]!);
   assert.deepEqual(kinds.filter((k) => !APPROVAL[k]), []); assert.ok(kinds.includes('prize'));
-  const words = (f: string) => /APPROVAL: Record<string, string> = (\{[^}]*\})/.exec(readFileSync(new URL(f, root), 'utf8'))![1];
-  assert.equal(words('apps/piggybank-native/src/admin-form.ts'), words('src/features/card/format.ts'));
+  const words = (f: string) => ['APPROVAL', 'DECLINES'].map((n) => new RegExp(`${n}: Record<string, string> = (\\{[^}]*\\})`).exec(readFileSync(new URL(f, root), 'utf8'))![1]);
+  assert.deepEqual(words('apps/piggybank-native/src/admin-form.ts'), words('src/features/card/format.ts'));
 });

@@ -13,7 +13,7 @@ export interface TransparencyData { fee_bps: number; fx: string; physical_usd: n
   terms: Array<{ at: string; told_at: string | null; what: string; old: string | null; new: string | null; coming: boolean }> }
 
 const TZ = 'America/Toronto';
-export const STATUS_WORD: Record<string, string> = { operational: 'Working', degraded: 'Slower than normal', partial_outage: 'Partly down', major_outage: 'Down', maintenance: 'Planned work', unknown: 'Not checked yet' };
+export const STATUS_WORD: Record<string, string> = { operational: 'Working', degraded: 'Slower than normal', partial_outage: 'Partly down', major_outage: 'Down', maintenance: 'Planned work', unknown: 'No recent check' };
 export const statusDate = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: TZ, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 export const statusLead = (s: StatusData): string => {
   const unknown = s.components.filter((c) => c.status === 'unknown').length;

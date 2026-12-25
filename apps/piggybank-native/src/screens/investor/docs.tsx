@@ -1,7 +1,9 @@
-import { Linking } from 'react-native';
-import { P, Row } from '../../ui/ui';
+import { Linking, View } from 'react-native';
+import { space } from '../../ui/theme';
+import { Row } from '../../ui/ui';
 import { useNav } from '../../nav';
 import { Act, Section } from '../admin/kit';
+import { BlockView } from '../public/BlockRenderer';
 import { inv } from './state';
 
 export interface Item { id: string; title: string; version: number; updated_on: string; archived?: boolean }
@@ -22,5 +24,5 @@ export function ReadHere({ reading }: { reading: Reading[] | undefined }) {
   return reading?.length ? <Section title="Read here">{reading.map((d) => <Row key={d.slug} title={d.title} detail={`${d.lead} As of ${longDate(d.asOf)}.`} onPress={() => push('InvestorRead', { slug: d.slug })} />)}</Section> : null;
 }
 export const FeedRows = ({ feed }: { feed: Feed[] }) => (
-  <>{feed.length === 0 ? <Row title="No updates yet." /> : feed.map((u) => <Section key={u.id} title={u.title} hint={u.date ? longDate(u.date) : undefined}>{u.points.map((p, i) => <P key={i}>{p}</P>)}</Section>)}</>
+  <View style={{ gap: space.m }}>{feed.length === 0 ? <Row title="No updates yet." /> : feed.map((u) => <Section key={u.id} title={u.title} hint={u.date ? longDate(u.date) : undefined}><BlockView b={{ t: 'list', items: u.points }} path="/investor" /></Section>)}</View>
 );

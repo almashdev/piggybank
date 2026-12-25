@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { Button, H1, H2, Note, P } from '../../ui/ui';
 import { door } from '../../session';
 import { useAuth } from '../../auth';
+import { declineWord } from '../../admin-form';
 import { label, pts, when, usd } from '../../staff';
 import { Bubble, DoForm, Page, Section, Status, Tap, useGo } from './kit';
 import { DataCheckBlock, type CheckIssue } from './DataCheckBlock';
@@ -30,28 +31,28 @@ export function StaffCardholdersItem({ id }: { id: string }) {
         const c = d.cardholder;
         return (<>
           <H1>{c.email ?? 'Telegram cardholder'}</H1>
-          <P quiet>{`Status ${c.status} · joined ${when(c.created_at)} · last sign-in ${when(c.last_sign_in_at) || 'never'} · terms ${c.terms_accepted ?? 'not accepted'}. Your reply is saved here and emailed in the PiggyBank theme.`}</P>
+          <P quiet>{`Status ${label(c.status).toLowerCase()} · joined ${when(c.created_at)} · last sign-in ${when(c.last_sign_in_at) || 'never'} · terms ${c.terms_accepted ?? 'not accepted'}. Your reply is saved here and emailed in the PiggyBank theme.`}</P>
           <DataCheckBlock issues={d.data_checks} subject="cardholder" id={id} onDone={reload} />
           {d.lead_id ? <Button title="Open their lead" kind="quiet" onPress={() => go(`/staff/leads/${d.lead_id}`)} /> : null}
           {c.erased_at ? <Note kind="ok">{`This account was deleted on ${when(c.erased_at)}. Only its money records are left.`}</Note> : c.delete_due_at ? <Note kind="warn">{`Everything personal is erased on ${when(c.delete_due_at)}, by itself.${c.blockers?.length ? ` It waits for: ${c.blockers.join(' ')}` : ' Nothing is in the way.'}`}</Note> : null}
           {d.messages.map((m) => <Bubble key={m.id} out={m.direction === 'out'} body={m.body} meta={`${m.direction === 'in' ? 'Cardholder' : m.by ?? 'Team'} · ${when(m.at)}`} />)}
           {c.status === 'active' ? <Section title="Reply"><DoForm via="act" name="cardholder_reply" set={{ id }} fields={[{ name: 'body', label: 'Reply', kind: 'long', required: true, max: 4000 }]} submit="Send reply" done="Sent." onDone={reload} /></Section> : null}
           {h ? <Section title="Card account">
-            <P>{`${label(h.tier)} (${h.tier_source}${h.paid_until ? `, paid until ${when(h.paid_until)}` : ''}) · balance ${usd(h.balance_cents)} · pending ${usd(h.pending_cents)} · points ${pts(h.points_available)} (+${pts(h.points_pending)} pending) · 90-day spend ${usd(h.spend_90d_cents)}`}</P>
+            <P>{`${label(h.tier)} (${label(h.tier_source).toLowerCase()}${h.paid_until ? `, paid until ${when(h.paid_until)}` : ''}) · balance ${usd(h.balance_cents)} · pending ${usd(h.pending_cents)} · points ${pts(h.points_available)} (+${pts(h.points_pending)} pending) · 90-day spend ${usd(h.spend_90d_cents)}`}</P>
             {h.restricted_case ? <><Note kind="warn">Restricted by a case.</Note><Button title="Open the case" kind="quiet" onPress={() => go(`/staff/cases?id=${h.restricted_case}`)} /></> : null}
             {h.points_hold ? <Note kind="warn">{`Points on review: ${h.points_hold}`}</Note> : null}
             <H2>Cards</H2>
-            {h.cards.length ? h.cards.map((k) => <P key={k.id}>{`${k.label} · ${k.kind} · ${k.status}${k.frozen_by ? ` (${k.frozen_by})` : ''} · today ${usd(k.spent_today)}`}</P>) : <P quiet>No cards.</P>}
+            {h.cards.length ? h.cards.map((k) => <P key={k.id}>{`${k.label} · ${label(k.kind)} · ${label(k.status)}${k.frozen_by ? ` by ${label(k.frozen_by).toLowerCase()}` : ''} · today ${usd(k.spent_today)}`}</P>) : <P quiet>No cards.</P>}
             <H2>Recent payments</H2>
-            {h.txs.length ? h.txs.slice(0, 15).map((t) => <P key={t.id}>{`${when(t.at)} · ${t.merchant} (${t.mcc ?? '?'}) · ${usd(t.amount_cents)} · ${t.decline_code ? `declined: ${t.decline_code}` : t.status}`}</P>) : <P quiet>No payments.</P>}
+            {h.txs.length ? h.txs.slice(0, 15).map((t) => <P key={t.id}>{`${when(t.at)} · ${t.merchant} (${t.mcc ?? '?'}) · ${usd(t.amount_cents)} · ${t.decline_code ? `Declined: ${declineWord(t.decline_code)}` : label(t.status)}`}</P>) : <P quiet>No payments.</P>}
             <H2>Top-ups</H2>
             {h.deposits.length ? h.deposits.map((x) => (<Fragment key={x.id}>
-              <P>{`${when(x.at)} · ${x.amount} ${x.asset} · ${x.status} · ${x.screening}${x.net_cents ? ` · ${usd(x.net_cents)}` : ''}`}</P>
+              <P>{`${when(x.at)} · ${x.amount} ${x.asset} · ${label(x.status)} · ${label(x.screening)}${x.net_cents ? ` · ${usd(x.net_cents)}` : ''}`}</P>
               {admin && x.status === 'held' ? <Tap tier="admin" title="Release (second Admin)" name="card_deposit_release" set={{ id: x.id }} done="Waiting for a second Admin." confirm="A second Admin must confirm this release." onDone={reload} /> : null}
             </Fragment>)) : <P quiet>No top-ups.</P>}
             <H2>Cases and disputes</H2>
-            {h.cases.map((k) => <Button key={k.id} title={`${k.number} ${k.type} · ${k.status} · ${k.reason}`} kind="quiet" onPress={() => go(`/staff/cases?id=${k.id}`)} />)}
-            {h.disputes.map((x) => <P key={x.id}>{`Dispute ${usd(x.amount_cents)} at ${x.merchant}: ${x.status}`}</P>)}
+            {h.cases.map((k) => <Button key={k.id} title={`${k.number} ${label(k.type)} · ${label(k.status)} · ${label(k.reason)}`} kind="quiet" onPress={() => go(`/staff/cases?id=${k.id}`)} />)}
+            {h.disputes.map((x) => <P key={x.id}>{`Dispute ${usd(x.amount_cents)} at ${x.merchant}: ${label(x.status)}`}</P>)}
             {!h.cases.length && !h.disputes.length ? <P quiet>None.</P> : null}
             {!h.restricted_case ? <>
               <H2>Freeze this account</H2>

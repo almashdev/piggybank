@@ -39,7 +39,7 @@ async function press(want, how = {}, ms = 2500) {
   }
   throw new Error(`nothing on the screen is called "${want}"`);
 }
-const scroll = async () => { if (blind && kind === 'duo') { d.swipe(200, 470, 200, 200); await sleep(1500); return; } const tree = blind ? null : read(); if (tree) { d.swipe(...drag(tree)); await sleep(1500); } };
+const scroll = async () => { if (blind && kind === 'duo') { d.swipe(200, 470, 200, 200); await sleep(1500); return; } const tree = blind ? null : read(); if (tree?.[0]?.frame?.height) { d.swipe(...drag(tree)); await sleep(1500); } };
 const write = async (field, text) => { await press(field, { field: true }, 1200); if (blind) return; d.type(text); await sleep(800); };
 const slug = (s) => s.toLowerCase().replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'one').replace(/partners\/.*/, 'partner-page').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 

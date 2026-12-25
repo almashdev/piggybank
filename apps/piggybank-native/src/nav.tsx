@@ -74,7 +74,7 @@ export const barLook = { headerStyle: { backgroundColor: colors.bg }, headerTint
 const PageRoute = ({ route }: { route: { params: { name: string; p?: Params } } }) => <Sides><Host title={titleOf(route.params.name)}><ScreenByName name={route.params.name} params={route.params.p ?? {}} /></Host></Sides>;
 
 /** What a tab shows in its right half before anything is chosen: a line of words, or a page of its own. */
-export type Beside = string | { name: string; params?: Params };
+export type Beside = string | { name: string; params?: Params; title?: string };
 type Open = { id: number; name: string; p: Params; title: string };
 type Panes = { root: ComponentType<any>; title: string; beside?: Beside; open: Open[]; set: (f: (o: Open[]) => Open[]) => void };
 /** True in the right half of a tab. */
@@ -141,7 +141,7 @@ function RootRoute() {
   }, [open.length, n, set]);
   // the page a tab shows by itself becomes a chosen one at the first touch, so a fold keeps it in front
   const page = typeof beside === 'object' ? beside : null;
-  const [idle] = useState(() => (page ? opened(page.name, page.params ?? {}) : null));
+  const [idle] = useState(() => { if (!page) return null; const o = opened(page.name, page.params ?? {}); return page.title ? { ...o, title: page.title } : o; });
   const [seen, setSeen] = useState(false);
   useEffect(() => { if (two && page) setSeen(true); }, [two, page]);
   const chosen = open.length > 0, half = two && (chosen || !!beside), covered = !two && chosen;

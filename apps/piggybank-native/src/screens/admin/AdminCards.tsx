@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Field, Note, P, Row } from '../../ui/ui';
 import { adminApi } from '../../admin-api';
-import { APPROVAL, label, usd, when, type FieldDef } from '../../admin-form';
+import { APPROVAL, declineWord, label, usd, when, type FieldDef } from '../../admin-form';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import { useNav } from '../../nav';
 import { Act, Form, Page, Section, Tiles, rd, type Block } from './kit';
@@ -54,7 +54,7 @@ function Overview({ filter }: { filter: Fl }) {
         { k: 'Waiting for a second Admin', v: o.approvals_open, warn: o.approvals_open > 0, onPress: () => filter.onChange('approvals') }, { k: 'Deposits on hold', v: o.deposits_held, warn: o.deposits_held > 0 }, { k: 'Issuer commands failed', v: o.issuer_failed, warn: o.issuer_failed > 0 },
         { k: 'Issuer events failed', v: o.events_failed, warn: o.events_failed > 0 }, { k: 'Vault cards left', v: o.vault_left }, { k: 'Physical cards to send', v: o.shipments_open ?? 0, warn: (o.shipments_open ?? 0) > 0, onPress: () => filter.onChange('shipments') }]} /> },
       { id: 'cards', node: <P quiet>{`Cards: ${Object.entries(o.cards).map(([k, v]) => `${label(k)} ${v}`).join(', ') || 'none'}. Last reconciliation: ${o.last_recon ? `${when(o.last_recon.at)}, ${o.last_recon.mismatches} mismatches` : 'not run yet'}`}</P> },
-      { id: 'dec', node: <Section title="Declines (7 days)">{o.declines.length ? o.declines.map((d) => <Row key={d.code} title={label(d.code)} trailing={String(d.n)} />) : <P quiet>No declines.</P>}</Section> },
+      { id: 'dec', node: <Section title="Declines (7 days)">{o.declines.length ? o.declines.map((d) => <Row key={d.code} title={declineWord(d.code)} trailing={String(d.n)} />) : <P quiet>No declines.</P>}</Section> },
       { id: 'mcc', node: <Section title="Decline rate by kind of shop (30 days)">{o.declines_by_mcc.length ? o.declines_by_mcc.map((d) => <Row key={d.mcc} title={`${d.mcc} ${d.category}`} trailing={`${d.pct}% of ${d.n}`} />) : <P quiet>Not enough payments yet.</P>}</Section> },
       { id: 'search', node: <Section title="Cardholders"><Field label="Email, @handle, code or id" value={q} onChangeText={setQ} autoCapitalize="none" returnKeyType="search" onSubmitEditing={() => setSent(q.trim())} /><Button title="Search" kind="quiet" onPress={() => setSent(q.trim())} /></Section> },
       ...o.holders_list.map((h) => ({ id: h.id, find: `${h.name} ${h.tier}`, node: <Row title={h.name} detail={`${label(h.tier)}, joined ${when(h.created_at)}${h.restricted ? ', restricted' : ''}`} trailing={usd(h.balance_cents)} /> }))]} />;
@@ -165,7 +165,7 @@ function Rules({ filter }: { filter: Fl }) {
       { id: 'mcc-h', node: <Section title="No points on these kinds of shop"><Form fields={mcc} name="card_mcc_set" submit="Exclude" onDone={reload} /></Section> },
       ...t.exclusions.map((x) => ({ id: `mcc-${x.mcc}`, find: `${x.mcc} ${x.reason}`, node: <Section title={`${x.mcc}: ${x.reason}`}><Act title={x.active ? 'Let it earn' : 'Exclude again'} name="card_mcc_set" p={{ mcc: x.mcc, reason: x.reason, active: !x.active }} onDone={reload} /></Section> })),
       { id: 'dec-h', node: <Section title="Decline messages" hint="What the person reads, and the fix. {short} becomes the top-up needed, fee included." /> },
-      ...t.declines.map((d) => ({ id: `dec-${d.code}`, find: d.code, node: <Section title={label(d.code)}><Form fields={[{ key: 'reason', label: 'Reason', init: d.reason }, { key: 'fix', label: 'Fix', init: d.fix }]} name="card_decline_set" set={{ code: d.code }} submit="Save" reset={false} onDone={reload} /></Section> })),
+      ...t.declines.map((d) => ({ id: `dec-${d.code}`, find: d.code, node: <Section title={declineWord(d.code)}><Form fields={[{ key: 'reason', label: 'Reason', init: d.reason }, { key: 'fix', label: 'Fix', init: d.fix }]} name="card_decline_set" set={{ code: d.code }} submit="Save" reset={false} onDone={reload} /></Section> })),
       { id: 'vault-h', node: <Section title="Vault cards" hint={`${t.vault.filter((v) => v.status === 'available').length} of ${t.vault.length} free.`} /> },
       ...t.vault.filter((v) => v.holder).map((v) => ({ id: `v-${v.number}`, find: String(v.number), node: <Section title={`No. ${String(v.number).padStart(3, '0')}`} hint={`${label(v.status)}, holder ${String(v.holder).slice(0, 8)}`}>{['engraving', 'shipped', 'activated'].map((s) => <Act key={s} title={`Move to ${label(s)}`} name="card_vault_set" p={{ number: v.number, status: s }} onDone={reload} />)}</Section> }))];
   }} />;
