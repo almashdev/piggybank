@@ -1,4 +1,4 @@
-# 0052 Crawler watch (REQ-074, CarmaCars REQ-785)
+# 0052 Crawler watch (REQ-074, source REQ-785)
 
 Owner, Dec 6: "Monitoring google bigquery is very important so that u can make sure that the Google bots r never hitting server errors so that their bot traffic for our sites increases"
 

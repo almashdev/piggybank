@@ -1,0 +1,14 @@
+# What the build server does not need. It stands in for .gitignore, so the Firebase files the workflow writes are sent.
+node_modules/
+.expo/
+/ios/
+/android/
+scripts/
+store/
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+play-service-account.json
+src/*.test.ts
+src/demo/answers.json

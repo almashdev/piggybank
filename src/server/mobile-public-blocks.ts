@@ -56,7 +56,7 @@ export function htmlBlocks(html: string): Block[] {
     if (tag[0] === 'h') { const text = plain(inner); if (text) out.push({ t: 'heading', level: tag === 'h1' || tag === 'h2' ? 2 : 3, text }); }
     else if (tag === 'p' || tag === 'blockquote') { const text = plain(inner); if (text) out.push({ t: 'text', text, ...(tag === 'blockquote' ? { muted: true } : {}) }); }
     else if (tag === 'pre') { const text = plain(inner); if (text) out.push({ t: 'mono', text }); }
-    else if (tag === 'ul' || tag === 'ol') { const items = [...inner.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map((x) => plain(x[1]!)).filter(Boolean); if (items.length) out.push({ t: 'list', items, ...(tag === 'ol' ? { ordered: true } : {}) }); }
+    else if (tag === 'ul' || tag === 'ol') { const items = [...inner.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map((x) => plain(x[1]!.replace(/<span class="gd-n"[^>]*>[\s\S]*?<\/span>/g, ''))).filter(Boolean); if (items.length) out.push({ t: 'list', items, ...(tag === 'ol' ? { ordered: true } : {}) }); }
     else if (tag === 'table') {
       const rows = [...inner.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((r) => [...r[1]!.matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((c) => plain(c[1]!)));
       if (rows.length) out.push({ t: 'table', head: rows[0]!, rows: rows.slice(1) });

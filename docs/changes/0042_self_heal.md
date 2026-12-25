@@ -1,6 +1,6 @@
 # 0042 Site errors, self-healing and the Admin's quiet inbox
 
-Almash REQ-049, REQ-056, REQ-046; CarmaCars REQ-001 (release 50). Ported from carmacars `4701_r50_site_errors`, `4800_r50_self_heal`, `5051_r50_admin_email_quiet`, `5052_r50_crash_todo_groups` and `5063_r50_admin_now_cap` through the kit 0.2.1 templates `sql/site-errors.sql.tmpl`, `sql/self-heal.sql.tmpl` and `sql/admin-email-quiet.sql.tmpl`, the way the other brands did it. The guides content is migration 0044 (0043 is the staff one-tap new terms).
+platform REQ-049, REQ-056, REQ-046; source REQ-001 (release 50). Ported from the reference platform `4701_r50_site_errors`, `4800_r50_self_heal`, `5051_r50_admin_email_quiet`, `5052_r50_crash_todo_groups` and `5063_r50_admin_now_cap` through the kit 0.2.1 templates `sql/site-errors.sql.tmpl`, `sql/self-heal.sql.tmpl` and `sql/admin-email-quiet.sql.tmpl`, the way the other brands did it. The guides content is migration 0044 (0043 is the staff one-tap new terms).
 
 ## What it does
 

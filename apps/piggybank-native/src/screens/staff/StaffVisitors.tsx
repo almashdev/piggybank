@@ -2,7 +2,7 @@ import { door } from '../../session';
 import { when } from '../../staff';
 import { useNav } from '../../nav';
 import { Head, Page, Tiles } from './kit';
-import { P, Row } from '@almash/kit/native-app/ui';
+import { P, Row } from '../../ui/ui';
 
 interface V { live: number; today: number; rows: Array<{ id: string; last_seen_at: string; last_path: string | null; first_path: string | null; referrer: string | null; device: string | null; views: number; live: boolean; lead_id: string | null; bot_clicks: number }> }
 

@@ -1,4 +1,4 @@
-import { Row } from '@almash/kit/native-app/ui';
+import { Row } from '../../ui/ui';
 import { Page, rd } from './kit';
 
 interface R { day: string; visitors: number; leads: number; cardholders: number; chats: number }

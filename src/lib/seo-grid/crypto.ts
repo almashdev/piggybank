@@ -141,46 +141,58 @@ const list = (xs: readonly string[]) => (xs.length <= 1 ? xs.join('') : `${xs.sl
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 export interface CPage { blocks: Block[]; faq: Qa[] }
-export function cryptoText(c: Coin, r: Reason | null, f: Feature | null, place: PlaceCtx | null): CPage {
+/** The live answer to "can I top up with this coin?", from the open routes of the funding table (coinAnswer in features/seo/answer.ts). */
+export interface Answer { yes: boolean; head: string; text: string; routes: string[] }
+export function cryptoText(c: Coin, r: Reason | null, f: Feature | null, place: PlaceCtx | null, ans: Answer | null = null): CPage {
   const key = `${c.slug}|${r?.slug ?? ''}|${f?.slug ?? ''}|${place?.slug ?? ''}`, hub = `${c.slug}|`, N = c.name, nets = c.networks;
-  const netSentence = nets.length ? pick(hub, 'net', [`${N} (${c.symbol}) is listed in the open token lists on ${list(nets)}.`, `The open token lists name ${list(nets)} as ${nets.length > 1 ? 'networks' : 'the network'} for ${N}, with the symbol ${c.symbol}.`, `${N}, symbol ${c.symbol}, appears on ${list(nets)} in the open token lists we read.`]) : pick(hub, 'nonet', [`${N} has the symbol ${c.symbol}. The open token lists we read do not name a network for it, so this page does not either.`, `The symbol is ${c.symbol}. We name no network for ${N}, because the lists we read give none.`, `${N} trades under the symbol ${c.symbol}; its network is not named in the lists we read, so we leave it out.`]);
+  const netSentence = nets.length ? pick(hub, 'net', [`${N} (${c.symbol}) is listed in the open token lists on ${list(nets)}.`, `The open token lists name ${list(nets)} as ${nets.length > 1 ? 'networks' : 'the network'} for ${N}, with the symbol ${c.symbol}.`, `${N}, symbol ${c.symbol}, appears on ${list(nets)} in the open token lists we read.`]) : `In wallets and exchanges ${N} goes by the symbol ${c.symbol}.`;
   const blocks: Block[] = [];
+  const lead = ans ? [ans.text] : [];
   if (!r) {
-    blocks.push({ id: 'intro', heading: '', paragraphs: [
-      pick(key, 'i1', [`If you hold ${N}, the question is how to turn it into money you can spend, and how to plan that. This page covers the planning: what to check before a top-up and where the sourced facts are.`, `A person who holds ${N} and wants a card has two questions: can this coin top up the card, and what does it cost. The sourced answers are on the coin and fee pages linked below, and this page helps you plan around them.`, `Holding ${N} and wanting to spend it with a card is a common plan. Here is how to approach it, and where to look for the figures that matter.`]),
+    blocks.push({ id: 'intro', heading: '', paragraphs: [...lead, ...(ans ? [] : [
+      pick(key, 'i1', [`If you hold ${N}, the question is how to turn it into money you can spend, and how to plan that. This page covers what to check before a top-up.`, `A person who holds ${N} and wants a card has two questions: can this coin top up the card, and what does it cost.`, `Holding ${N} and wanting to spend it with a card is a common plan. Here is how to approach it.`])]),
       netSentence] });
-    blocks.push({ id: 'what', heading: `Why people plan around ${N}`, paragraphs: [pick(key, 'w', [`People come to a card for different reasons, such as travel, subscriptions or a monthly budget. Each reason below has its own page for ${N}, with the steps to plan it.`, `Pick the reason closest to yours. Each page shows how to plan a top-up for that reason when you hold ${N}.`, `The links below take you to one page per reason, written for a person who holds ${N}.`])] });
-    blocks.push({ id: 'where', heading: 'Where the sourced facts are', paragraphs: [`The card is requested in the Telegram bot. The fees page publishes the fee schedule, and the coins and networks page lists only what the issuer has confirmed, each with its source and date. Read both before you move any ${N}, and ask in the bot if something is unclear.`] });
+    blocks.push({ id: 'what', heading: `What people use ${N} for`, paragraphs: [pick(key, 'w', [`People come to a card for different reasons, such as travel, subscriptions or a monthly budget. Each reason below has its own page for ${N}, with the steps to plan it.`, `Pick the reason closest to yours. Each page shows how to plan a top-up for that reason when you hold ${N}.`, `The links below take you to one page per reason, written for a person who holds ${N}.`])] });
+    blocks.push({ id: 'where', heading: 'Before you send', paragraphs: [`The bot shows a quote first: what you send, the fee and what lands on the card. Then it shows an address for one coin on one network. Match both in your wallet, compare the first and last characters of the address, and send a small amount first if the route is new to you. A transfer on another network does not arrive.`] });
   } else {
     const S = low(r.title);
     blocks.push({ id: 'intro', heading: '', paragraphs: [
       pick(key, 'i1', [`${cap(S)} is what this page covers for someone who holds ${N} (${c.symbol}). ${r.situation}`, `For a person who holds ${N}, ${S} starts from one question. ${r.situation}`, `${r.situation} That is where ${S} begins when the coin you hold is ${N}.`]),
-      netSentence] });
+      ...lead, netSentence] });
     blocks.push({ id: 'steps', heading: `How to plan ${S} with ${N}`, paragraphs: [
       `${pick(key, 'st', ['The plan has these parts', 'The steps are', 'Plan these parts'])}: ${list(r.steps)}.`,
-      pick(key, 'st2', [`Whether ${N} tops up the card is answered on the sourced coin pages below, not on this page.`, `This page does not say that ${N} is supported. The coins and networks list is where that is stated, with its source.`, `Check the list of coins and networks before you move any ${N}, since this page makes no statement about support.`])] });
+      pick(key, 'st2', [`The bot shows the fee and the amount that lands on the card before you send any ${N}.`, `You see the whole quote in the bot first: what leaves your wallet, the fee, and what reaches the card.`, `Ask the bot for a quote before you move any ${N}, so you know what reaches the card.`]),
+      pick(key, 'st3', [`Set the same network in your wallet as in the quote, and compare the first and last characters of the address before you send.`, `Before you send, check two things: the network in your wallet is the one on the quote, and the address starts and ends the same.`, `A transfer on another network does not arrive, so match the network first, then the ends of the address.`])] });
   }
   if (f && r) blocks.push({ id: 'feature', heading: f.title, paragraphs: [f.what, pick(key, 'fh', [`For ${low(r.title)}: ${low(f.help)}`, `${f.help} That applies to ${low(r.title)} as to any other plan.`, `Applied to ${low(r.title)}: ${low(f.help)}`])] });
-  blocks.push({ id: 'merchant', heading: 'Merchants and acceptance', paragraphs: [pick(key, 'mer', [
-    `Whether a merchant takes a card is the merchant's decision and its payment provider's. We do not list merchants that take the PiggyBank card, because no list has been checked yet. Read the merchant's own payment page before you pay.`,
-    `We make no statement about which merchants take the card. Check what the merchant's payment page says before you rely on it.`,
-    `No list of merchants that take the card has been checked yet, so this page names none. The merchant's own payment page is the place to look.`])] });
+  blocks.push({ id: 'merchant', heading: 'At the shop', paragraphs: [pick(key, 'mer', [
+    `Which cards a shop takes is up to the shop and its payment provider. Its payment page says so before you pay.`,
+    `A shop decides which cards it takes. Look at its payment page first, above all for a large or urgent payment.`,
+    `The shop's own payment page is the place to check which cards it takes, before you count on one.`])] });
   if (place) {
     const pop = place.population !== null && place.population > 0 ? place.population.toLocaleString('en-CA') : null;
     blocks.push({ id: 'place', heading: `In ${place.name}`, paragraphs: [
       pick(key, 'online', place.kind === 'country'
-        ? [`PiggyBank is offered worldwide, and that includes ${place.label}. Ask in the Telegram bot, where our team answers, about anything that depends on your situation.`, `The card is offered worldwide, ${place.label} included. For questions about your own case, ask in the Telegram bot.`]
-        : [`PiggyBank is offered worldwide. We hold no facts that are specific to ${place.label}, so this page covers the card in general. Ask in the Telegram bot, where our team answers.`, `The card is offered worldwide, and this page has nothing specific to ${place.label} beyond what is above. Ask in the Telegram bot.`]),
+        ? [`PiggyBank is offered worldwide, and that includes ${place.label}${place.except ? `, except ${place.except}` : ''}. Ask in the Telegram bot, where our team answers, about anything that depends on your situation.`, `The card is offered worldwide, ${place.label} included${place.except ? `, except ${place.except}` : ''}. For questions about your own case, ask in the Telegram bot.`]
+        : [`PiggyBank is offered worldwide. The same fee, limits and coins apply in ${place.label} as anywhere else. Ask in the Telegram bot, where our team answers.`, `The card is offered worldwide, and the fee, limits and coins on it are the same in ${place.label} as anywhere else. Ask in the Telegram bot.`]),
       ...(pop ? [pick(key, 'pop', [`${place.name} has a population of ${pop} (GeoNames).`, `GeoNames lists ${place.name} with a population of ${pop}.`])] : []),
       `This page makes no statement about the rules, taxes or reporting duties that apply to crypto or to cards where you live. Those depend on your situation, so ask a qualified adviser.`] });
   }
   blocks.push({ id: 'next', heading: 'Next step', paragraphs: [pick(key, 'next', [`Open the Telegram bot to ask about the card. Our team answers questions about your own case.`, `The bot is the place to start: ask about the card and what applies to you, and our team answers.`, `To begin, message the PiggyBank Telegram bot. Questions about your case are answered by our team.`])] });
   const faq: Qa[] = [];
-  faq.push({ question: `Can I top up the card with ${N}?`, answer: `This page does not say. The list of coins and networks that top up the card is on the coins page, with its source and date. Check it before you move any ${N}.` });
+  faq.push({ question: `Can I top up the card with ${N}?`, answer: ans ? ans.text : `The coins and networks page lists every coin that tops up the card. Check it before you move any ${N}.` });
   if (r) faq.push({ question: `How do I plan ${low(r.title)} with ${N}?`, answer: `${cap(list(r.steps))}.` });
   if (f) faq.push({ question: `What does ${low(f.title)} mean for ${N} holders?`, answer: f.what });
-  if (place) faq.push({ question: `Is the card available in ${place.name}?`, answer: `PiggyBank is offered worldwide. Rules about crypto and cards differ from place to place and by your own case, so ask in the bot, and a qualified adviser for the rules where you live.` });
+  if (place) faq.push({ question: `Is the card available in ${place.name}?`, answer: `PiggyBank is offered worldwide${place.except ? `, except ${place.except}` : ''}. Rules about crypto and cards differ from place to place and by your own case, so ask in the bot, and a qualified adviser for the rules where you live.` });
   return { blocks, faq };
 }
 /** The last check before a page is served: a sentence with banned wording is never shown. */
 export const safeBlocks = (bl: readonly Block[]): Block[] => bl.map((b) => ({ ...b, paragraphs: b.paragraphs.filter((p) => !FORBIDDEN.test(p)) })).filter((b) => b.paragraphs.length);
+/** The coins people hold most, first in every list of coins. */
+export const MAJOR: readonly string[] = ['bitcoin', 'ethereum', 'tether', 'usd-coin', 'solana', 'binancecoin', 'ripple', 'dogecoin', 'tron', 'litecoin', 'the-open-network', 'dai'];
+/** Coins whose symbol or name is, starts with or holds the words typed, the well-known ones first. */
+export function findCoins(q: string, n = 8): Coin[] {
+  const w = q.trim().toLowerCase(); if (!w) return [];
+  const score = (c: Coin): number => { const s = c.symbol.toLowerCase(), m = c.name.toLowerCase(), base = m === w || s === w ? 100 : m.startsWith(w) || s.startsWith(w) ? 50 : m.includes(w) ? 20 : 0; return base && base + (MAJOR.includes(c.slug) ? 40 : 0); };
+  return index().indexable.map((c) => [score(c), c] as const).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0] || a[1].name.length - b[1].name.length || (a[1].slug < b[1].slug ? -1 : 1)).slice(0, n).map(([, c]) => c);
+}

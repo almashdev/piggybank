@@ -2,8 +2,9 @@
 # One command: a fresh database, every migration, every SQL test.
 #   PB_PGURL=postgresql://postgres@127.0.0.1:55409/postgres scripts/test-db.sh        (a superuser on a server you run)
 # PB_DB names the database (default pb_test); PB_KEEP=1 skips nothing but prints the URL to reuse for the app.
-# Roles are made the way the hosted stack has them: anon, authenticated and service_role exist, the migrations run as
-# the owner role, and the app connects as pb_server (a member of service_role, nothing else).
+# The database is made by the server's own template (infra/pg/create-db.sql.tmpl, what `pb db create` runs), so the grants
+# tested here are the grants a server has. Roles are cluster wide: one that exists is left as it is, and the app connects
+# as pb_server (a member of service_role, nothing else).
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ADMIN="${PB_PGURL:-postgresql://postgres@127.0.0.1:55409/postgres}"
@@ -19,12 +20,12 @@ do \$\$ declare r text; begin
     if not exists (select 1 from pg_roles where rolname = r) then execute format('create role %I nologin', r); end if;
   end loop;
   if not exists (select 1 from pg_roles where rolname = 'pb_server') then create role pb_server login in role service_role; end if;
+  if not exists (select 1 from pg_roles where rolname = 'pb_migrator') then create role pb_migrator login noinherit in role pb_owner; end if;
+  if not exists (select 1 from pg_roles where rolname = 'pb_backup') then create role pb_backup login bypassrls; end if;
 end \$\$;
-create database $DB owner pb_owner;
-revoke all on database $DB from public;
-grant connect on database $DB to pb_server;
 SQL
-run "$DB_URL" -c "alter database $DB set timezone to 'UTC'" -c "revoke create on schema public from public" -c "grant usage, create on schema public to pb_owner"
+# the template after its role part, with this run's database name
+sed -e '1,/^-- @@roles-end/d' -e "s/{{DB}}/$DB/g" -e 's/{{CODE}}/pb/g' -e 's/{{CONN}}/100/g' "$ROOT/infra/pg/create-db.sql.tmpl" | run "$ADMIN" >/dev/null
 while read -r ext; do [ -n "$ext" ] && run "$DB_URL" -c "create extension if not exists \"$ext\" schema public"; done < "$ROOT/db/extensions.txt"
 
 echo "== migrations (each one transaction, as the owner role)"

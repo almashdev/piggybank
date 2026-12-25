@@ -1,7 +1,7 @@
 {
   "slug": "pb-basics",
   "title": "The team portal in five minutes",
-  "blurb": "Sign in, Today, to-dos, alerts and bugs.",
+  "blurb": "Sign in, Today, agents, alerts and bugs.",
   "lessons": [
     {
       "title": "Signing in",
@@ -19,6 +19,55 @@
       "scenes": [
         {
           "caption": "Mark all as seen once you read your alerts. Report a bug with the page and what happened."
+        }
+      ]
+    },
+    {
+      "title": "The Today list",
+      "scenes": [
+        {
+          "caption": "Today is one list of everything that waits for a person. Late work is first, then money, then hot leads, then the longest wait. Start at the top."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open Today and read the first three rows.",
+            "Say to yourself why the first one is first.",
+            "Finish it with the button on its row."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The agent of your role",
+      "scenes": [
+        {
+          "caption": "Each staff role has a software agent. An Admin switches it on. The support agent answers simple questions; the others prepare work for you. A To do that starts with AG- is work an agent gave to a person."
+        },
+        {
+          "caption": "Lost money, a blocked card and fraud always come to you, as an urgent To do. The agent did not answer the person."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open Agents and read what the agent of your role did last.",
+            "Look for a To do that starts with AG-. If there is one, open the conversation behind it."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "New things and help",
+      "scenes": [
+        {
+          "caption": "What's new opens once after an update: read it to the end. Guide me shows a job step by step on the page itself. My passkeys lets you sign in with your finger, face or device PIN."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Press Guide me and start one job.",
+            "Open My passkeys and add a passkey for this device."
+          ]
         }
       ]
     },
@@ -111,7 +160,7 @@
         "A review"
       ],
       "answer": 0,
-      "explain": "Bug reports reach the Admins on the health page."
+      "explain": "Bug reports reach the Admins at once, on their own page."
     },
     {
       "prompt": "What does a second sign-in step protect?",
@@ -144,6 +193,37 @@
       "answer": 0,
       "explain": "A reload fixes a page left open across an update.",
       "joke": 1
+    },
+    {
+      "prompt": "Two rows wait on Today. Which one do you take?",
+      "options": [
+        "The easiest one",
+        "The top one",
+        "The one with the funniest name"
+      ],
+      "answer": 1,
+      "explain": "The list is already in the right order.",
+      "joke": 2
+    },
+    {
+      "prompt": "A To do starts with AG-. What is it?",
+      "options": [
+        "Work an agent gave to a person",
+        "A test",
+        "Something for the agent"
+      ],
+      "answer": 0,
+      "explain": "Open it, read the conversation and answer."
+    },
+    {
+      "prompt": "A To do says Urgent and is about lost money. What did the agent tell the person?",
+      "options": [
+        "That the money is back",
+        "To wait",
+        "Nothing: a person must answer first"
+      ],
+      "answer": 2,
+      "explain": "An agent never answers about lost money, a blocked card or fraud."
     }
   ]
 }

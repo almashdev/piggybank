@@ -1,0 +1,5 @@
+{ "id": "pb-claim-lead", "title": "Claim a hot lead", "summary": "Find who is most interested now and make the lead yours.", "who": ["admin", "super_admin", "support"], "start": "/staff/leads?status=hot",
+  "steps": [
+    {"id": "open", "text": "Open Leads and press Hot. Each row says why the lead is hot. Open one without an owner.", "on": "/staff/leads", "href": "/staff/leads?status=hot", "done": {"exists": "lead-claim"}},
+    {"id": "claim", "target": "lead-claim", "text": "Press Claim this lead. It is yours and leaves the open list of the others.", "done": {"clicked": "lead-claim"}}
+  ] }

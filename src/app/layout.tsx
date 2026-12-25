@@ -12,7 +12,7 @@ import { ORIGIN } from '@/lib/site';
 import { DomGuard } from '@/lib/client-error/DomGuard';
 import { searchVerification } from '@almash/kit/src/seo/verification.ts';
 
-export const metadata: Metadata = { metadataBase: new URL(ORIGIN), verification: searchVerification(process.env), title: { default: 'PiggyBank', template: '%s' }, icons: { icon: '/icon.svg' } };
+export const metadata: Metadata = { metadataBase: new URL(ORIGIN), verification: searchVerification(process.env), title: { default: 'PiggyBank', template: '%s' }, manifest: '/manifest.webmanifest', icons: { icon: [{ url: '/favicon.ico', sizes: '48x48' }, { url: '/icon.svg', type: 'image/svg+xml' }], apple: '/apple-touch-icon.png' } };
 export const viewport: Viewport = { themeColor: '#0b0b10', width: 'device-width', initialScale: 1 };
 
 export default function Root({ children }: { children: React.ReactNode }) {

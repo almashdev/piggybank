@@ -1,12 +1,13 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Share, Text, View } from 'react-native';
-import { PullActionsList } from '@almash/kit/native-app/PullActions';
-import { Badge, Button, Card, Empty, Field, H2, Note, P, Pressy, Reveal, Row, Screen, Sheet, Skeleton, success } from '@almash/kit/native-app/ui';
-import { space, type, useTheme } from '@almash/kit/native-app/theme';
+import { Text, View, useWindowDimensions } from 'react-native';
+import { PullActionsList } from '../../ui/PullActions';
+import { Badge, Button, Card, Empty, Field, H2, Note, P, Reveal, Row, Screen, Sheet, Skeleton, askFirst, success } from '../../ui/ui';
+import { DateField, PickField } from '../../ui/pickers';
+import { space, type, useTheme } from '../../ui/theme';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import { door, type Tier } from '../../session';
-import { useLoad } from '../../load';
+import { Saved, useLoad } from '../../load';
 import { buildParams, initial, label as words, type FieldDef, type Values } from '../../admin-form';
 
 // The shared pieces of every Admin screen: a page with pull actions (search, new, filter), tiles, forms that call the
@@ -20,11 +21,11 @@ type Newer = { title: string; render: (close: () => void) => ReactNode };
 
 /** A screen of blocks: skeleton while loading, the error (offline too), an empty state, and the pull actions on top. */
 export function Page<T>({ load, deps, blocks, empty, create, filter, intro }: { load: () => Promise<Answer<T>>; deps?: unknown[]; blocks: (d: T, reload: () => Promise<void>) => Block[]; empty?: { title: string; body?: string }; create?: Newer; filter?: Filter; intro?: ReactNode }) {
-  const { data, error, busy, reload } = useLoad(load, deps);
+  const { data, error, busy, reload, at } = useLoad(load, deps);
   const [q, setQ] = useState('');
   const [find, setFind] = useState(false);
   const [sheet, setSheet] = useState<null | 'new' | 'filter'>(null);
-  const actions: PullAction[] = [...(create ? [{ id: 'new', label: 'New' }] : []), ...(filter ? [{ id: 'filter', label: 'Filter' }] : [])];
+  const actions: PullAction[] = [...(create ? [{ id: 'new', label: create.title }] : []), ...(filter ? [{ id: 'filter', label: 'Filter' }] : [])];
   if (data === null && busy) return <Screen><Skeleton lines={7} /></Screen>;
   const all = data ? blocks(data, reload) : [];
   const shown = q ? all.filter((b) => b.find === undefined || b.find.toLowerCase().includes(q.toLowerCase())) : all;
@@ -32,36 +33,26 @@ export function Page<T>({ load, deps, blocks, empty, create, filter, intro }: { 
     <>
       <PullActionsList data={shown} keyExtractor={(b: Block) => b.id} onRefresh={reload} actions={actions} onAction={(id) => setSheet(id === 'new' ? 'new' : 'filter')} hasSearch onSearch={() => setFind(true)}
         contentContainerStyle={{ padding: space.l, gap: space.m }}
-        header={<View style={{ gap: space.m }}>{intro}{create ? <Button title={create.title} kind="quiet" onPress={() => setSheet('new')} /> : null}{filter ? <Button title={`${filter.title}: ${filter.options.find(([v]) => v === filter.value)?.[1] ?? filter.value}`} kind="quiet" onPress={() => setSheet('filter')} /> : null}
-          {find ? <Field label="Search" value={q} onChangeText={setQ} autoFocus returnKeyType="search" autoCapitalize="none" /> : null}{error ? <Note kind="bad">{error}</Note> : null}</View>}
-        ListEmptyComponent={error && data === null ? <Button title="Try again" onPress={reload} /> : <Empty title={empty?.title ?? 'Nothing here yet'} body={empty?.body} />}
+        header={<View style={{ gap: space.m }}>{intro}{filter ? <P quiet>{`${filter.title}: ${filter.options.find(([v]) => v === filter.value)?.[1] ?? filter.value}`}</P> : null}
+          {find ? <Field label="Search" value={q} onChangeText={setQ} autoFocus returnKeyType="search" autoCapitalize="none" /> : null}<Saved at={at} error={error} reload={reload} /></View>}
+        ListEmptyComponent={data === null ? undefined : <Empty title={empty?.title ?? 'Nothing here yet'} body={empty?.body} />}
         renderItem={({ item, index }: { item: Block; index: number }) => <Reveal i={index}>{item.node}</Reveal>} />
-      {create ? <Tall open={sheet === 'new'} onClose={() => setSheet(null)} title={create.title}>{create.render(() => { setSheet(null); reload(); })}</Tall> : null}
+      {create ? <Sheet open={sheet === 'new'} onClose={() => setSheet(null)} title={create.title}>{create.render(() => { setSheet(null); reload(); })}</Sheet> : null}
       {filter ? <Sheet open={sheet === 'filter'} onClose={() => setSheet(null)} title={filter.title}>
         {filter.options.map(([v, l]) => <Row key={v} title={l} trailing={v === filter.value ? 'Chosen' : undefined} onPress={() => { filter.onChange(v); setSheet(null); }} />)}</Sheet> : null}
     </>
   );
 }
 
-/** The kit's sheet with room for a long form and the keyboard. */
-export function Tall({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
-  return (
-    <Sheet open={open} onClose={onClose} title={title}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView style={{ maxHeight: 420 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.m }}>{children}</ScrollView>
-      </KeyboardAvoidingView>
-    </Sheet>
-  );
-}
-
 export function Tiles({ items }: { items: Array<{ k: string; v: string | number; warn?: boolean; onPress?: () => void }> }) {
   const { c } = useTheme();
+  const { fontScale } = useWindowDimensions();   // an amount keeps its line: with large text the tiles stand one under another
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
       {items.map((t) => (
-        <View key={t.k} style={{ flexBasis: '48%', flexGrow: 1 }}>
+        <View key={t.k} style={{ flexBasis: '48%', flexGrow: 1, minWidth: Math.min(140 * fontScale, 300) }}>
           <Card onPress={t.onPress}>
-            <Text style={{ fontSize: type.h2, fontWeight: '700', color: t.warn ? c.warn : c.text }}>{String(t.v)}</Text>
+            <Text numberOfLines={/\s/.test(String(t.v)) ? undefined : 1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: type.h2, fontWeight: '700', color: t.warn ? c.warn : c.text }}>{String(t.v)}</Text>
             <Text style={{ fontSize: type.small, color: c.text2 }}>{t.k}</Text>
           </Card>
         </View>
@@ -89,7 +80,7 @@ function useRun() {
   return { busy, note, run, clear: () => setNote(null) };
 }
 const Said = ({ n }: { n: { ok: boolean; text: string } | null }) => (n ? <Note kind={n.ok ? 'ok' : 'bad'}>{n.text}</Note> : null);
-const ask = (text: string, yes: string): Promise<boolean> => new Promise((res) => Alert.alert(text, undefined, [{ text: 'Cancel', style: 'cancel', onPress: () => res(false) }, { text: yes, onPress: () => res(true) }]));
+const ask = (text: string, yes: string): Promise<boolean> => askFirst({ title: yes, body: text, yes });
 
 /** One tap that makes a door write (or a custom call), after a confirmation when it changes something that is hard to undo. */
 export function Act({ title, tier = 'admin', name, p = {}, done = 'Saved.', confirm, kind = 'quiet', call, onDone }: { title: string; tier?: Tier; name?: string; p?: Record<string, unknown>; done?: string; confirm?: string; kind?: 'primary' | 'accent' | 'quiet'; call?: () => Promise<Answer<unknown>>; onDone?: (d: unknown) => void }) {
@@ -102,31 +93,14 @@ export function Act({ title, tier = 'admin', name, p = {}, done = 'Saved.', conf
   );
 }
 
-/** A choice from a short list, opened as a sheet (the kit's picker). */
-function Choice({ f, value, onChange }: { f: FieldDef; value: string; onChange: (v: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const { c } = useTheme();
-  const opts = f.kind === 'check' ? ([['true', 'On'], ['false', 'Off']] as Array<[string, string]>) : f.options ?? [];
-  const cur = opts.find(([v]) => v === value)?.[1] ?? 'Choose';
-  return (
-    <View style={{ gap: space.xs }}>
-      <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>{f.label}</Text>
-      <Pressy onPress={() => setOpen(true)} label={`${f.label}: ${cur}`}>
-        <View style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.m, borderRadius: 10, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}><Text style={{ color: c.text, fontSize: type.input }}>{cur}</Text></View>
-      </Pressy>
-      <Sheet open={open} onClose={() => setOpen(false)} title={f.label}>{opts.map(([v, l]) => <Row key={v} title={l} trailing={v === value ? 'Chosen' : undefined} onPress={() => { onChange(v); setOpen(false); }} />)}</Sheet>
-    </View>
-  );
-}
-
 export function Input({ f, value, onChange }: { f: FieldDef; value: string; onChange: (v: string) => void }) {
-  if (f.kind === 'select' || f.kind === 'check') return <Choice f={f} value={value} onChange={onChange} />;
+  if (f.kind === 'select' || f.kind === 'check') return <PickField label={f.label} value={value} options={f.kind === 'check' ? [['true', 'On'], ['false', 'Off']] : f.options ?? []} onChange={onChange} />;
+  if (f.kind === 'date' || f.kind === 'datetime') return <View style={{ gap: space.xs }}><DateField label={f.required ? `${f.label} (needed)` : f.label} value={value} onChange={onChange} time={f.kind === 'datetime'} />{f.hint ? <P quiet>{f.hint}</P> : null}</View>;
   const k = f.kind;
   return (
     <View>
       <Field label={f.required ? `${f.label} (needed)` : f.label} value={value} onChangeText={onChange} multiline={k === 'long'} style={k === 'long' ? { minHeight: 110, textAlignVertical: 'top' } : undefined}
-        keyboardType={k === 'digits' ? 'decimal-pad' : k === 'email' ? 'email-address' : k === 'url' ? 'url' : 'default'} autoCapitalize={k === 'email' || k === 'url' || k === 'date' || k === 'datetime' ? 'none' : 'sentences'}
-        placeholder={k === 'date' ? 'YYYY-MM-DD' : k === 'datetime' ? 'YYYY-MM-DDTHH:MM' : undefined} />
+        keyboardType={k === 'digits' ? 'decimal-pad' : k === 'email' ? 'email-address' : k === 'url' ? 'url' : 'default'} autoCapitalize={k === 'email' || k === 'url' ? 'none' : 'sentences'} />
       {f.hint ? <P quiet>{f.hint}</P> : null}
     </View>
   );
@@ -154,5 +128,3 @@ export function Form({ fields, tier = 'admin', name, set, submit, done = 'Saved.
   );
 }
 
-/** Share text (a CSV) through the phone's share sheet. */
-export const shareText = (message: string, title: string) => Share.share({ message, title });

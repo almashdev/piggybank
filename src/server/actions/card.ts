@@ -3,21 +3,26 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { call, dbMessage } from '@/lib/db/repo';
 import { sha256hex } from '@/lib/crypto/enc';
+import { holderRecoveryCode } from '@/lib/auth/recovery';
 import { ipHash } from '@/lib/server/session';
-import { getHolder, hDo, setHolderCookie, type Holder } from '../account';
-import { cardIssuer, ensureAddress, liveRate } from '../card';
+import { getHolder, hDo, hGet, setHolderCookie, type Holder } from '../account';
+import { cardIssuer, ensureAddress, liveRate, pushIssuer } from '../card';
 import { addressFrom, sealAddress } from '@/features/card/address';
 import { env } from '@/lib/server/env';
+import { proveFirst, Refusal } from '../account-security';
 import { formGuard } from '../form-guard';
+import { ISSUER_OPS } from '../mobile-account-lib';
 import type { FormState } from '@/components/client';
 
 // Every cardholder card action. The database decides (limits, tiers, the PIN, rate limits); these only carry the form.
 async function need(): Promise<Holder> { const h = await getHolder(); if (!h) redirect('/account/sign-in'); return h; }
 const PATH = /^\/account(\/[a-z0-9/_-]*)?$/;
-const refusal = (e: unknown): FormState => ((e as { code?: string }).code === 'PB401' ? { error: 'Enter your 6-digit PIN to continue.', code: 'pin' } : { error: dbMessage(e) });
+const refusal = (e: unknown): FormState => (e instanceof Refusal ? { error: e.message } : (e as { code?: string }).code === 'PB401' ? { error: 'Enter your 6-digit PIN to continue.', code: 'pin' } : { error: dbMessage(e) });
 const OPS = new Set(['card_freeze', 'card_unfreeze', 'card_rename', 'card_limits', 'card_controls', 'merchant_block', 'card_new', 'card_delete', 'lost_freeze', 'lost_found', 'lost_gone',
-  'pause_set', 'pause_end', 'low_balance', 'pin_set', 'sessions_end', 'quote_cancel', 'deposit_accept', 'deposit_refund', 'redeem', 'redeem_undo', 'redeem_merch', 'tier_buy',
-  'concierge_pay', 'dispute_open', 'dispute_withdraw', 'case_reply', 'support_open', 'not_me', 'leaderboard_set']);
+  'pause_set', 'pause_end', 'low_balance', 'pin_set', 'sessions_end', 'session_end', 'email_change_cancel', 'quote_cancel', 'deposit_accept', 'deposit_refund', 'redeem', 'redeem_undo', 'redeem_merch', 'tier_buy',
+  'concierge_pay', 'dispute_open', 'dispute_withdraw', 'case_reply', 'support_open', 'not_me', 'leaderboard_set', 'fraud_ok', 'threeds', 'card_activate', 'allow_once', 'card_lock', 'card_category', 'sub_allow',
+  'support_send', 'recovery_open', 'vault_pref', 'vault_wait', 'tier_renew', 'wallet_notify', 'concierge_request']);
+
 
 /** Hidden fields _op, _path, _done; n:x is a number, b:x a boolean; the rest are text. */
 function params(fd: FormData): Record<string, unknown> {
@@ -34,13 +39,17 @@ export async function cardAct(_: FormState, fd: FormData): Promise<FormState> {
   const h = await need(), op = String(fd.get('_op') ?? ''), path = String(fd.get('_path') ?? '/account');
   if (!OPS.has(op)) return { error: 'That action is not available.' };
   try {
-    const r = await hDo<{ ok?: boolean; error?: string; say?: string }>(h, op, params(fd));
+    const { current, ...p } = params(fd);
+    if (op === 'pin_set') await proveFirst(h, { password: String(current ?? '') });
+    const r = await hDo<{ ok?: boolean; error?: string; say?: string }>(h, op, p);
     if (r && r.ok === false) return { error: r.error ?? r.say ?? 'That did not work.' };
+    if (ISSUER_OPS.has(op)) await pushIssuer();
     if (PATH.test(path)) revalidatePath(path);
     return { ok: String(fd.get('_done') || r?.say || 'Done.') };
   } catch (e) { return refusal(e); }
 }
 
+const SETTING_UP = 'Your account is being set up at the card issuer. This takes about a minute. Then ask for the quote again.';
 /** A top-up quote: the rate comes from the rate provider here (never from the form), the address is made first. */
 export async function quoteAction(_: FormState, fd: FormData): Promise<FormState> {
   const h = await need(), asset = String(fd.get('asset') ?? ''), sym = asset.split('-')[0]?.toUpperCase() ?? '';
@@ -48,7 +57,9 @@ export async function quoteAction(_: FormState, fd: FormData): Promise<FormState
   const rate = await liveRate(sym);
   if (!rate) return { error: 'We cannot get a rate for that coin right now. Try again in a minute, or pick another coin.' };
   try {
-    await ensureAddress(h.id, asset);
+    if (!(await ensureAddress(h.id, asset))) return { error: SETTING_UP };
+    // paying for Vault with crypto: the number the person picked is kept for them until the payment lands
+    if (fd.has('number')) await hDo(h, 'vault_pref', { number: String(fd.get('number') ?? '') });
     await hDo(h, 'quote_new', { asset, mode: String(fd.get('mode') ?? 'target_usd'), amount: String(fd.get('amount') ?? ''), purpose: String(fd.get('purpose') ?? 'topup'), rate: String(rate.usd), rate_source: rate.source });
   } catch (e) { return refusal(e); }
   revalidatePath('/account/topup');
@@ -80,9 +91,10 @@ export async function revealAction(_: RevealState, fd: FormData): Promise<Reveal
 export async function recoveryCodesAction(_: FormState, fd: FormData): Promise<FormState> {
   const h = await need();
   try {
-    const r = await hDo<{ ok: boolean; error?: string; codes?: string[] }>(h, 'recovery_new', { pin: String(fd.get('pin') ?? '') });
+    await proveFirst(h, { password: String(fd.get('current') ?? '') });
+    const r = await hDo<{ ok: boolean; error?: string; codes?: string[]; name?: string }>(h, 'recovery_new', { pin: String(fd.get('pin') ?? '') });
     if (!r.ok || !r.codes) return { error: r.error ?? 'That did not work.' };
-    return { ok: 'Your 10 recovery codes. Each works once. Save them somewhere safe now; they are not shown again:', secret: r.codes.join('  ') };
+    return { ok: `Your 10 recovery codes for the account ${r.name ?? 'you use here'}. Each works once. Save them with that name somewhere safe now; they are not shown again:`, secret: r.codes.join('\n') };
   } catch (e) { return refusal(e); }
 }
 
@@ -101,10 +113,10 @@ export async function confirmRunAction(_: FormState, fd: FormData): Promise<Form
 export async function recoverAction(_: FormState, fd: FormData): Promise<FormState> {
   const bad = await formGuard(fd);
   if (bad) return { error: bad };
-  const code = String(fd.get('code') ?? '').trim().toLowerCase().replace(/\s+/g, '');
-  if (!/^[0-9a-f]{5}-?[0-9a-f]{5}$/.test(code)) return { error: 'A recovery code looks like ab12c-34de5.' };
-  const sid = await call<string | null>('ch_recovery_sign_in', { p_code_hash: sha256hex(code.includes('-') ? code : `${code.slice(0, 5)}-${code.slice(5)}`), p_ip_key: await ipHash() }).catch(() => null);
-  if (!sid) return { error: 'That code does not work. Each code works once.' };
+  const code = holderRecoveryCode(String(fd.get('code') ?? ''));
+  if (!code) return { error: 'Check the recovery code. It looks like ab12c-34de5-67f89-0ab12.' };
+  const sid = await call<string | null>('ch_recovery_sign_in', { p_code_hash: sha256hex(code), p_ip_key: await ipHash(), p_who: String(fd.get('who') ?? '') }).catch(() => null);
+  if (!sid) return { error: 'That account and code do not match. Each code works once.' };
   await setHolderCookie(sid, 86400);
   redirect('/account/security?recovered=1');
 }
@@ -123,4 +135,17 @@ export async function physicalAction(_: FormState, fd: FormData): Promise<FormSt
     revalidatePath('/account/cards/physical');
     return { ok: r?.say ?? 'Ordered.' };
   } catch (e) { return refusal(e); }
+}
+
+export type CheckState = { works?: boolean; say?: string; action?: string; error?: string } | null;
+/** Will it work? The check a real payment gets, with nothing written (app._op_will_it_work). */
+export async function willItWorkAction(_: CheckState, fd: FormData): Promise<CheckState> {
+  const h = await need();
+  try { return await hGet<NonNullable<CheckState>>(h, 'will_it_work', params(fd)); } catch (e) { return { error: dbMessage(e) }; }
+}
+export type PayPreview = { say?: string; total_cents?: number; points?: number; points_cents?: number; cash_cents?: number; error?: string } | null;
+/** What a concierge order costs with the points chosen, before anything is paid. */
+export async function conciergePreviewAction(id: string, points: number): Promise<PayPreview> {
+  const h = await need();
+  try { return await hDo<NonNullable<PayPreview>>(h, 'concierge_pay', { id, points, preview: true }); } catch (e) { return { error: dbMessage(e) }; }
 }

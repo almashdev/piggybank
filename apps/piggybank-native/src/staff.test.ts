@@ -36,28 +36,36 @@ test('guide html becomes blocks', () => {
   assert.deepEqual(b[b.length - 1], { k: 'img', src: '/g/a.webp', alt: 'Pic' });
 });
 import { routeFor } from './staff.ts';
+test('a numbered guide step shows its number once', () => {
+  const b = htmlBlocks('<ol><li><span class="gd-n">1</span><div>Sign in</div></li></ol><div class="gd-flow"><span class="gd-n" aria-hidden="true">2</span>Open Today</div>');
+  assert.ok(!JSON.stringify(b).includes('1Sign') && !JSON.stringify(b).includes('2Open'), JSON.stringify(b));
+});
 test('routeFor opens the screen a site link points to', () => {
   assert.deepEqual(routeFor('/staff/leads/7f3a'), { name: 'StaffLeadsItem', params: { id: '7f3a' } });
   assert.deepEqual(routeFor('https://piggybank.cards/staff/cases?id=abc'), { name: 'StaffCases', params: { id: 'abc' } });
   assert.deepEqual(routeFor('/staff/inbox/-100123'), { name: 'StaffInboxItem', params: { chat: '-100123' } });
+  assert.deepEqual(routeFor('/staff/inbox?open=telegram:-100123'), { name: 'StaffInboxItem', params: { chat: '-100123' } });
+  assert.deepEqual(routeFor('/staff/inbox?show=all&open=chat%3A7f3a'), { name: 'StaffChatItem', params: { id: '7f3a' } });
+  assert.deepEqual(routeFor('/staff/inbox?open=support:7f3a'), { name: 'StaffCardholdersItem', params: { id: '7f3a' } });
   assert.deepEqual(routeFor('/staff/social?view=inbox'), { name: 'StaffSocial', params: { view: 'inbox' } });
   assert.equal(routeFor('/admin/cards'), null); assert.equal(routeFor('/staff'), null); assert.equal(routeFor(null), null);
-});
-
-test('a tapped team alert opens its page, or the alerts list', async () => {
-  const { staffTapUrl, tapTarget, holdTap, takeTap } = await import('./pushTap.ts');
-  assert.equal(staffTapUrl({ url: '/staff/leads/7' }), '/staff/leads/7');
-  assert.equal(staffTapUrl({ url: '/admin/usage' }), '/admin/usage');
-  assert.equal(staffTapUrl({ url: '/account' }), null);
-  assert.equal(staffTapUrl(null), null);
-  assert.deepEqual(tapTarget('/staff/leads/7'), { name: 'StaffLeadsItem', params: { id: '7' } });
-  assert.deepEqual(tapTarget('/admin/usage'), { name: 'StaffAlerts', params: {} });
-  holdTap('/staff/chat/3');
-  assert.equal(takeTap(), '/staff/chat/3'); assert.equal(takeTap(), null);
 });
 
 test('a tapped alert lands on the matching tab', async () => {
   const { tapTab } = await import('./pushTap.ts');
   assert.equal(tapTab('/staff/leads/7'), 'leads'); assert.equal(tapTab('/staff/inbox/9'), 'inbox'); assert.equal(tapTab('/staff/chat'), 'chat');
   assert.equal(tapTab('/staff/todos'), 'today'); assert.equal(tapTab('/staff/cases'), 'more'); assert.equal(tapTab('/admin/usage'), 'today');
+});
+test('a growth person sees and opens only the pages of the role', async () => {
+  const { growthPlace, mayOpen, GROWTH_SCREENS } = await import('./growthRole.ts'), { placeOf } = await import('./links.ts');
+  const web = (await import('node:fs')).readFileSync(new URL('../../../src/features/growth/role.ts', import.meta.url), 'utf8');
+  const { default: parity } = await import('../parity.json', { with: { type: 'json' } }) as unknown as { default: { pages?: Record<string, string> } & Record<string, unknown> };
+  const pages = (parity.pages ?? parity) as Record<string, string>;
+  for (const [, page] of web.matchAll(/\['(\/staff\/[a-z-]+)'/g)) { const s = pages[page!]; assert.ok(!s || s.startsWith('none') || GROWTH_SCREENS.includes(s), `${page} ${s}`); }
+  assert.equal(mayOpen('growth', 'StaffCardholders'), false); assert.equal(mayOpen('support', 'StaffCardholders'), true);
+  const at = (u: string) => { const p = placeOf(u); assert.ok(p?.k === 'go'); return growthPlace(p); };
+  assert.deepEqual(at('/staff'), { k: 'go', portal: 'team', tab: 'social' });
+  assert.deepEqual(at('/staff/leads'), { k: 'go', portal: 'team', tab: 'social' });
+  assert.deepEqual(at('/staff/visitors'), { k: 'go', portal: 'team', tab: 'visitors' });
+  assert.equal(at('/staff/social?view=inbox').tab, 'social'); assert.equal(at('/staff/guide').tab, 'more');
 });

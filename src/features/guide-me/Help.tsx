@@ -5,7 +5,7 @@ import { BugReportButton } from '@almash/kit/bug-report/button';
 import { GuideMe } from '@almash/kit/src/guide-me/GuideMe.tsx';
 import { FLOWS } from './flows';
 
-// Guide me (0039, as the Almash site has it) and Report a bug (0054): in the staff side menu for each role's workflows, and in the cardholder
+// Guide me (0039) and Report a bug (0054): in the staff side menu for each role's workflows, and in the cardholder
 // portal for theirs (the run is kept for the signed-in person by /api/guide-me).
 const BASES = [''];
 export function StaffGuide({ role, admin }: { role: string; admin: boolean }) {

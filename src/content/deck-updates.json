@@ -1,127 +1,184 @@
 [
   {
     "id": "r48-port",
-    "title": "R48 port",
+    "title": "Books, alerts and the phone app",
     "date": "2026-11-20",
-    "summary": "PiggyBank keeps its own books, every cardholder and team member chooses how alerts reach them, and the phone app is built.",
+    "summary": "PiggyBank keeps its own books, people choose how alerts reach them, and the phone app is built.",
     "points": [
-      "Choose email, push or Telegram for each kind of update, set quiet hours, and pick a daily or weekly digest. Security, price and payment notices always arrive.",
-      "A phone app (iPhone and Android) with your card, updates, support and settings.",
-      "Accounting: the books post themselves; CSV and PDF reports; a monthly statement email.",
-      "A staff agreement is signed before the academy opens; staff set their own alert and quiet hours."
+      "Email, push or Telegram for each kind of update, with quiet hours and a daily or weekly summary.",
+      "A phone app for iPhone and Android with the card, updates, support and settings.",
+      "Accounting that writes itself, with reports for the accountant.",
+      "A staff agreement that is signed before training starts.",
+      "Quiet hours for the team.",
+      "Security and payment notices always arrive."
     ]
   },
   {
     "id": "r6",
-    "title": "R6 growth, safety, social and our own servers",
+    "title": "Growth, safety and social",
     "date": "2026-11-21",
-    "summary": "Date: 2026-11-21",
+    "summary": "Referrals, physical cards and social posts, each with a safety check.",
     "points": [
-      "Order your tier's numberless physical card; Vault holders pick their engraved number. Your address is sealed at once and deleted 90 days after delivery.",
-      "Add receipts and screenshots to a dispute (JPEG, PNG or PDF).",
-      "Join the monthly referral leaderboard under a name you choose, or stay hidden.",
-      "Switch on news in the bot if you want announcements; it is off until you do.",
-      "Top up at your own Blowfish deposit address, with every deposit checked on chain before it is credited.",
-      "Referral payouts between accounts that share a device, a funding wallet or a payout card are held for review."
+      "Physical cards with tracking. The address is deleted 90 days after delivery.",
+      "Receipts and screenshots can be added to a dispute.",
+      "A monthly referral leaderboard for people who choose to join.",
+      "Referral pay between linked accounts is held until a person has looked at it.",
+      "Social posts that a person approves word for word, with results for each channel.",
+      "Every deposit is checked before it is credited."
     ]
   },
   {
     "id": "r5-card",
-    "title": "R5 card platform",
+    "title": "The card platform",
     "date": "2026-11-21",
-    "summary": "Date: 2026-11-21",
+    "summary": "PiggyBank runs its own card platform, and a Telegram bot controls all of it.",
     "points": [
-      "Sign up in the Telegram bot with one tap; approve web sign-ins in the bot. No passwords in chat.",
-      "Top up with crypto and see what you send, the 4% fee and what arrives before you confirm. The rate is locked for 15 minutes.",
-      "Freeze in one tap, a lost card flow, holiday pause, limits, blocked kinds of shop and merchants, and single-use cards.",
-      "See card details only on the issuer's secure screen, after your PIN, for 60 seconds.",
-      "Earn points (1, 2 or 4 per dollar by tier), use them from 2,000 as card balance, at the concierge at 1.25x, or for merch.",
-      "Piglet, Truffle and Vault tiers, with numbered metal Vault cards."
+      "Sign-up in the bot with one tap, and sign-in on the web approved in the bot.",
+      "Top-ups in crypto that show what you send, the fee and what arrives before you confirm.",
+      "Freeze in one tap, limits, single-use cards, blocked kinds of shop and a holiday pause.",
+      "Card details only on the secure screen of the issuer, for 60 seconds.",
+      "Points, three tiers and numbered metal Vault cards.",
+      "Free disputes, cases with promised times, a public status page and a transparency page."
     ]
   },
   {
     "id": "r4",
-    "title": "R4: white label and B2B licensing (in progress)",
+    "title": "White label and licensing",
     "date": "2026-11-13",
-    "summary": "The team portal now has written guides and a training path for every role, the investor deck is written from sourced facts only, and every page fits a small phone.",
+    "summary": "Other businesses can run the concierge under their own brand.",
     "points": [
-      "Licensing: Licensees with their own brand and sending domain, API keys that read only their own offers and orders, monthly licence invoices paid through the crypto flow, the sender guard and the...",
-      "Automatic answers: The Telegram out-of-hours reply and the website chat's AI wait while a person is talking with that customer (30 minutes after a staff reply, on either channel)",
-      "Portal on a phone: The menu is a Menu button that opens over the page and always closes; Esc closes it",
-      "Kit 0.1.4: Re-vendored: the e-sign dash fix, the capture re-check (used when the issuer's card payments arrive)",
-      "Guides: Team, admin and cardholder guides, each with an If something goes wrong table",
-      "Academy: Super admin, Admin and Support paths with quizzes"
+      "A partner uses its own brand and its own email address.",
+      "A monthly licence invoice, paid in crypto.",
+      "Automatic answers wait while a person is talking with a customer.",
+      "Written guides for the team, for Admins and for cardholders.",
+      "An academy with a training path and a quiz for each role.",
+      "Every page fits a small phone."
     ]
   },
   {
     "id": "r4-2",
-    "title": "Release 4.2: updates on every channel",
+    "title": "Updates on every channel",
     "date": "2026-11-15",
     "summary": "Every cardholder update now reaches people where they look: email, their account, browser notices and, when it cannot wait, the Telegram bot.",
     "points": [
-      "Every email about your card, the concierge or support is also kept in your account under Updates, newest first, with a count of new ones.",
-      "Urgent news (a concierge payment window about to close, a change to your sign-in) also comes from the PiggyBank bot on Telegram, at most three a day.",
-      "Admin, Settings, Notify: the Telegram switch for urgent notices, the daily cap and how long updates are kept."
+      "Every email about a card, the concierge or support is also kept in the account, newest first.",
+      "Urgent news also comes from the bot, at most three a day.",
+      "Notices on the phone or computer for people who switch them on.",
+      "Security news always arrives.",
+      "The team can change the daily limit.",
+      "Old updates are removed by themselves."
     ]
   },
   {
     "id": "r4-1",
-    "title": "Release 4.1: About and cardholder guide pages, exact amounts with six decimals, kit 0.1.7",
+    "title": "About page, guide and exact amounts",
     "date": "2026-11-15",
-    "summary": "Built 2026-11-15. Schema marker unchanged. Change record: docs/changes/2026-11-15-r4-1-pages.md.",
+    "summary": "People can read what the card does before they order it.",
     "points": [
-      "About (what the card does and does not do, support in Telegram, a site without trackers) and the cardholder guide (the written cardholder chapters, public at /guide), in the footer, the sitemap...",
-      "The amount to send always shows six decimals (25.000740 USDT, never 25.00074), on the cardholder, business and Admin pages, so it reads exactly as the payment is matched.",
-      "No crawler is restricted in robots.txt or at the door; the Search Console and Bing verification slot; pages survive browser translation (kit 0.1.7)."
+      "An About page that says what the card does and does not do.",
+      "The cardholder guide is public.",
+      "The amount to send is always shown in full, so a payment is matched to the right order.",
+      "Pages stay readable when a browser translates them.",
+      "Search engines can read every public page.",
+      "The guide is linked from every page."
     ]
   },
   {
     "id": "r3",
-    "title": "R3 core: concierge requests, quotes and crypto payments (everything that does not need a live chain)",
+    "title": "The concierge",
     "date": "2026-11-13",
-    "summary": "Built 2026-11-13. Not deployed. Concierge is off by default and payments run on the built-in test chain until a live block explorer client exists (OPEN_QUESTIONS 2).",
+    "summary": "Cardholders can ask for discounted services and pay in crypto.",
     "points": [
-      "concierge_on: off by default. Off hides every offer and refuses requests.",
-      "payments_mode: fake (the test chain: a cardholder can send a test payment and it confirms over a few ticks) or live (the explorer client fails closed until it is written, so no order is marked...",
-      "pay_confirmations (3), quote_minutes (60).",
-      "Businesses: An Admin adds a partner business, its admins (by email) and the sites that may embed its widget.",
-      "Business admin page: /account/business: a partner signs in with the same magic link, sees only their own offers and requests (cardholder emails masked), adds offers, answers a request with a price...",
-      "Cardholder: /account/concierge: offers, \"ask for this offer\", the pay page (exact amount, token, network, address, deadline, confirmations seen), cancel."
+      "Partner businesses post their own offers.",
+      "A cardholder asks for an offer and gets a quote.",
+      "The pay page shows the exact amount, the network and the time left.",
+      "Each partner sees only its own offers and requests.",
+      "Partners can show their offers on their own website.",
+      "Invoices, promo codes and referral partners."
     ]
   },
   {
     "id": "r2a",
-    "title": "R2A prep: iOS and Android apps",
+    "title": "Groundwork for the phone apps",
     "date": "2026-11-13",
-    "summary": "Prepared 2026-11-13. Nothing is built or submitted: that needs PiggyBank's own developer accounts, signing keys and a Mac build runner. See docs/apps/README.md for what is in place and the numbered list of what is left.",
-    "points": []
+    "summary": "The groundwork for our own iPhone and Android app was laid.",
+    "points": [
+      "The name, icon and colours of the app.",
+      "Links that open the app from the website and from emails.",
+      "A page for when the phone is offline.",
+      "The first store texts in our own words.",
+      "The app asks for no location.",
+      "The app has since been rewritten as a real phone app: see the November and December updates."
+    ]
   },
   {
     "id": "r2",
-    "title": "R2: cardholder portal (everything that does not need the issuer's API)",
+    "title": "The cardholder account",
     "date": "2026-11-13",
-    "summary": "Built 2026-11-13. Not deployed. The live issuer client is not written: the issuer has not shared its API (OPEN_QUESTIONS 1). Everything else runs against the built-in test issuer, behind one setting.",
+    "summary": "Cardholders have their own account on the website.",
     "points": [
-      "Sign-in: Email magic link (single use, 20 minutes, same answer for every address, rate limited). 30-day session, 7 days idle. No password, no identity document.",
-      "Account page: Masked card (last four digits only), status, balance, freeze and unfreeze, top-up routes, recent payments, support thread, deletion request, sign-out.",
-      "Issuer adapter: Interface, test issuer, live stub. sanitizeCard is the one gate: only whitelisted fields leave the adapter and the number is cut to four digits. The database also refuses to store...",
-      "Issuer down: The page shows the last good copy with its time and hides the controls.",
-      "Terms: Changing the terms version in Settings asks every cardholder to accept again before the account opens.",
-      "Staff: Cardholders list (who is waiting), one person's page with the support thread and their lead, reply (saved and emailed in the brand theme), Admin closes an account after a deletion request...."
+      "Sign-in with an email link or Telegram.",
+      "The card with its last four digits, balance, payments and a freeze button.",
+      "Messages to support inside the account.",
+      "The last known card details stay visible when the card service does not answer.",
+      "The team can see an account as the person sees it, read only and without card data.",
+      "Reminders for quotes that end soon and messages that wait."
     ]
   },
   {
     "id": "r1",
-    "title": "R1: marketing site and Telegram-first leads",
+    "title": "Website and first conversations",
     "date": "2026-11-13",
-    "summary": "Built 2026-11-13. Not deployed: there is no code home, server or domain access yet (docs/handoff/OWNER_STEPS.md).",
+    "summary": "The website, the Telegram bot and the team portal had their first version.",
     "points": [
-      "Hosting (2026-11-13): no Vercel and no Cloudflare Workers. Next.js standalone in a container behind Caddy on the brand's own server; Cloudflare is DNS and proxy only. Email: SES for transactional...",
-      "Every email is in the PiggyBank theme (emails/, checked by emails/check.mjs).",
-      "No other company is named in code, copy, emails or commits. No fake reviews, no invented numbers.",
-      "Careers publish /careers/feed.json in the fixed contract shape for the central careers page to read (the optional push was removed). Pay figures are refused in postings.",
-      "The lead-capture prize game is built (off until prizes exist).",
-      "Public site: Home, how it works, fees, questions, contact, careers, prize game, privacy, terms, cookies. Dark look with pink and coin yellow, scroll reveal, the Telegram button on every page, an..."
+      "A website that sends people to our Telegram bot.",
+      "One inbox where the team answers messages from the bot.",
+      "A list of interested people, with a score that says who is most interested.",
+      "A second sign-in step for every team member and a log of every sensitive change.",
+      "Search pages built only from facts with a source and a date.",
+      "A careers page and a welcome prize game."
+    ]
+  },
+  {
+    "id": "2026-12-25",
+    "title": "Guides, training and investor pages",
+    "date": "2026-12-25",
+    "summary": "Every guide, the training and these investor pages now match the product as it is in December.",
+    "points": [
+      "A guide of its own for the growth team, and one chapter for partner businesses.",
+      "Short new lessons about agents, the lead report, social plans, disputes, card shipments, the books and licensing.",
+      "A training path for growth, with its own section.",
+      "People who passed a section keep their pass.",
+      "The pitch deck, the business plan and the feature deck are up to date, in plain words.",
+      "A page that explains this portal."
+    ]
+  },
+  {
+    "id": "2026-12-24",
+    "title": "Safer money, faster answers",
+    "date": "2026-12-24",
+    "summary": "The account, the bot, the phone app, the public site and the team portal were rebuilt around safety, clear money and fast answers.",
+    "points": [
+      "Every top-up is credited or looked at by a person, and a locked rate covers what you were quoted.",
+      "Sign-in with a passkey, a PIN reset without a call, and an alert for a new device.",
+      "The whole account opens inside Telegram, and the phone app does every account action of the website.",
+      "One list of work and one inbox for the team, and a second Admin for larger money changes.",
+      "A software agent for each team role. Each one is off until an Admin starts it.",
+      "A growth desk, daily exchange rates in the books, and profit for each cardholder."
+    ]
+  },
+  {
+    "id": "2026-12-23",
+    "title": "Helpers for the team and for growth",
+    "date": "2026-12-23",
+    "summary": "The site now finds its own faults, plans its own social posts and shows where every lead comes from.",
+    "points": [
+      "An investor portal with the plan, the decks and these updates.",
+      "A page for each coin and token we know, so people can look up theirs.",
+      "Self-repair: the site fixes common faults by itself and tells an Admin about the rest.",
+      "A social plan for a whole month, written ahead and approved by a person.",
+      "A report of where people come from and what became of them, with everything about one person on one alert.",
+      "A cookie jar game for the welcome prize, step by step help on the page, and checks for missing account details."
     ]
   }
 ]

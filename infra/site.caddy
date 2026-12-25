@@ -1,12 +1,17 @@
-# PiggyBank's own site file (installed by `pb deploy` as caddy/sites/piggybank.caddy). One app, no Supabase API host.
-# The /internal rule (only the hub's read-only summary passes) is in the global Caddyfile's pb_common.
+# The site file (installed by `pb deploy` as caddy/sites/<slug>.caddy). The server fills in __SLUG__ and __DOMAIN__ and
+# keeps only the blocks of its stage: production has the www redirect, staging is closed to search engines.
 
-www.piggybank.cards {
-	redir https://piggybank.cards{uri} permanent
+# production-begin
+www.__DOMAIN__ {
+	redir https://__DOMAIN__{uri} permanent
 }
+# production-end
 
-piggybank.cards {
+__DOMAIN__ {
 	import pb_common
+	# staging-begin
+	header X-Robots-Tag "noindex, nofollow"
+	# staging-end
 	# a social video goes up through this one route only (the app checks the cap in settings and the signed-in role)
 	@social_media path /staff/social/media
 	request_body @social_media {
@@ -16,7 +21,7 @@ piggybank.cards {
 	request_body @other_paths {
 		max_size 20MB
 	}
-	import pb_app piggybank-web:3000
+	import pb_app __SLUG__-web:3000
 	log {
 		output stdout
 		format console

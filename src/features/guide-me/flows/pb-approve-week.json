@@ -1,0 +1,5 @@
+{ "id": "pb-approve-week", "title": "Approve the posts of a week", "summary": "Read the posts on the calendar and approve them together.", "who": ["admin", "super_admin"], "start": "/admin/social",
+  "steps": [
+    {"id": "open", "target": "social-week", "text": "Read each post on the calendar. Tick the ones that are right.", "on": "/admin/social", "href": "/admin/social", "done": {"clicked": "social-week"}},
+    {"id": "go", "text": "Press the approve button in the bar under the list. Each post is approved for its exact text.", "on": "/admin/social", "done": {"route": "/admin/social"}}
+  ] }

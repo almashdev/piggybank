@@ -1,4 +1,4 @@
-import { Button, Card, H1, H2, Note, P, Row } from '@almash/kit/native-app/ui';
+import { Button, Card, H1, H2, Note, P, Row } from '../../ui/ui';
 import { door } from '../../session';
 import { useNav } from '../../nav';
 import { staffApi } from './api';

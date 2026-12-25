@@ -50,7 +50,8 @@ select test.eq('a retired phone gets nothing new', (select count(*) from pb.nati
 
 update pb.setting set value = '"fake"' where key = 'issuer_mode';
 select app.ch_login_start('sp@example.test', repeat('8', 63) || '1', 'sp1');
-create temp table t_sp as select app.ch_login_finish(repeat('8', 63) || '1') as sid, (select id from pb.cardholder where email = 'sp@example.test') as holder;
+create temp table t_sp as select app.ch_login_finish(repeat('8', 63) || '1') as sid, null::uuid as holder;
+update t_sp set holder = (select id from pb.cardholder where email = 'sp@example.test');
 select app.ch_native_push_put((select sid from t_sp), repeat('p', 40), 'ios', 'Admin phone');
 select app._push((select holder from t_sp), 'support', 'PiggyBank support replied', null, '/account');
 select test.eq('one phone holds both sign-ins: the cardholder notice arrives', (select count(*) from pb.native_push_outbox o join pb.native_push d on d.id = o.device_id where d.token = repeat('p', 40) and o.topic = 'support'), 1::bigint);

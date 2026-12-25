@@ -20,12 +20,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
   const admin = isAdmin(s);
   if (sp.id) {
     if (!/^[0-9a-f-]{36}$/.test(sp.id)) notFound();
-    const b = await call<Row>('bug_reports_read', { p_by: s.staff_id, p: { id: sp.id } }).catch(() => null);
+    const b = await call<Row>('staff_call', { p_sid: s.sid, p_fn: 'bug_reports_read', p: { id: sp.id } }).catch(() => null);
     if (!b) notFound();
     async function save(fd: FormData) {
       'use server';
       const st = await requireStaff('/staff/bug-reports');
-      await call('bug_report_update', { p_by: st.staff_id, p: { id: String(fd.get('id')), status: String(fd.get('status')), note: String(fd.get('note') ?? ''), fixed_in: String(fd.get('fixed_in') ?? '') } });
+      await call('staff_call', { p_sid: st.sid, p_fn: 'bug_report_update', p: { id: String(fd.get('id')), status: String(fd.get('status')), note: String(fd.get('note') ?? ''), fixed_in: String(fd.get('fixed_in') ?? '') } });
       revalidatePath('/staff/bug-reports');
     }
     return (<>
@@ -54,7 +54,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
       </form> : null}
     </>);
   }
-  const [r, old] = await Promise.all([call<{ reports: Row[] }>('bug_reports_read', { p_by: s.staff_id, p: {} }), read<Old[]>('staff', 'bugs_mine')]);
+  const [r, old] = await Promise.all([call<{ reports: Row[] }>('staff_call', { p_sid: s.sid, p_fn: 'bug_reports_read', p: {} }), read<Old[]>('staff', 'bugs_mine')]);
   return (<>
     <Head title="Bug reports" purpose={admin ? 'Everything staff sent with Report a bug, newest first.' : 'The bugs you reported, newest first, and where each one stands.'} topics={['todos']} />
     <Table rows={r.reports} rowKey={(b) => b.id} empty="No bug reports yet." cols={[

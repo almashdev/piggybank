@@ -3,8 +3,8 @@ import { Image, View } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
-import { Button, Note, Sheet } from '@almash/kit/native-app/ui';
-import { space } from '@almash/kit/native-app/theme';
+import { Button, Note, Sheet } from '../../ui/ui';
+import { space } from '../../ui/theme';
 import { staffApi } from './api';
 
 /** A private file (dispute evidence, a social post's image or video): fetched with the team token, shown here when it is a picture, otherwise handed to the share sheet. */

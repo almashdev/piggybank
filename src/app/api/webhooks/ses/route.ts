@@ -1,11 +1,14 @@
 import { call } from '@/lib/db/repo';
+import { readBody } from '@/lib/server/body';
 import { verifySns, sesEvents } from '@almash/kit/src/email/sns.ts';
 
 // Bounces and complaints from the email provider (an SNS topic). The signature is verified on the raw body against
 // the topic set in SES_SNS_TOPIC_ARN; anything else is refused. A bounce or complaint suppresses the address.
 const MAX_AGE_MS = 3600_000;
 export async function POST(req: Request) {
-  const raw = await req.text();
+  const body = await readBody(req, 512_000);
+  if (!body) return new Response('too large', { status: 413 });
+  const raw = body.toString('utf8');
   const topic = process.env.SES_SNS_TOPIC_ARN;
   if (!topic) return new Response('refused', { status: 401 });
   const v = await verifySns(raw, { topicArn: topic });

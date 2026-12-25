@@ -1,6 +1,6 @@
 # 0035: social media files, sign-up attribution and the engagement inbox
 
-Migration `db/migrations/0035_social_media_attribution_inbox.sql`, DB test `db/tests/35_social_growth.sql`, code tests `src/integrations/social/media.test.ts` and `social.test.ts`. New code (CARD_SPEC 7.1, 7.4, 7.5): no CarmaCars row covers it.
+Migration `db/migrations/0035_social_media_attribution_inbox.sql`, DB test `db/tests/35_social_growth.sql`, code tests `src/integrations/social/media.test.ts` and `social.test.ts`. New code (CARD_SPEC 7.1, 7.4, 7.5): no reference platform row covers it.
 
 | Part | What changed |
 |---|---|

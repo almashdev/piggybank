@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { Image } from 'react-native';
-import { Button, Note, P, Row } from '@almash/kit/native-app/ui';
+import { Button, Note, P, Row } from '../../ui/ui';
 import { adminApi } from '../../admin-api';
 import { label, usd, when, type FieldDef } from '../../admin-form';
 import { Act, Form, Page, Section, Status, Tiles, rd, type Block } from './kit';
@@ -94,7 +94,7 @@ function Queue({ filter, views, status }: { filter: Fl; views: Fl; status: strin
   const newPost: FieldDef[] = [{ key: 'pillar', label: 'Pillar', kind: 'select', options: PILLARS, init: 'product' }, { key: 'kind', label: 'Organic or paid', kind: 'select', options: [['organic', 'Organic'], ['paid', 'Paid (a boost or ad request follows)']], init: 'organic' },
     { key: 'format', label: 'Format', kind: 'select', options: [['text', 'Text'], ['image', 'Image or carousel'], ['video', 'Short video'], ['telegram', 'Telegram post or poll']], init: 'text' }, { key: 'title', label: 'Title (for the team)' },
     { key: 'caption', label: 'Caption', kind: 'long', required: true }, { key: 'link', label: 'Link (piggybank.cards only, optional)', kind: 'url' }, { key: 'media_brief', label: 'Media brief (optional)' },
-    { key: 'at', label: 'When (audience time zone, Toronto by default), YYYY-MM-DDTHH:MM', kind: 'datetime', required: true },
+    { key: 'at', label: 'When (audience time zone, Toronto by default)', kind: 'datetime', required: true },
     ...CHANNELS.map(([k, l]): FieldDef => ({ key: `ch_${k}`, label: l, kind: 'check', as: 'b', init: 'false' }))];
   return <Page filter={views} deps={[status]} load={async () => { const [q, r] = await Promise.all([rd<V[]>('social_queue', { status }, 'staff'), rd<Rules>('social_media_rules', {}, 'staff')]); if (!q.ok) return q; if (!r.ok) return r; return { ok: true as const, data: { q: q.data, r: r.data } }; }}
     empty={{ title: status === 'open' ? 'No posts waiting for approval.' : 'Nothing here.' }}
@@ -166,7 +166,9 @@ function ReportView({ filter }: { filter: Fl }) {
 }
 
 function PaidView({ filter }: { filter: Fl }) {
-  const ask: FieldDef[] = [{ key: 'variant', label: 'Approved post (its id from the queue)', required: true }, { key: 'kind', label: 'Kind', kind: 'select', options: [['boost', 'Boost'], ['ad', 'Ad'], ['influencer', 'Paid partnership']], init: 'boost' },
+  const [posts, setPosts] = useState<Array<[string, string]>>([]);
+  useEffect(() => { void Promise.all(['scheduled', 'published'].map((status) => rd<V[]>('social_queue', { status }, 'staff'))).then((all) => setPosts(all.flatMap((r) => (r.ok ? r.data : [])).filter((v) => v.channel_name !== 'Telegram channel').map((v) => [v.id, `${when(v.at)}, ${v.channel_name}: ${v.title}`]))); }, []);
+  const ask: FieldDef[] = [{ key: 'variant', label: 'Approved post', kind: 'select', options: posts, required: true }, { key: 'kind', label: 'Kind', kind: 'select', options: [['boost', 'Boost'], ['ad', 'Ad'], ['influencer', 'Paid partnership']], init: 'boost' },
     { key: 'budget_usd', label: 'Budget (USD)', kind: 'digits', as: 'n', required: true }, { key: 'days', label: 'Days', kind: 'digits', as: 'n', init: '7' }, { key: 'geo', label: 'Countries (two-letter codes, comma separated)', required: true, init: 'US,CA' }];
   return <Page filter={filter} load={() => rd<Paid[]>('social_paid')} empty={{ title: 'No paid requests yet.' }}
     create={{ title: 'Request a boost or an ad', render: (close) => <><P quiet>Paid posts are records for the team: a second Admin approves, a person runs it in the platform and records the spend. Never the UK, EU or Australia; Meta waits for its written permission.</P><Form fields={ask} name="social_paid_new" submit="Request" done="Requested. A second Admin decides." onDone={close} /></> }}

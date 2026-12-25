@@ -1,16 +1,21 @@
+import Link from 'next/link';
 import { Shell, TelegramButton, Faq } from '@/components/site';
-import { FAQ, meta } from '@/features/site/content';
+import { meta } from '@/features/site/content';
+import { faqAll, faqGroups } from '@/features/site/faq';
+import { siteData } from '@/server/site-data';
 
 const path = '/faq';
-export const metadata = meta({ title: 'PiggyBank card questions and answers', path, description: 'Plain answers about the PiggyBank crypto card: how to get it, which coins top it up, what it costs, what data we keep and how to reach a person.' });
+export const metadata = meta({ title: 'PiggyBank card questions and answers', path, description: 'Plain answers about the PiggyBank crypto card: how to get it, what it costs, coins and networks, declined payments, refunds, a lost card and points.' });
 
-export default function Page() {
+export default async function Page() {
+  const d = await siteData(), groups = faqGroups(d);
   return (
-    <Shell path={path} trail={[['Home', '/'], ['Questions']]} faq={FAQ}>
+    <Shell path={path} trail={[['Home', '/'], ['Questions']]} faq={faqAll(d)}>
       <div className="wrap narrow page">
-        <p className="kicker">Questions</p><h1>Questions, with plain answers</h1>
-        <Faq items={FAQ} />
-        <h2 style={{ marginTop: 32 }}>Something else?</h2><p>Ask in the bot. Our team replies, and you can ask for a person at any time.</p>
+        <h1>Questions, with plain answers</h1>
+        {groups.length > 1 && <nav aria-label="On this page"><ul className="chips">{groups.map((g) => <li key={g.id}><a href={`#${g.id}`}>{g.title}</a></li>)}</ul></nav>}
+        {groups.map((g) => <section key={g.id} id={g.id} className="faq-g"><h2>{g.title}</h2><Faq items={g.items} /></section>)}
+        <h2>Something else?</h2><p>The <Link href="/guides">guides</Link> go deeper, and our team replies in the bot. You can ask for a person at any time.</p>
         <TelegramButton from={path} />
       </div>
     </Shell>

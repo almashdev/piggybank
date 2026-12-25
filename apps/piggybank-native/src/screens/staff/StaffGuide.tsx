@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { H1, H2, P, Card } from '@almash/kit/native-app/ui';
+import { H1, H2, P, Card } from '../../ui/ui';
 import { staffApi } from './api';
 import { Page, Tabs } from './kit';
 import { GuideBody } from './learn';

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inline } from './blocks.ts';
-import { pathOfLink, routeFor } from './routes.ts';
+import { routeFor } from './routes.ts';
 import { createPublicApi } from './publicApi.ts';
 
 test('inline links split text and links', () => {
@@ -26,17 +26,10 @@ test('every site address opens the screen parity.json names for it', () => {
   assert.equal(name('/legal/privacy'), 'LegalItem');
   assert.equal(name('/in/canada'), 'InItem');
   assert.equal(name('/careers/dev'), 'CareersItem');
-  assert.equal(name('/nothing/here'), 'NotFound');
+  assert.equal(name('/nothing/here'), 'SitePage');
+  for (const p of ['/tiers', '/vault', '/concierge', '/refer', '/guides', '/guides/top-up', '/rewards-terms', '/cardholder-terms', '/freeze-policy', '/support', '/delete-account']) assert.equal(name(p), 'SitePage');   // a new page opens with no app update
   assert.equal(name('https://example.com'), 'external');
   assert.deepEqual(routeFor('/contact?bot=soon'), { kind: 'screen', name: 'Contact', params: { path: '/contact?bot=soon' } });
-});
-
-test('only public site links open inside the app', () => {
-  assert.equal(pathOfLink('https://piggybank.cards/fees'), '/fees');
-  assert.equal(pathOfLink('https://piggybank.cards/unsubscribe?e=a&t=b'), '/unsubscribe?e=a&t=b');
-  assert.equal(pathOfLink('piggybank://faq'), '/faq');
-  assert.equal(pathOfLink('https://piggybank.cards/account/verify?t=x'), null);
-  assert.equal(pathOfLink('https://example.com/fees'), null);
 });
 
 test('the public API asks the right addresses', async () => {

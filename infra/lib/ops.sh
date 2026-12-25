@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# pb up | net | secret | report | health (spec 1.5, 2.2, 2.3, 10.2, 11). Sourced by bin/pb.
+# pb up | net | secret | env | admin | deploy-key | report | health (spec 1.5, 2.2, 2.3, 10.2, 11). Sourced by bin/pb.
 
 # ---------------------------------------------------------------- networks (spec 2.2)
 cmd_net() {
@@ -21,7 +21,7 @@ cmd_net() {
 # Kept when it exists; --rotate keeps the old value as <NAME>_PREVIOUS (receivers accept both during a rotation).
 # pb secret set <file>/<NAME>: a value someone else issued (an API key), read from the terminal without echo or from
 # stdin, never from the command line (so it is not in the shell history). A name alone means file piggybank.
-# pb secret unset <file>/<NAME>: removes it (for example the hub key's hash, which ends the hub's read access).
+# pb secret unset <file>/<NAME>: removes it.
 cmd_secret() {
   local sub="${1:-}" target="${2:-}" bytes=32 rotate="" file name f old v
   [[ "$target" == */* ]] || target="piggybank/$target"
@@ -31,12 +31,12 @@ cmd_secret() {
     f=$(env_file "$file")
     if [ "$sub" = unset ]; then
       [ -f "$f" ] && { install -m 600 /dev/null "$f.tmp"; grep -v "^$name=" "$f" > "$f.tmp" || true; mv "$f.tmp" "$f"; }
-      say "$file/$name removed; restart what reads env/$file.env"; return 0
+      say "$file/$name removed; then: pb up $file"; return 0
     fi
     if [ -t 0 ]; then read -r -s -p "Value for $file/$name (not shown): " v; echo; else IFS= read -r v; fi
     [ -n "$v" ] || die "secret: no value given"
     env_set "$f" "$name" "$v"; chmod 600 "$f"
-    say "$file/$name set (not shown); restart what reads env/$file.env"; return 0
+    say "$file/$name set (not shown); then: pb up $file"; return 0
   fi
   [ "$sub" = new ] || die "usage: pb secret new|set|unset <file>/<NAME> [--bytes N] [--rotate]"
   shift 2 || true
@@ -49,7 +49,7 @@ cmd_secret() {
   if [ -n "$old" ] && [ -z "$rotate" ]; then say "$file/$name exists; kept (use --rotate to replace it)"; return 0; fi
   [ -n "$old" ] && env_set "$f" "${name}_PREVIOUS" "$old"
   env_set "$f" "$name" "$(rand_hex "$bytes")"
-  say "$file/$name $([ -n "$old" ] && echo rotated || echo made) (not shown); restart what reads env/$file.env"
+  say "$file/$name $([ -n "$old" ] && echo rotated || echo made) (not shown); then: pb up $file"
 }
 
 # ---------------------------------------------------------------- compose projects
@@ -63,36 +63,131 @@ compose_project() { # <project> <compose args...>
   docker compose --project-directory "$d" -f "$d/docker-compose.yml" "$@"
 }
 
+# ---------------------------------------------------------------- sizes (compose/pg/sizes.conf)
+# size_get <column>: that column of the row for this server's memory (PB_SIZE_GB overrides the measured memory)
+size_get() {
+  local gb="${PB_SIZE_GB:-}" f="$SHARE/compose/pg/sizes.conf" col
+  [ -n "$gb" ] || gb=$(awk '/^MemTotal/ {printf "%d", $2 / 1048576 + 0.5}' /proc/meminfo)
+  [ "$gb" -ge 4 ] || die "this server has $gb GB of memory; the smallest size is 4 GB (infra/compose/pg/sizes.conf)"
+  col=$(awk -v c="$1" '$1 == "#" && $2 == "gb" {for (i = 2; i <= NF; i++) if ($i == c) print i - 1}' "$f")
+  [ -n "$col" ] || die "size_get: unknown column $1"
+  awk -v gb="$gb" -v col="$col" '/^[0-9]/ && $1 <= gb {v = $col} END {print v}' "$f"
+}
+# size_cpus <column>: a CPU limit, never above what the server has (Docker refuses more)
+size_cpus() { awk -v want="$(size_get "$1")" -v have="$(nproc)" 'BEGIN {print (want + 0 < have + 0) ? want : have}'; }
+# size_pg: the database settings for this server's memory, into compose/pg/.env
+size_pg() {
+  local f="$A/compose/pg/.env" k
+  for k in mem_limit shm_size shared_buffers effective_cache_size work_mem maintenance_work_mem max_connections max_wal_size; do
+    env_set "$f" "PG_$(tr '[:lower:]' '[:upper:]' <<<"$k")" "$(size_get "$k")"
+  done
+  env_set "$f" PG_CPUS "$(size_cpus cpus)"
+  chmod 644 "$f"
+}
+
+# ---------------------------------------------------------------- the app's env file
+# app_env <slug> <domain>: what the server makes by itself: the address, the stage and every random key (each made once,
+# never printed). Keys someone else issues come later with `pb secret set`; `pb env <slug>` lists what is missing.
+app_env() {
+  local s="$1" domain="$2" f k; f=$(env_file "$s")
+  env_set "$f" APP_URL "https://$domain"
+  env_set "$f" APP_ENV "$(reg_stage "$s")"
+  env_set "$f" PB_STAGE "$(reg_stage "$s")"
+  env_set "$f" DATA_BACKEND postgres
+  env_set "$f" TICK on
+  [ -n "$(env_get "$f" SEARCH_SCOPE)" ] || env_set "$f" SEARCH_SCOPE core
+  for k in PB_COOKIE_SECRET PB_IP_SALT PB_KEY_ENC; do [ -n "$(env_get "$f" "$k")" ] || env_set "$f" "$k" "$(openssl rand -base64 32)"; done
+  for k in TICK_SECRET TELEGRAM_WEBHOOK_SECRET FILE_LINK_SECRET; do ensure_secret "$f" "$k" 32; done
+  # the test issuer signs its webhooks with this one (staging and local only)
+  [ "$(reg_stage "$s")" = production ] || ensure_secret "$f" ISSUER_WEBHOOK_SECRET 32
+  if [ -z "$(env_get "$f" VAPID_PRIVATE_KEY)" ]; then
+    local pair; pair=$(vapid_pair)
+    env_set "$f" VAPID_PUBLIC_KEY "${pair%% *}"
+    env_set "$f" VAPID_PRIVATE_KEY "${pair##* }"
+    env_set "$f" VAPID_SUBJECT "https://$domain"
+  fi
+}
+# vapid_pair: a fresh web push key pair as "<public> <private>": the raw P-256 point and number, base64url
+vapid_pair() {
+  local der
+  # the DER of an EC private key with this curve: the 32-byte number starts at byte 7, the 65-byte point is the end
+  der=$(openssl ecparam -name prime256v1 -genkey -noout | openssl ec -outform DER 2>/dev/null | openssl base64 -A)
+  printf '%s %s' "$(openssl base64 -d -A <<<"$der" | tail -c 65 | openssl base64 -A | tr '+/' '-_' | tr -d '=')" \
+    "$(openssl base64 -d -A <<<"$der" | tail -c +8 | head -c 32 | openssl base64 -A | tr '+/' '-_' | tr -d '=')"
+}
+
+ENV_REQUIRED="APP_URL DATABASE_URL PB_COOKIE_SECRET PB_IP_SALT PB_KEY_ENC TICK_SECRET FILE_LINK_SECRET TELEGRAM_BOT_TOKEN
+  TELEGRAM_WEBHOOK_SECRET TURNSTILE_SITE_KEY TURNSTILE_SECRET_KEY AWS_SES_ACCESS_KEY_ID AWS_SES_SECRET_ACCESS_KEY
+  SES_SNS_TOPIC_ARN"
+ENV_OPTIONAL="AWS_SES_REGION VAPID_PRIVATE_KEY GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET BLOWFISH_API_URL BLOWFISH_API_KEY BLOWFISH_WEBHOOK_SECRET
+  AMLBOT_ACCESS_ID AMLBOT_ACCESS_KEY TELEGRAM_CHANNEL_ID X_USER_TOKEN META_PAGE_TOKEN META_IG_TOKEN THREADS_TOKEN TIKTOK_TOKEN
+  FCM_SERVICE_ACCOUNT APPLE_TEAM_ID ANDROID_CERT_SHA256 IOS_APP_STORE_ID APP_ANDROID_ALERT_BUTTONS"
+# pb env [slug]: which settings the app has, by name only, never a value; exits 1 while a needed one is missing
+cmd_env() {
+  local s="${1:-piggybank}" f k miss=0; reg_check "$s"; f=$(env_file "$s")
+  for k in $ENV_REQUIRED; do if [ -n "$(env_get "$f" "$k")" ]; then echo "set      $k"; else echo "MISSING  $k"; miss=$((miss + 1)); fi; done
+  for k in $ENV_OPTIONAL; do if [ -n "$(env_get "$f" "$k")" ]; then echo "set      $k"; else echo "later    $k"; fi; done
+  echo "$miss needed settings missing (docs/handoff/GO_LIVE.md says where each comes from)"
+  [ "$miss" = 0 ]
+}
+
+# pb admin create <slug> <email> <name>: the first account, once (the database refuses a second). The app's container makes
+# the first password and its hash; the password is shown here once and is stored nowhere.
+cmd_admin() {
+  local s="${2:-}" email="${3:-}" name="${4:-}" c out pw hash
+  [ "${1:-}" = create ] && [ $# = 4 ] || die "usage: pb admin create <slug> <email> \"<name>\""
+  reg_check "$s"
+  [[ "$email" =~ ^[^[:space:]@\'\"]+@[^[:space:]@\'\"]+\.[a-zA-Z]{2,}$ ]] || die "admin: '$email' is not an email address"
+  [ -n "$name" ] || die "admin: a name"
+  c=$(web_color "$s"); [ -n "$c" ] || die "$s is not deployed yet: deploy first, then make the account"
+  out=$(docker exec "$s-web-$c" node --no-warnings --experimental-strip-types scripts/bootstrap-owner.mjs --hash) || die "admin: the app could not make a password"
+  pw=$(sed -n 1p <<<"$out"); hash=$(sed -n 2p <<<"$out")
+  [[ "$hash" == scrypt* ]] || die "admin: no hash"
+  b64() { printf '%s' "$1" | openssl base64 -A; }
+  # as the app's own role, the way the app calls it; every value goes in as base64 on stdin
+  printf "select app.bootstrap_owner(convert_from(decode('%s','base64'),'UTF8')::citext, convert_from(decode('%s','base64'),'UTF8'), convert_from(decode('%s','base64'),'UTF8'));\n" \
+    "$(b64 "$email")" "$(b64 "$name")" "$(b64 "$hash")" | pg_as "$s" server psql -At > /dev/null 2> "$STATE/admin.err" ||
+    die "the account was not made: $(mask_sql_errors < "$STATE/admin.err" | head -n 1)"
+  say "super admin made for $s: sign in at $(env_get "$(env_file "$s")" APP_URL)/sign-in, then set up the authenticator and save the recovery codes"
+  echo "First password (shown once): $pw"
+}
+
+# pb deploy-key <slug> [--host <address>]: a new SSH key for deploy-<slug>, which may run only the deploy gate for its slug.
+# Prints the three values the GitHub environment needs, once; running it again replaces the key.
+cmd_deploy_key() {
+  local s="${1:-}" u host t; reg_check "$s"; u="deploy-$s"
+  host="$(hostname -I 2>/dev/null | awk '{print $1}')"; [ "${2:-}" = --host ] && host="${3:-}"
+  [[ "$host" =~ ^[A-Za-z0-9.:-]+$ ]] || die "deploy-key: --host <address>"
+  id "$u" > /dev/null 2>&1 || die "no user $u (run infra/bootstrap.sh)"
+  work_dir key; t="$WORK_DIR"
+  ssh-keygen -q -t ed25519 -N '' -C "$u" -f "$t/key"
+  install -d -m 700 -o "$u" -g "$u" "/home/$u/.ssh"
+  { echo "# may run only the deploy gate for $s (infra/bin/pb-ssh-gate)"
+    echo "restrict,command=\"sudo -n $A/bin/pb-ssh-gate $s\" $(cat "$t/key.pub")"; } > "$t/authorized_keys"
+  install -m 600 -o "$u" -g "$u" "$t/authorized_keys" "/home/$u/.ssh/authorized_keys"
+  echo "GitHub, Settings, Environments, $([ "$s" = staging ] && echo staging || echo production): three secrets (shown once)"
+  echo "DEPLOY_HOST"; echo "$host"
+  echo "DEPLOY_KNOWN_HOSTS"; echo "$host $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"
+  echo "DEPLOY_SSH_KEY"; cat "$t/key"
+}
+
 # biz_render <slug>: compose/biz/<slug>/docker-compose.yml from the template, and its .env (non-secret settings)
 biz_render() {
-  local s="$1" d profiles svc domain
-  d=$(compose_dir "$s"); install -d -m 755 "$d"
+  local s="$1" d; d=$(compose_dir "$s"); install -d -m 755 "$d"
   install -m 644 "$SHARE/compose/biz/docker-compose.yml" "$d/docker-compose.yml"
-  profiles=""; for svc in auth rest storage; do reg_has_service "$s" "$svc" && profiles="$profiles,$svc"; done
-  [ -f "$d/.env" ] || : > "$d/.env"
-  chmod 644 "$d/.env"
-  domain=$(env_get "$d/.env" DOMAIN)
   env_set "$d/.env" SLUG "$s"
-  env_set "$d/.env" COMPOSE_PROFILES "${profiles#,}"
-  [ -n "$domain" ] || { domain="$s.invalid"; env_set "$d/.env" DOMAIN "$domain"; }
-  [ -n "$(env_get "$d/.env" SITE_URL)" ] || env_set "$d/.env" SITE_URL "https://$domain"
-  [ -n "$(env_get "$d/.env" API_EXTERNAL_URL)" ] || env_set "$d/.env" API_EXTERNAL_URL "https://api.$domain"
+  env_set "$d/.env" WEB_MEM "$(size_get web_mem)"
+  env_set "$d/.env" WEB_CPUS "$(size_cpus web_cpus)"
+  [ -n "$(env_get "$d/.env" DOMAIN)" ] || env_set "$d/.env" DOMAIN "$s.invalid"
   chmod 644 "$d/.env"
-  [ -f "$(env_file "$s")" ] || { : > "$(env_file "$s")"; chmod 600 "$(env_file "$s")"; }
-  [ -f "$(env_file "$s-supabase")" ] || { : > "$(env_file "$s-supabase")"; chmod 600 "$(env_file "$s-supabase")"; }
-  [ -f "$(env_file "$s-auth")" ] || { : > "$(env_file "$s-auth")"; chmod 600 "$(env_file "$s-auth")"; }
-  install -d -m 755 "$A/data/copies/$s"
-  chown 1000:1000 "$A/data/copies/$s" 2>/dev/null || true   # the node user in node:22-bookworm-slim
-  if reg_has_service "$s" storage; then install -d -m 750 "$A/data/storage/$s"; fi
+  [ -f "$(env_file "$s")" ] || { install -d -m 700 "$ENV_DIR"; install -m 600 /dev/null "$(env_file "$s")"; }
 }
 
 # web_color <project>: the colour serving now (blue, green or empty)
 web_color() { cat "$STATE/web-$1.color" 2>/dev/null || true; }
 
-pg_first_start() { [ ! -f "$A/data/pg/PG_VERSION" ]; }
-
 cmd_up() {
-  local p="${1:-}" color svc=() s
+  local p="${1:-}" color d
   [ -n "$p" ] || die "usage: pb up <pg|edge|slug> [--domain example.com]"
   case "$p" in
     pg)
@@ -101,15 +196,8 @@ cmd_up() {
       install -d -m 755 "$B/flag"   # read by the postgres user inside the container
       install -d -m 755 "$A/data/pg-conf" "$A/run" "$A/run/pg-socket"
       ensure_secret "$(env_file pg)" POSTGRES_PASSWORD 32
+      size_pg
       db_hba
-      if pg_first_start; then
-        # First start: the image's init scripts run under its own pg_hba.conf, then ours takes over (below)
-        env_set "$(compose_dir pg)/.env" PG_HBA_FILE /etc/postgresql/pg_hba.conf
-        chmod 644 "$(compose_dir pg)/.env"
-        compose_project pg up -d --wait --wait-timeout 600
-      fi
-      env_set "$(compose_dir pg)/.env" PG_HBA_FILE /etc/pb/pg_hba.conf
-      chmod 644 "$(compose_dir pg)/.env"
       compose_project pg up -d --wait --wait-timeout 600
       local uid; uid=$(docker exec "$PG_CONTAINER" id -u postgres)
       chown "$uid" "$B/wal-spool" "$A/run/pg-socket"
@@ -120,20 +208,17 @@ cmd_up() {
       edge_cloudflare_ranges
       compose_project edge up -d --wait --wait-timeout 120 ;;
     *)
-      reg_check "$p"; [ "$(reg_get "$p" kind)" = biz ] || die "$p is not a business"
+      reg_check "$p"; d=$(compose_dir "$p")
       if [ "${2:-}" = --domain ]; then
         [[ "${3:-}" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || die "--domain: a domain name"
-        install -d -m 755 "$(compose_dir "$p")"; touch "$(compose_dir "$p")/.env"
-        env_set "$(compose_dir "$p")/.env" DOMAIN "$3"
-        env_set "$(compose_dir "$p")/.env" SITE_URL "https://$3"
-        env_set "$(compose_dir "$p")/.env" API_EXTERNAL_URL "https://api.$3"
+        install -d -m 755 "$d"; env_set "$d/.env" DOMAIN "$3"
+        app_env "$p" "$3"
       fi
       cmd_net
       biz_render "$p"
-      color=$(web_color "$p"); [ -n "$color" ] && svc=("web-$color")
-      for s in auth rest storage; do reg_has_service "$p" "$s" && svc+=("$s"); done
-      [ "${#svc[@]}" -gt 0 ] || { say "$p: nothing to start yet (no image deployed, no Supabase services)"; return 0; }
-      compose_project "$p" up -d --wait --wait-timeout 180 "${svc[@]}" ;;
+      color=$(web_color "$p")
+      [ -n "$color" ] || { say "$p: settings written; nothing to start yet (no image deployed)"; return 0; }
+      compose_project "$p" up -d --wait --wait-timeout 180 "web-$color" ;;
   esac
   say "$p is up"
 }
@@ -171,11 +256,10 @@ cmd_report() {
   pg_super postgres -At -c "select 'total ' || count(*) || ' of ' || current_setting('max_connections') ||
     case when count(*) > 180 then '  (above 180: add PgBouncer if this holds for a day)' else '' end from pg_stat_activity" || true
   echo; echo "== query time per database (pg_stat_statements)"
-  local share
-  share=$(pg_super postgres -At -F' ' -c "select d.datname, round(100 * sum(s.total_exec_time) / nullif(sum(sum(s.total_exec_time)) over (), 0))
-    from extensions.pg_stat_statements s join pg_database d on d.oid = s.dbid group by 1 order by 2 desc" 2>/dev/null ||
-    pg_super postgres -At -F' ' -c "select d.datname, round(100 * sum(s.total_exec_time) / nullif(sum(sum(s.total_exec_time)) over (), 0))
-    from pg_stat_statements s join pg_database d on d.oid = s.dbid group by 1 order by 2 desc" 2>/dev/null || true)
+  local share first
+  first=$(pg_super postgres -Atc "select datname from pg_database where datname = any (string_to_array('$(reg_slugs | while read -r s; do reg_get "$s" db; done | paste -sd,)', ',')) order by 1 limit 1" || true)
+  share=$(pg_super "${first:-postgres}" -At -F' ' -c "select d.datname, round(100 * sum(s.total_exec_time) / nullif(sum(sum(s.total_exec_time)) over (), 0))
+    from extensions.pg_stat_statements s join pg_database d on d.oid = s.dbid group by 1 order by 2 desc" 2>/dev/null || true)
   echo "${share:-pg_stat_statements not available}" | sed 's/$/%/'
   for s in $(reg_slugs); do
     db=$(reg_get "$s" db)
@@ -183,7 +267,7 @@ cmd_report() {
     echo; echo "== top 5 queries in $db (total time)"
     printf '%s\n' "select round(s.total_exec_time) || ' ms total, ' || s.calls || ' calls, ' || round(s.mean_exec_time::numeric, 1) || ' ms mean'
       || case when s.mean_exec_time > 500 then '  SLOW' else '' end || E'\n    ' || left(regexp_replace(s.query, '\s+', ' ', 'g'), 140)
-      from pg_stat_statements s join pg_database d on d.oid = s.dbid where d.datname = '$db'
+      from extensions.pg_stat_statements s join pg_database d on d.oid = s.dbid where d.datname = '$db'
       order by s.total_exec_time desc limit 5;" | pg_super "$db" -At 2>/dev/null || echo "    (pg_stat_statements not readable here)"
   done
   # one sample a day; a split signal holds when it is above its threshold in each of the last 7 samples (spec 1.5)
@@ -195,9 +279,9 @@ cmd_report() {
       '{day: $day, mem: $m, disk: $d, top_db_share: $q}' >> "$STATE/report.jsonl"
   echo; echo "== split signals (7 days in a row)"
   tail -n 7 "$STATE/report.jsonl" | jq -s -r 'if length < 7 then "not enough days yet (\(length) of 7)" else
-    [ (if all(.[]; .mem > 75) then "memory above 75%: move the largest business to a second server" else empty end),
+    [ (if all(.[]; .mem > 75) then "memory above 75%: order the next size (infra/compose/pg/sizes.conf)" else empty end),
       (if all(.[]; .disk > 70) then "disk above 70%: move file storage to object storage" else empty end),
-      (if all(.[]; .top_db_share > 50) then "one database above 50% of query time: move that business" else empty end)
+      (if all(.[]; .top_db_share > 50) then "one database above 50% of query time" else empty end)
     ] | if length == 0 then "none" else .[] end end'
 }
 
@@ -212,8 +296,6 @@ cmd_health() {
   want=("$PG_CONTAINER" caddy)
   for s in $(reg_slugs); do
     [ -n "$(web_color "$s")" ] && want+=("$s-web-$(web_color "$s")")
-    [ -f "$(compose_dir "$s")/docker-compose.yml" ] || continue
-    for c in auth rest storage; do reg_has_service "$s" "$c" && want+=("$s-$c"); done
   done
   for c in "${want[@]}"; do
     st=$(docker inspect -f '{{.State.Status}}/{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$c" 2>/dev/null || echo missing)
@@ -251,10 +333,17 @@ cmd_health() {
     if [ -f "$f" ]; then age=$(( ( $(date +%s) - $(date -d "$(cat "$f")" +%s) ) / 3600 )); else age=999; fi
     if [ "$age" -lt 26 ]; then okay "dump $s ${age}h"; else fault "dump-$s" "newest dump of $s is ${age}h old"; fi
   done
+  # uploaded files: copied under 26 hours ago for every deployed app
+  for s in $(reg_slugs); do
+    [ -n "$(web_color "$s")" ] || continue
+    f="$STATE/files-$s.last"
+    if [ -f "$f" ]; then age=$(( ( $(date +%s) - $(date -d "$(cat "$f")" +%s) ) / 3600 )); else age=999; fi
+    if [ "$age" -lt 26 ]; then okay "files $s ${age}h"; else fault "files-$s" "newest file backup of $s is ${age}h old"; fi
+  done
   # certificates: over 14 days left on every host Caddy serves
-  local host end left
+  local host end left port; port=$(env_get "$A/compose/edge/.env" HTTPS_PORT)
   for host in $(caddy_hosts); do
-    end=$(echo | timeout 10 openssl s_client -connect 127.0.0.1:443 -servername "$host" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+    end=$(echo | timeout 10 openssl s_client -connect "127.0.0.1:${port:-443}" -servername "$host" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
     if [ -z "$end" ]; then fault "cert-$host" "no certificate served for $host"; continue; fi
     left=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
     if [ "$left" -gt 14 ]; then okay "certificate $host ${left}d"; else fault "cert-$host" "certificate of $host ends in ${left} days"; fi

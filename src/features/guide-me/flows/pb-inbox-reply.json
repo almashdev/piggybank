@@ -1,0 +1,6 @@
+{ "id": "pb-inbox-reply", "title": "Answer the next person", "summary": "Open the longest wait in the inbox, answer it and go on.", "who": ["admin", "super_admin", "support"], "start": "/staff/inbox",
+  "steps": [
+    {"id": "list", "target": "inbox-list", "text": "The longest wait is at the top. Open the first conversation.", "on": "/staff/inbox", "href": "/staff/inbox", "done": {"exists": "desk-reply"}},
+    {"id": "reply", "target": "desk-reply", "text": "Pick a saved reply above the box or write your own. Read it once more.", "on": "/staff/inbox", "done": {"filled": "desk-reply"}},
+    {"id": "send", "target": "desk-send", "text": "Press the send button. Send and next opens the next person.", "on": "/staff/inbox", "done": {"clicked": "desk-send"}}
+  ] }

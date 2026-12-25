@@ -15,7 +15,7 @@ export default async function Page() {
       {r.reply && <p className="bubble bubble--out">{r.reply}<small>Public reply</small></p>}
       <div className="row">{r.status !== 'published' && <Do name="review_set" path={P} set={{ id: r.id, status: 'published' }} submit="Publish" done="Published." />}
         {r.status !== 'hidden' && <Do name="review_set" path={P} set={{ id: r.id, status: 'hidden' }} submit="Hide" done="Hidden." />}</div>
-      <Do name="review_set" path={P} set={{ id: r.id }} submit="Save public reply" done="Saved."><input className="input" name="reply" aria-label="Public reply" placeholder="Public reply (optional)" maxLength={1000} required /></Do>
+      <Do name="review_set" path={P} set={{ id: r.id }} submit="Save public reply" done="Saved."><label className="fl"><span>Public reply</span><input className="input" name="reply" maxLength={1000} required /></label></Do>
     </section>)}
   </>);
 }

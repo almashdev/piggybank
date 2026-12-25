@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
 import { CATEGORIES, OWNER_STATEMENT, USES } from './dims.ts';
 import { addressable, compareBases, familyFiles, familyTotal, familyUrl, modPath, parseCompare, parseMods, perBase, variantAt } from './grid.ts';
-import { childrenOf, isReviewed, nearby, placeBySlug, placeCount, placeCtx, reviewedPlaces } from './places.ts';
+import { anyPlace, childrenOf, countries, inGrid, isRestricted, isRestrictedSlug, isReviewed, nearby, placeBySlug, placeCount, placeCtx, reviewedPlaces } from './places.ts';
 import { FORBIDDEN, compareText, gridBlocks, gridFaq, unsafe, variantH1, variantTitle, type Ctx } from './text.ts';
 
 const ctxOf = (cat: number | null, use: number | null, place: string | null): Ctx => ({ cat: cat === null ? null : CATEGORIES[cat]!, use: use === null ? null : USES[use]!, place: place ? placeCtx(placeBySlug(place)!) : null });
@@ -75,4 +75,24 @@ test('comparison pages of coins and networks: table, no promise, no forbidden cl
     const t = [...r.blocks.flatMap((b) => b.paragraphs), ...r.faq.map((q) => q.answer), ...r.rows.flat()].join(' ');
     assert.ok(r.rows.length === 3 && r.rows.some((x) => x.includes('not on file'))); assert.ok(!FORBIDDEN.test(t) && !unsafe(r.blocks, r.faq)); assert.ok(r.title.length <= 46); assert.ok(!new RegExp('[\\u2014\\u2013]').test(t + r.h1));
   }
+});
+test('places where the card is not offered: the place, everything inside it, and nothing else', () => {
+  const set = new Set(['cuba', 'ukraine-crimea', 'ukraine-donetsk']);
+  assert.ok(isRestrictedSlug('cuba', set) && isRestrictedSlug('ukraine-crimea', set) && !isRestrictedSlug('ukraine', set) && !isRestrictedSlug('france', set) && !isRestrictedSlug(null, set));
+  const crimea = anyPlace('ukraine-crimea')!; assert.ok(isRestricted({ ...crimea, slug: 'a-town', feature: 'city' }, set));
+  assert.ok(!reviewedPlaces(set).includes('cuba') && reviewedPlaces().includes('cuba') && reviewedPlaces(set).includes('ukraine'));
+  assert.ok(!countries(set).some((c) => c.slug === 'cuba'));
+  const ua = placeCtx(placeBySlug('ukraine')!, set); assert.equal(ua.except, 'Crimea and Donetsk');
+  const t = [...gridBlocks(SUBJECTS[0]!, '/p', { cat: null, use: null, place: ua }).flatMap((b) => b.paragraphs), ...gridFaq(SUBJECTS[0]!, { cat: null, use: null, place: ua }).map((q) => q.answer)];
+  assert.equal(t.filter((x) => /except Crimea and Donetsk/.test(x)).length, 2);
+});
+test('a place nobody lives in is not indexable, and an accented name sorts with its letter', () => {
+  assert.ok(!isReviewed('antarctica') && !reviewedPlaces().includes('antarctica'));
+  const names = countries().map((c) => c.name); assert.ok(!names.includes('Antarctica')); assert.notEqual(names[names.length - 1]!.charCodeAt(0) > 127, true);
+});
+test('a list of places inside a place links only pages that exist', () => { for (const s of ['france', 'canada', 'ukraine']) for (const c of childrenOf(placeBySlug(s)!, 30)) assert.ok(inGrid(c), c.slug); });
+test('headings read as a person would write them', () => {
+  assert.equal(variantH1('Spend USDT', ctxOf(null, 3, null)), 'Spend USDT for ATM withdrawals');
+  assert.equal(variantH1('Spend USDT with the card', ctxOf(4, null, null)), 'Spend USDT with the card to pay for software and cloud subscriptions');
+  assert.ok(!/aTM/.test(variantTitle('Spend USDT with a card', ctxOf(null, 3, null))));
 });

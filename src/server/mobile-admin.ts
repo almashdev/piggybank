@@ -8,16 +8,19 @@ import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import type { Session } from '@/lib/server/session';
 import { VIEWS, isDay, isView, ledgerCsv, ledgerTables } from '@almash/kit/ledger';
-import { createLearn, parseAdminChange, scenesText, type AcademyAdminData } from '@almash/kit/src/learn/index.ts';
+import { parseAdminChange, scenesText, type AcademyAdminData } from '@almash/kit/src/learn/index.ts';
 import { adminRead, investorLibrary, investorMe, investorNoticesRead, newToken, sha256Hex, adminArchive, adminSaveDocument, adminSaveInvestor, adminSendLink, investorEmail, downloadName, validLink, type InvestorDeps } from '@almash/kit/src/investor/index.ts';
 import { signFileUrl } from '@almash/kit/src/storage/links.ts';
 import { storageKey } from '@almash/kit/src/security/upload.ts';
 import { openAddress } from '@/features/card/address';
+import { learn } from '@/features/learn/server';
 import { checkMedia } from '@/integrations/social/media';
-import { deck } from '@/content/deck';
-import updates from '@/content/deck-updates.json';
+import { deckNews } from '@/content/deck-news';
 import catalogue from '../../emails/catalogue.json';
 import { fileStore } from './files';
+import { deck } from '@/content/deck';
+import { LIBRARY, READING } from '@/content/investor-library';
+import { deckBlocks, docBlocks } from '@/features/investor/read-blocks';
 import { investorDeps, investorFeedItems } from './investor';
 import { queueEmail } from './mail';
 import { simulator } from './card';
@@ -35,7 +38,6 @@ import { clearSharedReads } from '@almash/kit/src/db/index.ts';
 // link; the bearer token is the investor session token the website keeps in its cookie, only its hash is stored).
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const bearer = (req: Request) => /^Bearer ([\x21-\x7e]{36,200})$/.exec(req.headers.get('authorization') ?? '')?.[1] ?? null;
-const learn = createLearn(call);
 
 async function staff(req: Request, admin = true): Promise<Session> {
   const t = bearer(req), sid = t ? readSid(env.cookieSecret(), t) : null;
@@ -105,17 +107,17 @@ export const adminRoutes: Ext = async (req, path, body) => {
     }
     case 'POST /admin/academy': {
       const s = await staff(req);
-      const d = await learn.admin(s.staff_id).catch((e) => { throw refuse(e); }) as AcademyAdminData;
+      const d = await learn.admin(s.sid).catch((e) => { throw refuse(e); }) as AcademyAdminData;
       return { ...d, sections: d.sections.map((x) => ({ ...x, lessons: x.lessons.map((l) => ({ id: l.id, sort: l.sort, title: l.title, scenes_text: scenesText(l.scenes) })) })) };
     }
     case 'POST /admin/academy/save': {
       const s = await staff(req);
       const change = parseAdminChange(form(body));
       if (!change) throw bad('That change was not understood.');
-      await learn.save(s.staff_id, change).catch((e) => { throw refuse(e); });
+      await learn.save(s.sid, change).catch((e) => { throw refuse(e); });
       return {};
     }
-    case 'POST /admin/deck': { await staff(req); return { deck, updates }; }
+    case 'POST /admin/deck': { await staff(req); return { deck, updates: deckNews }; }
     case 'POST /admin/emails': { await staff(req); return { catalogue }; }
     // A referral partner: the private page key is made here, shown once, and only its hash is kept.
     case 'POST /admin/referrals/partner': {
@@ -135,7 +137,7 @@ export const adminRoutes: Ext = async (req, path, body) => {
     case 'POST /admin/staff/invite': {
       const s = await staff(req);
       if (s.role !== 'super_admin') throw new ApiRefusal('refused', 'Only the super admin can invite.', 403);
-      const email = str(body.email, 200).trim().toLowerCase(), name = str(body.name, 120).trim(), role = str(body.role, 10) === 'admin' ? 'admin' : 'support';
+      const email = str(body.email, 200).trim().toLowerCase(), name = str(body.name, 120).trim(), asked = str(body.role, 10), role = asked === 'admin' || asked === 'growth' ? asked : 'support';
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email) || !name) throw bad('Enter a name and a valid email address.');
       const secret = newSetupPassword();
       try { await door(s, 'do', 'super', 'staff_invite', { email, name, role, password_hash: await hashPassword(secret) }); await queueEmail('staff_invite', email, { name }); } catch (e) { throw refuse(e); }
@@ -242,7 +244,14 @@ async function investorRoute(req: Request, route: string, body: Record<string, u
     }
     case 'POST /investor/home': {
       const { me, raw } = await investor(req);
-      return { me, library: await investorLibrary(d, raw), feed: investorFeedItems() };
+      return { me, library: await investorLibrary(d, raw), reading: READING, feed: investorFeedItems() };
+    }
+    // a document written on the site (/investor/read/[slug]), as blocks the app draws itself
+    case 'POST /investor/read': {
+      await investor(req);
+      const slug = str(body.slug, 40), e = READING.find((x) => x.slug === slug), doc = LIBRARY.find((x) => x.slug === slug);
+      if (!e) throw new ApiRefusal('not_found', 'That document was not found.', 404);
+      return { title: e.title, blocks: doc ? docBlocks(doc) : deckBlocks(deck, investorFeedItems()) };
     }
     case 'POST /investor/updates': {
       const { me, raw } = await investor(req);

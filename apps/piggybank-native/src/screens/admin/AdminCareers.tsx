@@ -1,5 +1,5 @@
 import { Linking } from 'react-native';
-import { Row } from '@almash/kit/native-app/ui';
+import { Row } from '../../ui/ui';
 import { when, type FieldDef } from '../../admin-form';
 import { Form, Page, Section, Status, rd } from './kit';
 

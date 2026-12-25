@@ -1,4 +1,4 @@
-# 0063: leads dashboard and alerts by person (almash REQ-112)
+# 0063: leads dashboard and alerts by person (platform REQ-112)
 
 - One dashboard for every way a person reaches the business, on the Leads page: leads, requests, wins and money by source, the discount games, a chart; today, 7, 30, 90 days and all time. The page, the chart and the counting are the kit's (`@almash/kit/lead-dashboard`, kit 0.47.1); this migration adds only what counts here as a lead, a win and a game play (`app._dash_leads`, `app._dash_wins`, `app._dash_plays`).
 - Who sees it: administrators (it shows money), through the door only. The server role cannot read it around the door. A person who sees only their own leads counts only their own and the open pool.

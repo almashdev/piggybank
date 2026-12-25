@@ -1,0 +1,33 @@
+PiggyBank is the app for your PiggyBank card. Top it up with crypto you already hold, pay where cards are accepted, and see every payment as it happens.
+
+YOUR CARD
+- See your balance, your cards and your recent payments on one screen.
+- Freeze a card in one tap. Unfreeze it with your PIN.
+- Set limits per payment, per day and per month.
+- Choose where a card works: online, in store, contactless, cash machines, shops abroad.
+- Make a new virtual card, name it and pick its colour. Ask for a physical card.
+
+TOP UP IN THREE STEPS
+- Pick the coin and the network, choose the amount, then send.
+- You see the rate, the one fee and what lands on your card before you send.
+- Follow your top-up in the app until it is on your card.
+
+KNOW WHERE YOUR MONEY GOES
+- Every payment with its shop, category and status.
+- Your spending by category, and payments that repeat.
+- Monthly statements as PDF or CSV.
+- Points on settled spending, and tiers with higher limits.
+
+SAFE BY DESIGN
+- Unlock with Face ID, a fingerprint or your phone's own lock.
+- Card details open only after your PIN, inside the card issuer's own secure page. PiggyBank never sees or stores them.
+- Block a shop or dispute a payment from the payment itself.
+- Alerts for payments, top-ups and account changes. You choose which ones.
+
+A PERSON ANSWERS
+- Write to support in the app or in our Telegram bot.
+- Help and cases shows what is open and when you will hear back.
+
+PiggyBank is a card account app. It has no trading and no exchange, and nothing in it is investment advice. Crypto prices move. The network fee of a transfer is charged by the network. Fees and terms are on piggybank.cards.
+
+The app is in English.

@@ -2,6 +2,37 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25-phone', date: '2026-12-25', summary: 'The phone app now shows your open work on the Home Screen.',
+    items: [
+      'Add the PiggyBank widget to your phone: people who wait, your to-dos and new leads. Admins see approvals, Growth sees posts that need work.',
+      'Hold the app icon for a short menu of the pages you use most.',
+      'A tap on an alert opens its page, also when the app was closed or locked.',
+      'Cardholders on an iPhone can follow a top-up on the Lock Screen, from the first confirmation until it is on the card. No amount is shown there.'
+    ] },
+  { release: 'p2026-12-25', date: '2026-12-25', summary: 'New guides and short lessons, and four things you may have missed.',
+    items: [
+      'Admins: Leads has a Dashboard. It shows where people come from, the accounts they made and the cards they got.',
+      'Alerts about the same person stand on one card: a visit, a chat and a form are no longer three.',
+      'Social has a Monthly plan. Next month is written ahead on the 20th, and you read, change and approve it there.',
+      'The welcome prize game is now a cookie jar: people guess the cookies, then see their prize. The prizes and chances are the same.',
+      'The guide has new chapters on data checks, licensing, visitors and Guide me. Growth has a guide of its own.',
+      'The academy has short new lessons with something to try. A section you passed stays passed.',
+      'Admins: a leaderboard prize above the limit waits for a second Admin, in Approvals on the website and in the app.',
+      'You get an alert when someone keeps trying a wrong password on your account.',
+      'Admins: SEO and facts lists the facts still missing, and there are five new public pages about the card and licensing.'
+    ] },
+  { release: 'p2026-12-24', date: '2026-12-24', summary: 'One list of work, one inbox, and clear approvals.',
+    items: [
+      'Today is one list of everything that waits, late work first. Inbox holds Telegram, website chat, support, cases and social.',
+      'Open a cardholder to find six tabs and notes only the team sees. Press / to search a person, a case, a transaction or the last four digits of a card.',
+      'My passkeys: sign in with your finger, face or device PIN in place of the code.',
+      'Photos and PDF files people send are in the conversation, and card numbers they type are hidden.',
+      'Admins: money settings, larger refunds and larger returned balances wait for a second Admin, with old and new side by side.',
+      'Admins: new pages for Bills and rates, Profit, Licensing, Transparency, Staff alerts, Telegram bot, Documents to sign and the Growth desk.',
+      'The phone app does everything the account pages do: allow a declined payment once, lock a card to one shop, block a kind of shop, use and undo points, ask for and pay a concierge order, reset a PIN, delete an account.',
+      'Growth: the phone app shows your own tabs, Social, Visitors and Agents.',
+      'An account a person deletes closes and is erased by itself after 30 days. You get a to-do only when money or a case is in the way.'
+    ] },
   { release: 'p2026-12-24-agents', date: '2026-12-24', summary: 'Every staff role gets an agent, switched off until an Admin starts it.',
     items: [
       'Agents (in the menu) shows the agent of your role. When it is on, you can ask it for something and see what came of it.',
@@ -28,3 +59,14 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'My bug reports lists what you sent and whether it is fixed.',
     ] },
 ];
+
+// Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
+export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2026-12-25-phone': ['staff#alerts', 'growth#week', 'cardholder#app'],
+  'p2026-12-25': ['admin#lead-dashboard', 'staff#alerts', 'staff#social', 'admin#game', 'staff#data-checks', 'admin#licensing', 'staff#visitors', 'staff#guide-me', 'growth#week', 'admin#cards-growth', 'staff#passkeys', 'admin#seo'],
+  'p2026-12-24': ['staff#inbox', 'staff#cardholders', 'staff#passkeys', 'admin#settings', 'admin#books', 'cardholder#delete'],
+  'p2026-12-24-agents': ['staff#agents', 'admin#agents'],
+  'p2026-12-19-ports': ['cardholder#lost', 'cardholder#getting-started'],
+  'p2026-12-19': ['staff#alerts'],
+  'p2026-12-05': ['staff#search', 'staff#live-now', 'admin#getting-started']
+};

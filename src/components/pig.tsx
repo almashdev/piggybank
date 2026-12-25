@@ -1,0 +1,14 @@
+import { PIG } from './pig-paths.ts';
+export { PIG };
+
+/** The flat mark: the face in one colour with the details cut out. */
+export function PigMark({ size = 28, face = 'var(--pink)', cut = 'var(--ink)', coin = 'var(--coin)' }: { size?: number; face?: string; cut?: string; coin?: string }) {
+  return (
+    <svg viewBox="0 0 200 200" width={size} height={size} aria-hidden="true" focusable="false">
+      <path d={PIG.ears} fill={face} /><path d={PIG.head} fill={face} />
+      <path d={PIG.snout} fill="none" stroke={cut} strokeWidth="9" /><ellipse cx="88" cy="129" rx="5.5" ry="10" fill={cut} /><ellipse cx="112" cy="129" rx="5.5" ry="10" fill={cut} />
+      <circle cx="66" cy="93" r="7.5" fill={cut} /><circle cx="134" cy="93" r="7.5" fill={cut} />
+      <path d={PIG.slot} stroke={coin} strokeWidth="11" strokeLinecap="round" />
+    </svg>
+  );
+}

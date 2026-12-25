@@ -10,8 +10,11 @@
       "sections": [
         "pb-basics",
         "pb-card-safety",
+        "pb-inbox",
         "pb-admin-setup",
-        "pb-admin-growth"
+        "pb-admin-growth",
+        "pb-cases-disputes",
+        "pb-growth-desk"
       ]
     },
     {
@@ -24,8 +27,11 @@
       "sections": [
         "pb-basics",
         "pb-card-safety",
+        "pb-inbox",
         "pb-admin-setup",
-        "pb-admin-growth"
+        "pb-admin-growth",
+        "pb-cases-disputes",
+        "pb-growth-desk"
       ]
     },
     {
@@ -39,7 +45,23 @@
         "pb-basics",
         "pb-card-safety",
         "pb-inbox",
-        "pb-cardholders"
+        "pb-cardholders",
+        "pb-cases-disputes",
+        "pb-growth-desk"
+      ]
+    },
+    {
+      "code": "growth",
+      "title": "Growth",
+      "blurb": "Bring the right people, and never promise more than the card does.",
+      "roles": [
+        "growth"
+      ],
+      "sections": [
+        "pb-basics",
+        "pb-card-safety",
+        "pb-growth-desk",
+        "pb-growth-week"
       ]
     }
   ]

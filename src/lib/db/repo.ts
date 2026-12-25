@@ -59,6 +59,6 @@ export function dbMessage(e: unknown): string {
   if (code === '23505') return 'That already exists.';
   if (code === '23514' || code === '22P02' || code === '23502') return 'A value is missing or not in the allowed form.';
   if (code === '23503') return 'That refers to something that does not exist.';
-  if (['42501', '22023', 'P0002', '42883'].includes(code) && m) return m;
+  if (['42501', '22023', 'P0001', 'P0002', '42883'].includes(code) && m) return m;
   return 'Something went wrong. Try again.';
 }

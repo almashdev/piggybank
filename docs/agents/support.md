@@ -52,8 +52,8 @@ A case without a first reply
 3. Hand back.
 
 A request from staff
-- find works only here. Open the conversation with its own tool before you write in it.
-- You write to at most three people for one request, and never to somebody who unsubscribed or stopped our messages. Hand back the rest.
+- In a conversation find shows only the person who wrote it. Here it shows everybody. Open the conversation with its own tool before you write in it.
+- You write to one person for one request, and only when you opened nobody else's record, never to somebody who unsubscribed or stopped our messages. Hand back the rest.
 
 Broken pages: when a person describes a fault you can name (page, what they did, what they saw), send bug_report, then answer the person that the team will look at it. If it stops them from using their card, hand back.
 

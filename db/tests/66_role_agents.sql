@@ -1,7 +1,7 @@
 -- The role agents (REQ-050): the shared check over every tool of every role, then what this business adds: who waits for which agent, one real
 -- item from start to end for each role, the refusals, and an agent's account that nobody can sign in with and nothing is assigned to.
 select test.suite('role agents');
-select set_config('agents.roles', 'admin,support,super_admin', false);
+select set_config('agents.roles', 'admin,growth,support,super_admin', false);
 \ir ../../node_modules/@almash/kit/src/sql/checks/role-agents.sql
 select test.eq('the roles are the staff roles of the database', (select string_agg(role, ',' order by role) from app.agent_role),
   (select string_agg(m[1], ',' order by m[1]) from pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''::text', 'g') m where c.conrelid = 'pb.staff'::regclass and c.conname = 'staff_role_check'));
@@ -36,7 +36,7 @@ create function pg_temp.who(p_ref text) returns text language sql as $$
 
 -- ---------------------------------------------------------------- the account: no sign-in, no mail, nothing assigned
 select test.mk_staff('ra_admin', 'admin'); select test.mk_staff('ra_sup', 'support');
-select test.eq('an account for each role, at a domain that cannot get mail', (select count(*) from pb.staff s join app.agent_role r on r.staff_id = s.id where s.email like '%@agents.invalid' and s.status = 'active' and s.role = r.role), 3::bigint);
+select test.eq('an account for each role, at a domain that cannot get mail', (select count(*) from pb.staff s join app.agent_role r on r.staff_id = s.id where s.email like '%@agents.invalid' and s.status = 'active' and s.role = r.role), 4::bigint);
 select test.throws('a right password would still give it no session', format($$select app.signin_finish(%L, true, 'iphash', 'Browser')$$, pg_temp.agent('support')), 'never signs in');
 select test.throws('nor can a session row be made for a browser', format($$insert into pb.session (staff_id, aal, expires_at) values (%L, 'aal2', now() + interval '1 hour')$$, pg_temp.agent('support')), 'never signs in');
 select test.lives('a person signs in as before', format($$insert into pb.session (staff_id, aal, expires_at, ip_hash, user_agent) values (%L, 'aal1', now() + interval '12 hours', 'iphash', 'Browser')$$, test.id('staff:ra_sup')));
@@ -116,8 +116,9 @@ update app.agent_item set priority = 1 where source_ref like 'tg:555065001@%';
 select test.eq('support takes the question', pg_temp.run('support'), 'Telegram: @tia_t waits for an answer');
 select test.ok('no answer before the conversation is read', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065001","body":"Hello."}') ->> 'message' like 'Check our records first%');
 select pg_temp.tool('support', 'telegram_chat', '{"chat_id":"555065001"}');
-select test.eq('reading this one does not open another', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065002","body":"Hello."}') ->> 'message', 'This item is not about "555065002", or you have not opened that record in this run. Open it first; in an answer to a customer write only to that customer.');
-select test.ok('nor does it open another person''s conversation', pg_temp.tool('support', 'telegram_chat', '{"chat_id":"555065002"}') ->> 'message' like 'That record belongs to another contact%');
+select test.eq('reading this one does not open another', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065002","body":"Hello."}') ->> 'message', 'In this conversation you open and answer only the person who wrote it. If the question is about somebody else, hand back.');
+select test.ok('a record of somebody else stays closed here', pg_temp.tool('support', 'telegram_person', '{"chat_id":"555065002"}') ->> 'message' like 'In this conversation you open and answer only the person who wrote it.%');
+select test.throws('and a record that only names a person never opens their conversation', $$select app._agent_may('support', 'inbox_reply', '{"chat_id":"555065002"}')$$, 'Nobody waits for this message. Write it in your summary and hand back: a person sends it.');
 select test.ok('no number before it is read', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065001","body":"USDT on TRON, from 10 USDT."}') ->> 'message' like '10 is not a number our records show in this run%');
 select test.ok('and no other fact', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"555065001","body":"We answer you tomorrow."}') ->> 'message' like '%site_facts%');
 select test.ok('the published facts name the coins', pg_temp.tool('support', 'site_facts', '{}') #> '{result,coins}' @> '[{"coin":"USDT"}]');
@@ -220,7 +221,7 @@ select test.eq('one To do for the round', (select count(*) from pb.todo where de
 update pb.card_approval set decided_at = now(), approved = false, decided_by = test.id('staff:ra_admin') where decided_at is null;
 
 -- ---------------------------------------------------------------- the Agents page
-select test.eq('an Admin sees every agent', jsonb_array_length(app.door(test.id('sid:ra_admin'), 'staff_read', 'agents') -> 'roles'), 3);
+select test.eq('an Admin sees every agent', jsonb_array_length(app.door(test.id('sid:ra_admin'), 'staff_read', 'agents') -> 'roles'), 4);
 select test.eq('support sees the support agent only', (select string_agg(x ->> 'role', ',') from jsonb_array_elements(app.door(test.id('sid:ra_sup'), 'staff_read', 'agents') -> 'roles') x), 'support');
 select test.ok('and what that agent gave back, with its reason', (select x ->> 'outcome' like 'Urgent. A top-up%' from jsonb_array_elements(app.door(test.id('sid:ra_sup'), 'staff_read', 'agents') -> 'items') x where x ->> 'title' = 'Telegram: @max_t waits for an answer'));
 select test.ok('but not the work of another role', not exists (select 1 from jsonb_array_elements(app.door(test.id('sid:ra_sup'), 'staff_read', 'agents') -> 'items') x where x ->> 'role' <> 'support'));
@@ -229,7 +230,7 @@ select test.eq('and not another', pg_temp.desk('ra_sup', 'ask', '{"role":"admin"
 select test.throws('an agent cannot run the agents', format($$select app.agent_desk_do(%L, 'ask', '{"role":"admin","title":"Do it"}')$$, pg_temp.agent('admin')), 'An agent cannot run the agents');
 select pg_temp.op('admin', 'spend', jsonb_build_object('level', 'warn', 'period', p)) from (values (to_char(date_trunc('month', now()), 'YYYY-MM-DD')), (to_char(date_trunc('month', now()), 'YYYY-MM-DD')), ('2020-01-01')) x(p);
 select test.eq('the month''s budget warns once', (select count(*) from pb.audit_log where action = 'agent_spend') || ':' || (select count(*) from pb.todo where dedupe like 'agent:admin:agent_spend:warn:%'), '1:1');
--- ---------------------------------------------------------------- stricter rules (0068): each one refused in the database, and the normal path of every write works
+-- ---------------------------------------------------------------- stricter rules (0094): each one refused in the database, and the normal path of every write works
 create function pg_temp.item(p_role text, p_source text, p_ref text, p_title text, p_detail text) returns void language plpgsql as $$
 declare e app.agent_item;
 begin
@@ -253,7 +254,7 @@ insert into pb.support_message (cardholder_id, at, direction, body) values (test
 insert into pb.tg_chat (chat_id, first_name, last_in_at) select 555068000 + g, 'P' || g, now() from generate_series(1, 6) g;
 insert into pb.tg_chat (chat_id, first_name, last_in_at) values (5550680, 'Short', now());
 insert into pb.tg_message (chat_id, at, direction, body) select 555068000 + g, now() - interval '1 hour', 'in', 'How do I start?' from generate_series(1, 6) g union all select 5550680, now() - interval '1 hour', 'in', 'Hello?';
-insert into pb.chat (id, key_hash, ai, path, last_in_at) values (test.id('rg:c1'), repeat('7', 64), false, '/fees', now()), (test.id('rg:c2'), repeat('8', 64), false, '/fees', now());
+insert into pb.chat (id, key_hash, ai, path, last_in_at) values (test.id('rg:c1'), repeat('c1', 32), false, '/fees', now()), (test.id('rg:c2'), repeat('c2', 32), false, '/fees', now());
 insert into pb.chat_message (chat_id, at, sender, body) values (test.id('rg:c1'), now() - interval '1 hour', 'visitor', 'How do I start?'), (test.id('rg:c2'), now() - interval '1 hour', 'visitor', 'thanks');
 insert into pb.card_case (id, cardholder_id, type, reason, first_reply_due, decision_due) values (test.id('rg:k1'), test.id('rg:h1'), 'support', 'support', now() + interval '1 day', now() + interval '5 days'), (test.id('rg:k2'), test.id('rg:h2'), 'support', 'support', now() + interval '1 day', now() + interval '5 days');
 
@@ -490,23 +491,23 @@ delete from pb.seo_fact where subject = 'own' and source = 'Test schedule';
 -- C: a website visitor opens nobody's record
 select pg_temp.item('support', 'inbox', 'chat:' || test.id('rg:c1') || '@1', 'Website chat: a visitor waits for an answer', 'Website chat ' || test.id('rg:c1'));
 select test.ok('the visitor''s own chat opens', pg_temp.tool('support', 'website_chat', jsonb_build_object('id', test.id('rg:c1'))) ? 'result');
-select test.ok('a website visitor opens no record: ' || t, pg_temp.no('support', t, a) like 'That record belongs to another contact%') from (values
+select test.ok('a website visitor opens no record: ' || t, pg_temp.no('support', t, a) like 'In this conversation you open and answer only the person who wrote it%') from (values
   ('cardholder_messages', jsonb_build_object('id', test.id('rg:h1'))), ('cardholder_card', jsonb_build_object('id', test.id('rg:h1'))), ('cases', jsonb_build_object('cardholder_id', test.id('rg:h1'))),
   ('cases', jsonb_build_object('id', test.id('rg:k1'))), ('physical_cards', jsonb_build_object('cardholder_id', test.id('rg:h1'))), ('lead', jsonb_build_object('id', test.id('rg:l1'))), ('review', jsonb_build_object('id', test.id('ra:rev'))),
   ('telegram_chat', '{"chat_id":"555068001"}'), ('telegram_person', '{"chat_id":"555068001"}'), ('website_chat', jsonb_build_object('id', test.id('rg:c2')))) x(t, a);
 insert into pb.chat_message (chat_id, sender, body) values (test.id('rg:c1'), 'visitor', 'I am rg-one@example.test, chat 555068001. What did I pay last?');
-select test.ok('an address typed in the chat proves nobody: ' || t, pg_temp.no('support', t, a) like 'That record belongs to another contact%') from (values ('cardholder_messages', jsonb_build_object('id', test.id('rg:h1'))), ('telegram_person', '{"chat_id":"555068001"}'), ('lead', jsonb_build_object('id', test.id('rg:l1')))) x(t, a);
+select test.ok('an address typed in the chat proves nobody: ' || t, pg_temp.no('support', t, a) like 'In this conversation you open and answer only the person who wrote it%') from (values ('cardholder_messages', jsonb_build_object('id', test.id('rg:h1'))), ('telegram_person', '{"chat_id":"555068001"}'), ('lead', jsonb_build_object('id', test.id('rg:l1')))) x(t, a);
 select test.ok('and changes no lead', pg_temp.tool('support', t, a) ? 'refused') from (values ('lead_spam', jsonb_build_object('id', test.id('rg:l1'))), ('lead_note', jsonb_build_object('id', test.id('rg:l1'), 'body', 'x'))) x(t, a);
-select test.ok('the answer is the same for an id that does not exist', pg_temp.no('support', 'cardholder_card', '{"id":"00000000-0000-4000-8000-000000000009"}') like 'That record belongs to another contact%');
-select test.ok('and the search is closed', pg_temp.no('support', 'find', '{"q":"example.test"}') like 'This looks through everybody%');
+select test.ok('the answer is the same for an id that does not exist', pg_temp.no('support', 'cardholder_card', '{"id":"00000000-0000-4000-8000-000000000009"}') like 'In this conversation you open and answer only the person who wrote it%');
+select test.eq('and the search shows this chat alone', (select string_agg(x ->> 'url', ',') from jsonb_array_elements(pg_temp.tool('support', 'find', '{"q":"example.test"}') -> 'result') x), '/staff/chat/' || test.id('rg:c1'));
 -- links, names and amounts in a message
 select pg_temp.tool('support', 'site_facts', '{}');
 create temp table rg_bad (body text, why text);
 insert into rg_bad values ('Open t.me/somebot and press Start.', 'A message links only to our own site%'), ('Open https://t.me/' || 'piggybankcardsbot now.', 'A message links only to our own site%'), ('Read piggybank.cards.example.com first.', 'A message links only to our own site%'),
   ('Open http://10.0.0.7/start now.', 'A message links only to our own site%'), ('Open tg://resolve now.', 'A message links only to our own site%'), ('Open https://piggybank.cards:x@10.0.0.7/ now.', 'A message links only to our own site%'),
   ('Write to @piggybank_help_desk.', 'Name no account to write to%'), ('The fee is 73%.', '73 is not a number our records show%'), ('It costs $8,777 once.', '8,777 is not a number our records show%'), ('Send 7.77 USDT first.', '7.77 is not a number our records show%'),
-  ('Open 45.33.12.9/x now.', 'A message links only to our own site%'), ('Open 45.33.12.9 now.', 'A message links only to our own site%'), ('Open http://45.33.12.9/x now.', 'A message links only to our own site%'), ('The top-up fee is 24%.', 'Our published facts do not show this amount for that fee: 24%'),
-  ('The top-up fee is 15%.', 'Our published facts do not show this amount for that fee: 15%'), ('A top-up costs four percent.', 'Write every fee and price in digits%'), ('A top-up is free.', 'Our facts do not say that this is free%'), ('Please send a photo of your ID.', 'Never ask a person for an identity document%'),
+  ('Open 45.33.12.9/x now.', 'A message links only to our own site%'), ('Open 45.33.12.9 now.', 'A message links only to our own site%'), ('Open http://45.33.12.9/x now.', 'A message links only to our own site%'), ('The top-up fee is 24%.', '24 is not a number our records show%'),
+  ('The top-up fee is 15%.', '15 is not a number our records show%'), ('A top-up costs four percent.', 'Write every fee and price in digits%'), ('A top-up is free.', 'Our facts do not say that this is free%'), ('Please send a photo of your ID.', 'Never ask a person for an identity document%'),
   ('Nobody can find out who you are.', 'Never promise that a person%'),
   ('Your page is piggybank.cards/x/' || repeat('ab12', 6), 'A message never carries a private key%'), ('Write to help (at) example.', 'A message never carries an email address%');
 select test.ok('not in a message: ' || left(body, 45), pg_temp.no('support', 'reply_chat', jsonb_build_object('id', test.id('rg:c1'), 'body', body)) like why) from rg_bad;
@@ -533,9 +534,9 @@ select pg_temp.tool('support', 'telegram_chat', '{"chat_id":"555068001"}');
 select test.eq('a Telegram person''s own account opens', pg_temp.tool('support', t, a) ? 'result', true) from (values ('telegram_person', '{"chat_id":"555068001"}'::jsonb), ('cardholder_card', jsonb_build_object('id', test.id('rg:h1'))), ('cardholder_messages', jsonb_build_object('id', test.id('rg:h1'))),
   ('physical_cards', jsonb_build_object('cardholder_id', test.id('rg:h1'))), ('cases', jsonb_build_object('cardholder_id', test.id('rg:h1')))) x(t, a);
 select test.ok('and their own case by its id', pg_temp.tool('support', 'cases', jsonb_build_object('id', test.id('rg:k1'))) ? 'result');
-select test.ok('another person''s does not', pg_temp.no('support', 'cardholder_card', jsonb_build_object('id', test.id('rg:h2'))) like 'That record belongs to another contact%');
-select test.ok('nor with their own id beside it', pg_temp.no('support', 'cases', jsonb_build_object('cardholder_id', test.id('rg:h1'), 'id', test.id('rg:k2'))) like 'That record belongs to another contact%');
-select test.ok('a number that is part of this one is another chat', pg_temp.no('support', 'telegram_chat', '{"chat_id":"5550680"}') like 'That record belongs to another contact%' and pg_temp.no('support', 'reply_telegram', '{"chat_id":"5550680","body":"Hello."}') like 'This item is not about "5550680"%');
+select test.ok('another person''s does not', pg_temp.no('support', 'cardholder_card', jsonb_build_object('id', test.id('rg:h2'))) like 'In this conversation you open and answer only the person who wrote it%');
+select test.ok('nor with their own id beside it', pg_temp.no('support', 'cases', jsonb_build_object('cardholder_id', test.id('rg:h1'), 'id', test.id('rg:k2'))) like 'In this conversation you open and answer only the person who wrote it%');
+select test.ok('a number that is part of this one is another chat', pg_temp.no('support', 'telegram_chat', '{"chat_id":"5550680"}') like 'In this conversation you open and answer only the person who wrote it%' and pg_temp.no('support', 'reply_telegram', '{"chat_id":"5550680","body":"Hello."}') like 'In this conversation you open and answer only the person who wrote it%');
 select test.ok('a leading zero opens nothing else', pg_temp.tool('support', 'reply_telegram', '{"chat_id":"0555068001","body":"Hello."}') ? 'refused');
 select test.eq('a chat that needs no answer is closed in Telegram', pg_temp.both('support', 'close_telegram', '{"chat_id":"555068001"}'), 'ok');
 select test.eq('a chat that needs no answer is closed in Telegram: its state', (select status from pb.tg_chat where chat_id = 555068001), 'closed');
@@ -556,23 +557,25 @@ select test.eq('no read of an agent has a field that the cleaning would drop and
   union all select app._d_kpis(null, '{}') union all select app._site_errors(null, '{"hours":720}')) q, lateral (select m[1] as key from regexp_matches(q.v::text, '"([a-z0-9_]+)": ', 'g') m) f where f.key ~* '(token|secret|password|_hash)$'), null);
 select pg_temp.done('support', 'done', 'x');
 
--- a contact form opens the account with the same address only
+-- a contact form opens no account, not even the one with the same address: anybody can type an address (0091)
 select pg_temp.item('support', 'inbox', 'lead:' || test.id('rg:l1') || '@1', 'New lead: a lead from the website form waits for an answer', 'Lead ' || test.id('rg:l1'));
 select test.ok('the lead opens', pg_temp.tool('support', 'lead', jsonb_build_object('id', test.id('rg:l1'))) ? 'result');
-select test.ok('the account with its address opens, another does not', pg_temp.tool('support', 'cardholder_messages', jsonb_build_object('id', test.id('rg:h3'))) ? 'result' and pg_temp.tool('support', 'cardholder_messages', jsonb_build_object('id', test.id('rg:h1'))) ? 'refused');
+select test.ok('the account with its address stays closed, another too', pg_temp.tool('support', 'cardholder_messages', jsonb_build_object('id', test.id('rg:h3'))) ? 'refused' and pg_temp.tool('support', 'cardholder_messages', jsonb_build_object('id', test.id('rg:h1'))) ? 'refused');
 select test.ok('another lead is not marked', pg_temp.tool('support', 'lead_spam', jsonb_build_object('id', test.id('rg:l2'))) ? 'refused');
 select test.eq('an advert is marked as spam', pg_temp.both('support', 'lead_spam', jsonb_build_object('id', test.id('rg:l1'))), 'ok');
 select test.eq('an advert is marked as spam: its state', (select status from pb.lead where id = test.id('rg:l1')), 'spam');
 select pg_temp.done('support', 'done', 'x');
 
--- B: a request from staff writes to at most three people, and never to one who stopped our messages
+-- B: a request from staff writes to one person, never after reading about another (0091), and never to one who stopped our messages
 select pg_temp.item('support', 'staff', null, 'Answer the people who wait', null);
 select pg_temp.tool('support', 'lead', jsonb_build_object('id', test.id('rg:l2')));
 select test.ok('a decided lead never becomes spam', pg_temp.no('support', 'lead_spam', jsonb_build_object('id', test.id('rg:l2'))) like 'A person works on this lead%');
-select test.ok('a list of names opens nobody', pg_temp.tool('support', 'find', '{"q":"rg-one"}') ? 'result' and pg_temp.no('support', 'reply_cardholder', jsonb_build_object('id', test.id('rg:h1'), 'body', 'Hello.')) like 'This item is not about%');
-select pg_temp.tool('support', 'telegram_chat', jsonb_build_object('chat_id', (555068000 + g)::text)) from generate_series(1, 5) g;
+select test.ok('a list of names opens nobody', pg_temp.tool('support', 'find', '{"q":"rg-one"}') ? 'result' and pg_temp.no('support', 'reply_cardholder', jsonb_build_object('id', test.id('rg:h1'), 'body', 'Hello.')) like 'You read about somebody else in this run%');
+select pg_temp.done('support', 'done', 'x');
 update pb.tg_chat set status = 'open' where chat_id = 555068001;
 insert into pb.email_suppression (address, reason) values ('rg-one@example.test', 'unsubscribe');
+select pg_temp.item('support', 'staff', null, 'Answer P1', null);
+select pg_temp.tool('support', 'telegram_chat', '{"chat_id":"555068001"}');
 select test.eq('no message to a person who unsubscribed', pg_temp.no('support', 'reply_telegram', '{"chat_id":"555068001","body":"Hello again."}'), 'This person stopped our messages. Do not write to them: hand back.');
 select pg_temp.tool('support', t, jsonb_build_object('id', test.id('rg:h1'))) from unnest(array['cardholder_messages', 'cardholder_card']) t;
 select test.eq('nor by email', pg_temp.no('support', 'reply_cardholder', jsonb_build_object('id', test.id('rg:h1'), 'body', 'Hello again.')), 'This person stopped our messages. Do not write to them: hand back.');
@@ -582,8 +585,12 @@ insert into pb.tg_message (chat_id, direction, body, send_status, error) values 
 select test.eq('a person who blocked our bot', app._agent_opted_out('inbox_reply', '555068005') || ':' || app._agent_opted_out('inbox_reply', '555068002'), 'true:false');
 insert into pb.tg_chat (chat_id, first_name, last_in_at) values (555068009, 'P9', now());
 select pg_temp.tool('support', 'telegram_chat', '{"chat_id":"555068009"}');
-select test.eq('three people get a message', (select string_agg(pg_temp.both('support', 'reply_telegram', jsonb_build_object('chat_id', c, 'body', 'Open the bot and press Start.')), ',') from unnest(array['555068002', '555068003', '555068004']) c), 'ok,ok,ok');
-select test.eq('a fourth does not', pg_temp.no('support', 'reply_telegram', '{"chat_id":"555068009","body":"Open the bot and press Start."}'), 'That is enough people for one item. Hand back the rest.');
+select pg_temp.done('support', 'done', 'x');
+select pg_temp.item('support', 'staff', null, 'Answer the people who wait', null);
+select pg_temp.tool('support', 'telegram_chat', '{"chat_id":"555068002"}');
+select test.eq('one person gets a message', (select string_agg(pg_temp.both('support', 'reply_telegram', jsonb_build_object('chat_id', c, 'body', 'Open the bot and press Start.')), ',') from unnest(array['555068002']) c), 'ok');
+select pg_temp.tool('support', 'telegram_chat', '{"chat_id":"555068009"}');
+select test.eq('a second one waits for a person of the team', pg_temp.no('support', 'reply_telegram', '{"chat_id":"555068009","body":"Open the bot and press Start."}'), 'You read about somebody else in this run, so a person sends this answer. Hand back with your draft.');
 select pg_temp.done('support', 'done', 'x');
 -- the person who waits still gets an answer after an unsubscribe: they wrote to us
 select pg_temp.item('support', 'inbox', 'support:' || test.id('rg:h1') || '@1', 'Cardholder support: a cardholder waits for an answer', 'Cardholder ' || test.id('rg:h1'));

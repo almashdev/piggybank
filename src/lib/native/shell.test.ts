@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { androidAssetLinks, APP_ID, APP_UA, appleAssociation, appPlatform, isAppShell } from './shell.ts';
+import { androidAssetLinks, APP_ID, APP_PATHS, APP_UA, appleAssociation, appPlatform, isAppShell } from './shell.ts';
 
 test('the site recognises the app by its user agent token', () => {
   assert.equal(isAppShell(`Mozilla/5.0 (iPhone) Mobile/15E148 ${APP_UA} ios`), true);
@@ -28,4 +28,10 @@ test('the association files are made only from valid ids', () => {
   const l = androidAssetLinks(`${fp.toLowerCase()}, junk`) as Array<{ target: { package_name: string; sha256_cert_fingerprints: string[] } }>;
   assert.equal(l[0]!.target.package_name, APP_ID);
   assert.deepEqual(l[0]!.target.sha256_cert_fingerprints, [fp]);
+});
+test('every address the site hands to the app is in the Android filters too, and no money or machine address is', () => {
+  const app = JSON.parse(readFileSync(new URL('../../../apps/piggybank-native/app.json', import.meta.url), 'utf8')) as { expo: { android: { intentFilters: Array<{ data: Array<{ path?: string; pathPrefix?: string }> }> } } };
+  const android = app.expo.android.intentFilters.flatMap((f) => f.data).map((d) => d.path ?? `${d.pathPrefix}*`).sort();
+  assert.deepEqual(android, [...APP_PATHS].sort());
+  for (const p of APP_PATHS) assert.doesNotMatch(p, /^\/(api|go|r|fake-issuer|sign-in|staff|admin)(\/|$)/);
 });

@@ -1,19 +1,18 @@
-# PiggyBank native app (Expo, React Native)
+# PiggyBank app (Expo, React Native)
 
-The store app for iOS and Android, bundle and package id `cards.piggybank.app`. Real native screens (not a web wrapper) that talk
-to the site's mobile API, `/api/m/v1` (`src/server/mobile.ts`): Card (masked, last good copy when the issuer is down), Updates,
-Support, and Settings (notification choices per topic and channel with locked types, quiet hours, instant/daily/weekly, phone
-alerts, Face ID or fingerprint unlock, account deletion link, sign out). Sign-in is the emailed link; the link opens the app
-(universal links and app links for `piggybank.cards/account`). The token lives in the Keychain or Keystore only.
+One app for iPhone, iPad and Android and for every role: visitors, cardholders, the team, Admins, investors and referral
+partners. Bundle and package id `cards.piggybank.app`. Real native screens that talk to the site's mobile API, `/api/m/v1`.
 
-It replaces the Capacitor shell in `apps/piggybank` for the stores (that folder stays until the first Expo build is approved).
-Published under PiggyBank's own Apple and Google accounts, never another brand's.
+- `App.tsx` starts the app, holds the sign-ins, and opens every link, tapped alert and shortcut in one place (`src/links.ts`).
+- `src/shell.tsx` and `src/portals/` draw the tabs for each role: a bar, a column of icons or a side bar, by the width of the window (`src/ui/frame.ts`). `src/nav.tsx` is the page stack and the two halves of a wide window.
+- `src/screens/` has one screen per site page (`parity.json`). `src/ui/` holds this app's own copies of the shared parts.
+- `src/load.tsx` is how every screen loads: skeleton, error with Try again, "Updated at", and a copy kept on the phone, sealed with a key in the Keychain or Keystore (`src/offline.ts`, `src/seal.ts`).
+- `modules/issuer-frame` is the only web view: the card issuer's own page for card details. The number never reaches our code.
+- `src/demo/`, `metro.config.js`: the sample build, only with `PB_DEMO=1`, never in a store build (`docs/apps/README.md`).
+- `src/glance.ts`, `src/widgets/`, `src/quick.ts`, `src/taps.ts`: the widget, the Lock Screen and Dynamic Island card, the menu on the icon and the taps on alerts, drawn by the kit (`docs/apps/README.md`, Outside the app).
+- `store/` is the store pack. `scripts/demo-account.mjs` makes the demo account on staging.
 
-Not in version 1: phone-alert delivery (tokens are collected; sending needs the APNs and FCM keys, see OWNER_STEPS), the
-concierge screens (they open on the site).
+## Work on it
 
-## Build
-
-`npm install` here, then `npx expo prebuild` and `eas build --profile production` (EAS needs the Expo account and the store keys:
-`docs/handoff/OWNER_STEPS.md`). `npm test` runs the API client tests without installing anything. CI type-checks the app
-(`native` job in `.github/workflows/ci.yml`).
+`npm ci` here, then `npm run typecheck` and `npm test`. To see it without a phone, use `scripts/render/README.md`. Building and
+sending it to the stores: `docs/apps/native-publish.md`. Switches and what is off: `docs/apps/README.md`.

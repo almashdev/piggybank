@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Share } from 'react-native';
-import { Button, Note, P } from '@almash/kit/native-app/ui';
+import { Button, Note, P } from '../../ui/ui';
 import { adminApi } from '../../admin-api';
 import { sums, when, type FieldDef } from '../../admin-form';
 import { Act, Form, Page, Section, Status, rd } from './kit';

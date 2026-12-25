@@ -1,16 +1,17 @@
 import { useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
+import { Animated, Easing, Platform, Text, View } from 'react-native';
 import { shortScale, wheelSlices, wheelStop, type PrizeWord } from '@almash/kit/games/play';
-import { Badge, Button, Card, Field, H2, Note, P, success } from '@almash/kit/native-app/ui';
-import { space, type, useTheme } from '@almash/kit/native-app/theme';
+import { Badge, Button, Card, Field, H2, Note, P, success } from '../../ui/ui';
+import { space, type, useTheme } from '../../ui/theme';
 import { Check } from './Forms';
+import { CopyLine } from '../account/parts';
 import { pub, visitorId } from './store';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 // The welcome prize game of /play as a native wheel. The prize is drawn on the server (POST /public/play) before the wheel
 // moves; the wheel only shows it, exactly as the site's game does (kit games/play lays out the slices and the stop).
-const SIZE = 280, R = SIZE / 2, SLICES = 12;
-const word = (p: string): PrizeWord => ({ key: p, label: p, short: p.length > 9 ? `${p.slice(0, 8)}.` : p });
+const SIZE = 280, R = SIZE / 2, SLICES = 8;
+const word = (p: string): PrizeWord => ({ key: p, label: p, short: p.length > 12 ? `${p.slice(0, 11)}.` : p });
 
 function Wheel({ slices, turn }: { slices: PrizeWord[]; turn: Animated.Value }) {
   const { c } = useTheme();
@@ -26,7 +27,7 @@ function Wheel({ slices, turn }: { slices: PrizeWord[]; turn: Animated.Value }) 
             <View key={i} pointerEvents="none">
               <View style={{ position: 'absolute', left: R, top: R - (R * 2 * Math.tan(Math.PI / slices.length)) / 2, width: 0, height: 0, borderTopWidth: R * Math.tan(Math.PI / slices.length), borderBottomWidth: R * Math.tan(Math.PI / slices.length), borderRightWidth: R, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderRightColor: dark ? c.ink : c.surface, transformOrigin: '0% 50%', transform: [{ rotate: rot }] }} />
               <View style={{ position: 'absolute', left: R, top: R - 10, width: R, height: 20, justifyContent: 'center', transformOrigin: '0% 50%', transform: [{ rotate: rot }] }}>
-                <Text numberOfLines={1} style={{ textAlign: 'right', paddingRight: 12, color: dark ? c.onInk : c.text, fontWeight: '800', fontSize: Math.round(13 * shortScale(s.short)) }}>{s.short}</Text>
+                <Text numberOfLines={1} allowFontScaling={false} style={{ textAlign: 'right', paddingLeft: 22, paddingRight: 10, color: dark ? c.onInk : c.text, fontWeight: '800', fontSize: Math.max(12, Math.round(16 * shortScale(s.short))) }}>{s.short}</Text>
               </View>
             </View>
           );
@@ -38,9 +39,9 @@ function Wheel({ slices, turn }: { slices: PrizeWord[]; turn: Animated.Value }) 
 }
 
 export function Game({ title, prizes }: { title: string; prizes: string[] }) {
-  const slices = useMemo(() => wheelSlices(prizes.map(word), SLICES), [prizes]);
+  const slices = useMemo(() => wheelSlices(prizes.map(word), Math.max(SLICES, prizes.length)), [prizes]);
   const turn = useRef(new Animated.Value(0)).current;
-  const { reduce } = useTheme();
+  const { c, reduce } = useTheme();
   const [email, setEmail] = useState(''); const [news, setNews] = useState(false);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); const [won, setWon] = useState<{ again: boolean; prize: string; code: string; message: string } | null>(null);
   const spin = async () => {
@@ -58,10 +59,10 @@ export function Game({ title, prizes }: { title: string; prizes: string[] }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }} accessibilityLabel="Prizes">{prizes.map((p) => <Badge key={p}>{p}</Badge>)}</View>
       <Wheel slices={slices} turn={turn} />
       {won ? (
-        <Card><H2>{won.again ? 'You already played' : 'You won'}</H2><Text style={{ fontSize: type.h1, fontWeight: '800', color: '#FFD23F' }}>{won.prize}</Text><P>{won.message}</P><Text selectable style={{ fontFamily: 'Courier', fontSize: type.h3 }}>{won.code}</Text></Card>
+        <Card><H2>{won.again ? 'You already played' : 'You won'}</H2><Text style={{ fontSize: type.h1, fontWeight: '800', color: c.accent }}>{won.prize}</Text><P>{won.message}</P><CopyLine name="Your prize code" text={won.code} /></Card>
       ) : (
         <Card>
-          <Field label="Email (we send your prize code here)" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
+          <Field label="Email, for your prize code" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
           {isAppleRelay(email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
           <Check on={news} set={setNews} label="Also send me PiggyBank news by email. Optional." />
           {err ? <Note kind="bad">{err}</Note> : null}
@@ -69,6 +70,7 @@ export function Game({ title, prizes }: { title: string; prizes: string[] }) {
           <P quiet>{title}</P>
         </Card>
       )}
+      {Platform.OS === 'ios' ? <P quiet>PiggyBank runs this game. Apple is not a sponsor and is not involved in it in any way.</P> : null}
     </View>
   );
 }

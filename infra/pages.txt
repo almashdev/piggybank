@@ -1,0 +1,11 @@
+# The pages every deploy opens inside the network after the switch: each must answer 200 with the security headers,
+# or the deploy rolls back by itself (infra/lib/deploy.sh, verify_live).
+/
+/how-it-works
+/fees
+/faq
+/status
+/contact
+/legal/privacy
+/sign-in
+/account/sign-in
