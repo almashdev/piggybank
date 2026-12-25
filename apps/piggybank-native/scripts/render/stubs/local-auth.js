@@ -2,7 +2,7 @@
 import { AppState } from 'react-native';
 const subs = new Set();
 export const hasHardwareAsync = async () => true, isEnrolledAsync = async () => true;
-globalThis.__appstate = (s) => { AppState.currentState = s; subs.forEach((f) => f(s)); };
+globalThis.__appstate = (s) => { Object.defineProperty(AppState, 'currentState', { value: s, configurable: true }); subs.forEach((f) => f(s)); };
 export async function authenticateAsync() {
   globalThis.__prompts = (globalThis.__prompts || 0) + 1;
   globalThis.__appstate('inactive'); await new Promise((r) => setTimeout(r, 60)); setTimeout(() => globalThis.__appstate('active'), 20);

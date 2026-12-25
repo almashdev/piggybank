@@ -8,7 +8,7 @@ import { useSound } from './sound';
 
 interface A { id: string; code: string; tier: string; title: string; body: string | null; url: string; created_at: string; seen: boolean }
 
-// What the site noticed: hot leads, waiting chats, failed jobs. Newest first. The phone taps and shows a banner for a new
+// What the site noticed: hot leads, waiting chats, failed jobs. Newest first. The phone buzzes for a new
 // alert while the app is open; the switch below turns that off.
 export function StaffAlerts() {
   const go = useGo();
@@ -19,7 +19,7 @@ export function StaffAlerts() {
   return (
     <StaffList title="Alerts" purpose="What the site noticed: hot leads, waiting chats, failed jobs. Newest first." topics={['alerts']} deps={[tick]} load={() => door.read<A[]>('staff', 'alerts')} empty="No alerts."
       actions={[{ id: 'seen', label: 'Mark all as seen' }]} onAction={(id) => { if (id === 'seen') void seen(); }}
-      extra={<><Button title={on ? 'Banner on this phone: on' : 'Banner on this phone: off'} icon="bell" kind="quiet" onPress={() => setOn(!on)} />{msg ? <Note kind="ok">{msg}</Note> : null}</>}
+      extra={<><Button title={on ? 'Buzz for a new alert: on' : 'Buzz for a new alert: off'} icon="bell" kind="quiet" onPress={() => setOn(!on)} />{msg ? <Note kind="ok">{msg}</Note> : null}</>}
       rows={(rows) => rows.map((a) => ({ id: a.id, title: `${a.seen ? '' : 'New: '}${a.title}`, detail: a.body ?? undefined, trailing: `${a.tier} · ${when(a.created_at)}`, onPress: () => { go(a.url); } }))} />
   );
 }

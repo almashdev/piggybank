@@ -1,5 +1,5 @@
 // Opens every screen of the app in a browser and looks for what a person would call broken. See README.md.
-//   node run.mjs look|tap|crash|fold|touch|shots [--size=phone,se] [--only=Name] [--out=folder]
+//   node run.mjs look|tap|crash|fold|touch|record|links|shots [--size=phone,se] [--only=Name] [--out=folder]
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module';
 import { fixtures } from './fixtures.mjs';
 const { chromium } = createRequire(path.join(import.meta.dirname, '../../../../'))('playwright');
@@ -46,7 +46,7 @@ const problems = [];
 async function open(size, portal, extra = {}) {
   const [w, h, scale, safe] = SIZES[size];
   const cx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: Number(arg('dpr', '1')), hasTouch: true, reducedMotion: 'reduce', colorScheme: 'dark' });
-  await cx.addInitScript(({ st, scale }) => { globalThis.__scale = scale; for (const [k, v] of Object.entries(st)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, { scale, st: { 'ss.piggybank.consent': 'no', ...(portal === 'card' ? { 'ss.piggybank.token': tok[extra.who ?? 'card'] } : {}), ...(portal === 'team' || portal === 'admin' ? { 'ss.piggybank.staff': tok.team } : {}), ...(portal === 'investor' ? { 'ss.piggybank.investor': tok.investor } : {}), ...(extra.store ?? {}) } });
+  await cx.addInitScript(({ st, scale }) => { globalThis.__scale = scale; globalThis.__shared ??= []; navigator.share = async (x) => { globalThis.__shared.push(x); }; for (const [k, v] of Object.entries(st)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v); }, { scale, st: { 'ss.piggybank.consent': 'no', ...(portal === 'card' ? { 'ss.piggybank.token': tok[extra.who ?? 'card'] } : {}), ...(portal === 'team' || portal === 'admin' ? { 'ss.piggybank.staff': tok.team } : {}), ...(portal === 'investor' ? { 'ss.piggybank.investor': tok.investor } : {}), ...(extra.store ?? {}) } });
   const g = await cx.newPage(); g.errs = [];
   g.on('pageerror', (e) => g.errs.push(`page error: ${e.message.slice(0, 160)}`));
   g.on('console', (m) => { if (m.type() === 'error' && /Warning|Error:|Uncaught|unique "key"|Cannot/.test(m.text())) g.errs.push(`console: ${m.text().slice(0, 160)}`); });
@@ -208,6 +208,55 @@ if (mode === 'touch') {
     note(`${size}: conversation`, g.errs); await g.context().close(); console.log(size);
   }
   console.log(`${passed.length} checks passed`);
+}
+
+if (mode === 'record') {
+  // The answers of the sample build (src/demo): what the sample server says to every screen, with no key, token or address of this
+  // machine, and the list of links the Simulator pictures open (scripts/shots/screens.json).
+  const APP = path.join(import.meta.dirname, '../..'), all = {}, bare = '/api/m/v1', LONG = 30, refused = new Set();
+  const READS = /^\/(staff\/read|staff\/search|account\/(home|cards|spend|txs|tx|funding|rewards|tier|refer|board|security|cases|physical|concierge|business|invoice|settings|supportlog|checks|evidence|disputes)|admin\/[a-z-]+|investor\/(home|updates)|partner[a-z/]*|public\/(shell|search))$/;
+  const short = (v) => (Array.isArray(v) ? v.slice(0, LONG).map(short) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, short(x)])) : v);
+  const route = async (r) => {
+    const q = r.request(), u = new URL(q.url()), p = u.pathname.slice(bare.length), a = await r.fetch(), j = await a.json().catch(() => null);
+    if (j?.ok && (q.method() === 'GET' ? !/^\/public\/key/.test(p) : READS.test(p))) all[`${q.method()} ${p}${u.search} ${q.postData() ?? ''}`.trim()] ??= short(j);
+    else if (j && !j.ok && (q.method() === 'GET' || READS.test(p)) && !/^\/(staff\/me|investor)/.test(p)) refused.add(`${p} ${(q.postData() ?? '').slice(0, 80)}: ${j.error}`);
+    await r.fulfill({ response: a });
+  };
+  // the cardholder first, so the shared pages are hers; then the screens other accounts own
+  for (const portal of ['card', 'explore', 'team', 'admin', 'investor']) {
+    const g = await open('phone', portal, { route }); for (const t of ROOTS[portal]) await tab(g, t);
+    for (const n of NAMES.filter((x) => portalOf(x) === portal && !WHO[x])) await page(g, portal, n);
+    await g.context().close();
+  }
+  for (const [n, who] of Object.entries(WHO)) { const g = await open('phone', 'card', { route, who }); await page(g, 'card', n); await g.context().close(); }
+  let text = JSON.stringify(all, null, 1);
+  text = text.replaceAll(S.base, 'https://piggybank.cards').replaceAll(S.base.replace(/^https?:\/\//, ''), 'piggybank.cards').replaceAll(F.partner.secret, 'A'.repeat(43)).replace(/\b(\w+ )?Blowfish\b/g, (_, w) => (w === 'own ' ? 'own' : `${w ?? ''}issuer`)).replace(/faketx_[0-9a-f]+/g, 'sample_transaction').replace(/\b[0-9a-f]{64}\b/g, 'sample');
+  for (const [k, v] of Object.entries({ card: F.card, biz: F.biz, amy: F.amy, investor: F.investor, staff: S.staff.pb_staff_dev })) if (text.includes(v)) throw new Error(`the ${k} token is in the recording`);
+  fs.writeFileSync(path.join(APP, 'src/demo/answers.json'), text + '\n');
+  const site = JSON.parse(fs.readFileSync(path.join(APP, 'parity.json'))), fill = { AccountCardsItemReveal: id.card, AccountInvoicesItem: id.invoice, AccountTransactionsItem: id.tx, StaffCardholdersItem: id.holder, StaffChatItem: id.chat, StaffInboxItem: id.tg, StaffLeadsItem: id.lead, StaffAcademyItem: F.lesson };
+  const links = Object.entries(site).filter(([p, n]) => NAMES.concat('Card').includes(n) && !/^(AccountConfirm|InvestorSignIn|AccountRecover|NotFound|Unsubscribe|PartnersItemItem)$/.test(n) && (!P[n] || all[`GET /page${P[n] === '/' ? '' : P[n]}`]?.data?.status === 'ok')).map(([p, n]) => ({ name: n, path: (P[n] ?? p.replace(/\[[^\]]+\]/, fill[n] ?? 'x')).slice(1) }));
+  const main = ['Card', 'AccountTransactions', 'StaffInboxItem', 'Admin', 'Home', 'AccountTopup', 'AccountCards', 'Staff', 'Updates', 'Settings'];
+  links.sort((a, z) => (main.indexOf(a.name) + 1 || 99) - (main.indexOf(z.name) + 1 || 99)); const seen = new Set();
+  fs.writeFileSync(path.join(APP, 'scripts/shots/screens.json'), `[\n${links.filter((x) => !seen.has(x.name) && seen.add(x.name)).map((x) => JSON.stringify(x)).join(',\n')}\n]\n`);
+  console.log(`${Object.keys(all).length} answers, ${Math.round(text.length / 1024)} KB, ${seen.size} links`); for (const x of refused) console.log(`  refused ${x}`);
+}
+
+if (mode === 'links') {
+  // The sample build (build.sh with PB_DEMO=1): every link of scripts/shots/screens.json opens its own screen with no server at all.
+  const list = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../shots/screens.json')));
+  for (const size of arg('size', 'phone,duoopen').split(',')) {
+    fs.mkdirSync(path.join(OUT, `links-${size}`), { recursive: true });
+    const [w, h, , safe] = SIZES[size], cx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, colorScheme: 'dark' }), g = await cx.newPage(); g.errs = []; g.on('pageerror', (e) => g.errs.push(`page error: ${e.message.slice(0, 160)}`));
+    await g.route((u) => u.pathname.startsWith('/api/') || u.hostname !== '127.0.0.1', (r) => { g.errs.push(`asked the network: ${r.request().url().slice(0, 90)}`); return r.abort(); });
+    await edges(g, safe); await g.goto(BASE); await g.waitForFunction(() => globalThis.__app?.nav.isReady()); await g.waitForTimeout(500);
+    for (const s of list) {
+      g.errs.length = 0; await g.evaluate((u) => globalThis.__tap(u), `/${s.path}`); await quiet(g, 3000); const t = await words(g);
+      check(`${size} ${s.name}`, !/did not open|sample build|Try again|not in the app yet|Page not found|Sign in with the link|Sign in to|No connection/i.test(t) && t.trim().length > 40, `shows "${(/.*(did not open|sample build|Try again|Page not found|Sign in with|No connection).*/i.exec(t)?.[0] ?? t.slice(0, 60)).replace(/\n/g, ' ')}"`);
+      note(`${size} ${s.name}`, g.errs); await g.screenshot({ path: path.join(OUT, `links-${size}`, `${s.name}.png`) });
+    }
+    await cx.close();
+  }
+  console.log(`${passed.length} links open`);
 }
 
 if (mode === 'crash') {

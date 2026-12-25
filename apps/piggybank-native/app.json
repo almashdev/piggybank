@@ -428,6 +428,9 @@
           "ios": {
             "useFrameworks": "dynamic",
             "deploymentTarget": "16.4"
+          },
+          "android": {
+            "kotlinVersion": "2.4.0"
           }
         }
       ],

@@ -26,6 +26,7 @@ import { Shell, type PortalDef, type Target } from './src/shell';
 import { setHere } from '@almash/kit/native-app/problem';
 import { Boundary, Over, barLook, navRef } from './src/nav';
 import { SHORTCUTS } from './src/shortcuts';
+import { startShortcut } from './modules/start-shortcut';
 import { clearWidget } from './src/widget';
 import { SignIn } from './src/screens/SignIn';
 import { StaffSignIn } from './src/screens/StaffSignIn';
@@ -149,7 +150,8 @@ function Main() {
     const tap = (r: Notifications.NotificationResponse | null) => { if (r) url(tapUrl(r.notification.request.content.data, r.actionIdentifier)); };
     Linking.getInitialURL().then(url).catch(() => {});
     Notifications.getLastNotificationResponseAsync().then((r) => { tap(r); if (r) void Notifications.clearLastNotificationResponseAsync?.(); }).catch(() => {});
-    if (QuickActions.initial?.params?.href) url(String(QuickActions.initial.params.href));
+    const shortcut = startShortcut() ?? QuickActions.initial?.params?.href;
+    if (shortcut) url(String(shortcut));
     const subs = [Linking.addEventListener('url', (e) => url(e.url)), Notifications.addNotificationResponseReceivedListener(tap), QuickActions.addListener((a) => url(a?.params?.href ? String(a.params.href) : null))];
     void QuickActions.setItems(SHORTCUTS.map((s) => ({ id: s.id, title: s.title, icon: Platform.OS === 'ios' ? s.ios : undefined, params: { href: s.href } }))).catch(() => {});
     return () => subs.forEach((s) => s.remove());

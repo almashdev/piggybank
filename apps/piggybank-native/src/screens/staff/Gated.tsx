@@ -28,10 +28,10 @@ export function Gated({ children }: { children: ReactNode }) {
   // the gate opens as soon as the last lesson is passed
   useEffect(() => { if (state !== 'academy') return; const t = setInterval(() => { void check(); }, 20_000); return () => clearInterval(t); }, [state, check]);
   const alerts = useCallback(async () => {
-    const r = await door.read<Array<{ seen: boolean; title: string }>>('staff', 'alerts');
+    const r = await door.read<Array<{ seen: boolean }>>('staff', 'alerts');
     if (!r.ok || !Array.isArray(r.data)) return;
     const fresh = r.data.filter((a) => !a.seen);
-    if (unseen.current !== null && fresh.length > unseen.current && fresh[0]) void alertCue(fresh[0].title);
+    if (unseen.current !== null && fresh.length > unseen.current ) void alertCue();
     unseen.current = fresh.length;
     setBadges({ 'team.today': fresh.length });
   }, []);

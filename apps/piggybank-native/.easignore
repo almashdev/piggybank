@@ -11,3 +11,4 @@ store/
 *.mobileprovision
 play-service-account.json
 src/*.test.ts
+src/demo/answers.json
