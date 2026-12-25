@@ -137,14 +137,16 @@ export function Card({ children, onPress, label }: { children: ReactNode; onPres
   const body = <View style={[s.card, { backgroundColor: c.card, borderColor: c.line }]}>{children}</View>;
   return onPress ? <Pressy onPress={onPress} label={label}>{body}</Pressy> : body;
 }
+/** Lets a long address, a file name or an email go to the next line after a slash, a line or an at sign, never inside a word. */
+export const soft = (t: ReactNode): ReactNode => (typeof t === 'string' ? t.replace(/\S{16,}/g, (w) => w.replace(/([/_@]+)(?=\w)/g, '$1\u200b')) : Array.isArray(t) ? t.map(soft) : t);
 export function H1({ children }: { children: ReactNode }) {
   const { c } = useTheme();
   const bar = useContext(HeaderTitle);
   if (typeof children === 'string' && children === bar) return null;
-  return <Text accessibilityRole="header" style={{ fontSize: type.h1, fontWeight: '800', color: c.text }}>{children}</Text>;
+  return <Text accessibilityRole="header" style={{ fontSize: type.h1, fontWeight: '800', color: c.text }}>{soft(children)}</Text>;
 }
-export function H2({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" style={{ fontSize: type.h2, fontWeight: '700', color: c.text }}>{children}</Text>; }
-export function P({ children, quiet }: { children: ReactNode; quiet?: boolean }) { const { c } = useTheme(); return <Text style={{ fontSize: type.body, lineHeight: 23, color: quiet ? c.text2 : c.text }}>{children}</Text>; }
+export function H2({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" style={{ fontSize: type.h2, fontWeight: '700', color: c.text }}>{soft(children)}</Text>; }
+export function P({ children, quiet }: { children: ReactNode; quiet?: boolean }) { const { c } = useTheme(); return <Text style={{ fontSize: type.body, lineHeight: 23, color: quiet ? c.text2 : c.text }}>{soft(children)}</Text>; }
 /** The small word over a title, as on the site. */
 export function Kicker({ children }: { children: string }) { const { c } = useTheme(); return <Text style={{ color: c.accentInk, fontWeight: '700', fontSize: type.small, letterSpacing: 1.5 }}>{children.toUpperCase()}</Text>; }
 export function Note({ kind, children, onClose }: { kind: 'ok' | 'warn' | 'bad'; children: ReactNode; onClose?: () => void }) {
@@ -166,18 +168,20 @@ export function Badge({ children, kind = 'accent' }: { children: ReactNode; kind
 export function Row({ title, detail, trailing, state, tone, lead, onPress, badge, lines = 3 }: { title: string; detail?: string; trailing?: string; state?: string; tone?: 'ok' | 'bad' | 'warn'; lead?: ReactNode; onPress?: () => void; badge?: number; lines?: number }) {
   const { c } = useTheme();
   // with large text the right side goes under the words, so neither is squeezed into broken words
-  const under = useWindowDimensions().fontScale >= 1.3 && !state && !!trailing;
+  const under = useWindowDimensions().fontScale >= 1.3 && !!(trailing || state);
+  const right = (textAlign: 'left' | 'right') => <>
+    {trailing ? <Text style={{ color: state ? (tone === 'bad' ? c.text2 : c.text) : c.text2, fontSize: state ? type.body : type.small, fontWeight: state ? '700' : '400', textAlign, textDecorationLine: state && tone === 'bad' ? 'line-through' : 'none' }}>{trailing}</Text> : null}
+    {state ? <Text style={{ color: tone ? c[tone] : c.text2, fontSize: type.small, fontWeight: tone ? '700' : '400', textAlign }}>{state}</Text> : null}
+  </>;
   const body = (
     <View style={[s.row, { borderColor: c.line }]}>
       {lead}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text numberOfLines={onPress ? lines : undefined} style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{title}</Text>
-        {detail ? <Text numberOfLines={onPress ? lines + 1 : undefined} style={{ color: c.text2, fontSize: type.small, lineHeight: 18 }}>{detail}</Text> : null}
-        {under ? <Text style={{ color: c.text2, fontSize: type.small }}>{trailing}</Text> : null}
+        <Text numberOfLines={onPress ? lines : undefined} style={{ color: c.text, fontSize: type.body, fontWeight: '600' }}>{soft(title)}</Text>
+        {detail ? <Text numberOfLines={onPress ? lines + 1 : undefined} style={{ color: c.text2, fontSize: type.small, lineHeight: 18 }}>{soft(detail)}</Text> : null}
+        {under ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.m }}>{right('left')}</View> : null}
       </View>
-      {(trailing || state) && !under ? <View style={{ maxWidth: '42%', alignItems: 'flex-end', gap: 2 }}>
-        {trailing ? <Text style={{ color: state ? (tone === 'bad' ? c.text2 : c.text) : c.text2, fontSize: state ? type.body : type.small, fontWeight: state ? '700' : '400', textAlign: 'right', textDecorationLine: state && tone === 'bad' ? 'line-through' : 'none' }}>{trailing}</Text> : null}
-        {state ? <Text style={{ color: tone ? c[tone] : c.text2, fontSize: type.small, fontWeight: tone ? '700' : '400', textAlign: 'right' }}>{state}</Text> : null}</View> : null}
+      {(trailing || state) && !under ? <View style={{ maxWidth: '42%', alignItems: 'flex-end', gap: 2 }}>{right('right')}</View> : null}
       {badge ? <Count n={badge} /> : null}
       {onPress ? <Icon name="next" size={16} color={c.text2} /> : null}
     </View>

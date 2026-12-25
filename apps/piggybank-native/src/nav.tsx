@@ -34,10 +34,10 @@ export class Boundary extends Component<{ children: ReactNode; onBack?: () => vo
   }
 }
 
-/** Keeps a page off the edges the phone needs for itself. The tabs at the left already keep the left one. */
-function Sides({ left = true, right = true, width, children }: { left?: boolean; right?: boolean; width?: number; children: ReactNode }) {
+/** Keeps a page off the edges the phone needs for itself. Tabs at the left already keep the left one; a page over the whole app is `alone`. */
+function Sides({ left = true, right = true, alone = false, width, children }: { left?: boolean; alone?: boolean; right?: boolean; width?: number; children: ReactNode }) {
   const { edges, tabs } = useLayout();
-  return <PaneWidth.Provider value={width ?? null}><View style={{ flex: 1, paddingLeft: left && tabs === 'bar' ? edges.left : 0, paddingRight: right ? edges.right : 0, backgroundColor: colors.bg }}>{children}</View></PaneWidth.Provider>;
+  return <PaneWidth.Provider value={width ?? null}><View style={{ flex: 1, paddingLeft: left && (alone || tabs === 'bar') ? edges.left : 0, paddingRight: right ? edges.right : 0, backgroundColor: colors.bg }}>{children}</View></PaneWidth.Provider>;
 }
 
 /** A screen that stands over the whole app (the sign-ins). Where the middle may be a fold it is in the right half, with the name of the app beside it. */
@@ -47,7 +47,7 @@ export function Over({ children }: { children: ReactNode }) {
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.bg }}>
       <View style={{ display: half ? 'flex' : 'none', flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.s }}><Wordmark size={34} /><Text style={{ color: c.text2, fontSize: type.body, textAlign: 'center' }}>Your card, your top-ups and support in one place.</Text></View>
-      <View style={{ flex: 1 }}><Sides left={!half} width={half ? (room + nav) / 2 : undefined}>{children}</Sides></View>
+      <View style={{ flex: 1 }}><Sides alone left={!half} width={half ? (room + nav) / 2 : undefined}>{children}</Sides></View>
     </View>
   );
 }
@@ -128,7 +128,7 @@ export function Wordmark({ size = 20 }: { size?: number }) { const { c } = useTh
 const under = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants', 'aria-hidden': true, pointerEvents: 'none' } as const;
 function RootRoute() {
   const { root: Root, title, beside, open, set } = useContext(PanesCtx)!;
-  const { two, room, list } = useLayout();
+  const { two, room, list, edges } = useLayout();
   const { c } = useTheme();
   const n = useContext(NavigationContext);
   const into = useCallback((name: string, p: Params) => set((o) => (same(o[0], name, p) ? o.slice(0, 1) : [opened(name, p)])), [set]);
@@ -150,7 +150,7 @@ function RootRoute() {
         <Sides right={!half} width={half ? list : undefined}><Host title={title} into={two ? into : null}><Root /></Host></Sides>
       </View>
       <View style={half ? { flex: 1 } : chosen ? StyleSheet.absoluteFill : { display: 'none' }} onStartShouldSetResponderCapture={() => { if (!chosen && idle) set(() => [idle]); return false; }}>
-        {half && !pages.length ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl }}><Text style={{ color: c.text2, fontSize: type.body, textAlign: 'center' }}>{String(beside)}</Text></View> : null}
+        {half && !pages.length ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, paddingRight: space.xl + edges.right }}><Text style={{ color: c.text2, fontSize: type.body, textAlign: 'center' }}>{String(beside)}</Text></View> : null}
         {pages.map((o, i) => <View key={o.id} {...(i < pages.length - 1 ? under : null)} style={StyleSheet.absoluteFill}><Side o={o} way={i > 0 ? 'back' : chosen ? 'close' : null} width={half ? room - list : undefined} /></View>)}
       </View>
     </View>

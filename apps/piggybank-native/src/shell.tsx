@@ -5,6 +5,7 @@ import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigat
 import { Icon, type IconName } from './icons';
 import { TabStack, Wordmark, navRef, openIn, type Beside } from './nav';
 import { useBadges } from './badges';
+import { colors } from './theme';
 import { FIXED_TEXT, HIT, space, useLayout, useTheme } from './ui/theme';
 import { RAIL, SIDE } from './ui/frame';
 import { Count, Pressy, Row, Sheet } from './ui/ui';
@@ -16,6 +17,7 @@ export type TabDef = { id: string; label: string; icon: IconName; root: Componen
 export type PortalDef = { id: string; label: string; tabs: TabDef[]; wrap?: ComponentType<{ children: ReactNode }> };
 export type Target = { portal: string; tab: string; name?: string; params?: Record<string, unknown>; n: number };
 
+const LEFT = { position: 'absolute', left: 0, top: 0, bottom: 0 } as const;
 const Tabs = createBottomTabNavigator<any>();
 type Switch = { portals: PortalDef[]; portal: PortalDef; choose: (id: string) => void };
 
@@ -53,7 +55,7 @@ function Bar({ props, portal, rail }: { props: BottomTabBarProps; portal: Portal
       </Pressy>
     );
   });
-  if (rail) return <View style={{ width: RAIL + i.left, paddingLeft: i.left, paddingTop: i.top, backgroundColor: c.card, borderRightWidth: 1, borderColor: c.line }}><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingVertical: space.s, paddingBottom: space.s + i.bottom }}><View accessibilityRole="tablist">{tabs}</View></ScrollView></View>;
+  if (rail) return <View style={{ ...LEFT, width: RAIL + i.left, paddingLeft: i.left, paddingTop: i.top, backgroundColor: c.card, borderRightWidth: 1, borderColor: c.line }}><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingVertical: space.s, paddingBottom: space.s + i.bottom }}><View accessibilityRole="tablist">{tabs}</View></ScrollView></View>;
   return <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.card, borderTopWidth: 1, borderColor: c.line, paddingBottom: i.bottom, paddingLeft: i.left, paddingRight: i.right }}>{tabs}</View>;
 }
 function Side({ props, sw }: { props: BottomTabBarProps; sw: Switch }) {
@@ -68,7 +70,7 @@ function Side({ props, sw }: { props: BottomTabBarProps; sw: Switch }) {
     </Pressy>
   );
   return (
-    <View style={{ width: SIDE + i.left, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingTop: i.top, paddingLeft: i.left }}>
+    <View style={{ ...LEFT, width: SIDE + i.left, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingTop: i.top, paddingLeft: i.left }}>
       <ScrollView contentContainerStyle={{ padding: space.m, gap: space.xs, paddingBottom: space.l + i.bottom }}>
         <View style={{ padding: space.m }}><Wordmark size={24} /></View>
         <View accessibilityRole="tablist" style={{ gap: space.xs }}>{sw.portal.tabs.map((t, k) => { const r = props.state.routes[k]!, on = props.state.index === k; return line(t.id, t.icon, t.label, on, badges[`${sw.portal.id}.${t.id}`] ?? 0, () => press(props, r.key, r.name, on)); })}</View>
@@ -79,7 +81,7 @@ function Side({ props, sw }: { props: BottomTabBarProps; sw: Switch }) {
 }
 
 export function Shell({ portals, pid, choose, target }: { portals: PortalDef[]; pid: string; choose: (id: string) => void; target: Target | null }) {
-  const { tabs, two } = useLayout();
+  const { tabs, two, edges } = useLayout();
   const portal = portals.find((p) => p.id === pid) ?? portals[0]!;
   const sw = useMemo<Switch>(() => ({ portals, portal, choose }), [portals, portal, choose]);
   // a place asked for from outside: wait until its portal is on screen, then open the tab and the page over it
@@ -97,10 +99,13 @@ export function Shell({ portals, pid, choose, target }: { portals: PortalDef[]; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target?.n, portal.id]);
   const bar = useCallback((p: BottomTabBarProps) => (tabs === 'side' ? <Side props={p} sw={sw} /> : <Bar props={p} portal={portal} rail={tabs === 'rail'} />), [tabs, sw, portal]);
+  // Tabs at the left lie over room the pages leave free. Moving the bar before the pages instead would take every page out of the
+  // window for a moment, and lists would lose their place each time the phone opens or folds.
+  const free = tabs === 'bar' ? 0 : (tabs === 'side' ? SIDE : RAIL) + edges.left;
   const Wrap = portal.wrap ?? Plain;
   return (
     <Wrap key={portal.id}>
-      <Tabs.Navigator tabBar={bar} backBehavior="firstRoute" screenOptions={{ headerShown: false, lazy: true, tabBarPosition: tabs === 'bar' ? 'bottom' : 'left' }}>
+      <Tabs.Navigator tabBar={bar} backBehavior="firstRoute" screenOptions={{ headerShown: false, lazy: true, sceneStyle: { paddingLeft: free, backgroundColor: colors.bg } }}>
         {portal.tabs.map((t) => <Tabs.Screen key={t.id} name={t.id} options={{ title: t.label }}>{() => <Tab t={t} sw={sw} side={tabs === 'side'} />}</Tabs.Screen>)}
       </Tabs.Navigator>
     </Wrap>

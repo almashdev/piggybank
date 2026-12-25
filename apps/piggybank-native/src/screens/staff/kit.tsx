@@ -161,7 +161,7 @@ export function Page<T>({ load, topics, deps, children, empty, talk }: { talk?: 
   useLive(topics ?? [], useCallback(() => { if (topics?.length) void reload(); }, [reload, topics]));
   if (data === null && busy) return <Screen><Skeleton lines={6} /></Screen>;
   if (data === null) return <Screen>{error ? <Note kind="bad">{error}</Note> : empty ? <Empty title={empty.title} body={empty.body} /> : null}<Button title="Try again" kind="quiet" onPress={reload} /></Screen>;
-  return <Screen talk={talk}><Saved at={at} error={error} reload={reload} />{children(data, reload)}</Screen>;
+  return <Screen key="page" talk={talk}><Saved at={at} error={error} reload={reload} />{children(data, reload)}</Screen>;
 }
 
 type FilterSpec = { value: string; options: Array<[string, string]>; onChange: (v: string) => void };

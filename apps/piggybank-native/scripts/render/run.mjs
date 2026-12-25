@@ -1,5 +1,5 @@
 // Opens every screen of the app in a browser and looks for what a person would call broken. See README.md.
-//   node run.mjs look|tap|crash|shots [--size=phone,se] [--only=Name] [--out=folder]
+//   node run.mjs look|tap|crash|fold|touch|shots [--size=phone,se] [--only=Name] [--out=folder]
 import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { createRequire } from 'node:module';
 import { fixtures } from './fixtures.mjs';
 const { chromium } = createRequire(path.join(import.meta.dirname, '../../../../'))('playwright');
@@ -51,6 +51,8 @@ async function open(size, portal, extra = {}) {
   g.on('pageerror', (e) => g.errs.push(`page error: ${e.message.slice(0, 160)}`));
   g.on('console', (m) => { if (m.type() === 'error' && /Warning|Error:|Uncaught|unique "key"|Cannot/.test(m.text())) g.errs.push(`console: ${m.text().slice(0, 160)}`); });
   await edges(g, safe);
+  // nothing leaves this machine; an error the app would report is a finding here
+  await g.route((u) => u.hostname !== '127.0.0.1' && /^http/.test(u.protocol), (r) => { if (/\/api\/track$/.test(r.request().url())) g.errs.push(`reported: ${(r.request().postData() ?? '').slice(0, 300)}`); if (arg('trace', '')) console.log('outside', r.request().url().slice(0, 160)); return r.abort(); });
   if (extra.route) await g.route('**/api/m/v1/**', extra.route);
   await g.goto(BASE); await g.waitForFunction(() => globalThis.__app?.nav.isReady(), null, { timeout: 20_000 }); await g.waitForTimeout(400);
   if (!extra.stay) await go(g, HOME[portal][0]);
@@ -79,12 +81,12 @@ const layout = (g, tall) => g.evaluate(({ tall, safe }) => {
     if (!scrollsX(e) && (all.r > W - safe.right + 1 || all.l < safe.left - 1) && all.r <= W + 1) say('under the edge the phone keeps', e, ` ${Math.round(all.l)}..${Math.round(all.r)} of ${safe.left}..${W - safe.right}`);
     if (e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && c.display !== 'inline' && !/ellipsis/.test(c.textOverflow) && c.overflowX !== 'visible') say('cut off', e);
     const opens = e.closest('[role=link],a');   // a shortened line is fine where a tap opens all of it
-    if (!opens && /ellipsis/.test(c.textOverflow) && e.scrollWidth > e.clientWidth + 2) say('shortened', e);
+    if (!opens && !e.dataset.fits && /ellipsis/.test(c.textOverflow) && e.scrollWidth > e.clientWidth + 2) say('shortened', e);
     if (!opens && c.webkitLineClamp !== 'none' && Number(c.webkitLineClamp) > 0 && e.scrollHeight > e.clientHeight + 4) say('shortened', e);
     // a word broken in two: the same word on two lines
-    if (c.display !== 'inline') for (const n of e.childNodes) if (n.nodeType === 3) for (const m of n.textContent.matchAll(/[A-Za-z0-9$.,'%]{2,24}/g)) { const q = document.createRange(); q.setStart(n, m.index); q.setEnd(n, m.index + m[0].length); const rr = [...q.getClientRects()].filter((x) => x.width > 1); if (rr.length > 1 && Math.abs(rr[0].top - rr[rr.length - 1].top) > 4) { say('word broken', e, ` at "${m[0]}"`); break; } }
+    if (c.display !== 'inline') for (const n of e.childNodes) if (n.nodeType === 3) for (const m of n.textContent.matchAll(/[A-Za-z0-9$.,'%]{2,24}/g)) { const q = document.createRange(); q.setStart(n, m.index); q.setEnd(n, m.index + m[0].length); const rr = [...q.getClientRects()].filter((x) => x.width > 1); if (rr.length > 1 && Math.abs(rr[0].top - rr[rr.length - 1].top) > 4) { if (/^[0-9a-f]{12,}$/.test(m[0])) continue; say('word broken', e, ` at "${m[0]}"`); break; } }
     // text cut by a box around it that hides what is outside
-    for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if (s.overflowY === 'hidden' || s.overflowX === 'hidden') { const v = x.getBoundingClientRect(); if (v.width > 0 && v.height > 0 && v.height < innerHeight * 0.8 && (all.b > v.bottom + 3 || all.t < v.top - 3 || all.r > v.right + 3)) say('cut by its box', e); break; } if (/(auto|scroll)/.test(s.overflowY)) break; }
+    for (let x = e.parentElement; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if (/(auto|scroll)/.test(s.overflowY)) break; if (s.overflowY === 'hidden' || s.overflowX === 'hidden') { const v = x.getBoundingClientRect(); if (v.width > 0 && v.height > 0 && v.height < innerHeight * 0.8 && (all.b > v.bottom + 3 || all.t < v.top - 3 || all.r > v.right + 3)) say('cut by its box', e); break; } }
     // what is scrolled under a bar is not on the screen
     let side = { l: -1e6, r: 1e6 }; for (let x = e; x && x !== document.body; x = x.parentElement) if (/(auto|scroll|hidden)/.test(getComputedStyle(x).overflowX)) { const v = x.getBoundingClientRect(); side = { l: Math.max(side.l, v.left), r: Math.min(side.r, v.right) }; }
     let clip = { t: -1e6, b: 1e6 }; for (let x = e; x && x !== document.body; x = x.parentElement) if (/(auto|scroll|hidden)/.test(getComputedStyle(x).overflowY)) { const v = x.getBoundingClientRect(); clip = { t: Math.max(clip.t, v.top), b: Math.min(clip.b, v.bottom) }; }
@@ -126,10 +128,11 @@ async function every(size, each, extra = {}) {
 
 if (mode === 'look') {
   for (const size of arg('size', ['se', 'phone', 'max', 'large', 'side', ...DUO, 'duolarge', 'duoopenlarge', 'ipad', 'land', 'split', 'slide'].join()).split(',')) {
-    fs.mkdirSync(path.join(OUT, size), { recursive: true }); console.log(size);
+    fs.mkdirSync(path.join(OUT, size, 'first'), { recursive: true }); console.log(size);
     await every(size, async (g, portal, name) => {
       if (name === 'UpdatesItem') await g.waitForTimeout(300);
       note(`${size} ${name}`, [...await layout(g, false), ...g.errs]);
+      await g.screenshot({ path: path.join(OUT, size, 'first', `${name}.png`) });   // what a person sees before scrolling
       await tall(g, size); note(`${size} ${name}`, (await layout(g, true)).filter((x) => !/^(small|cut by|wider)/.test(x)));
       if (await g.getByText('This page did not open').count()) note(name, ['the screen failed']);
       await g.screenshot({ path: path.join(OUT, size, `${name}.png`) });
@@ -137,6 +140,74 @@ if (mode === 'look') {
     // the sign-in screens stand over the app
     for (const [who, n] of [['explore', 'SignIn'], ['explore', 'StaffSignIn']]) { if (only && !only.includes(n)) continue; const g = await open(size, who); await g.evaluate((n) => globalThis.__app.nav.navigate(n), n); await quiet(g); note(`${size} ${n}`, [...await layout(g, false), ...g.errs]); await g.screenshot({ path: path.join(OUT, size, `${n}.png`) }); await g.context().close(); }
   }
+}
+
+// What the two modes below share: the scroller a person would move, a finger, and a line per check.
+const passed = []; const check = (name, ok, more = '') => { if (ok) passed.push(name); else note(name, [`failed ${more}`]); };
+const words = (g) => g.evaluate(() => [...document.querySelectorAll('#root, [role=dialog], body > div')].filter((e) => e.checkVisibility()).map((e) => e.innerText).join('\n'));
+/** Marks the scroller that holds this text (or the largest one in view) so later steps read the same one. */
+const mark = (g, text = '') => g.evaluate((text) => { document.querySelector('[data-pane]')?.removeAttribute('data-pane'); const all = [...document.querySelectorAll('div')].filter((e) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.checkVisibility() && !e.closest('[aria-hidden=true]') && e.getBoundingClientRect().width > 0 && (!text || e.innerText.includes(text) || [...e.querySelectorAll('input,textarea')].some((i) => i.value.includes(text) || i.getAttribute('aria-label') === text))); all.sort((a, b) => b.scrollHeight - b.clientHeight - (a.scrollHeight - a.clientHeight)); all[0]?.setAttribute('data-pane', ''); return !!all[0]; }, text);
+const pane = (g) => g.evaluate(() => { const e = document.querySelector('[data-pane]'); if (!e || !e.isConnected || !e.checkVisibility()) return null; const r = e.getBoundingClientRect(); return { y: Math.round(e.scrollTop), left: Math.round(e.scrollHeight - e.clientHeight - e.scrollTop), room: e.scrollHeight - e.clientHeight, x: r.left + r.width / 2, top: r.top, bottom: r.bottom }; });
+const scrollTo = async (g, y) => { await g.evaluate((y) => { const e = document.querySelector('[data-pane]'); e.scrollTop = y < 0 ? e.scrollHeight : y; }, y); await g.waitForTimeout(250); };
+/** One finger from (x, y) by dy points: real touches, so the page scrolls and the app's own gestures run as on a phone. */
+async function finger(g, x, y, dy, hold = 0) {
+  const send = (type, at) => g.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at === null ? [] : [{ x, y: at }] }), steps = 14;
+  await send('touchStart', y); for (let i = 1; i <= steps; i++) { await send('touchMove', y + (dy * i) / steps); await g.waitForTimeout(16); }
+  await g.waitForTimeout(hold); await send('touchEnd', null); await g.waitForTimeout(500);
+}
+
+if (mode === 'fold') {
+  // The phone is folded, opened and turned while it is used. Nothing a person was doing may be lost.
+  const ways = [['duo', 'duoopen', 'duotall', 'duo'], ['duoopen', 'duo', 'duotall', 'duoopen'], ['duobeside', 'duoopen', 'duobeside'], ['ipad', 'slide', 'land', 'split', 'ipad'], ['phone', 'side', 'phone']];
+  const TYPED = 'Kept while folding';
+  // a wider window makes a page shorter, so its end may come nearer: the place is lost when the page is back at its top
+  for (const [first, ...then] of ways) {
+    const walk = async (g, name, keep) => { for (const s of then) { await fold(g, s); const why = await keep(); check(`${first} to ${s}: ${name}`, !why, why ?? ''); note(`${first} to ${s}: ${name}`, await layout(g, false)); } note(`${first}: ${name}`, g.errs); await g.context().close(); };
+    const typed = (g, label) => g.evaluate(({ label, TYPED }) => { const e = [...document.querySelectorAll(`[aria-label="${label}"]`)].filter((x) => x.checkVisibility() && x.value !== undefined); return e.some((x) => x.value === TYPED) ? null : `the typed text is gone (${e.map((x) => x.value).join('|') || 'no box in view'})`; }, { label, TYPED });
+    const type = (g, label) => g.locator(`[aria-label="${label}"]:visible`).last().fill(TYPED);
+    let g = await open(first, 'card'); await page(g, 'card', 'Support', {}); await type(g, 'Your message'); await walk(g, 'a message being written', () => typed(g, 'Your message'));
+    g = await open(first, 'team'); await page(g, 'team', 'StaffInboxItem'); await type(g, 'Reply'); await walk(g, 'a reply being written in a conversation', () => typed(g, 'Reply'));
+    g = await open(first, 'team'); await tab(g, 'leads'); await g.getByText('Telegram lead', { exact: true }).first().click(); await quiet(g); await walk(g, 'a row opened from its list', async () => (/Claim this lead/.test(await words(g)) ? null : 'the opened row is gone'));
+    g = await open(first, 'explore'); await page(g, 'explore', 'Guide'); await mark(g, 'Getting started'); await scrollTo(g, 500); await walk(g, 'the place in a long page', async () => { const p = await pane(g); return p && p.y >= Math.min(150, p.room - 5) ? null : `scrolled to ${p?.y ?? 'another page'}`; });
+    g = await open(first, 'card'); await tab(g, 'activity'); await mark(g, 'This month'); await scrollTo(g, 260); await walk(g, 'the place in a list', async () => { const p = await pane(g); return p && p.y >= Math.min(150, p.room - 5) ? null : `scrolled to ${p?.y ?? 'another page'}`; });
+    g = await open(first, 'card'); await tab(g, 'activity'); await g.getByRole('button', { name: 'Filter', exact: true }).first().click(); await g.waitForTimeout(500); await walk(g, 'an open sheet', async () => (await g.getByText('Show these payments').isVisible() ? null : 'the sheet closed'));
+    g = await open(first, 'explore'); await g.getByRole('button', { name: 'Chat with us' }).first().click(); await g.waitForTimeout(600); await type(g, 'Your message'); await walk(g, 'a chat question being written in its sheet', () => typed(g, 'Your message'));
+    g = await open(first, 'explore'); await g.evaluate(() => globalThis.__app.nav.navigate('SignIn')); await quiet(g); await g.locator('input:visible').first().fill(TYPED); await walk(g, 'the sign-in being typed', () => g.evaluate((t) => ([...document.querySelectorAll('input')].some((x) => x.value === t && x.checkVisibility()) ? null : 'the typed text is gone'), TYPED));
+    g = await open(first, 'card'); await page(g, 'card', 'AccountTopup', {}); await g.getByText('BTC', { exact: true }).first().click(); await g.waitForTimeout(400); const step = await words(g); await walk(g, 'the step of a top-up', async () => ((await words(g)).includes('Which coin do you send?') || !step ? 'back at the first step' : null));
+    console.log(`${[first, ...then].join(', ')}: done`);
+  }
+  console.log(`${passed.length} checks passed`);
+}
+
+if (mode === 'touch') {
+  // Real touches: a pull counts only from the top of a list with nothing over it, and a conversation never moves under a reader.
+  for (const size of arg('size', 'phone,duo,duoopen,duotall,ipad').split(',')) {
+    const is = (n, ok, more) => check(`${size}: ${n}`, ok, more);
+    let g = await open(size, 'card'); await tab(g, 'updates'); await mark(g, 'Your top-up is on your card');
+    let p = await pane(g), asked = 0; g.on('request', (r) => { if (/\/account\/home|\/updates|\/notices/.test(r.url())) asked++; });
+    const pull = async (dy, hold = 0) => { p = await pane(g); asked = 0; await finger(g, p.x, p.top + 160, dy, hold); return asked; };
+    is('a pull from the top refreshes', await pull(150) > 0);
+    await finger(g, p.x, p.bottom - 120, -300); p = await pane(g); is('a list scrolls under the finger', p.room < 5 || p.y > 100, `at ${p.y} of ${p.room}`);
+    if (p.room > 60) { await scrollTo(g, 60); is('a pull that begins below the top does not refresh', await pull(260) === 0); is('and it scrolls to the top', (await pane(g)).y === 0); await scrollTo(g, 0); }
+    await g.context().close();
+    g = await open(size, 'card'); await tab(g, 'activity'); let n = 0; g.on('request', (r) => { if (/\/api\//.test(r.url()) && !/\/(meta|track|public)/.test(r.url())) n++; });
+    await g.getByRole('button', { name: 'Filter', exact: true }).first().click(); await g.waitForTimeout(600); n = 0;
+    const s = await g.getByText('Show these payments').boundingBox(); await finger(g, s.x + s.width / 2, s.y - 60, 180); is('a drag down in a sheet leaves the page behind it alone', n === 0 && await g.getByText('Show these payments').isVisible(), `${n} calls`);
+    await g.context().close();
+    // a long conversation, with a message that arrives while an older one is read
+    let more = 0, v = 1;
+    const long = async (r) => { const q = r.request(), body = q.postData() ?? ''; if (/"name":"live"/.test(body)) return r.fulfill({ json: { ok: true, data: { v } } }); if (!/"name":"inbox_thread"/.test(body)) return r.continue(); const a = await (await r.fetch()).json(), m = a.data.messages[0]; a.data.messages = Array.from({ length: 40 + more }, (_, i) => ({ ...m, id: 1000 + i, direction: i % 2 ? 'out' : 'in', body: `Message ${i + 1} of the talk` })); await r.fulfill({ json: a }); };
+    g = await open(size, 'team', { route: long }); await page(g, 'team', 'StaffInboxItem'); await mark(g, 'Message 1 of the talk'); p = await pane(g);
+    is('a conversation opens at its newest message', p.room > 100 && p.left < 5, `${p.left} from the end`);
+    await finger(g, p.x, p.top + 120, 260); await finger(g, p.x, p.top + 120, 260); const was = await pane(g); is('older messages come with a drag', was.left > 200, `${was.left} from the end`);
+    more = 1; v = 2; await g.getByText('Message 41 of the talk').waitFor({ state: 'attached', timeout: 25_000 }).catch(() => {}); await g.waitForTimeout(400); let now = await pane(g);
+    is('a new message does not move someone who reads older ones', now && Math.abs(now.y - was.y) < 3 && now.room > was.room, `${was.y} to ${now?.y}`);
+    for (let i = 0; i < 12 && (await pane(g)).left > 5; i++) await finger(g, p.x, p.bottom - 100, -300);
+    more = 2; v = 3; await g.getByText('Message 42 of the talk').waitFor({ state: 'attached', timeout: 25_000 }).catch(() => {}); await g.waitForTimeout(400); now = await pane(g);
+    is('at the end, a new message comes into view', now?.left < 5, `${now?.left} from the end`);
+    note(`${size}: conversation`, g.errs); await g.context().close(); console.log(size);
+  }
+  console.log(`${passed.length} checks passed`);
 }
 
 if (mode === 'crash') {
