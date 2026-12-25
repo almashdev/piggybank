@@ -33,6 +33,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 | **Townhall** | The next team call, its agenda and the notes |
 | **Alerts** | What changed that you should know |
 | **Activity** | Recent events |
+| **Agents** | The agent of your role: ask it, and see what it did |
 | **Report a bug** | Tell the Admins something is broken |
 
 > Important: never ask a cardholder for their full card number, security code or PIN. The site never shows or stores them.
@@ -97,6 +98,16 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 ## Alerts and bugs {#alerts}
 1. Open **Alerts** and press **Mark all as seen** when you have read them.
 2. Something broken? Open **Report a bug**, say which page and what happened, and press **Send report**.
+
+## Work with the agents {#agents}
+> blurb: What the agent of your role does, and what always comes to you.
+
+1. Open **Agents**. You see the agent of your own role and whether it is on. An Admin switches it.
+2. When it is on, choose it under Ask an agent, say what it should do, add the details and press **Ask**. The answer appears under Your requests, together with what the agent gave back to your team.
+3. The support agent answers simple questions in Telegram, the website chat and cardholder support after 10 minutes without an answer. It uses only our records and never says that it is a person.
+4. A To do that starts with AG- and a number is work that an agent gave to a person. Open it, read the conversation and answer. Your answer closes the To do. **Agents** shows what the agent checked and the answer it suggests.
+
+> Important: a To do that starts with **Urgent** is about lost money, a blocked card or fraud. The agent did not answer the person. Take it first.
 
 ## Sign the staff agreement, then open the academy {#agreement}
 1. Open **Academy**. If you have not signed the current staff agreement, the **Staff agreement** page opens first.

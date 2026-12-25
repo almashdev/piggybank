@@ -19,7 +19,7 @@ export default async function Page() {
         {g.cards.length > 0 && <><h2>PiggyBank beside other cards</h2><p>Each page gives our side of the comparison, with sources.</p><ul className="chips">{g.cards.map((h) => <li key={h.path}><Link href={h.path}>{h.label}</Link></li>)}</ul></>}
         {g.networks.length > 0 && <><h2>Which network for the same coin?</h2><ul className="more">{g.networks.map((h) => <li key={h.path}><Link href={h.path}>{h.label}</Link></li>)}</ul></>}
         {g.coins.length > 0 && <><h2>Which coin to top up with?</h2><ul className="more">{g.coins.map((h) => <li key={h.path}><Link href={h.path}>{h.label}</Link></li>)}</ul></>}
-        <h2>Ask us the tenth</h2><p>A person answers in the bot.</p><TelegramButton from={path} />
+        <h2>Ask us the tenth</h2><p>Our team answers in the bot.</p><TelegramButton from={path} />
       </div>
     </Shell>
   );

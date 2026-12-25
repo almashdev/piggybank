@@ -42,7 +42,7 @@ export function buildPage(family: Family, r: SeoRow): Built {
       paragraphs: [
         `The PiggyBank card takes ${c.name} (${c.symbol}) as a top-up. You send ${c.symbol} to the top-up address the Telegram bot gives you, the balance arrives on the card, and you pay with the card where cards are accepted.`,
         nets.length ? `${c.symbol} can arrive on ${nets.length === 1 ? 'one network' : `${nets.length} networks`}: ${list}. The network you choose decides the transfer fee your wallet charges and how long the transfer takes, so open the page for the network you plan to use before you send.` : '',
-        `Always send ${c.symbol} on the same network the bot shows for your address. A transfer sent on a different network does not arrive, and a network cannot reverse it. If you are not sure which network your wallet uses for ${c.symbol}, ask in the bot before you send; a person answers there.`,
+        `Always send ${c.symbol} on the same network the bot shows for your address. A transfer sent on a different network does not arrive, and a network cannot reverse it. If you are not sure which network your wallet uses for ${c.symbol}, ask in the bot before you send; our team answers there.`,
         ...fs.map((f) => sentence(f, c.symbol))
       ],
       steps: [`Open the Telegram bot and choose top up.`, `Pick ${c.symbol} and the network your wallet supports.`, `Send ${c.symbol} to the address shown, on that same network.`, `Wait for the network to confirm. The bot tells you when the balance is on the card.`],
@@ -91,7 +91,7 @@ export function buildPage(family: Family, r: SeoRow): Built {
         `People who search for ${k.name} are usually choosing a card to spend crypto with. This page gives the PiggyBank side of that choice: our own fees and limits, each with the source and the date it was last checked.`,
         `We do not describe ${k.name}'s fees, limits or rules here. Card terms change, and the only reliable place for ${k.name}'s numbers is ${k.name}'s own published terms. Read those, then set them beside the table below.`,
         ...fs.map((f) => sentence(f, 'the PiggyBank card')),
-        `When you compare two cards, line up the same things on both: what a top-up costs, what a payment in another currency costs, the limits per day and per month, which coins and networks each takes, and how you reach a person when something goes wrong. With PiggyBank that last one is the Telegram bot, where a person replies.`
+        `When you compare two cards, line up the same things on both: what a top-up costs, what a payment in another currency costs, the limits per day and per month, which coins and networks each takes, and how you reach a person when something goes wrong. With PiggyBank that last one is the Telegram bot: ask for a person there and one takes over.`
       ],
       steps: [], facts: fs, faq: faqOf(fs, 'the PiggyBank card'),
       note: `${k.name} is a trademark of its owner. PiggyBank is not affiliated with ${k.name}. This page makes no claim about ${k.name}.`,

@@ -75,7 +75,7 @@ sort: 12
 6. A change of email waits 24 hours. The old address gets a link that stops it.
 
 ## Get help {#support}
-1. Open **Help**, write your message and press **Send to support**. A person from our team answers in the same thread, and you see by when.
+1. Open **Help**, write your message and press **Send to support**. Our team answers in the same thread, and you see by when. Simple questions may get an automated answer first, and you can ask for a person at any time.
 2. To show us something, open **Send a photo**. Leave out card numbers, codes and PINs. In the bot you can send a photo or a PDF too.
 3. On the status page, press **Send me updates** to hear by email when something is wrong and when it is fixed.
 

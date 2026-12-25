@@ -57,7 +57,7 @@ const SITE: Record<string, Tuple> = {
       ['If an order cannot be fulfilled', ['When an order paid from your card balance cannot be fulfilled, the amount and any points you used go back to your balance.']],
       ['Physical cards', ['You can cancel a physical card order until it ships. If a fee was charged for it, the fee goes back to your balance.', 'A card you no longer want can be frozen or ended in your account at any time.']],
       ['Payments sent in error', ['A crypto transfer sent on the wrong network or in the wrong amount cannot be reversed by us. If the amount does not match a price, our team checks it and writes to you in your account.']],
-      ['How to ask', ['Use Cases in your account or write to us in the bot. A person answers.']]
+      ['How to ask', ['Use Cases in your account or write to us in the bot. Our team answers.']]
     ] },
   cookies: { title: 'Cookie notice', description: 'The cookies the PiggyBank website sets: one visit counter you can decline, and the cookies that keep the site working.',
     sections: [
@@ -136,7 +136,7 @@ export const RULES: Record<string, { title: string; name: string; note: string; 
       ], cta: { label: 'See your cases', path: '/account/cases' } }) },
   '/support': { title: 'PiggyBank support: how fast we answer', name: 'Support', note: 'Where to write, and how fast a person answers',
     description: 'How to reach a person at PiggyBank, how fast each tier gets a first answer, what to do about a lost card, and how to spot a fake support account.',
-    doc: (t) => ({ title: 'PiggyBank support', h1: 'A person answers', kicker: 'Support', description: '', lead: 'Write in the bot, in your account or in the app. It is one inbox, and a person replies in the same place.',
+    doc: (t) => ({ title: 'PiggyBank support', h1: 'Our team answers', kicker: 'Support', description: '', lead: 'Write in the bot, in your account or in the app. It is one inbox, and our team replies in the same place. Simple questions may get an automated answer first, and you can ask for a person at any time.',
       sections: [
         { h: 'How fast', p: ['The time until a person first answers a case:'], rows: t.tiers.map((x) => ({ label: x.name, value: `Within ${x.support_hours} hours` })) },
         { h: 'Money and account problems go first', p: [`When your account is restricted or a top-up is held, a person answers within ${t.case_reply_hours} hours on every tier, and decides within ${t.case_decision_bdays} business days.`] },

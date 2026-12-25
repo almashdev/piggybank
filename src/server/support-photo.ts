@@ -20,7 +20,7 @@ export async function saveSupportPhoto(h: Holder, bytes: Uint8Array, body: strin
     await store.delete(key).catch(() => undefined);
     return { error: dbMessage(e) };
   }
-  return { ok: 'Sent with your photo. A person replies here.' };
+  return { ok: 'Sent with your photo. Our team replies here.' };
 }
 /** The cardholder's own photo (the database checks the owner by the session). */
 export async function supportPhoto(h: Holder, id: string) {

@@ -1,0 +1,2 @@
+/* The kit's Agents panel in the PiggyBank portal colours (dark). Every pair is AA: text on the surfaces, dark text on the pink button. */
+.akag { --akag-ink: var(--text); --akag-muted: var(--text-2); --akag-surface: var(--surface); --akag-line: var(--line-strong); --akag-radius: var(--ui-r-card); --akag-field: var(--ink); --akag-edge: #7d7a8c; --akag-accent: var(--pink); --akag-on-accent: #14060d; --akag-good: #4ade80; --akag-bad: #ff8f8f; margin-top: var(--s-5); }

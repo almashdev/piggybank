@@ -4,7 +4,7 @@ Seed for each new session. Update at the end of every release.
 
 ## State (December 24, 2026)
 
-Everything planned (R1 to R6, the phone app, investor portal, self-healing, lead dashboard) is built, with the December work of REQ-075 to REQ-084 on top; migrations up to 0081. Nothing is live: the server, the domain access and the email account are owner steps (docs/handoff/GO_LIVE.md). The issuer's live API is the one outside answer the card waits for.
+Everything planned (R1 to R6, the phone app, investor portal, self-healing, lead dashboard) is built, with the December work of REQ-075 to REQ-084 on top; migrations up to 0083. Nothing is live: the server, the domain access and the email account are owner steps (docs/handoff/GO_LIVE.md). The issuer's live API is the one outside answer the card waits for.
 
 The earlier marketing site lives in another repository that was never shared, so its copy, look and addresses are not carried over yet (docs/handoff/old-features.md). Add old addresses in Admin, SEO and facts, Redirects.
 
@@ -75,7 +75,9 @@ R6 (migrations 0032 to 0034): self-referral holds by device, wallet and payout c
 
 After R6 (migrations 0037 to 0064), one change record each in docs/changes/: investor portal (0038), Guide me (0039), self-healing (0042), one-tap staff terms (0043), desks and reports (0045), What's new (0047), Search Console sync (0048), phone alerts (0050, 0053), crawler watch (0052), bug reports with pictures (0054), data checks (0056, 0057), social calendar (0059), content freshness (0061), cookie jar game (0062), lead dashboard (0063).
 
-December 2026 (migrations 0066 to 0081): money safety (0066), access and approvals (0067), the cardholder account (0068, 0069), the bot, the account inside Telegram and groups (0070, 0071), the team's desk (0072), the growth role and desk (0074), books at daily rates, bills, profit and licensing (0075), the public site's figures (0076), status, transparency, terms and staff alerts (0077), deleting an account (0078), one brand (0080), guides (0073, 0081). A new table about a cardholder must be sorted in `app.deletion_erase` (db/tests/78). A function a later migration replaces must keep what earlier ones patched into it.
+December 2026 (migrations 0068 to 0083): money safety (0068), access and approvals (0069), the cardholder account (0070, 0071), the bot, the account inside Telegram and groups (0072, 0073), the team's desk (0074), the growth role and desk (0076), books at daily rates, bills, profit and licensing (0077), the public site's figures (0078), status, transparency, terms and staff alerts (0079), deleting an account (0080), one brand (0082), guides (0075, 0083). A new table about a cardholder must be sorted in `app.deletion_erase` (db/tests/80). A function a later migration replaces must keep what earlier ones patched into it.
+
+Role agents (migration 0066, REQ-050): one agent for each staff role (support, admin, super_admin), all off until an Admin switches them on. Texts and tools in `docs/agents`; change them there, then add a migration with the output of `node node_modules/@almash/kit/bin/agents-sql.mjs`. What waits for a role: `app._agent_work`. How an agent passes the staff door with a session nobody else can use: `app._agent_door`. The runner calls `POST /api/agent`; the Agents page is `/staff/agents` and `/admin/agents`. Public texts say that the team answers, that a simple question may get an automated answer first and that a person can be asked for: keep that wording. The agent never publishes a review, because the site promises that a person reads each one.
 
 ## Open
 

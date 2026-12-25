@@ -23,6 +23,9 @@ export const UUID = /^[0-9a-f-]{36}$/;
 export const leadName = (l: { name: string | null; email: string | null; telegram_username: string | null }): string => l.name || l.email || (l.telegram_username ? `@${l.telegram_username}` : 'Telegram lead');
 /** The text of a star rating. */
 export const stars = (n: number): string => '★'.repeat(Math.max(0, Math.min(5, n))) + '☆'.repeat(Math.max(0, 5 - n));
+/** Where an agent stands: the first thing that is missing, in the order an Admin fixes it (the site's words). */
+export const agentState = (r: { enabled: boolean; has_key: boolean; academy: { sections: number; passed: number; trained: boolean } }): string =>
+  !r.has_key ? 'Off: its key is not made yet' : !r.academy.trained ? (r.enabled ? 'Paused: it must pass its academy again' : `Off: ${r.academy.passed} of ${r.academy.sections} academy sections passed`) : r.enabled ? 'On' : 'Off: ready to switch on';
 export type Fld = { name: string; kind?: 'text' | 'long' | 'number' | 'date' | 'select' | 'bool' | 'datetime' | 'url' | 'decimal'; required?: boolean; min?: number; max?: number };
 /**
  * Turn what a person typed into door arguments, the way the site's act() does (numbers as numbers, booleans as
@@ -50,7 +53,7 @@ export function routeFor(url: string | null | undefined): { name: string; params
   const seg = m[1]!.split('/').filter(Boolean);
   const q = Object.fromEntries(new URLSearchParams(m[2] ?? '')) as Record<string, string>;
   if (seg[0] !== 'staff' || seg.length < 2) return null;
-  const pages: Record<string, string> = { todos: 'StaffTodos', unanswered: 'StaffUnanswered', inbox: 'StaffInbox', chat: 'StaffChat', leads: 'StaffLeads', cardholders: 'StaffCardholders', 'data-checks': 'StaffDataChecks', cases: 'StaffCases', disputes: 'StaffDisputes',
+  const pages: Record<string, string> = { todos: 'StaffTodos', agents: 'StaffAgents', unanswered: 'StaffUnanswered', inbox: 'StaffInbox', chat: 'StaffChat', leads: 'StaffLeads', cardholders: 'StaffCardholders', 'data-checks': 'StaffDataChecks', cases: 'StaffCases', disputes: 'StaffDisputes',
     shipments: 'StaffShipments', reviews: 'StaffReviews', visitors: 'StaffVisitors', 'live-now': 'StaffLiveNow', notifications: 'StaffNotifications', alerts: 'StaffAlerts', bug: 'StaffBug', 'bug-reports': 'StaffBugReports',
     academy: 'StaffAcademy', guide: 'StaffGuide', agreement: 'StaffAgreement', activity: 'StaffActivity', search: 'StaffSearch', social: 'StaffSocial' };
   const name = pages[seg[1]!];

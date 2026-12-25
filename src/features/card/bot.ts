@@ -99,7 +99,7 @@ export function makeBot(d: BotDeps) {
       if (text.startsWith('/') && !msg.media) { if (!hidden) await safe(msg.chat_id, msg.user_id, () => ui.command(msg.chat_id, msg.user_id, text, { username: msg.username, first: msg.first_name, raw: msg })); return 'ok'; }
       if (msg.media === 'other') { await ui.say(msg.chat_id, 'I can take text, photos and PDF files. Send it as one of those and a person looks at it.'); return 'ok'; }
       if (g.expected?.expects && !msg.media) { await safe(msg.chat_id, msg.user_id, () => ui.typed(msg.chat_id, msg.user_id, g.expected!, text)); return 'ok'; }
-      // a 6-digit sign-in code from the older flow, then anything else: the support inbox, where a person answers
+      // a 6-digit sign-in code from the older flow, then anything else: the support inbox, where the team answers
       if (/^[0-9]{6}$/.test(text) && (await d.db<{ handled: boolean }>('tg_account_code', { p_tg_user: msg.user_id, p_code: text })).handled) return 'ok';
       await safe(msg.chat_id, msg.user_id, () => support(msg, text, hidden));
       return 'inbox';

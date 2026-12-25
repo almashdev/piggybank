@@ -30,7 +30,7 @@ export const COMMANDS: Array<{ command: string; description: string }> = [
   { command: 'tx', description: 'Recent payments and disputes' }, { command: 'spend', description: 'This month' }, { command: 'statement', description: 'A month as PDF or CSV' },
   { command: 'rewards', description: 'Points and redeem' }, { command: 'tier', description: 'Your tier' }, { command: 'refer', description: 'Invite friends' },
   { command: 'newcard', description: 'New virtual card' }, { command: 'pause', description: 'Holiday pause' }, { command: 'concierge', description: 'Ask for a service and pay it' },
-  { command: 'alerts', description: 'Notifications and daily digest' }, { command: 'support', description: 'Talk to a person' }, { command: 'status', description: 'Service status' },
+  { command: 'alerts', description: 'Notifications and daily digest' }, { command: 'support', description: 'Talk to our team' }, { command: 'status', description: 'Service status' },
   { command: 'verify', description: 'Is this account really PiggyBank?' }, { command: 'settings', description: 'Security and settings' }
 ];
 const REASONS: Array<[string, string]> = [['not_me', 'I did not make it'], ['not_received', 'Never arrived'], ['not_as_described', 'Not as described'], ['double_charge', 'Charged twice'], ['wrong_amount', 'Wrong amount'], ['cancelled_subscription', 'Cancelled before']];
@@ -418,7 +418,7 @@ export function makeScreens(d: BotDeps) {
         if (what && (to === 'on' || to === 'off')) await act(tg, 'alerts_set', what === 'digest' ? { digest: to === 'on' } : { topic: what, on: to === 'on' });
         return showAlerts(chat, tg, edit);
       }
-      case '/support': { const link = await web(tg); return out('🛟 Write your question here, with photos if they help (cover card numbers). A person answers in this chat.\nSupport never messages you first and never asks for your PIN or card details.', [...quick(), [cb('🧊 Freeze a card', '/freeze'), link('My cases', '/account/cases')]]); }
+      case '/support': { const link = await web(tg); return out('🛟 Write your question here, with photos if they help (cover card numbers). Our team replies in this chat. Simple questions may get an automated answer first, and you can ask for a person at any time.\nSupport never messages you first and never asks for your PIN or card details.', [...quick(), [cb('🧊 Freeze a card', '/freeze'), link('My cases', '/account/cases')]]); }
       case '/help': {
         if (arg === 'decline') {
           const t = (await get<{ rows: Tx[] }>(tg, 'txs', { limit: 1, status: 'declined' })).rows[0];

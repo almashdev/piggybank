@@ -129,7 +129,7 @@ async function compareCoins(segs: string[]): Promise<PageOut> {
     ...[0, 1].map((n) => ({ id: `side-${n}`, heading: text.head[n]!, icon: 'coin', paras: [] as string[], table: { head: ['Item', text.head[n]!], rows: text.rows.map((r) => [r[0]!, r[n + 1]!]) } })),
     ...text.blocks.filter((q) => q.heading).map((q, i) => section(textSection(`b${i}`, q.heading, q.paragraphs, 'gauge'))),
     ...(use ? [section(textSection('use', use.name, [use.plan.join(' ')], 'users'))] : []),
-    ...(place ? [section(textSection('place', `In ${place.name}`, [`PiggyBank is offered worldwide${place.kind === 'country' ? `, ${place.label} included${place.except ? ` except ${place.except}` : ''}` : ''}. Ask in the Telegram bot, where a person answers, about anything that depends on your situation.`], 'globe'))] : [])
+    ...(place ? [section(textSection('place', `In ${place.name}`, [`PiggyBank is offered worldwide${place.kind === 'country' ? `, ${place.label} included${place.except ? ` except ${place.except}` : ''}` : ''}. Ask in the Telegram bot, where our team answers, about anything that depends on your situation.`], 'globe'))] : [])
   ];
   const rel = [{ href: x.path, label: `${x.coin!.symbol}${x.network ? ` on ${x.network.name}` : ''}` }, { href: y.path, label: `${y.coin!.symbol}${y.network ? ` on ${y.network.name}` : ''}` },
     ...(!use && !place ? USES.map((u) => ({ href: `${c.base}${modPath({ cat: null, use: u.slug, place: m.place })}`, label: u.name })) : []),
@@ -227,7 +227,7 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
       ...texts([paraMd(HOW.outro)]), tg]);
     case 'faq': { const x = await siteData(); return page(path, 'PiggyBank card questions and answers', [HOME, ['Questions']], [
       ...head('', 'Questions, with plain answers'), ...faqGroups(x).flatMap((g): Block[] => [h2(g.title), { t: 'faq', items: g.items }]),
-      h2('Something else?'), ...texts([`The ${link('guides', '/guides')} go deeper, and a person answers in the bot.`]), tg]); }
+      h2('Something else?'), ...texts([`The ${link('guides', '/guides')} go deeper, and our team replies in the bot. You can ask for a person at any time.`]), tg]); }
     case 'fees': {
       const [facts, x] = await Promise.all([ownFacts(), siteData()]);
       return page(path, FEES.title, [HOME, ['Fees and limits']], [
@@ -251,7 +251,7 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
       return page(path, 'Contact the PiggyBank team', [HOME, ['Contact']], [
         ...head('', 'Talk to us'),
         ...(query.get('bot') === 'soon' ? [{ t: 'note', kind: 'warn', text: 'The Telegram bot link is being set up. Leave your email here and we will write to you.' } as Block] : []),
-        ...texts(['The Telegram bot is the fastest way. Your message lands in our team inbox and a person replies in the same chat.'], true), tg,
+        ...texts(['The Telegram bot is the fastest way. Your message lands in our team inbox and our team replies in the same chat. Simple questions may get an automated answer first, and you can ask for a person at any time.'], true), tg,
         ...(s.support_email ? [{ t: 'text', text: `Email: ${link(s.support_email, `mailto:${s.support_email}`)}` } as Block] : []),
         { t: 'heading', level: 2, text: 'Or write by email' }, { t: 'form', form: 'contact' }]);
     }
@@ -267,7 +267,7 @@ export async function publicPage(segs: string[], query: URLSearchParams): Promis
       const s = await call<StatusData>('status_public').catch(() => null);
       return page(path, 'PiggyBank service status', [HOME, ['Service status']], [
         ...head('Service status', 'Is PiggyBank working?'),
-        ...(!s ? <Block[]>[{ t: 'heading', level: 2, text: 'Status is loading slowly' }, ...texts(['We could not read the live status just now. If something is not working, message the bot and a person will tell you.'])] : <Block[]>[
+        ...(!s ? <Block[]>[{ t: 'heading', level: 2, text: 'Status is loading slowly' }, ...texts(['We could not read the live status just now. If something is not working, message the bot and our team will tell you.'])] : <Block[]>[
           ...texts([statusLead(s)], true),
           { t: 'text', muted: true, text: s.at ? `Checked every few minutes. Last check ${statusDate(s.at)} (Toronto time).` : 'The first check has not run yet.' },
           ...s.components.map((x) => ({ t: 'status', name: x.name, state: x.status, word: STATUS_WORD[x.status] ?? x.status, uptime: x.uptime_90d, days: x.days.slice(-90).map((q) => q.ok) }) as Block),

@@ -138,7 +138,7 @@ export async function botLife({ BASE, get, submit, jar, sql, ok, hook, signed, t
 
   // ------------------------------------------------ support: words, a photo, the team's reply in the thread, a payment question
   a = await say('My top-up is late, can somebody look?');
-  ok('bot life: support says when a person answers, with quick answers', /A person replies in this chat by/.test(words(a)) && buttons(a).length === 3, words(a));
+  ok('bot life: support says when a person answers, with quick answers', /Our team replies in this chat by/.test(words(a)) && buttons(a).length === 3, words(a));
   const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
   a = await say(undefined, { caption: 'here it is', photo: [{ file_id: `b64:${png.toString('base64')}`, file_size: png.length }] });
   ok('bot life: a photo is kept for the team', sql(`select content_type || ':' || name from pb.tg_file f join pb.tg_message m on m.id = f.message_id where m.chat_id = ${ME}`) === 'image/png:photo', words(a));

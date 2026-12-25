@@ -235,13 +235,22 @@ How to use this file:
 - Done when: no Xero code in any repo; each site has a books page.
 
 ### REQ-020 AI agents per VA role, supervised
-- Status: not started: the platform's own agent rule leaves PiggyBank out (platform REQ-067), so the two rules disagree; the owner decides (OPEN_QUESTIONS 7)
-- Proof: none
-- Test: to be added with the work
+- Status: in progress
+- Proof: REQ-050 below (one agent for each staff role, supervised on the Agents page)
+- Test: db/tests/66_role_agents.sql
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "they should exist for every business. But for [platform] businesses, they can probably be shared, or they could be supervised by a [platform] master agent maybe, or something."
 - Rule: After the builds, VA-role agents exist for the platform businesses, shared or under the platform master agent, supervised by an Admin or a full-time VA.
 - Done when: the setup is chosen with the owner and a test escalation is handled.
+
+### REQ-050 An agent for every staff role
+- Status: in progress (built and tested; every agent is off until an Admin switches it on)
+- Proof: docs/agents (the tools, the rules and one brief for each of support, admin and super_admin); db/migrations/0066_role_agents.sql; src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx at /staff/agents and /admin/agents; apps/piggybank-native/src/screens/staff/StaffAgents.tsx
+- Test: db/tests/66_role_agents.sql, src/features/agents/after.test.ts, tests/lint/smoke.mjs (the agents block)
+- Asked: Dec 24 2026
+- Owner: "Make sure you build the agents for every single type of staff, for every single build"
+- Rule: one agent for each staff role of the database. It works through the same door as a person of that role, with a list of tools and nothing else; it previews every change; admin and super_admin agents only prepare. Money, cards, limits, access and settings are never a tool. Lost funds, a blocked card and fraud go to a person at once.
+- Done when: merged, deployed, the keys made on the server, each academy passed, and the support agent has answered its first real question under supervision.
 
 ### REQ-021 Map every notification and email, then add the missing ones (platform REQ-030, REQ-035)
 - Status: mostly done: registry and its check are in place; open: staff alert rules by role
@@ -319,7 +328,7 @@ How to use this file:
 
 ### REQ-075 Money in and card settlement: no payment is lost, doubled or priced wrong
 - Status: in progress
-- Proof: db/migrations/0066 and db/tests/66
+- Proof: db/migrations/0068 and db/tests/68
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
@@ -328,7 +337,7 @@ How to use this file:
 
 ### REQ-076 Approvals, account access and concierge money
 - Status: in progress
-- Proof: db/migrations/0067 and db/tests/67
+- Proof: db/migrations/0069 and db/tests/69
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
@@ -346,7 +355,7 @@ How to use this file:
 
 ### REQ-078 Cardholder web account: no overlapping text, every button answers
 - Status: in progress
-- Proof: src/app/account, db/migrations/0068, 0069
+- Proof: src/app/account, db/migrations/0070, 0071
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."
@@ -355,7 +364,7 @@ How to use this file:
 
 ### REQ-079 Telegram bot and Mini App
 - Status: in progress
-- Proof: src/features/card/bot.ts, db/migrations/0070, 0071
+- Proof: src/features/card/bot.ts, db/migrations/0072, 0073
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
@@ -364,7 +373,7 @@ How to use this file:
 
 ### REQ-080 Team portals: one work list, one inbox, no broken pages
 - Status: in progress
-- Proof: src/app/staff, src/app/admin, db/migrations/0072, 0073
+- Proof: src/app/staff, src/app/admin, db/migrations/0074, 0075
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."
@@ -373,7 +382,7 @@ How to use this file:
 
 ### REQ-081 Growth desk, books and profit
 - Status: in progress
-- Proof: src/app/staff/growth, db/migrations/0074, 0075
+- Proof: src/app/staff/growth, db/migrations/0076, 0077
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
@@ -382,7 +391,7 @@ How to use this file:
 
 ### REQ-082 Public website: better hero, real fees, tiers and calculators
 - Status: in progress
-- Proof: src/app/(site), db/migrations/0076
+- Proof: src/app/(site), db/migrations/0078
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
@@ -391,7 +400,7 @@ How to use this file:
 
 ### REQ-083 Emails, status, terms and transparency
 - Status: in progress
-- Proof: emails/, src/app/(site)/status, db/migrations/0077, 0078
+- Proof: emails/, src/app/(site)/status, db/migrations/0079, 0080
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "Brainstorm as many things that would make any of the builds better, and do very thorough testing on every single build, and then implement it. And do all of the ideas that I've previously noted, implement them all right now."
@@ -400,7 +409,7 @@ How to use this file:
 
 ### REQ-084 Phone app: fixed, native and ready for the stores
 - Status: in progress
-- Proof: apps/piggybank-native, src/server/mobile*.ts, db/migrations/0079
+- Proof: apps/piggybank-native, src/server/mobile*.ts, db/migrations/0081
 - Test: added with the work; the full suite and screenshots at phone and desktop width
 - Asked: Dec 24 2026
 - Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."

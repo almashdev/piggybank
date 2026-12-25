@@ -155,7 +155,7 @@ function Help({ open }: { open: number }) {
   const { go } = useAuth();
   const [body, setBody] = useState('');
   const { busy, run, note, setMsg } = useRun(async () => setBody(''));
-  const send = () => { if (body.trim().length < 3) { setMsg({ kind: 'bad', text: 'Write your question first.' }); return; } return run(() => api.support(body.trim()).then((r) => (r.ok ? { ok: true as const, data: { say: 'Sent. A person will reply here and by email.' } } : r))); };
+  const send = () => { if (body.trim().length < 3) { setMsg({ kind: 'bad', text: 'Write your question first.' }); return; } return run(() => api.support(body.trim()).then((r) => (r.ok ? { ok: true as const, data: { say: 'Sent. Our team will reply here and by email.' } } : r))); };
   const page = (name: string, path: string) => () => go({ k: 'go', portal: 'explore', tab: 'home', name, params: { path } });
   return (
     <Reveal>

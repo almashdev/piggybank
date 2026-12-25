@@ -1,5 +1,5 @@
 select test.suite('ledger');
--- the coin is booked at the stored rate of its day (0075): a rate of 1 keeps the round numbers of this suite; 75_books.sql tests other rates
+-- the coin is booked at the stored rate of its day (0077): a rate of 1 keeps the round numbers of this suite; 77_books.sql tests other rates
 insert into pb.fx_rate (day, base, quote, rate, source) select d, 'USD', 'CAD', 1, 'typed' from unnest(array[date '2026-02-28', app._today()]) d;
 -- security: the books are reached through the door, never by the server role
 set role service_role;

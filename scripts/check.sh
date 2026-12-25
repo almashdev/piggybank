@@ -9,6 +9,7 @@ step "check-in wording"; node node_modules/@almash/kit/bin/check-checkin-wording
 step "learn check";                                npm run -s learn:check
 step "old features";                               npm run -s check:old-features
 step "copy check";                                 node tests/lint/copylint.mjs
+step "agents (docs/agents and the last seed agree)";   node node_modules/@almash/kit/bin/agents-sql.mjs --check
 step "migration guard";                            node node_modules/@almash/kit/bin/check-migrations.mjs
 step "notification registry (REQ-030)";              node node_modules/@almash/kit/bin/check-notification-registry.mjs
 step "emails";                                     node --experimental-strip-types --no-warnings emails/check.mjs

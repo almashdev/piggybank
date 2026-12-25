@@ -37,6 +37,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 | **Prize game** | Prizes and redeeming codes |
 | **Health and owner steps** | Background jobs and what the owner still has to do |
 | **Self-healing** | What the site fixed by itself, what needs you, the fix library and site errors |
+| **Agents** | One agent for each staff role: the switch, extra instructions and what each run did |
 | **Audit log** | Every sensitive change, by person |
 
 ## Accounting {#accounting}
@@ -115,6 +116,18 @@ For a super admin: open **Team**.
 > blurb: What the site fixed by itself, and what needs you.
 
 **Self-healing** shows what the site fixed by itself and what it could not. **Needs you** lists each problem no fix cleared, with what was tried. Fix the cause, then press **Resolve** with one line on what fixed it, or **Save as fix** to add the fix to the library so the site runs it next time. A fix that fails 4 times in a row switches itself off: switch it on again once the cause is fixed. Money is never fixed automatically: a card top-up, the ledger, a payout or a concierge payment always comes to you. Below the fixes, **Site errors, last 3 days** lists the real errors of the site's own code, with no names, addresses or numbers.
+
+## Agents {#agents}
+> blurb: Switch an agent on or off, read what it did, and what it can never do.
+
+1. Open **Agents**. Each staff role has one agent: Support, Admin and Super admin. Each starts off, and each line says what is still missing: its key, or its academy.
+2. Press **Switch on** when it is ready. **Switch off** stops new work at once.
+3. Under Extra instructions write what the agent of that role must know this week, and press **Save**. Do not write prices there: it reads them from the settings.
+4. What the agents did lists each run with its steps and its result. **Needs a person** means that you or the team must act. **Run again** starts it once more, **Cancel** stops one that waits.
+
+The Support agent answers people. The Admin and Super admin agents only prepare: they show you the text or the change, and you do it.
+
+> Important: an agent has no way to move money, change a card, a balance, a limit or a setting, decide a case or give access. Lost money, a blocked card and fraud always go to a person as an urgent To do.
 
 ## Emails to you {#emails-to-you}
 > blurb: Which staff emails come at once.

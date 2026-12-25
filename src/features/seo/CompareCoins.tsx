@@ -58,7 +58,7 @@ export async function CompareCoins({ segs }: { segs: string[] }) {
           ...[0, 1].map((n) => ({ id: `side-${n}`, heading: text.head[n]!, icon: 'coin', paras: [] as string[], table: { head: ['Item', text.head[n]!], rows: text.rows.map((r) => [r[0]!, r[n + 1]!]) } })),
           ...text.blocks.filter((x) => x.heading).map((x, i) => textSection(`b${i}`, x.heading!, x.paragraphs, 'gauge')),
           ...(use ? [textSection('use', use.name, [use.plan.join(' ')], 'users')] : []),
-          ...(place ? [textSection('place', `In ${place.name}`, [`PiggyBank is offered worldwide${place.kind === 'country' ? `, ${place.label} included${place.except ? ` except ${place.except}` : ''}` : ''}. Ask in the Telegram bot, where a person answers, about anything that depends on your situation.`], 'globe')] : [])
+          ...(place ? [textSection('place', `In ${place.name}`, [`PiggyBank is offered worldwide${place.kind === 'country' ? `, ${place.label} included${place.except ? ` except ${place.except}` : ''}` : ''}. Ask in the Telegram bot, where our team answers, about anything that depends on your situation.`], 'globe')] : [])
         ]} />
         <VizFaq items={text.faq.map((q) => ({ question: q.question, answer: q.answer }))} />
         <VizBoard idPrefix="vz-links" sections={[linkSection('related', 'Related', [

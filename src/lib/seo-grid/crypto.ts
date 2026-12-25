@@ -45,10 +45,10 @@ export const REASONS: readonly Reason[] = [
 ];
 const F = (slug: string, title: string, short: string, w: string, what: string, help: string): Feature => ({ slug, title, short, with: w, what, help });
 export const FEATURES: readonly Feature[] = [
-  F('telegram-bot', 'Everything in the Telegram bot', 'Bot', 'the Telegram bot', 'You request the card, check the balance and ask questions in the PiggyBank Telegram bot, where a person answers.', 'You do not need a long sign-up on a website. The bot is where the card is requested and where a person answers questions about your own case.'),
+  F('telegram-bot', 'Everything in the Telegram bot', 'Bot', 'the Telegram bot', 'You request the card, check the balance and ask questions in the PiggyBank Telegram bot, where our team answers.', 'You do not need a long sign-up on a website. The bot is where the card is requested and where our team answers questions about your own case.'),
   F('published-fees', 'Fees and limits that are published', 'Fees', 'published fees and limits', 'The fee schedule and the limits are published on the fees page, with the source and the date for each figure.', 'You can read what applies before you top up, and a figure we cannot source is not shown at all.'),
   F('live-status', 'A live status page', 'Status', 'a live status page', 'A status page shows whether card payments, top-ups, the bot and the website are working right now.', 'If a payment looks wrong, you can check the status page first and see whether the problem is on our side.'),
-  F('person-support', 'A person who answers', 'Support', 'a person who answers', 'Support is answered by a person in the bot, not by a form that nobody reads. The support times are published.', 'Questions about your own case, such as a top-up that has not arrived, go to a person who can look at it.')
+  F('person-support', 'A person you can reach', 'Support', 'a person you can reach', 'Support is answered by our team in the bot, not by a form that nobody reads. Simple questions may get an automated answer first, and you can ask for a person at any time. The support times are published.', 'Questions about your own case, such as a top-up that has not arrived, go to a person who can look at it.')
 ];
 export const reasonBySlug = (s: string | null | undefined): Reason | null => REASONS.find((x) => x.slug === s) ?? null;
 export const featureBySlug = (s: string | null | undefined): Feature | null => FEATURES.find((x) => x.slug === s) ?? null;
@@ -173,12 +173,12 @@ export function cryptoText(c: Coin, r: Reason | null, f: Feature | null, place: 
     const pop = place.population !== null && place.population > 0 ? place.population.toLocaleString('en-CA') : null;
     blocks.push({ id: 'place', heading: `In ${place.name}`, paragraphs: [
       pick(key, 'online', place.kind === 'country'
-        ? [`PiggyBank is offered worldwide, and that includes ${place.label}${place.except ? `, except ${place.except}` : ''}. Ask in the Telegram bot, where a person answers, about anything that depends on your situation.`, `The card is offered worldwide, ${place.label} included${place.except ? `, except ${place.except}` : ''}. For questions about your own case, ask in the Telegram bot.`]
-        : [`PiggyBank is offered worldwide. The same fee, limits and coins apply in ${place.label} as anywhere else. Ask in the Telegram bot, where a person answers.`, `The card is offered worldwide, and the fee, limits and coins on it are the same in ${place.label} as anywhere else. Ask in the Telegram bot.`]),
+        ? [`PiggyBank is offered worldwide, and that includes ${place.label}${place.except ? `, except ${place.except}` : ''}. Ask in the Telegram bot, where our team answers, about anything that depends on your situation.`, `The card is offered worldwide, ${place.label} included${place.except ? `, except ${place.except}` : ''}. For questions about your own case, ask in the Telegram bot.`]
+        : [`PiggyBank is offered worldwide. The same fee, limits and coins apply in ${place.label} as anywhere else. Ask in the Telegram bot, where our team answers.`, `The card is offered worldwide, and the fee, limits and coins on it are the same in ${place.label} as anywhere else. Ask in the Telegram bot.`]),
       ...(pop ? [pick(key, 'pop', [`${place.name} has a population of ${pop} (GeoNames).`, `GeoNames lists ${place.name} with a population of ${pop}.`])] : []),
       `This page makes no statement about the rules, taxes or reporting duties that apply to crypto or to cards where you live. Those depend on your situation, so ask a qualified adviser.`] });
   }
-  blocks.push({ id: 'next', heading: 'Next step', paragraphs: [pick(key, 'next', [`Open the Telegram bot to ask about the card. A person answers questions about your own case.`, `The bot is the place to start: ask about the card and what applies to you, and a person answers.`, `To begin, message the PiggyBank Telegram bot. Questions about your case are answered by a person.`])] });
+  blocks.push({ id: 'next', heading: 'Next step', paragraphs: [pick(key, 'next', [`Open the Telegram bot to ask about the card. Our team answers questions about your own case.`, `The bot is the place to start: ask about the card and what applies to you, and our team answers.`, `To begin, message the PiggyBank Telegram bot. Questions about your case are answered by our team.`])] });
   const faq: Qa[] = [];
   faq.push({ question: `Can I top up the card with ${N}?`, answer: ans ? ans.text : `The coins and networks page lists every coin that tops up the card. Check it before you move any ${N}.` });
   if (r) faq.push({ question: `How do I plan ${low(r.title)} with ${N}?`, answer: `${cap(list(r.steps))}.` });

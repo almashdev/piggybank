@@ -15,7 +15,7 @@ export default async function Page() {
         <h1>Questions, with plain answers</h1>
         {groups.length > 1 && <nav aria-label="On this page"><ul className="chips">{groups.map((g) => <li key={g.id}><a href={`#${g.id}`}>{g.title}</a></li>)}</ul></nav>}
         {groups.map((g) => <section key={g.id} id={g.id} className="faq-g"><h2>{g.title}</h2><Faq items={g.items} /></section>)}
-        <h2>Something else?</h2><p>The <Link href="/guides">guides</Link> go deeper, and a person answers in the bot.</p>
+        <h2>Something else?</h2><p>The <Link href="/guides">guides</Link> go deeper, and our team replies in the bot. You can ask for a person at any time.</p>
         <TelegramButton from={path} />
       </div>
     </Shell>
