@@ -74,7 +74,7 @@ export interface Business { home: { businesses: Array<{ id: string; slug: string
   invoices: Array<{ id: string; number: string; issued_at: string; buyer: string; description: string; total: string; token: string }> }
 /** A deletion that was asked for: the day it happens and what is in the way. due_at is null while nobody asked. */
 export interface DeleteState { asked_at: string | null; due_at: string | null; days: number; blockers: string[]; points: number }
-export interface Invoice { id: string; number: string; issued_at: string; seller: string; legal_entity: string | null; buyer: string; description: string; price: string; discount: string; promo_code: string | null;
+export interface Invoice { id: string; number: string; issued_at: string; seller: string; legal_entity: string | null; buyer: string | null; refunded_at?: string | null; description: string; price: string; discount: string; promo_code: string | null;
   tax_label: string | null; tax_rate: string | null; tax_amount: string; tax_included: boolean; total: string; paid: string; token: string; network: string; txid: string | null }
 export interface SignInSettings { email: string | null; has_password: boolean; telegram: boolean; options: { password: boolean; telegram: boolean }; view_as: boolean; proof: ProofNeed }
 /** What a change of the sign-in settings asks for first: the PIN, else the password, else a sign-in of the last minutes. */

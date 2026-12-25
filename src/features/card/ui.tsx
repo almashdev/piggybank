@@ -67,5 +67,5 @@ export function Qr({ text }: { text: string }) {
   // the SVG is made here from the address, never from what a visitor typed
   return <div role="img" aria-label="QR code of the deposit address" style={{ maxWidth: 220, background: 'white', padding: 8, borderRadius: 12 }} dangerouslySetInnerHTML={{ __html: q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }) }} />;
 }
-export const Footer = () => <p className="hint" style={{ marginTop: 48 }}>PiggyBank will never ask for your PIN, CVV or Telegram code. Support never messages you first. Times are Toronto time. <Link href="/status">Service status</Link> · <Link href="/transparency">Transparency</Link></p>;
+export const Footer = () => <p className="hint" style={{ marginTop: 48 }}>PiggyBank will never ask for your PIN, CVV or Telegram code. Support never messages you first. Times are Toronto time. <Link className="whole" href="/status">Service status</Link> · <Link href="/transparency">Transparency</Link></p>;
 export { day, at };
