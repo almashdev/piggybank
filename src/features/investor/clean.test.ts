@@ -7,8 +7,12 @@ import { deckForInvestor, isInternal, updatesForInvestor } from './clean.ts';
 const updates = JSON.parse(readFileSync(new URL('../../content/deck-updates.json', import.meta.url), 'utf8'));
 test('the deck an investor reads names no file of ours', () => {
   const text = JSON.stringify(deckForInvestor(deck));
-  assert.ok(JSON.stringify(deck).includes('docs/'), 'the Admin copy keeps its sources');
   assert.doesNotMatch(text, /docs\/|\.md\b|OPEN_QUESTIONS/);
+  // a working note that does get in is taken out, and a plain source stays (the content itself holds none today)
+  const noted = { ...deck, slides: [{ ...deck.slides[0]!, note: 'See docs/plan.md', figures: [{ label: 'A', value: '1', source: 'docs/plan.md' }, { label: 'B', value: '2', source: 'our price list' }] }] } as unknown as typeof deck;
+  const shown = JSON.stringify(deckForInvestor(noted));
+  assert.doesNotMatch(shown, /docs\/|\.md\b/);
+  assert.ok(shown.includes('our price list'));
   assert.equal(deckForInvestor(deck).slides.length, deck.slides.length);
 });
 test('the updates an investor reads carry no working notes, no release code and no bare date line', () => {
