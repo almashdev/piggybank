@@ -52,7 +52,7 @@ export function Tiles({ items }: { items: Array<{ k: string; v: string | number;
       {items.map((t) => (
         <View key={t.k} style={{ flexBasis: '48%', flexGrow: 1, minWidth: Math.min(140 * fontScale, 300) }}>
           <Card onPress={t.onPress}>
-            <Text style={{ fontSize: type.h2, fontWeight: '700', color: t.warn ? c.warn : c.text }}>{String(t.v)}</Text>
+            <Text numberOfLines={/\s/.test(String(t.v)) ? undefined : 1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: type.h2, fontWeight: '700', color: t.warn ? c.warn : c.text }}>{String(t.v)}</Text>
             <Text style={{ fontSize: type.small, color: c.text2 }}>{t.k}</Text>
           </Card>
         </View>

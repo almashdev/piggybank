@@ -74,7 +74,8 @@ export function normalizeEvent(raw: unknown): IssuerEvent {
     case 'deposit.seen': {
       const asset = str(r.asset, 30) ?? '', amount = typeof r.amount === 'string' || typeof r.amount === 'number' ? String(r.amount) : '';
       if (!/^[a-z0-9]{2,10}-[a-z0-9]{2,12}$/.test(asset) || !/^\d{1,20}(\.\d{1,18})?$/.test(amount) || Number(amount) <= 0) throw new Error('bad deposit');
-      const sc = ['clear', 'review', 'blocked'].includes(r.screening as string) ? (r.screening as 'clear') : undefined;
+      // no answer stays no answer; a word we do not know is looked at by a person, never passed over
+      const sc = r.screening === undefined || r.screening === null || r.screening === '' ? undefined : r.screening === 'clear' || r.screening === 'blocked' ? r.screening : 'review';
       return { ...base, type, depositId: id(r.depositId), cardholderId: id(r.cardholderId), asset, address: str(r.address, 140) ?? '', txHash: str(r.txHash, 140) ?? '', ...(typeof r.outputIndex === 'number' && Number.isInteger(r.outputIndex) && r.outputIndex >= 0 && r.outputIndex < 1e6 ? { outputIndex: r.outputIndex } : {}), amount,
         confirmations: typeof r.confirmations === 'number' && Number.isInteger(r.confirmations) && r.confirmations >= 0 ? r.confirmations : 0,
         ...(str(r.from, 140) ? { from: str(r.from, 140) } : {}), ...(sc ? { screening: sc } : {}) };

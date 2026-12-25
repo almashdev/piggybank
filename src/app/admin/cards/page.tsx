@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Do, Head, Table, Tabs, Tiles, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
-import { future, label, pts, usd, declineWord } from '@/features/card/format';
+import { APPROVAL, future, label, pts, usd, declineWord } from '@/features/card/format';
 import { ActionForm } from '@/components/client';
 import type { Ship } from '@/features/card/types';
 import { broadcastPreviewAction, shipmentAddressAction } from '@/server/actions/card-admin';
@@ -55,9 +55,9 @@ async function Overview({ q }: { q: string }) {
 }
 async function Approvals({ path }: { path: string }) {
   const rows = await read<Appr[]>('admin', 'card_approvals');
-  return (<section className="panel"><h2>Waiting for a second Admin</h2><p className="hint">Balance corrections, returned balances and refunds above the limit (added up over 24 hours), held deposits, tier rules, broadcasts and settings about money. The Admin who asked cannot approve.</p>
+  return (<section className="panel"><h2>Waiting for a second Admin</h2><p className="hint">Balance corrections, returned balances, refunds and leaderboard prizes above the limit (added up over 24 hours), held deposits, tier rules, broadcasts and settings about money. The Admin who asked cannot approve.</p>
     {rows.length === 0 ? <p className="empty">Nothing is waiting.</p> : <ul className="acc-list">{rows.map((a) => <li key={a.id} className="acc-row"><div>
-      <p>{a.summary}{a.holder && <> <Link href={`/staff/cardholders/${a.holder}`}>Open the cardholder</Link></>}</p>
+      <p><span className="badge">{APPROVAL[a.kind] ?? label(a.kind)}</span> {a.summary}{a.holder && <> <Link href={`/staff/cardholders/${a.holder}`}>Open the cardholder</Link></>}</p>
       {a.diff.length > 0 && <ul className="acc-diff">{a.diff.map((d) => <li key={d.label}>{d.label}: <del>{d.old}</del> to <strong>{d.new}</strong></li>)}</ul>}
       <p className="hint">Asked by {a.by}, {when(a.at)}{a.decided_at ? `. ${a.approved ? 'Approved' : 'Refused'} by ${a.decider}` : a.mine ? '. Another Admin decides' : ''}</p></div>
       {!a.decided_at && !a.mine && <span className="row"><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: true }} submit="Approve" done="Approved and applied." confirm={`${a.summary}. This is applied at once.`} /><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: false }} submit="Refuse" done="Refused." confirm="The change is dropped. The Admin who asked has to ask again." /></span>}</li>)}</ul>}</section>);
@@ -101,16 +101,16 @@ async function Rules({ path }: { path: string }) {
 }
 
 const AUDIENCES: Array<[string, string]> = [['all', 'Everyone who switched news on'], ['active_30d', 'Paid with the card in the last 30 days'], ['piglet', 'Piglet'], ['truffle', 'Truffle'], ['vault', 'Vault']];
-interface Prize { id: string; month: string; place: number; name: string; active: number; cents: number; status: string; flag: string | null; holder: string; by: string | null; decided_at: string | null; paid_at: string | null }
+interface Prize { id: string; month: string; place: number; name: string; active: number; cents: number; status: string; flag: string | null; waiting: boolean; holder: string; by: string | null; decided_at: string | null; paid_at: string | null }
 async function Leaderboard({ path }: { path: string }) {
   const [d, z] = await Promise.all([read<{ month: string; rows: Array<{ rank: number; name: string; active: number; earned: string; holder: string }> }>('staff', 'card_leaderboard'), read<{ text: string; rows: Prize[] }>('admin', 'card_prizes')]);
   return (<><section className="panel"><h2>Referral leaderboard, {d.month}</h2><p className="hint">Opt-in only, under the names people chose. {z.text} Social posts may name only these people.</p>
     <Table rows={d.rows} rowKey={(r) => r.holder} empty="Nobody has opted in with an active friend this month." cols={[{ label: 'Rank', cell: (r) => r.rank }, { label: 'Name', cell: (r) => r.name }, { label: 'Active friends', cell: (r) => r.active },
       { label: 'Earned', cell: (r) => r.earned }, { label: 'Account', cell: (r) => <Link href={`/staff/cardholders/${r.holder}`}>Cardholder</Link> }]} /></section>
-    <section className="panel"><h2>Prizes</h2><p className="hint">Made on the first of each month for the month before. Nothing is paid until you approve it here; then it lands on the card balance within a minute. The amounts are the setting &quot;Leaderboard prizes&quot;.</p>
+    <section className="panel"><h2>Prizes</h2><p className="hint">Made on the first of each month for the month before. Nothing is paid until you approve it here; then it lands on the card balance within a minute. Above the limit of one Admin (added up over 24 hours) a second Admin approves it too. The amounts are the setting &quot;Leaderboard prizes&quot;.</p>
       <Table rows={z.rows} rowKey={(r) => r.id} empty="No prizes yet. The first list is made after a month with someone on the board." cols={[{ label: 'Month', cell: (r) => r.month }, { label: 'Place', cell: (r) => r.place }, { label: 'Name', cell: (r) => <Link href={`/staff/cardholders/${r.holder}`}>{r.name}</Link> },
         { label: 'Friends', cell: (r) => r.active }, { label: 'Prize', cell: (r) => usd(r.cents) }, { label: 'Check', cell: (r) => r.flag ?? 'Clear' },
-        { label: 'Status', cell: (r) => (r.status === 'waiting' ? <span className="acts"><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: true }} submit="Approve" done="Approved. It is paid within a minute." confirm={`${usd(r.cents)} goes to the card balance of ${r.name} within a minute.`} /><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: false }} submit="Decline" done="Declined." confirm={`${r.name} gets no prize for ${r.month}.`} /></span>
+        { label: 'Status', cell: (r) => (r.waiting ? <Link href="/admin/cards?view=approvals">Waiting for a second Admin</Link> : r.status === 'waiting' ? <span className="acts"><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: true }} submit="Approve" done="Approved. It is paid within a minute." confirm={`${usd(r.cents)} goes to the card balance of ${r.name} within a minute. Above the limit of one Admin, a second Admin decides first.`} /><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: false }} submit="Decline" done="Declined." confirm={`${r.name} gets no prize for ${r.month}.`} /></span>
           : `${label(r.status)}${r.by ? ` by ${r.by}` : ''}${r.paid_at ? `, ${when(r.paid_at)}` : ''}`) }]} /></section></>);
 }
 async function Broadcasts({ path }: { path: string }) {

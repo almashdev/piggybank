@@ -45,6 +45,8 @@ export const usd = (cents: number | string | null | undefined): string => {
   const c = Number(cents ?? 0);
   return `${c < 0 ? '-' : ''}$${(Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
+/** What a request for a second Admin is about; the site has the same words in src/features/card/format.ts. */
+export const APPROVAL: Record<string, string> = { adjust: 'Balance correction', deposit_release: 'Held deposit', tier_rules: 'Tier rules', broadcast: 'Broadcast', case_return: 'Balance return', setting: 'Setting', concierge_refund: 'Concierge refund', prize: 'Leaderboard prize' };
 export const label = (s: string | null | undefined): string => (s ? s.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : '');
 /** "12 USDT, 3 BTC" from { USDT: '12', BTC: '3' } */
 export const sums = (o: Record<string, string> | null | undefined): string => Object.entries(o ?? {}).map(([t, v]) => `${Number(v)} ${t}`).join(', ') || '0';

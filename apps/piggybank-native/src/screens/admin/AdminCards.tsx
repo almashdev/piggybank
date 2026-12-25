@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Button, Field, Note, P, Row } from '../../ui/ui';
 import { adminApi } from '../../admin-api';
-import { label, usd, when, type FieldDef } from '../../admin-form';
+import { APPROVAL, label, usd, when, type FieldDef } from '../../admin-form';
+import type { Answer } from '@almash/kit/native-app/api-core';
 import { useNav } from '../../nav';
 import { Act, Form, Page, Section, Tiles, rd, type Block } from './kit';
 
@@ -11,7 +12,8 @@ interface O { holders: number; signups_today: number; cards: Record<string, numb
   declines: Array<{ code: string; n: number }>; declines_by_mcc: Array<{ mcc: number; category: string; pct: number; n: number }>; cases_open: number; cases_late: number; referrals_due: number; issuer_failed: number; events_failed: number; events_waiting: number;
   approvals_open: number; deposits_held: number; shipments_open?: number; vault_left: number; issuer_mode: string; last_recon: { at: string; mismatches: number } | null;
   holders_list: Array<{ id: string; name: string; tier: string; balance_cents: number; restricted: boolean; created_at: string }> }
-type Appr = { id: string; kind: string; summary: string; at: string; by: string; mine: boolean; decided_at: string | null; approved: boolean | null; decider: string | null };
+type Appr = { id: string; kind: string; summary: string; at: string; by: string; mine: boolean; decided_at: string | null; approved: boolean | null; decider: string | null; diff: Array<{ label: string; old: string; new: string }> };
+type Prize = { id: string; month: string; place: number; name: string; active: number; cents: number; status: string; flag: string | null; waiting: boolean; by: string | null; paid_at: string | null };
 type Ref = { id: number; referrer: string; referred: string; cents: number; status: string; pay_after: string; due_at: string; paid_at: string | null; late: boolean; note: string | null };
 type Bc = { id: string; body: string; audience: string; status: string; recipients: number; sent: number; via: string; at: string; by: string; decider: string | null; finished_at: string | null; mine: boolean };
 type Red = { id: string; holder: string; kind: string; points: number; value_cents: number; status: string; item: string | null; at: string };
@@ -60,9 +62,10 @@ function Overview({ filter }: { filter: Fl }) {
 
 function Approvals({ filter }: { filter: Fl }) {
   return <Page filter={filter} load={() => rd<Appr[]>('card_approvals')} empty={{ title: 'Nothing is waiting.' }} blocks={(rows, reload) => [
-    intro('Waiting for a second Admin: balance corrections above the threshold, releasing a held deposit, and tier rule changes. The Admin who asked cannot approve.'),
+    intro('Waiting for a second Admin: balance corrections, returned balances, refunds and leaderboard prizes above the limit (added up over 24 hours), held deposits, tier rules, broadcasts and settings about money. The Admin who asked cannot approve.'),
     ...rows.map((a) => ({ id: a.id, find: a.summary, node: (
-      <Section title={a.summary} hint={`Asked by ${a.by}, ${when(a.at)}`}>
+      <Section title={a.summary} hint={`${APPROVAL[a.kind] ?? label(a.kind)}. Asked by ${a.by}, ${when(a.at)}`}>
+        {(a.diff ?? []).map((d) => <P key={d.label}>{`${d.label}: ${d.old} to ${d.new}`}</P>)}
         {a.decided_at ? <P>{`${a.approved ? 'Approved' : 'Refused'} by ${a.decider}`}</P> : a.mine ? <P quiet>Another Admin decides.</P> : <>
           <Act kind="primary" title="Approve" name="card_approval_decide" p={{ id: a.id, approve: true }} done="Approved and applied." confirm="Approve and apply this change?" onDone={reload} />
           <Act title="Refuse" name="card_approval_decide" p={{ id: a.id, approve: false }} done="Refused." confirm="Refuse this change?" onDone={reload} /></>}
@@ -89,10 +92,22 @@ function Redemptions({ filter }: { filter: Fl }) {
       </Section>) }))]} />;
 }
 
+interface Board { month: string; rows: Array<{ rank: number; name: string; active: number; earned: string; holder: string }>; prizes: { text: string; rows: Prize[] } }
+async function board(): Promise<Answer<Board>> {
+  const [b, z] = await Promise.all([rd<Omit<Board, 'prizes'>>('card_leaderboard', {}, 'staff'), rd<Board['prizes']>('card_prizes')]);
+  return !b.ok ? b : !z.ok ? z : { ...b, data: { ...b.data, prizes: z.data } };
+}
 function Leaderboard({ filter }: { filter: Fl }) {
-  return <Page filter={filter} load={() => rd<{ month: string; rows: Array<{ rank: number; name: string; active: number; earned: string; holder: string }> }>('card_leaderboard', {}, 'staff')} empty={{ title: 'Nobody has opted in with an active friend this month.' }} blocks={(d) => [
-    intro(`Referral leaderboard, ${d.month}. Opt-in only, under the names people chose. Prizes (default): number 1 a free Vault upgrade while numbered cards last, numbers 2 to 5 get 50,000 points. Social posts may name only these people.`),
-    ...d.rows.map((r) => ({ id: r.holder, find: r.name, node: <Row title={`${r.rank}. ${r.name}`} detail={`${r.active} active friends`} trailing={r.earned} /> }))]} />;
+  return <Page filter={filter} load={board} blocks={(d, reload) => [
+    intro(`Referral leaderboard, ${d.month}. Opt-in only, under the names people chose. ${d.prizes.text} Social posts may name only these people.`),
+    ...(d.rows.length ? d.rows.map((r) => ({ id: r.holder, find: r.name, node: <Row title={`${r.rank}. ${r.name}`} detail={`${r.active} active friends`} trailing={r.earned} /> })) : [{ id: 'nobody', node: <P quiet>Nobody has opted in with an active friend this month.</P> }]),
+    { id: 'prizes', node: <Section title="Prizes" hint="Made on the first of each month for the month before. Nothing is paid until you approve it here; then it lands on the card balance within a minute. Above the limit of one Admin (added up over 24 hours) a second Admin approves it too." /> },
+    ...(d.prizes.rows.length ? d.prizes.rows.map((r) => ({ id: r.id, find: `${r.name} ${r.month} ${r.status}`, node: (
+      <Section title={`${usd(r.cents)} for ${r.name}`} hint={`${r.month}, place ${r.place}, ${r.active} active friends. ${r.flag ?? 'Check: clear.'}`}>
+        {r.waiting ? <P quiet>Waiting for a second Admin.</P> : r.status !== 'waiting' ? <P>{`${label(r.status)}${r.by ? ` by ${r.by}` : ''}${r.paid_at ? `, ${when(r.paid_at)}` : ''}`}</P> : <>
+          <Act kind="primary" title="Approve" name="card_prize_decide" p={{ id: r.id, approve: true }} done="Approved." confirm={`Approve ${usd(r.cents)} for ${r.name}? Above the limit of one Admin, a second Admin decides first.`} onDone={reload} />
+          <Act title="Decline" name="card_prize_decide" p={{ id: r.id, approve: false }} done="Declined." confirm={`${r.name} gets no prize for ${r.month}?`} onDone={reload} /></>}
+      </Section>) })) : [{ id: 'none', node: <P quiet>No prizes yet. The first list is made after a month with someone on the board.</P> }])]} />;
 }
 
 function Broadcasts({ filter }: { filter: Fl }) {

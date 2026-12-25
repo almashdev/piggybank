@@ -11,6 +11,8 @@ export const at = (iso: string | null | undefined): string => (iso ? new Date(is
 export const label = (s: string | null | undefined): string => (s ? s.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : '');
 /** The issuer's decline codes in plain words, for the team. */
 const DECLINES: Record<string, string> = { mcc_blocked_user: 'Kind of shop blocked by the person', mcc_blocked_program: 'Kind of shop the card does not support', merchant_blocked: 'Shop blocked by the person', channel_disabled: 'Way of paying switched off by the person', '3ds_failed': 'Online check not approved' };
+/** What a request for a second Admin is about (pb.card_approval.kind); the app has the same words in admin-form.ts. */
+export const APPROVAL: Record<string, string> = { adjust: 'Balance correction', deposit_release: 'Held deposit', tier_rules: 'Tier rules', broadcast: 'Broadcast', case_return: 'Balance return', setting: 'Setting', concierge_refund: 'Concierge refund', prize: 'Leaderboard prize' };
 export const declineWord = (code: string): string => DECLINES[code] ?? label(code);
 /** "USDT on TRC20": how a coin and its network are written everywhere. Names such as Solana keep their own capitals. */
 export const routeName = (token: string, network: string): string => `${token.toUpperCase()} on ${networkName(network)}`;

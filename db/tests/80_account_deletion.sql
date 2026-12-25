@@ -60,6 +60,13 @@ insert into pb.vault_waitlist (cardholder_id) values (pg_temp.z('h')::uuid);
 insert into pb.leaderboard_prize (month, cardholder_id, place, name, active, cents, status) values ('2026-01-01', pg_temp.z('h')::uuid, 1, 'Zqxolo Name', 3, 79900, 'paid'), ('2026-02-01', pg_temp.z('h')::uuid, 1, 'Zqxolo Name', 3, 79900, 'waiting');
 insert into pb.notification_outbox (code, to_address, subject, html, body_text, category) values ('card_security', 'zqxolo@example.test', 'zqxolo', '<p>zqxolo</p>', 'zqxolo', 'transactional');
 
+-- what the team wrote about the person beside the money (0091), and the counters that carry the number or the address
+select test.mk_staff('DelAdminTwo', 'admin');
+select app.door(test.id('sid:DelAdmin'), 'admin_do', 'card_adjust', jsonb_build_object('holder', pg_temp.z('h'), 'usd', '20', 'memo', 'for zqxolo'));
+select app.door(test.id('sid:DelAdmin'), 'admin_do', 'card_adjust', jsonb_build_object('holder', pg_temp.z('h'), 'usd', '-20', 'memo', 'for zqxolo'));
+select app.door(test.id('sid:DelAdmin'), 'admin_do', 'card_adjust', jsonb_build_object('holder', pg_temp.z('h'), 'usd', '900', 'memo', 'for zqxolo'));
+select app._rate('tg:977000111', 5, interval '1 minute'), app._rate('chlogin:zqxolo@example.test', 5, interval '1 hour');
+
 -- every column of every table, as text
 create temp table zleft (t text, n bigint);
 create function pg_temp.scan() returns text language plpgsql as $$
@@ -86,7 +93,8 @@ select test.ok('asking sets a day 30 days ahead', (select delete_due_at between 
 select test.eq('and tells the person once', (select count(*) from pb.card_mail where cardholder_id = pg_temp.z('h')::uuid and code = 'account_deletion_asked'), 1::bigint);
 select app.ch_delete_request(pg_temp.z('sid')::uuid);
 select test.eq('asking twice moves nothing and sends nothing', (select count(*) from pb.card_mail where cardholder_id = pg_temp.z('h')::uuid and code = 'account_deletion_asked'), 1::bigint);
-select test.eq('the page lists the balance, the dispute and the case', jsonb_array_length(app.ch_delete_state(pg_temp.z('sid')::uuid) -> 'blockers'), 3);
+select test.eq('the page lists the balance, the dispute, the case and the open decision', jsonb_array_length(app.ch_delete_state(pg_temp.z('sid')::uuid) -> 'blockers'), 4);
+select test.ok('the decision in plain words', app.ch_delete_state(pg_temp.z('sid')::uuid) -> 'blockers' ? 'Our team still has to decide about money on this account.');
 select test.ok('the balance is named with its amount', app.ch_delete_state(pg_temp.z('sid')::uuid) -> 'blockers' ->> 0 like 'Your balance is $50.00.%');
 select test.eq('the account works until the day', app.ch_session(pg_temp.z('sid')::uuid) ->> 'id', pg_temp.z('h'));
 select test.ok('it can be stopped', app.ch_delete_cancel(pg_temp.z('sid')::uuid));
@@ -110,6 +118,10 @@ update pb.card_case set status = 'closed', legal_hold = true where cardholder_id
 select app.deletion_tick();
 select test.eq('a legal hold stops it too', (select status from pb.cardholder where id = pg_temp.z('h')::uuid), 'active');
 update pb.card_case set legal_hold = false where cardholder_id = pg_temp.z('h')::uuid;
+select app.deletion_tick();
+select test.eq('a correction that waits for a second Admin stops it too', (select status from pb.cardholder where id = pg_temp.z('h')::uuid), 'active');
+select app._adm_card_approval_decide(test.id('staff:DelAdminTwo'), jsonb_build_object('approve', false, 'id', (select id from pb.card_approval where decided_at is null and payload ->> 'holder' = pg_temp.z('h'))));
+select test.throws('the words of a money entry do not change before the day', format($$update pb.money_txn set memo = 'Erased with the account.' where cardholder_id = %L$$, pg_temp.z('h')), 'never changed');
 
 -- the day has come
 select app.deletion_tick();
@@ -127,7 +139,7 @@ select test.ok('it erases', app.deletion_erase(pg_temp.z('h')::uuid));
 select test.eq('NO personal value is left in any table (the tables that still hold one)', pg_temp.scan(), null);
 select test.eq('what an agent read about somebody else stays', (select string_agg(title, ',') from app.agent_item where detail is null and source_ref is null and title in ('Somebody else', 'What happened with this account?')), 'Somebody else');
 select test.ok('the ended card keeps no digits and no name', (select last4 is null and nickname = 'Card' from pb.card where id = test.id('zcard')));
-select test.ok('the money records stay', (select count(*) = 2 from pb.money_txn where cardholder_id = pg_temp.z('h')::uuid) and exists (select 1 from pb.card_tx where id = test.id('ztx') and amount_cents = 1500));
+select test.ok('the money records stay', (select count(*) = 4 from pb.money_txn where cardholder_id = pg_temp.z('h')::uuid) and exists (select 1 from pb.card_tx where id = test.id('ztx') and amount_cents = 1500));
 select test.eq('a paid prize stays as money, an unpaid one goes', (select string_agg(status || ':' || name, ' ') from pb.leaderboard_prize where cardholder_id = pg_temp.z('h')::uuid), 'paid:Deleted account');
 select test.eq('it runs once', app.deletion_erase(pg_temp.z('h')::uuid), false);
 select test.ok('the audit chain still verifies', app.audit_chain_ok());
@@ -142,6 +154,11 @@ select test.ok('closing by an administrator starts the holding period', (select 
 select app._cardholder_keep(pg_temp.z('adm')::uuid, jsonb_build_object('id', pg_temp.z('h2')));
 select test.eq('keeping it opens the account again', (select status from pb.cardholder where id = pg_temp.z('h2')::uuid), 'active');
 select test.throws('there is nothing to keep twice', format('select app._cardholder_keep(%L, %L)', pg_temp.z('adm'), jsonb_build_object('id', pg_temp.z('h2'))), 'No deletion is waiting');
+
+-- (the amounts and who decided stay: only the words went)
+select test.eq('a correction keeps its amount and its Admin', (select string_agg(e.cents || ':' || t.memo, ' ' order by e.cents) from pb.money_txn t join pb.money_entry e on e.txn_id = t.id join pb.money_account m on m.id = e.account_id and m.kind = 'holder'
+  where t.cardholder_id = pg_temp.z('h')::uuid and t.kind = 'admin_adjust' and t.by_staff = test.id('staff:DelAdmin')), '-2000:Erased with the account. 2000:Erased with the account.');
+select test.eq('and a refused request keeps its amount', (select (payload ->> 'usd') || ':' || summary || ':' || approved from pb.card_approval where payload ->> 'holder' = pg_temp.z('h')), '900:Erased with the account.:false');
 
 -- a new table about a cardholder must be sorted: erased with the account, or a money record that stays (then add it here and in deletion_erase)
 select test.eq('every table about a cardholder is erased or on the list of records that stay', (

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { csvCell, declineWord, paidWith, routeName } from './format.ts';
+import { readFileSync, readdirSync } from 'node:fs';
+import { APPROVAL, csvCell, declineWord, paidWith, routeName } from './format.ts';
 
 test('a cell that could run in a spreadsheet is made text; a plain number stays a number', () => {
   for (const x of ['=1+1', '+1', '-2+3', '-1|cmd', '-5 USD', '@SUM(A1)', '\t=1']) assert.equal(csvCell(x), `"'${x}"`);
@@ -17,4 +18,12 @@ test('a coin and its network are written one way, and a decline code never reach
   assert.equal(routeName('ton', 'ton'), 'TON on TON');
   assert.equal(declineWord('mcc_blocked_user'), 'Kind of shop blocked by the person');
   assert.equal(declineWord('limit_exceeded'), 'Limit exceeded');
+});
+test('every kind of request for a second Admin has its words, the same on the site and in the app', () => {
+  const root = new URL('../../../', import.meta.url), dir = new URL('db/migrations/', root);
+  const sql = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort().map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n');
+  const kinds = [...[...sql.matchAll(/constraint card_approval_kind_check check \(kind in \(([^)]*)\)\)/g)].at(-1)![1]!.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]!);
+  assert.deepEqual(kinds.filter((k) => !APPROVAL[k]), []); assert.ok(kinds.includes('prize'));
+  const words = (f: string) => /APPROVAL: Record<string, string> = (\{[^}]*\})/.exec(readFileSync(new URL(f, root), 'utf8'))![1];
+  assert.equal(words('apps/piggybank-native/src/admin-form.ts'), words('src/features/card/format.ts'));
 });
