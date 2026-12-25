@@ -3,13 +3,14 @@ name: apps-native-look
 # pages, a picture of each and a video per person. It talks to a copy of the site with made-up people on the same Mac, never to
 # the live site. By hand only, no secrets, read only:
 #   gh workflow run apps-native-look.yml --ref main -f devices=all -f only=
-# iPhone and iPad run on macos-26, which starts at once. The iPhone Duo needs the scarcer label xcode-27 (or the repository
+# iPhone and iPad run on macos-26; when no Mac is free there, choose mac=macos-26-intel. The iPhone Duo needs the scarcer label xcode-27 (or the repository
 # variable APPLE_RUNNER): a job that waits about 15 minutes there is dropped. The two halves do not depend on each other: start
 # the Duo again alone with devices=duo. devices=widgets looks at the widget, the Lock Screen card, the Dynamic Island and the icon menu. Pictures and videos: the artifacts look-<device>. How to read them: docs/apps/README.md.
 on:
   workflow_dispatch:
     inputs:
       devices: { description: Which devices, type: choice, options: [all, iphone and ipad, duo, widgets], default: all }
+      mac: { description: The Mac for iPhone and iPad, type: choice, options: [macos-26, macos-26-intel], default: macos-26 }
       only: { description: 'People with commas, empty for all: visitor,partner,cardholder,business,investor,owner,admin,support,growth,by-hand', type: string, default: '' }
 permissions: { contents: read }
 jobs:
@@ -51,7 +52,7 @@ jobs:
     needs: demo-site
     if: inputs.devices != 'duo'
     uses: ./.github/workflows/apps-native-mac.yml
-    with: { runner: macos-26, devices: "${{ inputs.devices == 'widgets' && '[\"widgets\"]' || inputs.devices == 'all' && '[\"iphone\",\"ipad\",\"widgets\"]' || '[\"iphone\",\"ipad\"]' }}", group: iphone-ipad, only: '${{ inputs.only }}' }
+    with: { runner: '${{ inputs.mac }}', devices: "${{ inputs.devices == 'widgets' && '[\"widgets\"]' || inputs.devices == 'all' && '[\"iphone\",\"ipad\",\"widgets\"]' || '[\"iphone\",\"ipad\"]' }}", group: iphone-ipad, only: '${{ inputs.only }}' }
   duo:
     needs: demo-site
     if: inputs.devices == 'all' || inputs.devices == 'duo'
