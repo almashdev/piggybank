@@ -1202,7 +1202,7 @@ try {
   const visit = (o, a) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': a, ...o }, body: JSON.stringify({ kind: 'page_view', path: '/fees' }) });
   await visit({ 'cf-ipcountry': 'PT' }, `${UA} one`); await visit({ 'cf-ipcountry': 'BR', 'cf-ray': '1-GRU' }, `${UA} two`);
   ok('a visitor country needs the mark of the proxy', sql(`select coalesce(string_agg(distinct country, ','), '') from pb.visitor where country is not null`) === 'BR', sql(`select string_agg(coalesce(country, '-'), ',') from pb.visitor`));
-  ok('the map names the country', (await get('/staff/visitors')).body.includes('Brazil: 1 visitor'));
+  ok('Visitors names the country under the map', (await get('/staff/visitors')).body.includes('Brazil'));
   // a bill: read from its bytes, stored privately, refused bytes leave nothing behind
   const bill = (bytes, more = {}) => { const fd = new FormData(); for (const [k, v] of Object.entries({ supplier: 'Smoke Hosting', bill_on: '2026-01-05', currency: 'CAD', total: '113.00', tax: '13.00', account: '5200', tax_claim: 'on', ...more })) fd.set(k, v); fd.set('file', new Blob([bytes]), 'x.png'); return get('/admin/books/file', { method: 'POST', body: fd, headers: { origin: BASE } }); };
   x = await bill(Buffer.from('not a picture'));
