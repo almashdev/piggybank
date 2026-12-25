@@ -22,7 +22,7 @@ export async function GrowthDesk({ sp }: { sp: Sp }) {
     {view === 'week' && <Week />}{view === 'links' && <Links status={sp.status ?? 'all'} />}
     {view === 'campaigns' && <><Campaigns d={await read<CampaignData>('staff', 'growth', { view })} path={`${P}?view=campaigns`} admin={admin} /><section className="panel"><h2>Days to treat with care</h2><p className="hint">Heritage months and days of remembrance. A plain, respectful post fits; a sale does not.</p><ul className="facts-line">{CARE_DAYS.map(([w, n]) => <li key={n}><b>{n}</b> {w}</li>)}</ul></section></>}
     {view === 'profile' && <Profile kind="business" />}{view === 'chatgpt' && <Profile kind="chatgpt" />}
-    {view === 'ai' && <Ai />}{view === 'community' && <Community admin={admin} />}{view === 'channels' && <Channels days={sp.days ?? '30'} />}{view === 'search' && <Search admin={admin} />}
+    {view === 'ai' && <Ai />}{view === 'community' && <Community admin={admin} />}{view === 'channels' && <ChannelStats days={sp.days ?? '30'} />}{view === 'search' && <Search admin={admin} />}
   </>);
 }
 
@@ -145,7 +145,7 @@ async function Community({ admin }: { admin: boolean }) {
 }
 
 interface ChD { days: number | null; bot: string; rows: Array<{ label: string; code: string | null; clicks: number; visitors: number; leads: number; tg_signups: number; email_signups: number; topped_up: number }>; channels: Array<{ code: string; name: string; landing: string; utm_source: string | null; active: boolean }> }
-async function Channels({ days }: { days: string }) {
+async function ChannelStats({ days }: { days: string }) {
   const dv = ['7', '30', '90', 'all'].includes(days) ? days : '30', d = await read<ChD>('staff', 'growth', { view: 'channels', days: dv }), path = `${P}?view=channels&days=${dv}`, sum = d.rows.reduce((n, r) => n + r.tg_signups + r.email_signups, 0);
   return (<>
     <nav className="tabs" aria-label="Time">{([['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['all', 'All time']] as const).map(([v, l]) => <Link key={v} href={`${P}?view=channels&days=${v}`} aria-current={v === dv ? 'page' : undefined}>{l}</Link>)}</nav>

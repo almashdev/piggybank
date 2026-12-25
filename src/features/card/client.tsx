@@ -139,7 +139,7 @@ export function RevealPanel({ cardId, label }: { cardId: string; label: string }
 }
 
 /** The messages with support: opens at the newest one, and goes there again when one arrives. */
-export function Thread({ n, children }: { n: number; children: React.ReactNode }) {
+export function MessageLog({ n, children }: { n: number; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }); }, [n]);
   return <div ref={box} className="thread" role="log" aria-label="Messages" tabIndex={0}>{children}</div>;
