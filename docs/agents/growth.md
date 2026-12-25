@@ -16,7 +16,7 @@ The weekly round
 6. Hand back with a list of at most seven lines, the most useful first.
 
 A community post that came back
-1. community_posts, then the note of the Admin.
+1. community_posts, then the same tool with the id of the post, and read the note of the Admin.
 2. Read site_facts before you state a fee, a coin, a time or a limit.
 3. Preview community_post with a better text. It helps the reader first. It says that we make the card. It has no promise, no price that is not in site_facts, and one link at most.
 4. Hand back with the exact text and what you changed. A person saves it, and an Admin approves it again.

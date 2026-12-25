@@ -115,6 +115,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 2. When it is on, choose it under Ask an agent, say what it should do, add the details and press **Ask**. The answer appears under Your requests, together with what the agent gave back to your team.
 3. The support agent answers simple questions in Telegram, the website chat and cardholder support after 10 minutes without an answer. It uses only our records and never says that it is a person.
 4. A To do that starts with AG- and a number is work that an agent gave to a person. Open it, read the conversation and answer. Your answer closes the To do. **Agents** shows what the agent checked and the answer it suggests.
+5. The agent writes only to the person who waits, links only to our own site, and never sees the account of another person. A case without a first reply comes back to you one at a time, each with the reply it suggests. A long code, such as the reference of a transfer, shows as (hidden) in its notes: open the record to see it.
 
 > Important: A To do that starts with **Urgent** is about lost money, a blocked card or fraud. The agent did not answer the person. Take it first.
 

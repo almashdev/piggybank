@@ -245,7 +245,7 @@ How to use this file:
 
 ### REQ-050 An agent for every staff role
 - Status: in progress (built and tested; every agent is off until an Admin switches it on)
-- Proof: docs/agents (the tools, the rules and one brief for each of support, growth, admin and super_admin); db/migrations/0066_role_agents.sql and 0085_growth_agent.sql; src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx at /staff/agents and /admin/agents; apps/piggybank-native/src/screens/staff/StaffAgents.tsx
+- Proof: docs/agents (the tools, the rules and one brief for each of support, growth, admin and super_admin); db/migrations/0066_role_agents.sql and 0085_growth_agent.sql; db/migrations/0094_agent_guards.sql (stricter rules); src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx at /staff/agents and /admin/agents; apps/piggybank-native/src/screens/staff/StaffAgents.tsx
 - Test: db/tests/66_role_agents.sql, 85_growth_agent.sql, src/features/agents/after.test.ts, tests/lint/smoke.mjs (the agents block)
 - Asked: Dec 24 2026
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"
