@@ -10,6 +10,8 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Photos and PDF files people send are in the conversation, and card numbers they type are hidden.',
       'Admins: money settings, larger refunds and larger returned balances wait for a second Admin, with old and new side by side.',
       'Admins: new pages for Bills and rates, Profit, Licensing, Transparency, Staff alerts, Telegram bot, Documents to sign and the Growth desk.',
+      'The phone app does everything the account pages do: allow a declined payment once, lock a card to one shop, block a kind of shop, use and undo points, ask for and pay a concierge order, reset a PIN, delete an account.',
+      'Growth: the phone app shows your own tabs, Social, Visitors and Agents.',
       'An account a person deletes closes and is erased by itself after 30 days. You get a to-do only when money or a case is in the way.'
     ] },
   { release: 'p2026-12-24-agents', date: '2026-12-24', summary: 'Every staff role gets an agent, switched off until an Admin starts it.',
