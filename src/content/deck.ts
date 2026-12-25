@@ -70,7 +70,7 @@ export const deck: Deck = {
       'Paid tiers: Truffle at $99 a year, Vault at $799 once with 12 months.',
       'Concierge: a margin on discounted services that cardholders buy.',
       'Licensing: a monthly invoice to businesses that run the concierge under their own brand. The monthly amount is to confirm.',
-      'The share of card interchange and the cost of the issuer: to confirm with the issuer.'
+      'Our share of what shops pay when a card is used, and the cost of the issuer: to confirm with the issuer.'
     ] },
     { kind: 'points', title: 'The books', points: [
       'The card business, concierge sales and licences are booked by themselves, at the exchange rate of the day.',

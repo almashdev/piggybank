@@ -36,7 +36,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 | **Agents** | The agent of your role: ask it, and see what it did |
 | **Report a bug** | Tell the Admins something is broken |
 
-> Important: never ask a cardholder for their full card number, security code or PIN. The site never shows or stores them.
+> Important: Never ask a cardholder for their full card number, security code or PIN. The site never shows or stores them.
 
 ## Answer people in the inbox {#inbox}
 > blurb: Every channel in one list, the longest wait first.
@@ -49,7 +49,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 6. Photos and PDF files people send are in the conversation: open them there. Card numbers people type are hidden before you see the chat.
 7. Spam or abuse in Telegram: press **Block this chat**.
 
-> Good to know: while you talk with someone, the automatic answers wait, so the person hears from you only.
+> Good to know: While you talk with someone, the automatic answers wait, so the person hears from you only.
 
 ## Find anything, and the keys {#search}
 > blurb: Search from every page, and work without the mouse.
@@ -99,7 +99,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 1. Open **Reviews**. Press **Publish** to show a real review or **Hide** to keep it off the site.
 2. To answer in public, write the reply and press **Save public reply**.
 
-> Watch out: never write or change a review. Only reviews from real customers are published.
+> Watch out: Never write or change a review. Only reviews from real customers are published.
 
 ## Alerts and bugs {#alerts}
 1. Open **Alerts** and press **Mark all as seen** when you have read them. Alerts about the same person stand on one card, the oldest line first.
@@ -113,7 +113,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 3. The support agent answers simple questions in Telegram, the website chat and cardholder support after 10 minutes without an answer. It uses only our records and never says that it is a person.
 4. A To do that starts with AG- and a number is work that an agent gave to a person. Open it, read the conversation and answer. Your answer closes the To do. **Agents** shows what the agent checked and the answer it suggests.
 
-> Important: a To do that starts with **Urgent** is about lost money, a blocked card or fraud. The agent did not answer the person. Take it first.
+> Important: A To do that starts with **Urgent** is about lost money, a blocked card or fraud. The agent did not answer the person. Take it first.
 
 ## Sign the staff agreement, then open the academy {#agreement}
 1. Open **Academy**. If you have not signed the current staff agreement, the **Staff agreement** page opens first.
@@ -152,7 +152,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 4. An Admin decides: restored, balance returned, legal hold or resolved. The person sees the decision at once.
 5. To protect an account, an Admin opens the cardholder, then **Account actions**. Every card freezes and the person gets a case.
 
-> Important: never promise an outcome or a date the case does not show, and never ask for identity documents.
+> Important: Never promise an outcome or a date the case does not show, and never ask for identity documents.
 
 ## Disputes {#disputes}
 1. Open **Disputes**. Disputes are free for the cardholder. There is no credit while one is open; the money comes back only when the card network decides for the cardholder.
@@ -180,7 +180,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 5. Plan a campaign with a day, press **Send a test to me** and read it. An Admin approves it.
 6. Under **Agents** the Growth agent prepares for you: the round of the week, a better text for a post, a site that could list us. It never saves or posts anything itself.
 
-> Good to know: the growth role never sees a cardholder's messages, cards or money. It has a guide of its own: choose the growth guide at the top of this page.
+> Good to know: The growth role never sees a cardholder's messages, cards or money. It has a guide of its own: choose the growth guide at the top of this page.
 
 ## Visitors {#visitors}
 1. Open **Visitors** for the visits of today or the last 7, 30 or 90 days, with a map of the countries.
@@ -196,7 +196,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 3. A warning can wait: press **Remind me later**. If the record is right as it is, write why and press **It is correct**.
 4. Once the person fixes it, the line goes away by itself. The same note shows when you open the cardholder.
 
-> Important: we never ask for a name, a phone number or identity documents here. The checks look only at things such as the accepted terms, the PIN and a delivery address.
+> Important: We never ask for a name, a phone number or identity documents here. The checks look only at things such as the accepted terms, the PIN and a delivery address.
 
 ## Townhall {#townhall}
 1. Open **Townhall** for the next team call. Read the agenda and press **Join the call** when it starts.

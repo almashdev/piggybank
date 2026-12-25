@@ -20,7 +20,7 @@ You sign in with your own account and a second sign-in step. You land on the **G
 | **Academy** | Your training path |
 | **Bug reports** | What you reported, and its state |
 
-> Important: you never see a cardholder's name, messages, cards or money. If somebody asks you about an account, send them to the bot.
+> Important: You never see a cardholder's name, messages, cards or money. If somebody asks you about an account, send them to the bot.
 
 ## Your week {#week}
 > blurb: The list is made every Monday.
@@ -35,7 +35,7 @@ You sign in with your own account and a second sign-in step. You land on the **G
 2. When our link is on the page, set the status to live and paste the address of that page.
 3. The site looks at each live page once a week. A lost link comes back to you as **Lost**: write to the site, then press **Check again**.
 
-> Watch out: never pay for a link that hides that it is paid, and never ask anyone for a review in exchange for money.
+> Watch out: Never pay for a link that hides that it is paid, and never ask anyone for a review in exchange for money.
 
 ## Campaigns {#campaigns}
 1. Open **Holiday campaigns**. A draft is made about three weeks before each holiday.
@@ -64,7 +64,7 @@ You sign in with your own account and a second sign-in step. You land on the **G
 3. An image or video post needs its file: press **Add the file**.
 4. If you are a social approver, read the text before you press **Approve this text**.
 
-> Important: never discuss a balance, a card or a case in public. Never promise a price, a limit or a result that our site does not state.
+> Important: Never discuss a balance, a card or a case in public. Never promise a price, a limit or a result that our site does not state.
 
 ## Visitors {#visitors}
 1. Open **Visitors** and choose the days. The map shows the countries. We keep no address and no name.

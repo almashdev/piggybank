@@ -11,4 +11,6 @@ const learnRpc: LearnRpc = (fn, args) => {
   return call('staff_call', { p_sid: p_staff, p_fn: fn, p });
 };
 export const learn = createLearn(learnRpc);
+/** The guides of a person; a growth person starts with the growth guide, because most of the team guide is about pages they do not have. */
+export async function guidesFor(sid: string, role: string) { return (await learn.guides(sid)).sort((a, b) => (role === 'growth' ? Number(b.portal === 'growth') - Number(a.portal === 'growth') : 0)); }
 export const LEARN = { guide: '/staff/guide', academy: '/staff/academy', setup: '/admin/academy', deck: '/admin/deck' } as const;

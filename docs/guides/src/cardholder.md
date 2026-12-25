@@ -96,7 +96,7 @@ sort: 12
 2. Under **How often**, pick **Straight away**, **One email a day** or **One email a week**. The held updates are still in your account under **Updates**.
 3. Pick **Quiet from** and **Quiet until** to hold push and Telegram messages overnight. Press **Save notifications**.
 
-> Important: security notices, prices and payments always reach you at once, whatever you choose.
+> Important: Security notices, prices and payments always reach you at once, whatever you choose.
 
 ## Use the phone app {#app}
 1. Install the PiggyBank app, press **Email me a sign-in link** and open the link on the same phone. The app opens signed in.
@@ -121,7 +121,7 @@ sort: 12
 4. When the person has paid, the request says so and an invoice is made. Press **Download PDF** to keep it. Sales shows each month.
 5. To show your offers on your own website, ask us to add its address. The last line of your business page has the address to embed.
 
-> Good to know: cardholder emails are masked. Never ask a cardholder for a card number, a security code or a PIN.
+> Good to know: Cardholder emails are masked. Never ask a cardholder for a card number, a security code or a PIN.
 
 ## The welcome prize game {#game}
 1. When the game is open, leave your email and guess how many cookies are in the jar. Every play wins one of the prizes on the page.

@@ -1,0 +1,17 @@
+/* Guide, academy and investor pages of the kit in this brand's dark look (the team, admin and investor layouts). */
+.lr { --green-bg: rgb(52 199 120 / 0.14); --red-bg: rgb(255 92 92 / 0.14); --green: #5fe09a; --red: #ff9a9a; }
+/* a step has one number, beside its text */
+.gd .gd-ol { list-style: none; padding: 0; margin: var(--s-3) 0; display: grid; gap: var(--s-3); }
+.gd .gd-ol li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--s-3); margin: 0; align-items: start; }
+.gd .gd-ol .gd-n { min-width: 0; width: 1.75rem; height: 1.75rem; margin: 0; }
+.gd .gd-ul, .lr .lr-points { margin: 0 0 var(--s-3); padding-left: 1.25rem; }
+.lr-toc ol, .lr-scenes, .lr-card > ul:not(.iv-read, .lr-list, .iv-docs) { padding-left: 1.5rem; }
+/* words stay whole: the first column is as wide as its longest word, and a wide table scrolls in its box */
+.gd .gd-table :is(th, td) { overflow-wrap: normal; word-break: normal; } .gd .gd-table :is(th, td):first-child { min-width: 6.5rem; }
+.lr-figs + .lr-small, .lr-points + .lr-small { margin-top: var(--s-3); }
+/* Report a bug inside What's new: under the card's text, not floating over it */
+.portal dialog.aknew .akbr-float { position: static; min-height: 44px; margin: 0; padding: 0 var(--s-4); display: flex; width: 100%; justify-content: center; border: 0; border-top: 1px solid var(--line-strong); border-radius: 0; color: var(--text); background: var(--surface); box-shadow: none; }
+.portal dialog.aknew .akbr-float span { position: static; width: auto; height: auto; clip: auto; clip-path: none; }
+.portal dialog.aknew[open]:has(.akbr-float) .aknew__card { max-height: calc(85dvh - 48px); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+/* a long quiz answer stays beside its button */
+.lr .lr-q .lr-opt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-2); align-items: start; }

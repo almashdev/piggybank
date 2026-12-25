@@ -65,7 +65,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 3. Its website needs a key: say what the key is for and press **Make a key**. The key is shown once. **Switch off** stops one at once.
 4. The invoice is made every month and paid in crypto. Reminders go out by themselves, and a late one is marked.
 
-> Important: a licensee sees only its own offers and orders. It never sees a cardholder's email.
+> Important: A licensee sees only its own offers and orders. It never sees a cardholder's email.
 
 ## Where leads come from {#lead-dashboard}
 1. Open **Leads**, then **Dashboard**. Choose today, 7, 30 or 90 days, or all time.
@@ -108,7 +108,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 3. Keep redirects with **Save redirect**.
 4. With Google Search Console connected, the page shows the words people searched and which pages need new text.
 
-> Important: a fact without a source is never published. Never write a fee or a limit the card issuer has not confirmed.
+> Important: A fact without a source is never published. Never write a fee or a limit the card issuer has not confirmed.
 
 ## The concierge {#concierge}
 1. Open **Concierge**. Add a business and press **Add**, then **Add admin** for its admin's email.
@@ -149,7 +149,7 @@ For a super admin: open **Team**.
 
 The Support agent answers people. The Growth, Admin and Super admin agents only prepare: they show you the text or the change, and you do it.
 
-> Important: an agent has no way to move money, change a card, a balance, a limit or a setting, decide a case or give access. Lost money, a blocked card and fraud always go to a person as an urgent To do.
+> Important: An agent has no way to move money, change a card, a balance, a limit or a setting, decide a case or give access. Lost money, a blocked card and fraud always go to a person as an urgent To do.
 
 ## Emails to you {#emails-to-you}
 > blurb: Which staff emails come at once.

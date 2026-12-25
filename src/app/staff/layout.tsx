@@ -1,3 +1,4 @@
+import '@/styles/learn.css';
 import '@/styles/access.css';
 import '@/styles/bot.css';
 import '@/styles/team.css';

@@ -31,7 +31,7 @@ export default async function Page() {
   </div>);
   return (<div className="desk">
     <p className="kicker">Business</p><h1>{d.businesses.map((b) => b.name).join(', ')}</h1>
-    <p className="muted">You see only your own business&apos;s offers and requests. Cardholder emails are masked.</p>
+    <p className="muted">You see only your own business&apos;s offers and requests. Cardholder emails are masked. <Link href="/guide#business">How this page works</Link></p>
     {d.businesses.map((b) => <DataCheckPopup key={b.id} issues={readIssues(b.data_checks)} who={b.name} />)}
     <h2>Waiting for your price{wait.length ? ` (${wait.length})` : ''}</h2>
     {wait.length === 0 ? <p className="muted">Nobody is waiting. New requests show here, the longest wait first.</p> : wait.map(one)}

@@ -1023,9 +1023,12 @@ try {
   sql(`with i as (insert into app.investor (name, email) values ('Ivy Investor', 'ivy@example.test') returning id) insert into app.investor_session (token_sha256, investor_id, expires_at) select '${createHash('sha256').update(investorKey).digest('hex')}', id, now() + interval '1 day' from i`);
   const outsiders = [
     { who: 'a business admin', cookies: [['pb_acct_dev', bizJar]], paths: ['/account/business'] },
-    { who: 'an investor', cookies: [['piggybank-investor', investorKey]], paths: ['/investor', '/investor/documents', '/investor/updates', '/investor/read/business-plan', '/investor/read/forecast', '/investor/read/features', '/investor/read/pitch-deck'] },
+    { who: 'an investor', cookies: [['piggybank-investor', investorKey]], paths: ['/investor', '/investor/documents', '/investor/updates', '/investor/read/business-plan', '/investor/read/forecast', '/investor/read/features', '/investor/read/pitch-deck', '/investor/read/portal-guide'] },
     { who: 'a visitor with a private link', cookies: [], paths: ['/investor/sign-in', signPath, openSign, `/partners/smoke1/${PARTNER_KEY}`] }];
   ok('an investor reads the plan without the names of our files', await (async () => { const b = await (await fetch(`${BASE}/investor/read/business-plan`, { headers: { cookie: `piggybank-investor=${investorKey}` } })).text(); return b.includes('In short') && !b.includes('docs/') && (await get('/admin/deck/business-plan')).body.includes('docs/product/'); })());
+  ok('an investor reads the deck and the updates without our file names or build notes', await (async () => { const read = async (p) => { const b = await (await fetch(`${BASE}${p}`, { headers: { cookie: `piggybank-investor=${investorKey}` } })).text(); return b.slice(b.indexOf('<main'), b.indexOf('</main>') + 7).replace(/<script[\s\S]*?<\/script>/g, ''); };
+    const deck = await read('/investor/read/pitch-deck'), news = await read('/investor/updates'); return deck.includes('Where we are today') && !/docs\/|release notes|migration/i.test(deck) && news.includes('Guides, training and investor pages') && !/docs\/|migration|schema/i.test(news); })());
+  ok('the investor home opens on the documents, not on a note that they are being prepared', await (async () => { const b = await (await fetch(`${BASE}/investor`, { headers: { cookie: `piggybank-investor=${investorKey}` } })).text(); return b.includes('/investor/read/business-plan') && !/being prepared/i.test(b); })());
   // PB_SMOKE_HOLD=<file>: write the signed-in sessions there and keep the seeded server up for a person or a browser, until the file is removed
   if (process.env.PB_SMOKE_HOLD) {
     writeFileSync(process.env.PB_SMOKE_HOLD, JSON.stringify({ base: BASE, db: DB_ADMIN, tickSecret: TICK_SECRET, cardholder: amyNow, botLife: life, telegramSecret: WEBHOOK_SECRET, telegramLog: TG_LOG, cardholderWithMoney: rich.jar, rich, business: bizJar, outsiders, staff: Object.fromEntries([...jar].filter(([k]) => k !== 'pb_acct_dev')) }, null, 1));
@@ -1052,6 +1055,17 @@ try {
       await p.keyboard.type('amy'); await p.waitForTimeout(1200);
       ok(`the search pop-up covers nothing with a floating button at ${width}`, await p.evaluate(() => { const b = document.querySelector('dialog[open] .akbr-float'), d = b?.closest('dialog')?.getBoundingClientRect(), r = b?.getBoundingClientRect(); return !!r && getComputedStyle(b).position === 'static' && r.left >= d.left && r.right <= d.right && r.height < 60 && r.top >= document.querySelector('.aksr__panel').getBoundingClientRect().bottom && document.querySelector('.aksr__panel').getBoundingClientRect().width >= d.width - 2; }));
       if (process.env.PB_SHOTS) await p.screenshot({ path: `${process.env.PB_SHOTS}/_search-${width}.png` });
+      await c.close();
+    }
+    // What's new: read to its end once, and Report a bug is a row under the card, never a dark pill over the text
+    for (const width of [375, 1440]) {
+      sql(`delete from pb.staff_release_seen where true`);
+      const c = await browser.newContext({ viewport: { width, height: 812 } }); await c.addCookies(cookies.map(([name, value]) => ({ name, value, url: BASE })));
+      const p = await c.newPage(), news = p.getByTestId('whats-new'), close = p.getByTestId('whats-new-dismiss'); await p.goto(`${BASE}/staff`); await news.waitFor({ timeout: 8000 }).catch(() => {}); await p.waitForTimeout(600); // it slides in
+      ok(`What's new covers nothing with a floating button at ${width}`, await p.evaluate(() => { const b = document.querySelector('dialog.aknew[open] .akbr-float'), k = document.querySelector('dialog.aknew[open] .aknew__card'); return !!b && !!k && getComputedStyle(b).position === 'static' && b.getBoundingClientRect().top >= k.getBoundingClientRect().bottom - 1 && b.getBoundingClientRect().bottom <= innerHeight; }));
+      const locked = await close.isDisabled().catch(() => false);
+      await p.getByTestId('whats-new-body').evaluate((e) => e.scrollTo(0, e.scrollHeight)).catch(() => {}); await p.waitForTimeout(300); await close.click({ timeout: 3000 }).catch(() => {}); await p.waitForTimeout(500);
+      ok(`What's new closes after its end was read at ${width}`, locked && !(await news.isVisible()));
       await c.close();
     }
     for (const o of outsiders) {

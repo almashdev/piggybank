@@ -11,7 +11,7 @@ import type { Session } from '@/lib/server/session';
 import { createHash } from 'node:crypto';
 import { storageKey } from '@almash/kit/src/security/upload.ts';
 import { clausesFor } from '@/content/staff-agreement';
-import { learn } from '@/features/learn/server';
+import { guidesFor, learn } from '@/features/learn/server';
 import { checkMedia } from '@/integrations/social/media';
 import { ApiRefusal, bad, str, obj } from './mobile-core';
 import type { Ext } from './mobile-ext';
@@ -132,7 +132,7 @@ export const staffRoutes: Ext = async (req, path, body) => {
       return out ?? {};
     }
     // Guides and the academy (kit learn): the session says who.
-    case 'GET /learn/guides': return learn.guides((await sess(req)).sid);
+    case 'GET /learn/guides': { const s = await sess(req); return guidesFor(s.sid, s.role); }
     case 'GET /learn/home': return learn.home((await sess(req)).sid);
     case 'GET /learn/gate': return learn.gate((await sess(req)).sid);
     case 'POST /learn/section': return learn.section((await sess(req)).sid, str(body.slug, 61));
