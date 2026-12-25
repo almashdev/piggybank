@@ -13,7 +13,7 @@ const say = {
   waitOne: 'person waits for an answer', waitMany: 'people wait for an answer', todos: 'To do', leads: 'New leads', approvals: 'Approvals', postOne: 'post needs you', postMany: 'posts need you', noWork: 'Nothing is waiting',
   // Edit Widget > Show, and the chip in the corner of a widget that shows something else
   topups: 'Top-ups', cases: 'Cases', concierge: 'Concierge', orders: 'New cards', noTopup: 'No top-up in progress', noCase: 'No case waits for you', noPrice: 'No price waits for you', noCard: 'No card on its way', caseOne: 'case needs you', caseMany: 'cases need you', priceOne: 'price to answer', priceMany: 'prices to answer',
-  todoOne: 'thing to do', todoMany: 'things to do', leadOne: 'new lead', leadMany: 'new leads', okOne: 'approval waits', okMany: 'approvals wait', waiting: 'Waiting', chipYou: '{n} for you', chipOk: 'Approve {n}'
+  todoOne: 'thing to do', todoMany: 'things to do', leadOne: 'new lead', leadMany: 'new leads', okOne: 'approval waits', okMany: 'approvals wait', waiting: 'Waiting', chip: '{n} due'
 } as const;
 export const VOCAB: Vocab = { phrases: say };
 const t = sayer(VOCAB);
@@ -73,7 +73,7 @@ function cardholder(f: Extract<GlanceFacts, { kind: 'cardholder' }>, now: number
   // one subject each. The chip says how much waits for the person somewhere else
   const one = (name: string, path: string, first: Board['lead'] | undefined, list: BoardRow[], nothing: string, own: number): BoardChoice => ({ name, board: {
     title: name, path, lead: first ?? { value: say.allSet, label: nothing, icon: 'done', tone: 'good', until: null, path }, rows: list.slice(0, 3), nothing,
-    ...(asks > own ? { chip: { text: t('chipYou', { n: Math.min(asks - own, 99) }), tone: 'warn' } } : {}) } });
+    ...(asks > own ? { chip: { text: t('chip', { n: Math.min(asks - own, 99) }), tone: 'warn' } } : {}) } });
   const counted = (n: number, single: string, many: string, r?: BoardRow) => r && lead(count(n), n === 1 ? single : many, r);
   const more = [
     one(say.topups, '/account/topup', topups[0] && topupGoing(topups[0]).lead, topups.map(topupRow), say.noTopup, asked.length),
@@ -98,7 +98,7 @@ function staff(f: Extract<GlanceFacts, { kind: 'staff' }>): Shown {
   const board = (title: string, w: Work, others: Work[], path: string): Board => ({
     title, path, lead: { value: count(w.n), label: w.n === 1 ? w.one : w.many, icon: w.icon, tone: w.n ? w.tone : 'good', until: null, path: w.path },
     rows: others.filter((x) => x.n).map((x): BoardRow => ({ title: x.name, note: '', time: count(x.n), icon: x.icon, tone: x.tone, path: x.path })), nothing: say.noWork,
-    ...(admin && f.approvals && w.name !== say.approvals ? { chip: { text: t('chipOk', { n: Math.min(f.approvals, 99) }), tone: 'warn' } } : {}) });
+    ...(admin && f.approvals && w.name !== say.approvals ? { chip: { text: t('chip', { n: Math.min(f.approvals, 99) }), tone: 'warn' } } : {}) });
   return { board: board(say.team, first, rest, first.n || growth ? first.path : '/staff'), more: rest.map((w) => ({ name: w.name, board: board(w.name, w, [first, ...rest.filter((o) => o !== w)], w.path) })), live: [] };
 }
 
