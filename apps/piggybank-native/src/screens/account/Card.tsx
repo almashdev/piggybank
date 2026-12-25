@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
 import { Button, Card as Box, Dot, Empty, Field, H2, Note, P, Pressy, Reveal, Row, Screen } from '../../ui/ui';
 import { FIXED_TEXT, space, type, useLayout, useTheme } from '../../ui/theme';
 import { Icon, type IconName } from '../../icons';
@@ -9,13 +8,11 @@ import { acct } from '../../account-api';
 import { useNav } from '../../nav';
 import { useAuth } from '../../auth';
 import { byDay, checkLines, day, future, left, made, pts, txState, usd, type CardJson, type DataChecks, type Home, type TxJson } from '../../account';
-import { updateWidget } from '../../widget';
 import { Bar, CardFace, Hint, Page, Safety, Section, firm, useNow, useRun } from './parts';
 import type { Me } from '../../api';
 
 // The account home: the card first, the balance under it, four actions, then the latest payments by day. Card numbers, CVV and
 // PINs never reach the app: the site only returns what the issuer shows, masked.
-export const WIDGET_BALANCE = 'piggybank.widget.balance';
 export function CardScreen() {
   const [me, setMe] = useState<Me | null>(null);
   const [tick, setTick] = useState(0);
@@ -23,7 +20,7 @@ export function CardScreen() {
   useEffect(() => { void Promise.resolve().then(loadMe); }, [loadMe, tick]);
   if (me && !me.terms_ok) return <Terms onDone={() => setTick((t) => t + 1)} />;
   return (
-    <Page title="My card" keep="home" stamp load={async () => { const r = await acct.home(); if (r.ok && r.data) updateWidget(r.data, (await SecureStore.getItemAsync(WIDGET_BALANCE).catch(() => null)) === '1'); return r; }} deps={[tick]}>
+    <Page title="My card" keep="home" stamp load={() => acct.home()} deps={[tick]}>
       {(d, reload) => <Body d={d} reload={reload} />}
     </Page>
   );

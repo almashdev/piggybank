@@ -3,7 +3,6 @@ import { AppState, Platform, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, initialWindowMetrics } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Linking from 'expo-linking';
-import * as Notifications from 'expo-notifications';
 import * as QuickActions from 'expo-quick-actions';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -17,7 +16,7 @@ import { api, biometricOn, door, getInvestorToken, getStaffToken, getToken, inve
 import type { Meta } from './src/api';
 import { acct } from './src/account-api';
 import { clearBadges, setBadges } from './src/badges';
-import { tapUrl } from './src/alerts';
+import { androidTaps, iosTaps } from './src/taps';
 import { forget } from './src/offline';
 import { covered, onAppState, type Away } from './src/lock';
 import { placeOf, type Place } from './src/links';
@@ -25,9 +24,9 @@ import { endAlerts, prepareAlerts, refreshAlerts, registerStaffAlerts, removeSta
 import { Shell, type PortalDef, type Target } from './src/shell';
 import { setHere } from '@almash/kit/native-app/problem';
 import { Boundary, Over, barLook, navRef } from './src/nav';
-import { SHORTCUTS } from './src/shortcuts';
-import { startShortcut } from './modules/start-shortcut';
-import { clearWidget } from './src/widget';
+import { QUICK, quickRoles } from './src/quick';
+import { glance } from './src/glance';
+import { useAlertTaps, useGlance, useQuickActions } from '@almash/kit/native-app/useGlance';
 import { SignIn } from './src/screens/SignIn';
 import { StaffSignIn } from './src/screens/StaffSignIn';
 import { investorSignedIn, useInvestorToken } from './src/screens/investor/state';
@@ -45,6 +44,7 @@ const Root = createNativeStackNavigator<any>();
 const navTheme = { ...DarkTheme, colors: { ...DarkTheme.colors, primary: colors.ink, background: colors.bg, card: colors.bg, text: colors.text, border: colors.line } };
 
 function Main() {
+  const [turn, setTurn] = useState(0);   // counts sign-ins: another person on the phone reads the widget again
   const [state, setState] = useState<'loading' | 'ready' | 'update'>('loading');
   const [customer, setCustomer] = useState(false);
   const [staff, setStaff] = useState<StaffMe | null>(null);
@@ -61,7 +61,7 @@ function Main() {
 
   const signedOut = useCallback(async (server: boolean) => {
     if (server) await endAlerts(!!now.current.staff);
-    await setToken(null); await forget(); clearWidget(); clearBadges('card');
+    await setToken(null); await forget(); clearBadges('card');
     setCustomer(false); setPid((p) => (p === 'card' ? 'explore' : p));
   }, []);
   const staffOut = useCallback(async (server: boolean) => {
@@ -103,7 +103,7 @@ function Main() {
     if (now.current.customer) await forget();   // another account on the same phone never sees the last one's copy
     await setToken(token);
     now.current = { ...now.current, customer: true };
-    setCustomer(true);
+    setCustomer(true); setTurn((n) => n + 1);
     refreshAlerts().catch(() => {});
     const next = after.current; after.current = null;
     void go(next ?? { k: 'go', portal: 'card', tab: 'card' });
@@ -111,7 +111,7 @@ function Main() {
   const staffIn = useCallback((me: StaffMe) => {
     void rememberStaff(me);
     now.current = { ...now.current, staff: me };
-    setStaff(me);
+    setStaff(me); setTurn((n) => n + 1);
     const next = after.current; after.current = null;
     void go(next ?? { k: 'go', portal: 'team', tab: 'today' });
   }, [go]);
@@ -125,7 +125,7 @@ function Main() {
   }, []);
   // start: what the phone knows first, the server after
   useEffect(() => {
-    void (async () => {
+    const start = async () => {
       prepareAlerts().catch(() => {});
       const [t, s, i, lock] = await Promise.all([getToken(), getStaffToken(), getInvestorToken(), biometricOn()]);
       const who = s ? await lastStaff() : null;
@@ -135,7 +135,11 @@ function Main() {
       api.meta().then((m) => { if (m.ok) setMeta(m.data); else if (m.code === 'update_app') setState('update'); });
       if (t) refreshAlerts().catch(() => {});
       if (s) { const m = await door.me(); if (m.ok) { setStaff(m.data); void rememberStaff(m.data); } else if (m.code === 'auth') await staffOut(false); }
-    })();
+    };
+    // an alert can start the app behind the Lock Screen (it renews the widget): the Keychain and Face ID wait for the front
+    if (AppState.currentState !== 'background') { void start(); return; }
+    const s = AppState.addEventListener('change', (a) => { if (a === 'active') { s.remove(); void start(); } });
+    return () => s.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // the server says a session is over: offer the sign-in at once, on every page
@@ -146,18 +150,18 @@ function Main() {
       else if (who === 'investor') void investorSignedIn(null);
     });
   }, [askSignIn, signedOut, staffOut]);
-  // links, tapped alerts and shortcuts; the one that started the app counts once
+  // links, tapped alerts and the menu on the icon; the one that started the app counts once
+  const openUrl = useCallback((u: string | null) => { const p = placeOf(u); if (p) void go(p); }, [go]);
   useEffect(() => {
-    const url = (u: string | null) => { const p = placeOf(u); if (p) void go(p); };
-    const tap = (r: Notifications.NotificationResponse | null) => { if (r) url(tapUrl(r.notification.request.content.data, r.actionIdentifier)); };
-    Linking.getInitialURL().then(url).catch(() => {});
-    Notifications.getLastNotificationResponseAsync().then((r) => { tap(r); if (r) void Notifications.clearLastNotificationResponseAsync?.(); }).catch(() => {});
-    const shortcut = startShortcut() ?? QuickActions.initial?.params?.href;
-    if (shortcut) url(String(shortcut));
-    const subs = [Linking.addEventListener('url', (e) => url(e.url)), Notifications.addNotificationResponseReceivedListener(tap), QuickActions.addListener((a) => url(a?.params?.href ? String(a.params.href) : null))];
-    void QuickActions.setItems(SHORTCUTS.map((s) => ({ id: s.id, title: s.title, icon: Platform.OS === 'ios' ? s.ios : undefined, params: { href: s.href } }))).catch(() => {});
-    return () => subs.forEach((s) => s.remove());
-  }, [go]);
+    Linking.getInitialURL().then(openUrl).catch(() => {});
+    const s = Linking.addEventListener('url', (e) => openUrl(e.url));
+    return () => s.remove();
+  }, [openUrl]);
+  const ready = state === 'ready';
+  const roles = useMemo(() => quickRoles(customer, staff?.role ?? null), [customer, staff?.role]);
+  useAlertTaps(iosTaps, androidTaps, openUrl, ready);
+  useQuickActions(QuickActions, QUICK, roles, openUrl, ready);
+  useGlance(glance, [...roles, staff?.aal, turn].join(), ready);
   const release = useCallback(() => { const p = held.current; if (p && now.current.ready && !now.current.locked && navRef.isReady()) { held.current = null; void go(p); } }, [go]);
   useEffect(() => { const t = setTimeout(release, 0); return () => clearTimeout(t); }, [state, locked, release]);
   // the cover while another app is in front, and Face ID after a real time away
@@ -170,7 +174,7 @@ function Main() {
     });
     return () => s.remove();
   }, [doUnlock, investor]);
-  // the numbers on the tabs, once a minute while the app is open
+  // the numbers on the tabs and the widget, once a minute while the app is open
   const staffId = staff?.aal === 'aal2' ? staff.staff_id : null;
   useEffect(() => { if (staffId) registerStaffAlerts().catch(() => {}); }, [staffId]);
   useEffect(() => {
@@ -180,7 +184,7 @@ function Main() {
       if (staffId && staff?.role !== 'growth') void door.read<{ unanswered?: number; leads_unowned?: number; alerts_unseen?: number }>('staff', 'dashboard').then((r) => { if (r.ok) setBadges({ 'team.inbox': r.data?.unanswered ?? 0, 'team.leads': r.data?.leads_unowned ?? 0, 'team.today': r.data?.alerts_unseen ?? 0 }); });
     };
     ask();
-    const t = setInterval(ask, 60_000);
+    const t = setInterval(() => { ask(); void glance.run(true); }, 60_000);
     return () => clearInterval(t);
   }, [customer, staffId, staff?.role, locked, front]);
 

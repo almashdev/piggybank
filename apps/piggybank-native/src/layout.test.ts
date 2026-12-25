@@ -56,8 +56,10 @@ test('the phone build: every way up, the frameworks and Kotlin that Firebase nee
   for (const f of code) assert.doesNotMatch(read(f), /scheduleNotificationAsync|presentNotificationAsync/, f);
 });
 test('a shortcut on the icon that starts the app is asked for once', () => {
-  assert.match(read('App.tsx'), /startShortcut\(\) \?\? QuickActions\.initial/);
-  assert.match(read('modules/start-shortcut/index.ts'), /if \(asked\) return null;/);
+  // the kit's hook follows it once; its config plugin keeps the one that started the app on an iPhone
+  assert.match(read('App.tsx'), /useQuickActions\(QuickActions, QUICK, roles, openUrl, ready\)/);
+  assert.match(read('node_modules/@almash/kit/src/native-app/rn/glance/useGlance.ts'), /const first = opened \? null : quickPath\(mod\.initial\);/);
+  assert.equal(JSON.parse(read('app.json')).expo.plugins[0][0], '@almash/kit/native-app/glance-plugin');
 });
 test('an error is reported to our own site, never from the sample build', () => {
   assert.match(read('index.ts'), /if \(!isSample\) startErrorReports\(\{ url: 'https:\/\/piggybank\.cards\/api\/track'/);

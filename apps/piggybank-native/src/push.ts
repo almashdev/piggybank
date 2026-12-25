@@ -21,7 +21,8 @@ async function fcmToken(): Promise<string> {
   return getToken(getMessaging());
 }
 const device = () => Device.modelName ?? 'Phone';
-const token = () => (Device.isDevice ? fcmToken().catch(() => null) : Promise.resolve(null));
+/** This phone's address for alerts and for the widget; null on a Simulator or with no alert service. */
+export const phoneToken = (): Promise<string | null> => (Device.isDevice ? fcmToken().catch(() => null) : Promise.resolve(null));
 /** Whether this phone shows alerts: the phone allows them and the person has not stopped them here. */
 export async function alertsState(): Promise<'on' | 'off' | 'blocked'> {
   const p = await Notifications.getPermissionsAsync().catch(() => null);
@@ -39,7 +40,7 @@ async function allowed(): Promise<boolean> {
 export async function turnOnAlerts(): Promise<{ ok: boolean; message: string }> {
   if (!Device.isDevice) return { ok: false, message: 'Alerts work on a phone, not a simulator.' };
   if (!(await allowed())) return { ok: false, message: 'Alerts are off for PiggyBank in your phone settings. Turn them on there, then try again.' };
-  const t = await token();
+  const t = await phoneToken();
   if (!t) return { ok: false, message: 'This phone could not reach the alert service. Try again in a minute.' };
   const r = await api.pushRegister(t, platform, device());
   if (!r.ok) return { ok: false, message: r.error };
@@ -51,7 +52,7 @@ let stopRefresh: (() => void) | null = null;
 /** Re-register on every start and whenever Firebase rotates the token, so alerts never stop silently. A phone where the person stopped them stays quiet. */
 export async function refreshAlerts(): Promise<void> {
   if ((await alertsState()) !== 'on') return;
-  const t = await token();
+  const t = await phoneToken();
   if (t) await api.pushRegister(t, platform, device());
   stopRefresh?.();
   stopRefresh = onTokenRefresh(getMessaging(), (n) => { void api.pushRegister(n, platform, device()); });
@@ -59,12 +60,12 @@ export async function refreshAlerts(): Promise<void> {
 export async function turnOffAlerts(): Promise<boolean> {
   stopRefresh?.(); stopRefresh = null;
   await SecureStore.setItemAsync(ON, '0').catch(() => undefined);
-  return (await api.pushRemove(await token())).ok;
+  return (await api.pushRemove(await phoneToken())).ok;
 }
 /** Customer sign-out: this phone leaves the person's alerts with the session, shown alerts are cleared, and the token is thrown away when no team member needs it. */
 export async function endAlerts(teamStays: boolean): Promise<void> {
   stopRefresh?.(); stopRefresh = null;
-  const t = await token();
+  const t = await phoneToken();
   await api.signOut(t).catch(() => null);
   await SecureStore.deleteItemAsync(ON).catch(() => undefined);
   await Notifications.dismissAllNotificationsAsync().catch(() => undefined);
@@ -76,7 +77,7 @@ let stopStaffRefresh: (() => void) | null = null;
 /** The team's phone alerts: after a team sign-in the phone registers (the person is asked once), and again whenever Firebase rotates the token. */
 export async function registerStaffAlerts(): Promise<void> {
   if (!Device.isDevice || !(await allowed())) return;
-  const t = await token();
+  const t = await phoneToken();
   if (t) await door.pushRegister(t, platform, device());
   stopStaffRefresh?.();
   stopStaffRefresh = onTokenRefresh(getMessaging(), (n) => { void door.pushRegister(n, platform, device()); });
@@ -84,5 +85,5 @@ export async function registerStaffAlerts(): Promise<void> {
 /** Team sign-out: this phone stops getting team alerts (call before the session ends). */
 export async function removeStaffAlerts(): Promise<void> {
   stopStaffRefresh?.(); stopStaffRefresh = null;
-  await door.pushRemove(await token());
+  await door.pushRemove(await phoneToken());
 }

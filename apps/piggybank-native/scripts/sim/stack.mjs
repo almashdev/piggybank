@@ -5,6 +5,7 @@
 //   GET /people                 who there is, and what to look at
 //   GET /person[?who=admin]     chooses the person (or says who it is), with what the app keeps in its Keychain
 //   GET /hand                   what a tester types: a fresh sign-in link of the cardholder, and a team member's words and code
+//   GET /topup                  a top-up of the cardholder that is confirming now, for the card on the Lock Screen
 //   GET /errors                 what the app reported as broken, and what the server logged
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
@@ -53,6 +54,7 @@ const answer = {
     sql(`insert into pb.cardholder_login (cardholder_id, token_hash, expires_at) select id, '${createHash('sha256').update(t).digest('hex')}', now() + interval '20 minutes' from pb.cardholder where email = '${hand.cardholder}'`);
     return { link: `account/verify?t=${t}`, team: { email: hand.team.email, password: hand.team.password, code: hand.team.codes.shift() } };
   },
+  '/topup': () => ({ ok: sql(`insert into pb.fund_deposit (cardholder_id, asset_id, tx_hash, amount, confirmations, status) select id, 'usdt-trc20', 'look${randomBytes(12).toString('hex')}', 100, 8, 'confirming' from pb.cardholder where email = '${hand.cardholder}' returning 1`) }),
   '/errors': () => JSON.parse(sql(`select coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'path', path, 'message', message)), '[]') from pb.site_error where at >= '${since}'`))
 };
 createServer((req, res) => {

@@ -26,12 +26,25 @@ One app for iPhone, iPad and Android: `apps/piggybank-native` (Expo, React Nativ
 | `tier_buy_ios` | off | Buying a tier on iPhone and iPad. Apple may ask for its own payment system for this, so people buy it on the website or in the bot. |
 | `game_ios` | off | The prize game on iPhone and iPad. It needs official rules first (`store/prize-game.md`). |
 | `telegram_sign_in_ios` | on | Sign in with Telegram on iPhone and iPad, beside email. |
-| `widget` | off | The home screen widget. It is added only by a build with `PB_WIDGET=1`. |
 
-The widget stays out of store builds until a signed build on a real phone has shown it with data, signed out, and with the
-balance hidden. It is written so that every state has words: it never shows an empty box, and it never says "sign in" to a
-person who is signed in. The server setting `APP_ANDROID_ALERT_BUTTONS=1` adds buttons to Android alerts; leave it off until
+The server setting `APP_ANDROID_ALERT_BUTTONS=1` adds buttons to Android alerts; leave it off until
 a signed Android build has shown them.
+
+## Outside the app
+
+The kit's `glance` parts (`apps/piggybank-native/src/glance.ts`, `src/widgets`) draw them; the words come from `src/server/glance-view.ts` and the facts from `app.glance_facts` (migration 0093).
+
+| Part | What it shows |
+|---|---|
+| Widget: iPhone Home and Lock Screen, Android Home Screen | A cardholder: what waits for them, then a top-up, a card in the post or in the making. Support and Admins: people who wait, to-dos, leads, approvals. Growth: posts that need work. |
+| Card: Lock Screen and Dynamic Island (iPhone, iOS 17.2 to start it with the app closed) | One top-up, from the first confirmation to credited, on hold, or going back. The minute tick sends each change. |
+| Menu on the app icon | Four pages by role (`src/quick.ts`) |
+| Alerts | Every event and the page it opens: `docs/notifications/map.json`, checked by `scripts/check.sh` |
+
+Never a balance, an amount, a name, a coin or an address: the site has no such words to send, and a test proves it. A physical card
+in the post has no Lock Screen card: its steps take days and Apple ends such a card after 8 hours. A phone where somebody else signs
+in, or where the person signs out, loses the widget's words, the card and the waiting alerts. A session ended from another device
+clears the card within a minute and the widget at the next moment the app wakes.
 
 ## Every window size
 

@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-  <string name="card_widget_name">PiggyBank card</string>
-  <string name="card_widget_title">PiggyBank</string>
-  <string name="card_widget_line">Open the app to see your card here</string>
-  <string name="card_widget_about">Your card and its state at a glance</string>
-</resources>

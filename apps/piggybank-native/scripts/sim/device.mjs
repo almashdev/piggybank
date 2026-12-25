@@ -61,6 +61,9 @@ export async function start({ kind, app, out }) {
     tapAt: (x, y) => (kind === 'duo' ? duo('tap', x, y) : axe('tap', '-x', x, '-y', y)),
     swipe: (x1, y1, x2, y2) => (kind === 'duo' ? duo('swipe', x1, y1, x2, y2) : axe('swipe', '--start-x', x1, '--start-y', y1, '--end-x', x2, '--end-y', y2)),
     type: (text) => axe('type', text), enter: () => axe('key', 40),
+    home: () => axe('button', 'home'),
+    /** The Lock Screen: the side button turns the screen off, and on again. */
+    lock: async () => { axe('button', 'lock'); await sleep(2500); axe('button', 'lock'); await sleep(2500); },
     finish() { writeFileSync(join(out, 'result.json'), JSON.stringify(result, null, 1)); say(`${result.pictures.length} pictures, ${result.faults.length} faults`); process.exit(result.faults.length ? 1 : 0); }
   };
   say(`device ${id}`);

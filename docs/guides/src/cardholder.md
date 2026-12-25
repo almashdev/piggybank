@@ -101,6 +101,11 @@ sort: 12
 ## Use the phone app {#app}
 1. Install the PiggyBank app, press **Email me a sign-in link** and open the link on the same phone. The app opens signed in.
 2. The **Card**, **Updates**, **Support** and **Settings** tabs match the website. Turn on Face ID or fingerprint unlock in **Settings**.
+3. Add the widget. On an iPhone, hold an empty spot on the Home Screen, press Edit, then Add Widget, and choose PiggyBank. On Android, hold an empty spot and press Widgets. It shows a top-up or an order in progress, and what waits for your answer. The iPhone Lock Screen has a small one too.
+4. Follow a top-up. On an iPhone, a top-up you sent shows on the Lock Screen and in the Dynamic Island while the network confirms it, until it is on your card.
+5. Use the quick menu. Hold the app icon to freeze your cards, top up, see your last payments or write to support.
+
+> Good to know: The widget and the Lock Screen card never show your balance, an amount or your name.
 
 ## Delete your account {#delete}
 1. In **Settings**, open the page to delete your account. It says what is erased, what stays and what is in the way, such as a balance.

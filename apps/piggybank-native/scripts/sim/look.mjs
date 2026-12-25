@@ -72,5 +72,12 @@ for (const w of who) {
   await d.step(`${w} opened with the last page up`, async () => { d.duo('open', '--duration', 1); await sleep(2500); await look(`${w}-opened-same-page`); });
   await d.step(`${w} open`, () => d.film(`${w}-video`, async () => { d.duo('rotate', 'landscape'); await sleep(1500); await walk(w, 'open'); d.duo('rotate', 'portrait'); await sleep(2000); await look(`${w}-turned-same-page`); d.duo('rotate', 'landscape'); }));
 }
+// The card on the Lock Screen and in the Dynamic Island, last because it leaves the phone locked. Apple's simctl cannot put a widget on
+// the Home Screen, so the widget is looked at by hand (docs/apps/native-publish.md, step 4).
+if (kind === 'iphone' && who.includes('cardholder')) await d.step('a top-up outside the app', async () => {
+  await ask('/topup'); await ask('/person?who=cardholder'); await d.launch(); await sleep(4000);
+  d.home(); await sleep(3000); await d.picture('cardholder-island');
+  await d.lock(); await d.picture('cardholder-lock-screen');
+});
 await d.step('errors the app reported', async () => { for (const e of await ask('/errors')) d.fault(`${e.kind} on ${e.path}: ${e.message}`); });
 d.finish();

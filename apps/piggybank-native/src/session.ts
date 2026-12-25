@@ -24,13 +24,17 @@ const sample = demo(apiBase);   // the sample build only, never a store build
 export const isSample = !!sample;
 function keep(name: string) {
   let cached: string | null | undefined = sample && name !== 'piggybank.staff.me' ? 'sample' : undefined;
+  // throws while the phone is locked: only a real answer is kept, or an app that an alert started would call the person signed out
+  const peek = async (): Promise<string | null> => (cached === undefined ? (cached = await SecureStore.getItemAsync(name, opts)) : cached);
   return {
-    get: async (): Promise<string | null> => { if (cached === undefined) cached = await SecureStore.getItemAsync(name, opts).catch(() => null); return cached; },
+    peek, get: (): Promise<string | null> => peek().catch(() => null),
     set: async (t: string | null): Promise<void> => { cached = t; if (t) await SecureStore.setItemAsync(name, t, opts); else await SecureStore.deleteItemAsync(name, opts); }
   };
 }
 const customer = keep('piggybank.token'), staff = keep('piggybank.staff'), investor = keep('piggybank.investor'), staffWho = keep('piggybank.staff.me');
 export const getToken = customer.get, setToken = customer.set, getStaffToken = staff.get, getInvestorToken = investor.get, setInvestorToken = investor.set;
+/** Who is signed in, for the widget: throws while the Keychain is closed. */
+export const peekSignIns = async () => ({ customer: await customer.peek(), staff: await staff.peek() });
 export async function setStaffToken(t: string | null): Promise<void> { await staff.set(t); if (!t) await staffWho.set(null); }
 /** Who the team session belongs to, kept so the Team tabs open without a signal. The server checks the role on every call. */
 export const lastStaff = async (): Promise<StaffMe | null> => { try { return sample ? await door.me().then((m) => (m.ok ? m.data : null)) : JSON.parse((await staffWho.get()) ?? 'null') as StaffMe | null; } catch { return null; } };
@@ -58,6 +62,8 @@ export const api = createApi(apiBase, build, getToken, timed(raw, () => tell('cu
 export const http = client('customer', getToken);
 export const staffHttp = client('staff', getStaffToken);
 export const investorApi = client('investor', getInvestorToken);
+/** The widget's calls: the sign-in it just read, and an ended one is not told to the person from here. */
+export const withSignIn = (t: string) => client(null, async () => t);
 /** No token: a partner's private page, where the link is the key. */
 export const openApi = client(null, async () => null);
 

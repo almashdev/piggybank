@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { AppState, Linking, Text, View } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
 import type { NotifyPrefs } from '../../api';
 import { at, label, type SignInSettings } from '../../account';
 import { api, biometricOn, setBiometric } from '../../session';
@@ -12,10 +11,8 @@ import { acct } from '../../account-api';
 import { useAuth } from '../../auth';
 import { useNav } from '../../nav';
 import { Choice, Hint, SwitchLine, useProof, useRun } from './parts';
-import { WIDGET_BALANCE } from './Card';
-import { hasWidget, telegramSignIn } from '../../flags';
+import { telegramSignIn } from '../../flags';
 import { useLoad } from '../../load';
-import { updateWidget } from '../../widget';
 import { space, useTheme } from '../../ui/theme';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
@@ -27,7 +24,6 @@ export function Settings() {
     <Screen>
       <AlertsBox />
       <LockBox />
-      {hasWidget ? <WidgetBox /> : null}
       <TopicsBox />
       <SignInBox />
       <DataBox />
@@ -76,11 +72,6 @@ function LockBox() {
   const [on, setOn] = useState(false), [err, setErr] = useState('');
   useEffect(() => { void biometricOn().then(setOn); }, []);
   return <Card><SwitchLine title="Unlock with Face ID or fingerprint" on={on} set={async (v) => { const bad = await setBiometric(v); setErr(bad ?? ''); if (!bad) setOn(v); }} />{err ? <Note kind="bad">{err}</Note> : null}</Card>;
-}
-function WidgetBox() {
-  const [on, setOn] = useState(false);
-  useEffect(() => { void SecureStore.getItemAsync(WIDGET_BALANCE).then((v) => setOn(v === '1')).catch(() => {}); }, []);
-  return <Card><SwitchLine title="Show my balance on the home screen widget" on={on} set={async (v) => { setOn(v); await SecureStore.setItemAsync(WIDGET_BALANCE, v ? '1' : '0').catch(() => {}); const r = await acct.home(); if (r.ok && r.data) updateWidget(r.data, v); }} /></Card>;
 }
 function TopicsBox() {
   const { c } = useTheme();

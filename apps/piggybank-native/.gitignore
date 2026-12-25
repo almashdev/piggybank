@@ -10,5 +10,3 @@ google-services.json
 GoogleService-Info.plist
 asc-api-key.p8
 play-service-account.json
-# the widget code, copied from widget/module by a build with PB_WIDGET=1
-modules/card-widget/

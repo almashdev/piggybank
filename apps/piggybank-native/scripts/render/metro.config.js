@@ -4,7 +4,7 @@ const path = require('path');
 const c = getDefaultConfig(__dirname);
 const S = path.join(__dirname, 'render-stubs');
 const map = { 'expo-secure-store': 'secure-store.js', 'expo-notifications': 'notifications.js', 'expo-local-authentication': 'local-auth.js', '@react-native-firebase/messaging': 'messaging.js', 'expo-haptics': 'haptics.js',
-  'react-native-webview': 'webview.js', 'expo-file-system': 'files.js', 'expo-screen-capture': 'nothing.js', 'expo-quick-actions': 'nothing.js', 'expo-network': 'nothing.js', 'expo-system-ui': 'nothing.js', 'expo-sharing': 'nothing.js', 'expo-device': 'nothing.js' };
+  'react-native-webview': 'webview.js', 'expo-file-system': 'files.js', 'expo-screen-capture': 'nothing.js', 'expo-quick-actions': 'nothing.js', 'expo-widgets': 'nothing.js', 'expo-network': 'nothing.js', 'expo-system-ui': 'nothing.js', 'expo-sharing': 'nothing.js', 'expo-device': 'nothing.js' };
 const demo = process.env.PB_DEMO === '1';
 const file = (n) => ({ type: 'sourceFile', filePath: path.join(S, n) });
 c.resolver.resolveRequest = (ctx, name, platform) => {

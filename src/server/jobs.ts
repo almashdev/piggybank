@@ -12,6 +12,7 @@ import { checkLinks, fxSync, growthTick, licenceInvoices } from './growth';
 import { explorerFor } from '@/integrations/explorer';
 import { push } from '@/integrations/push';
 import { nativePushSender } from '@/integrations/push/native';
+import { runGlance } from './mobile-glance';
 import { statusSubUrl, unsubUrl } from './public';
 import { unsubscribeHeaders } from '@almash/kit/src/email/outbox.ts';
 import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest.ts';
@@ -204,6 +205,7 @@ const JOBS: Job[] = [
   { name: 'leads_unassigned', every: 1, run: () => call('job_leads_unassigned') },
   { name: 'push', every: 1, run: sendPush },
   { name: 'phone_push', every: 1, run: sendNativePush },
+  { name: 'glance', every: 1, run: runGlance },
   { name: 'campaigns', every: 1, run: sendCampaigns },
   { name: 'ledger', every: 1, run: postLedger },
   { name: 'growth', every: 15, run: growthTick },

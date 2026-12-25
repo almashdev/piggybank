@@ -12,6 +12,7 @@ step "copy check";                                 node tests/lint/copylint.mjs
 step "agents (docs/agents and the last seed agree)";   node node_modules/@almash/kit/bin/agents-sql.mjs --check
 step "migration guard";                            node node_modules/@almash/kit/bin/check-migrations.mjs
 step "notification registry (REQ-030)";              node node_modules/@almash/kit/bin/check-notification-registry.mjs
+step "notification map (REQ-120)";                 node node_modules/@almash/kit/bin/notification-map.mjs
 step "emails";                                     node --experimental-strip-types --no-warnings emails/check.mjs
 step "mail sign checks (SPF, DKIM, DMARC)";     node scripts/check-mail-auth.mjs
 step "lint";                                       npx eslint --max-warnings=0 .

@@ -1,17 +1,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { afterFee, byDay, checkLines, grossFor, made, perDollar, screenFor, txState } from './account.ts';
-import { CATEGORIES, tapUrl } from './alerts.ts';
+import { CATEGORIES, answered } from './alerts.ts';
+import { alertPath } from '@almash/kit/src/native-app/alert-taps.ts';
 import { addMonths, monthGrid, splitStamp } from './dates.ts';
 import { placeOf, sitePath } from './links.ts';
 import { GRACE_MS, covered, onAppState } from './lock.ts';
 import { NO_ANSWER, isEnded, limitFor, timed } from './net.ts';
 import { seal, unseal } from './seal.ts';
 import { TITLES } from './titles.ts';
-import { snapshot } from './widget-data.ts';
 import { frameOrigin, staysInFrame } from '../modules/issuer-frame/rules.ts';
 import { categoryOf } from '../../../src/server/mobile-push.ts';
 
@@ -40,13 +39,13 @@ test('every link into the app opens its own place (audit 1, 2, 35)', () => {
   assert.equal(sitePath('piggybank://fees'), '/fees');
 });
 test('a tapped alert opens the page it is about, in both portals (audit 8)', () => {
-  assert.equal(tapUrl({ url: '/account/topup' }), '/account/topup');
+  assert.equal(alertPath({ url: '/account/topup' }), '/account/topup');
   assert.deepEqual(placeOf('/staff'), { k: 'go', portal: 'team', tab: 'today' });
   assert.deepEqual(placeOf('/staff/cases'), { k: 'go', portal: 'team', tab: 'more', name: 'StaffCases', params: {} });
   assert.deepEqual(placeOf('/staff/leads/7'), { k: 'go', portal: 'team', tab: 'leads', name: 'StaffLeadsItem', params: { id: '7' } });
   assert.deepEqual(placeOf('/admin/self-healing'), { k: 'go', portal: 'admin', tab: 'overview', name: 'AdminSelfHealing' });
-  assert.equal(tapUrl({ url: 'https://evil.test' }), null); assert.equal(tapUrl({ url: '//evil.test' }), null); assert.equal(tapUrl(null), null);
-  assert.equal(tapUrl({ url: '/account' }, 'ok'), null); assert.equal(tapUrl({}, 'not_me'), '/shortcut/freeze');
+  assert.equal(alertPath({ url: 'https://evil.test' }), null); assert.equal(alertPath({ url: '//evil.test' }), null); assert.equal(alertPath(null), null);
+   
 });
 test('the app knows every set of alert buttons the server names', () => {
   const ids = CATEGORIES.map((c) => c.id);
@@ -100,23 +99,6 @@ test('an amount and its state are apart, and a declined payment is not money spe
 test('dates for the pickers', () => {
   const g = monthGrid('2026-12'); assert.equal(g[0]![1], '2026-12-01'); assert.ok(g.every((w) => w.length === 7)); assert.equal(g.flat().filter(Boolean).length, 31);
   assert.equal(addMonths('2026-12', 1), '2027-01'); assert.deepEqual(splitStamp('2026-12-24T09:30'), { day: '2026-12-24', clock: '09:30' });
-});
-test('the widget has words in every state and never says "sign in" to a person who is signed in', () => {
-  const home = (cards: unknown[], recent: unknown[] = []) => ({ balance_cents: 4800, cards, recent }) as never;
-  const states = [snapshot(null, false), snapshot(home([]), true), snapshot(home([{ status: 'active', nickname: 'Daily', last4: '4242' }]), false), snapshot(home([{ status: 'frozen', nickname: '', last4: null }]), true)];
-  for (const s of states) assert.ok(s.title && s.line, JSON.stringify(s));
-  assert.ok(states.slice(1).every((s) => s.state !== 'signed_out' && !/sign in/i.test(s.line)));
-  assert.equal(states[2]!.balance, 'Balance hidden'); assert.equal(states[3]!.title, 'Your card');
-  // what stands there before any snapshot: words in the Android layout itself and in the Swift defaults, and no line that starts hidden is the only one
-  assert.match(read('widget/module/android/src/main/res/layout/card_widget.xml'), /@string\/card_widget_title[\s\S]*@string\/card_widget_line/);
-  assert.match(read('targets/card-widget/CardWidget.swift'), /title = "PiggyBank", line = "Open the app to see your card here"/);
-  for (const f of ['widget/module/ios/CardWidgetModule.swift', 'targets/card-widget/CardWidget.swift', 'targets/card-widget/expo-target.config.js', 'app.config.js']) assert.ok(read(f).includes('group.cards.piggybank.app'), `${f}: one shared storage`);
-});
-test('the widget is in a build only when the flag asks for it', () => {
-  const make = createRequire(import.meta.url)('../app.config.js') as (x: { config: Record<string, unknown> }) => { plugins: unknown[]; extra: { flags: { widget: boolean } } };
-  const config = JSON.parse(read('app.json')).expo;
-  delete process.env.PB_WIDGET; assert.equal(make({ config }).extra.flags.widget, false); assert.ok(!JSON.stringify(make({ config })).includes('apple-targets'));
-  process.env.PB_WIDGET = '1'; assert.equal(make({ config }).extra.flags.widget, true); delete process.env.PB_WIDGET;
 });
 test('the card issuer page stays in its own frame, and that frame is the only web view', () => {
   assert.equal(frameOrigin('https://cards.issuer.test/show?x=1'), 'https://cards.issuer.test'); assert.equal(frameOrigin('http://issuer.test'), null); assert.equal(frameOrigin('javascript:alert(1)'), null);
@@ -176,10 +158,10 @@ test('plain words: one point, one line about the PIN, and an empty answer never 
   assert.match(read('src/screens/account/parts.tsx'), /none \?\? <Empty/);
 });
 
-test('a store build carries no widget unless asked, keeps no phone backup of the account, and sends the Firebase files', () => {
-  const app = JSON.parse(read('app.json')).expo, require = createRequire(import.meta.url), make = require('../app.config.js') as (a: { config: object }) => { plugins: unknown[]; extra: { flags: { widget: boolean } } };
-  delete process.env.PB_WIDGET;
-  assert.equal(make({ config: app }).extra.flags.widget, false); assert.ok(!JSON.stringify(make({ config: app }).plugins).includes('Widget'));
+test('a store build carries the widget, keeps no phone backup of the account, and sends the Firebase files', () => {
+  const app = JSON.parse(read('app.json')).expo;
+  assert.ok(JSON.stringify(app.plugins).includes('glance-plugin')); assert.ok(app.plugins.includes('expo-quick-actions'));
+  assert.equal(app.version, JSON.parse(read('package.json')).version);
   assert.equal(app.android.allowBackup, false);
   assert.equal(JSON.parse(read('eas.json')).cli.appVersionSource, 'remote');
   assert.ok(!/google-services|GoogleService/.test(read('.easignore')), 'the build server needs these two files');

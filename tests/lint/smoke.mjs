@@ -501,6 +501,13 @@ try {
     const late = await submit('/account/concierge', cg.body, (x) => x.includes('>Cancel request<'), {}), id = sql(`select id from pb.concierge_request where note = 'For two people'`);
     const app = await get('/api/m/v1/account/concierge/act', { method: 'POST', body: JSON.stringify({ action: 'cancel', request: id }), headers: { 'content-type': 'application/json', 'x-pb-build': '99', authorization: `Bearer ${amyJar}`, cookie: '' } });
     ok('cancelling an order that is not open says so, on the site and in the app', late.body.includes('That request is not open any more.') && app.status >= 400 && app.body.includes('That request is not open any more.') && sql(`select status from pb.concierge_request where id = '${id}'`) === 'paid', `${late.status} ${app.status} ${app.body.slice(0, 160)}`); }
+  {   // what the phone shows outside the app: whose it is comes from the sign-in, and a signed-out phone is forgotten (REQ-120)
+    const glance = (path, body, key) => get(`/api/m/v1/${path}`, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', 'x-pb-build': '99', cookie: '', ...(key ? { authorization: `Bearer ${key}` } : {}) } });
+    const phone = { token: `smoke-phone-${'a'.repeat(30)}`, platform: 'ios', app: '1.1.0', start: 'ab'.repeat(32), draws: true }, kept = () => sql(`select count(*) from app.glance_phone where token = '${phone.token}'`);
+    const a = await glance('glance', phone, amyJar), v = JSON.parse(a.body).data?.view;
+    ok('the phone gets the words of its widget, with no email or amount in them', a.status === 200 && v?.board?.title === 'My card' && !/@|\$/.test(a.body) && kept() === '1', `${a.status} ${a.body.slice(0, 200)}`);
+    ok('no sign-in, or that of a cardholder at the team door, gets no widget', (await glance('glance', phone)).status === 401 && (await glance('staff/glance', { ...phone, token: 'b'.repeat(40) }, amyJar)).status === 401);
+    ok('a signed-out phone is forgotten', (await glance('glance', phone, amyJar)).status === 200 && kept() === '1' && (await glance('glance/forget', { token: phone.token })).status === 200 && kept() === '0'); }
   const wd = await get('/widget/alpha-co');
   ok('the widget renders the offers', wd.status === 200 && wd.body.includes('Smoke offer') && !/<script/.test(wd.body));
   ok('the widget may be framed only by the allowed origin', /frame-ancestors https:\/\/alpha\.example\.test$/.test(wd.headers.get('content-security-policy') ?? '') && !wd.headers.get('x-frame-options'), wd.headers.get('content-security-policy') ?? '');

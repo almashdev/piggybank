@@ -8,9 +8,8 @@ partners. Bundle and package id `cards.piggybank.app`. Real native screens that 
 - `src/screens/` has one screen per site page (`parity.json`). `src/ui/` holds this app's own copies of the shared parts.
 - `src/load.tsx` is how every screen loads: skeleton, error with Try again, "Updated at", and a copy kept on the phone, sealed with a key in the Keychain or Keystore (`src/offline.ts`, `src/seal.ts`).
 - `modules/issuer-frame` is the only web view: the card issuer's own page for card details. The number never reaches our code.
-- `modules/start-shortcut` keeps the icon shortcut that started the app until the app can read it (iPhone, iPad).
 - `src/demo/`, `metro.config.js`: the sample build, only with `PB_DEMO=1`, never in a store build (`docs/apps/README.md`).
-- `widget/`, `targets/`, `plugins/withCardWidget.js`: the home screen widget, only in a build with `PB_WIDGET=1`.
+- `src/glance.ts`, `src/widgets/`, `src/quick.ts`, `src/taps.ts`: the widget, the Lock Screen and Dynamic Island card, the menu on the icon and the taps on alerts, drawn by the kit (`docs/apps/README.md`, Outside the app).
 - `store/` is the store pack. `scripts/demo-account.mjs` makes the demo account on staging.
 
 ## Work on it

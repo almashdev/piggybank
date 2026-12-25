@@ -7,7 +7,7 @@ const [mode = 'look', ...rest] = process.argv.slice(2), arg = (n, d) => rest.fin
 const WORK = process.env.RENDER_DIR, S = JSON.parse(fs.readFileSync(process.env.PB_SESSIONS)), OUT = arg('out', path.join(WORK, 'shots')), only = arg('only', '');
 // width, height, text size, and what the phone keeps for itself: top, right, bottom, left. duo: folded, open, open and turned,
 // beside another app.
-const SIZES = { se: [375, 667, 1, [20, 0, 0, 0]], phone: [393, 852, 1, [59, 0, 34, 0]], max: [440, 956, 1, [62, 0, 34, 0]], large: [393, 852, 1.5, [59, 0, 34, 0]], side: [852, 393, 1, [0, 59, 21, 59]], sidese: [667, 375, 1, [0, 0, 0, 0]],
+const SIZES = { se: [375, 667, 1, [20, 0, 0, 0]], phone: [393, 852, 1, [59, 0, 34, 0]], pro: [402, 874, 1, [62, 0, 34, 0]], max: [440, 956, 1, [62, 0, 34, 0]], large: [393, 852, 1.5, [59, 0, 34, 0]], side: [852, 393, 1, [0, 59, 21, 59]], sidese: [667, 375, 1, [0, 0, 0, 0]],
   duo: [466, 678, 1, [0, 84, 34, 0]], duoopen: [951, 669, 1, [0, 84, 34, 0]], duotall: [669, 951, 1, [82, 0, 34, 0]], duobeside: [469, 669, 1, [0, 0, 34, 0]], duolarge: [466, 678, 1.5, [0, 84, 34, 0]], duoopenlarge: [951, 669, 1.5, [0, 84, 34, 0]], duotalllarge: [669, 951, 1.5, [82, 0, 34, 0]],
   ipad: [1024, 1366, 1, [24, 0, 20, 0]], land: [1366, 1024, 1, [24, 0, 20, 0]], split: [678, 1024, 1, [24, 0, 20, 0]], slide: [507, 1366, 1, [24, 0, 20, 0]], ipadlarge: [1024, 1366, 1.5, [24, 0, 20, 0]], fold: [673, 841, 1, [30, 0, 24, 0]] };
 const DUO = ['duo', 'duoopen', 'duotall', 'duobeside'];

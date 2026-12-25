@@ -46,6 +46,7 @@ async function answer([cmd, ...a]) {
     if (a[0] === 'tap') return void await tap(num(a, '-x'), num(a, '-y'));
     if (a[0] === 'swipe') return void await drag(num(a, '--start-x'), num(a, '--start-y'), num(a, '--end-x'), num(a, '--end-y'));
     if (a[0] === 'type') return void await page.keyboard.type(a[1]);
+    if (a[0] === 'button') return '';
     if (a[0] === 'key' && a[1] === '40') return void await page.keyboard.press('Enter');
   }
   if (cmd === 'python3') {

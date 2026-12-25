@@ -3,7 +3,7 @@
     "name": "PiggyBank",
     "slug": "piggybank",
     "scheme": "piggybank",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -445,6 +445,16 @@
       "softwareKeyboardLayoutMode": "resize"
     },
     "plugins": [
+      [
+        "@almash/kit/native-app/glance-plugin",
+        {
+          "name": "PiggyBank",
+          "description": "What is in progress and what needs you.",
+          "symbol": "creditcard.fill",
+          "brand": "#FF4FA3",
+          "back": "#0B0B10"
+        }
+      ],
       "@react-native-firebase/app",
       "@react-native-firebase/messaging",
       [
@@ -484,7 +494,8 @@
       ],
       "expo-document-picker",
       "expo-system-ui",
-      "./plugins/withAlertLook"
+      "./plugins/withAlertLook",
+      "expo-quick-actions"
     ],
     "extra": {
       "apiBase": "https://piggybank.cards/api/m/v1",
@@ -492,8 +503,7 @@
       "flags": {
         "tier_buy_ios": false,
         "game_ios": false,
-        "telegram_sign_in_ios": true,
-        "widget": false
+        "telegram_sign_in_ios": true
       }
     },
     "backgroundColor": "#0B0B10"

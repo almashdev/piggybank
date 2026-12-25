@@ -1,6 +1,6 @@
 {
   "name": "piggybank-native",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "main": "index.ts",
   "scripts": {
@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@almash/kit": "github:almashdev/almash#kit-v0.66.0",
+    "@expo/ui": "~58.1.2",
     "@noble/ciphers": "2.0.1",
     "@react-native-firebase/app": "^27.1.1",
     "@react-native-firebase/messaging": "^27.1.1",
@@ -41,6 +42,7 @@
     "expo-sharing": "~58.0.23",
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "expo-widgets": "58.0.33",
     "qrcode-generator": "2.0.4",
     "react": "19.3.0",
     "react-native": "0.88.1",
@@ -50,7 +52,6 @@
     "react-native-webview": "14.0.1"
   },
   "devDependencies": {
-    "@bacons/apple-targets": "5.0.0",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3"
   }

@@ -1,2 +1,0 @@
-/** The iPhone home screen widget (in the build only with PB_WIDGET=1). It reads the snapshot the app writes to the shared app group. */
-module.exports = { type: 'widget', name: 'CardWidget', displayName: 'PiggyBank card', bundleIdentifier: '.widget', deploymentTarget: '16.0', frameworks: ['SwiftUI', 'WidgetKit'], entitlements: { 'com.apple.security.application-groups': ['group.cards.piggybank.app'] } };

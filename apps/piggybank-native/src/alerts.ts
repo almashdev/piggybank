@@ -6,10 +6,7 @@ export const CATEGORIES: Array<{ id: 'payment' | 'topup' | 'reply'; actions: Ale
   { id: 'topup', actions: [{ id: 'open', title: 'Open top-up', opens: true }] },
   { id: 'reply', actions: [{ id: 'open', title: 'Read and reply', opens: true }] }
 ];
-/** What a tap on an alert opens: a site address, or "/shortcut/freeze" for Not me. Null when there is nothing to open. */
-export function tapUrl(data: unknown, action?: string): string | null {
-  if (action === 'ok') return null;
-  if (action === 'not_me') return '/shortcut/freeze';
-  const u = data && typeof data === 'object' ? (data as { url?: unknown }).url : null;
-  return typeof u === 'string' && /^\/(?!\/)/.test(u) ? u : null;
-}
+const PRESSED: Record<string, string | null> = { not_me: '/shortcut/freeze', ok: null };
+/** A tap as the kit reads it (watchAlertTaps): the alert's page, or what the button stands for: "Not me" freezes, OK opens nothing. */
+export const answered = <R>(r: R, action?: string): R | { notification: { request: { content: { data: { url: string | null } } } } } =>
+  (action !== undefined && action in PRESSED ? { notification: { request: { content: { data: { url: PRESSED[action]! } } } } } : r);
