@@ -1,131 +1,234 @@
-import { BRAND, type BrandFacts } from './brand.ts';
-import { render, type Mail, type Rendered } from './layout.ts';
+import { type BrandFacts } from './brand.ts';
+import { paragraphs, render, type Mail, type Rendered } from './layout.ts';
 import { CARD_TEMPLATES } from './card.ts';
+import { renderLicensee, type EmailBrand } from './licensee.ts';
 
 // Every email this business sends, by code. emails/catalogue.json lists the same codes with who gets each and why;
 // emails/check.mjs fails when the two differ or when a template leaves the brand theme.
 export type Vars = Record<string, string | number | null | undefined>;
 const v = (x: Vars, k: string, d = ''): string => (x[k] === null || x[k] === undefined || x[k] === '' ? d : String(x[k]));
+const lines = (s: string): string[] => s.split('\n').map((l) => l.trim()).filter(Boolean);
+const LICENCE_ROWS = (x: Vars): Array<[string, string]> => [['Invoice', v(x, 'number')], ['Business', v(x, 'business')], ['Period', v(x, 'period')], ['Send exactly', v(x, 'amount')], ['Network', v(x, 'network')], ['Due', v(x, 'due')]];
+const INVESTOR = 'You get this because you have access to the PiggyBank investor portal.';
+const LICENCE_NOTE = { p: 'The receiving address is on your business page. We never send an address by email, so a forged email cannot redirect your payment.' };
 
 export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
   lead_welcome: (x) => ({
-    category: 'transactional', subject: 'We got your message', preheader: 'A person from PiggyBank will reply by email.',
+    category: 'transactional', subject: 'We got your message', preheader: 'A person from PiggyBank will reply by email.', why: 'You get this because this address was entered in a form on our site.',
     blocks: [{ h: `Thanks${v(x, 'name') ? `, ${v(x, 'name')}` : ''}. We got your message.` },
       { p: 'A person on our team will reply to this address. Nothing else is needed from you right now.' },
       ...(v(x, 'bot_url') ? [{ p: 'Want an answer faster? Our team replies in Telegram first.' }, { button: { label: 'Open the bot', href: v(x, 'bot_url') } }] : []),
       { p: 'If you did not write to us, ignore this email. We will not write again.' }]
   }),
   game_prize: (x) => ({
-    category: 'transactional', subject: `Your prize: ${v(x, 'prize')}`, preheader: 'Keep this code. Show it to our team to use your prize.',
+    category: 'transactional', subject: `Your prize: ${v(x, 'prize')}`, preheader: 'Keep this code. Show it to our team to use your prize.', why: 'You get this because you won a prize in our game.',
     blocks: [{ h: `You won: ${v(x, 'prize')}` }, ...(v(x, 'detail') ? [{ p: v(x, 'detail') }] : []), { code: v(x, 'code') },
       { p: 'To use it, send this code to our team.' }, ...(v(x, 'bot_url') ? [{ button: { label: 'Send the code in Telegram', href: v(x, 'bot_url') } }] : [])]
   }),
   job_application_received: (x) => ({
-    category: 'transactional', subject: `We got your application: ${v(x, 'title')}`, preheader: 'Thanks for applying to PiggyBank.',
+    category: 'transactional', subject: `We got your application: ${v(x, 'title')}`, preheader: 'Thanks for applying to PiggyBank.', why: 'You get this because you applied for a role at PiggyBank.',
     blocks: [{ h: `Thanks for applying${v(x, 'name') ? `, ${v(x, 'name')}` : ''}.` }, { p: `We have your application for ${v(x, 'title')}. We read every one and reply by email.` },
-      { button: { label: 'See open roles', href: `${BRAND.site}/careers` } }]
+      { button: { label: 'See open roles', href: '/careers' } }]
   }),
   cardholder_magic_link: (x) => ({
-    category: 'transactional', subject: 'Your PiggyBank sign-in link', preheader: 'This link works once, for 20 minutes.',
+    category: 'transactional', safe: true, subject: 'Your PiggyBank sign-in link', preheader: 'This link works once, for 20 minutes.',
     blocks: [{ h: 'Sign in to your PiggyBank account' }, { p: 'Use the button below to sign in. The link works once and for 20 minutes.' }, { button: { label: 'Sign in', href: v(x, 'link') } },
       { p: 'If you did not ask for this, ignore this email. Nobody can sign in without the link.' }]
   }),
   cardholder_support_reply: (x) => ({
-    category: 'transactional', subject: 'A reply from PiggyBank support', preheader: v(x, 'body').slice(0, 90),
-    blocks: [{ h: 'We replied to your message' }, { p: v(x, 'body') }, { button: { label: 'Open your account', href: `${BRAND.site}/account` } }]
+    category: 'transactional', safe: true, subject: 'A reply from PiggyBank support', preheader: v(x, 'body').replace(/\s+/g, ' ').slice(0, 90),
+    blocks: [{ h: 'We replied to your message' }, { p: v(x, 'body') }, { button: { label: 'Open your account', href: '/account' } }]
   }),
   cardholder_security_notice: (x) => ({
-    category: 'transactional', subject: 'A change on your PiggyBank account', preheader: 'If this was you, nothing more is needed.',
+    category: 'transactional', safe: true, subject: 'A change on your PiggyBank account', preheader: 'If this was you, nothing more is needed.',
     blocks: [{ h: 'A security change on your account' }, { p: v(x, 'what', 'A sign-in setting of your account was changed.') },
-      { p: 'If this was you, nothing more is needed. If it was not, sign in with the email link and write to support from your account page.' }, { button: { label: 'Open your account', href: `${BRAND.site}/account` } }]
+      { p: 'If this was you, nothing more is needed. If it was not, sign in with the email link and write to support from your account page.' }, { button: { label: 'Open your account', href: '/account' } }]
   }),
   cardholder_email_change: (x) => ({
-    category: 'transactional', subject: 'Confirm your new email address', preheader: 'This link works once, for one hour.',
-    blocks: [{ h: 'Confirm this address for your PiggyBank account' }, { p: 'Use the button below to make this your account email. The link works once and for one hour. After it, you sign in with this address.' },
+    category: 'transactional', safe: true, subject: 'Confirm your new email address', preheader: 'This link works once, for one hour.',
+    blocks: [{ h: 'Confirm this address for your PiggyBank account' }, { p: 'Use the button below to make this your account email. The link works once and for one hour. For your safety the change then waits a day, and your old address can stop it.' },
       { button: { label: 'Confirm this address', href: v(x, 'link') } }, { p: 'If you did not ask for this, ignore this email. Nothing changes without the link.' }]
   }),
+  cardholder_email_hold: (x) => ({
+    category: 'transactional', safe: true, subject: 'Your PiggyBank email address is about to change', preheader: 'If this was not you, stop it now.',
+    blocks: [{ h: 'Your email address is about to change' }, { rows: [['New address', v(x, 'to')], ['It changes on', v(x, 'when')], ['Until then', 'Money actions wait']] },
+      { p: 'If this was you, nothing more is needed. If it was not, stop the change now. Every browser is then signed out.' }, { button: { label: 'Stop the change', href: v(x, 'link') } }]
+  }),
+  cardholder_pin_reset: (x) => ({
+    category: 'transactional', safe: true, subject: 'Reset your PiggyBank PIN', preheader: 'This link works once, for 30 minutes.',
+    blocks: [{ h: 'Choose a new PIN' }, { p: 'Use the button below in the browser where you are signed in. The link works once and for 30 minutes. After a new PIN, money actions wait for your safety.' },
+      { button: { label: 'Choose a new PIN', href: v(x, 'link') } }, { p: 'If you did not ask for this, ignore this email. Your PIN stays as it is.' }]
+  }),
+  concierge_payment_extra: (x) => ({
+    category: 'transactional', safe: true, subject: 'We received a payment we did not expect', preheader: 'Our team will put it right with you.',
+    blocks: [{ h: 'We received a payment we did not expect' }, { p: `A payment for ${v(x, 'offer')} arrived, but ${v(x, 'why')}.` },
+      { p: 'Our team was told and will put it right with you. There is no need to send anything else.' }, { button: { label: 'Open your requests', href: '/account/concierge' } }]
+  }),
   concierge_quote_reminder: (x) => ({
-    category: 'transactional', subject: `Your price for ${v(x, 'offer')} runs out soon`, preheader: `About ${v(x, 'minutes')} minutes are left to pay.`,
+    category: 'transactional', safe: true, subject: `Your price for ${v(x, 'offer')} runs out soon`, preheader: `About ${v(x, 'minutes')} minutes are left to pay.`,
     blocks: [{ h: 'Your quote runs out soon' }, { p: `About ${v(x, 'minutes')} minutes are left to pay for ${v(x, 'offer')}. After that the quote closes and you can ask again.` },
-      { p: 'The amount and the receiving address are on your account page. We never send an address by email.' }, { button: { label: 'Open your requests', href: `${BRAND.site}/account/concierge` } }]
+      { p: 'The amount and the receiving address are on your account page. We never send an address by email.' }, { button: { label: 'Open your requests', href: '/account/concierge' } }]
   }),
   business_request_waiting: (x) => ({
-    category: 'transactional', subject: `A request is waiting: ${v(x, 'offer')}`, preheader: 'A cardholder is waiting for your price.',
+    category: 'transactional', safe: true, subject: `A request is waiting: ${v(x, 'offer')}`, preheader: 'A cardholder is waiting for your price.',
     blocks: [{ h: 'A cardholder is waiting for your answer' }, { p: `A request for ${v(x, 'offer')} at ${v(x, 'business')} has no answer yet. Send a price or decline it.` },
-      { button: { label: 'Open your business page', href: `${BRAND.site}/account/business` } }]
+      { button: { label: 'Open your business page', href: '/account/business' } }]
   }),
   review_request: (x) => ({
-    category: 'transactional', subject: `How was ${v(x, 'offer')}?`, preheader: 'Two minutes: stars and a few words.',
+    category: 'transactional', safe: true, subject: `How was ${v(x, 'offer')}?`, preheader: 'Two minutes: stars and a few words.',
     blocks: [{ h: 'How did it go?' }, { p: `You paid for ${v(x, 'offer')} a few days ago. Tell other cardholders how it went: stars and a few words, in your own words.` },
-      { p: 'Good or bad, we show reviews as they are written. A person reads each one first.' }, { button: { label: 'Write a review', href: `${BRAND.site}/account/concierge` } }]
+      { p: 'Good or bad, we show reviews as they are written. A person reads each one first.' }, { button: { label: 'Write a review', href: '/account/concierge' } }]
   }),
+  campaign_test: (x) => ({ ...TEMPLATES.marketing_campaign!(x), category: 'staff', subject: `Test: ${v(x, 'subject', 'campaign')}`.slice(0, 90) }),
   marketing_campaign: (x) => ({
     category: 'marketing', subject: v(x, 'subject', 'News from PiggyBank'), preheader: v(x, 'heading'),
-    blocks: [{ h: v(x, 'heading') }, ...v(x, 'body').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).slice(0, 12).map((p) => ({ p })),
+    blocks: [{ h: v(x, 'heading') }, ...paragraphs(v(x, 'body')).slice(0, 12).map((p) => ({ p })),
       ...(v(x, 'promo_code') ? [{ p: 'Your code. Add it to a concierge request before the business sends its price:' }, { code: v(x, 'promo_code') }] : []),
-      ...(v(x, 'button_label') && v(x, 'button_path') ? [{ button: { label: v(x, 'button_label'), href: `${BRAND.site}${v(x, 'button_path')}` } }] : [])]
+      ...(v(x, 'button_label') && v(x, 'button_path') ? [{ button: { label: v(x, 'button_label'), href: v(x, 'button_path') } }] : [])]
   }),
   concierge_quote: (x) => ({
-    category: 'transactional', subject: `Your price for ${v(x, 'offer')}`, preheader: 'Open your account to see where to send the payment.',
-    blocks: [{ h: 'The business answered your request' }, { p: `${v(x, 'offer')}: send exactly ${v(x, 'amount')} on ${v(x, 'network')}. The exact amount is how we match your payment.` },
-      { p: 'The receiving address is on your account page. We never send an address by email, so a forged email cannot redirect your payment.' }, { button: { label: 'Open your requests', href: `${BRAND.site}/account/concierge` } }]
+    category: 'transactional', safe: true, subject: `Your price for ${v(x, 'offer')}`, preheader: 'Open your account to see where to send the payment.',
+    blocks: [{ h: 'The business answered your request' }, { p: 'Send exactly this amount. The exact amount is how we match your payment.' },
+      { rows: [['For', v(x, 'offer')], ['Send exactly', v(x, 'amount')], ['Network', v(x, 'network')]] },
+      { p: 'The receiving address is on your account page. We never send an address by email, so a forged email cannot redirect your payment.' }, { button: { label: 'Open your requests', href: '/account/concierge' } }]
   }),
   concierge_paid: (x) => ({
-    category: 'transactional', subject: `Payment received: ${v(x, 'offer')}`, preheader: 'Your order is paid.',
-    blocks: [{ h: 'Your payment arrived' }, { p: `We matched your payment for ${v(x, 'offer')}. The business has your order.` }, { button: { label: 'Open your requests', href: `${BRAND.site}/account/concierge` } }]
+    category: 'transactional', safe: true, subject: `Payment received: ${v(x, 'offer')}`, preheader: 'Your order is paid.',
+    blocks: [{ h: 'Your payment arrived' }, { p: `We matched your payment for ${v(x, 'offer')}. The business has your order.` }, { button: { label: 'Open your requests', href: '/account/concierge' } }]
+  }),
+  interview_invite: (x) => ({
+    category: 'transactional', subject: `Your interview with PiggyBank: ${v(x, 'when')}`, preheader: 'The time, the place and what to do next.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}, we would like to meet you` }, { p: `Role: ${v(x, 'role')}. When: ${v(x, 'when')}. It takes about ${v(x, 'minutes')} minutes.` }, { p: `Where: ${v(x, 'place')}` },
+      { p: 'If the time does not work for you, answer this email with two times that do. If you got an earlier email with another time, this one replaces it.' }]
+  }),
+  interview_cancelled: (x) => ({
+    category: 'transactional', subject: 'Your interview with PiggyBank is cancelled', preheader: 'The interview does not take place.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}` }, { p: `The interview for ${v(x, 'role')} on ${v(x, 'when')} does not take place. If we plan a new time, you get a new email.` }, { p: 'Thank you for your interest in PiggyBank.' }]
+  }),
+  sign_request: (x) => ({
+    category: 'transactional', subject: `Please read and sign: ${v(x, 'title')}`, preheader: 'Read the document and sign it on our site.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}, a document is ready for you` }, { p: `${v(x, 'title')}. Read it in full, then type your name to sign. The link is yours alone and works for 14 days.` }, { button: { label: 'Read and sign', href: v(x, 'link') } },
+      { p: 'We never ask for a card number, a PIN or a recovery phrase in a document. If you did not expect this email, tell us before you open the link.' }]
   }),
   staff_invite: (x) => ({
     category: 'staff', subject: 'Your PiggyBank team sign-in', preheader: 'Set up your sign-in and your authenticator app.',
     blocks: [{ h: `Welcome to the team, ${v(x, 'name', 'there')}.` }, { p: 'Your first password comes from the person who invited you, never by email. Sign in, then scan the code with an authenticator app and save your recovery codes.' },
-      { button: { label: 'Sign in', href: `${BRAND.site}/sign-in` } }]
+      { button: { label: 'Sign in', href: '/sign-in' } }]
   }),
   staff_daily_digest: (x) => ({
     category: 'staff', subject: 'PiggyBank today: what is open', preheader: `${v(x, 'todos', '0')} to-dos, ${v(x, 'support', '0')} cardholders waiting.`,
-    blocks: [{ h: 'What is open today' }, { p: `To-dos: ${v(x, 'todos', '0')}. Leads without an owner: ${v(x, 'leads', '0')}. Cardholders waiting for a reply: ${v(x, 'support', '0')}. Concierge requests without a price: ${v(x, 'requests', '0')}.` },
-      { button: { label: 'Open the portal', href: `${BRAND.site}/staff` } }]
+    blocks: [{ h: 'What is open today' }, { rows: [['To-dos', v(x, 'todos', '0')], ['Leads without an owner', v(x, 'leads', '0')], ['Cardholders waiting for a reply', v(x, 'support', '0')], ['Concierge requests without a price', v(x, 'requests', '0')]] },
+      ...(v(x, 'items') ? [{ p: 'Waiting longest:' }, { list: lines(v(x, 'items')) }] : []),
+      { button: { label: 'Open the portal', href: '/staff' } }]
   }),
   staff_site_alert: (x) => ({
     category: 'staff', subject: 'PiggyBank needs attention', preheader: v(x, 'note', 'Something on the site is stuck.'),
-    blocks: [{ h: 'Something on the site is stuck' }, { p: v(x, 'note', 'The health check found a problem.') }, { button: { label: 'Open the health page', href: `${BRAND.site}/admin/health` } }]
+    blocks: [{ h: 'Something on the site is stuck' }, { p: v(x, 'note', 'The health check found a problem.') }, { button: { label: 'Open the health page', href: '/admin/health' } }]
   }),
   staff_site_recovered: () => ({
     category: 'staff', subject: 'PiggyBank is healthy again', preheader: 'The health check passes again.',
-    blocks: [{ h: 'All clear' }, { p: 'The health check passes again. Nothing more to do.' }, { button: { label: 'Open the health page', href: `${BRAND.site}/admin/health` } }]
+    blocks: [{ h: 'All clear' }, { p: 'The health check passes again. Nothing more to do.' }, { button: { label: 'Open the health page', href: '/admin/health' } }]
   }),
   cardholder_digest: (x) => ({
-    category: 'transactional', subject: `Your PiggyBank updates: ${v(x, 'count')} new`, preheader: 'The updates you chose to receive in one email.',
-    blocks: [{ h: `${v(x, 'count')} new updates` }, { p: v(x, 'titles', 'Open your account to read them.') }, { p: 'You chose a digest. Security notices, prices and payments always reach you straight away.' },
-      { button: { label: 'Open your updates', href: `${BRAND.site}/account/updates` } }]
+    category: 'transactional', safe: true, subject: `Your PiggyBank updates: ${v(x, 'count')} new`, preheader: 'The updates you chose to receive in one email.',
+    blocks: [{ h: v(x, 'count') === '1' ? '1 new update' : `${v(x, 'count')} new updates` }, ...(v(x, 'titles') ? [{ list: lines(v(x, 'titles')) }] : [{ p: 'Open your account to read them.' }]), { p: 'You chose a digest. Security notices, prices and payments always reach you straight away.' },
+      { button: { label: 'Open your updates', href: '/account/updates' } }]
   }),
   staff_ledger_statement: (x) => ({
     category: 'staff', subject: `Books for ${v(x, 'month')}: ready to review`, preheader: 'The month has ended. Review it, then close it.',
-    blocks: [{ h: `${v(x, 'month')} is ready to review` }, { p: `Revenue ${v(x, 'revenue')}, expenses ${v(x, 'expenses')}, net ${v(x, 'net')} (${v(x, 'currency', 'CAD')}).` },
-      { p: 'Look over the GST/HST return and what is owed to partners, then close the month so it cannot change.' }, { button: { label: 'Open Accounting', href: `${BRAND.site}/admin/accounting` } }]
+    blocks: [{ h: `${v(x, 'month')} is ready to review` }, { rows: [['Revenue', v(x, 'revenue')], ['Expenses', v(x, 'expenses')], ['Net', v(x, 'net')], ['Currency', v(x, 'currency', 'CAD')]] },
+      { p: 'Look over the GST/HST return and what is owed to partners, then close the month so it cannot change.' }, { button: { label: 'Open Accounting', href: '/admin/accounting' } }]
   }),
   staff_alert: (x) => ({
     category: 'staff', subject: v(x, 'title', 'Something needs the team').slice(0, 88), preheader: v(x, 'detail', 'Open it in the portal.').slice(0, 120),
     blocks: [{ h: v(x, 'title', 'Something needs the team') }, { p: v(x, 'detail', 'Open it in the portal for the details.') }, { p: 'It is also on your to-do list, as a push notice, and in the bot if your Telegram is linked.' },
-      { button: { label: 'Open it', href: `${BRAND.site}${/^\/[a-z0-9/?=&_.-]*$/.test(v(x, 'link')) ? v(x, 'link') : '/staff/todos'}` } }]
+      { button: { label: 'Open it', href: /^\/[a-z0-9/?=&_.-]*$/.test(v(x, 'link')) ? v(x, 'link') : '/staff/todos' } }]
   }),
   staff_job_failed: (x) => ({
     category: 'staff', subject: `A background job failed: ${v(x, 'job')}`, preheader: 'It will run again on the next minute.',
     blocks: [{ h: `The job "${v(x, 'job')}" failed` }, { p: v(x, 'error', 'No detail was recorded.') }, { p: 'It runs again on the next minute. You get one email per failure, not one per minute.' },
-      { button: { label: 'Open the health page', href: `${BRAND.site}/admin/health` } }]
+      { button: { label: 'Open the health page', href: '/admin/health' } }]
   }),
   // The Admin's daily email (migration 0042): the staff emails held back since the last one, one line per kind.
   admin_digest: (x) => ({
     category: 'staff', subject: `Your PiggyBank daily summary: ${v(x, 'count', '0')} ${Number(v(x, 'count', '0')) === 1 ? 'update' : 'updates'}`, preheader: 'Nothing here needed you at once.',
     blocks: [{ h: 'Your daily summary' }, { p: `${v(x, 'name') ? `Hi ${v(x, 'name').split(/\s+/)[0]}, ` : ''}${v(x, 'count', '0')} ${Number(v(x, 'count', '0')) === 1 ? 'update' : 'updates'} since the last summary. Nothing here needed you at once.` },
-      ...v(x, 'lines').split('\n').filter(Boolean).map((l) => ({ p: l })), { p: 'Choose which emails come at once under Settings, Emails to you.' },
-      { button: { label: 'Open the Admin portal', href: `${BRAND.site}/admin` } }]
+      { list: lines(v(x, 'lines')) }, { p: 'Choose which emails come at once under Settings, Emails to you.' },
+      { button: { label: 'Open the Admin portal', href: '/admin' } }]
+  }),
+  // Licence invoices of a business that licenses the concierge.
+  licence_invoice: (x) => ({
+    category: 'transactional', safe: true, subject: `Licence invoice ${v(x, 'number')} for ${v(x, 'period')}`, preheader: `Due ${v(x, 'due')}.`,
+    blocks: [{ h: 'Your licence invoice' }, { rows: LICENCE_ROWS(x) }, LICENCE_NOTE, { button: { label: 'Pay the invoice', href: '/account/business' } }]
+  }),
+  licence_due: (x) => ({
+    category: 'transactional', safe: true, subject: `Licence invoice ${v(x, 'number')} is due ${v(x, 'due')}`, preheader: 'A short reminder.',
+    blocks: [{ h: `Your licence invoice is due ${v(x, 'due')}` }, { rows: LICENCE_ROWS(x) }, LICENCE_NOTE, { p: 'Already sent it? It shows as paid when the network confirms it.' }, { button: { label: 'Pay the invoice', href: '/account/business' } }]
+  }),
+  licence_overdue: (x) => ({
+    category: 'transactional', safe: true, subject: `Licence invoice ${v(x, 'number')} is overdue`, preheader: `It was due ${v(x, 'due')}.`,
+    blocks: [{ h: 'Your licence invoice is overdue' }, { rows: LICENCE_ROWS(x) }, LICENCE_NOTE, { p: 'Something wrong with the invoice? Reply to this email and a person looks at it with you.' }, { button: { label: 'Pay the invoice', href: '/account/business' } }]
+  }),
+  licence_paid: (x) => ({
+    category: 'transactional', safe: true, subject: `Paid: licence invoice ${v(x, 'number')}`, preheader: 'Thank you. Nothing more is needed.',
+    blocks: [{ h: 'Your licence invoice is paid' }, { rows: [['Invoice', v(x, 'number')], ['Business', v(x, 'business')], ['Period', v(x, 'period')], ['Paid', v(x, 'amount')], ['Network', v(x, 'network')]] }, { button: { label: 'Open your business page', href: '/account/business' } }]
+  }),
+  applicant_result: (x) => {
+    const yes = v(x, 'result') === 'interview' || v(x, 'result') === 'offer', title = v(x, 'title', 'the role');
+    return {
+      category: 'transactional', subject: `Your application: ${title}`, preheader: yes ? 'We would like to talk with you.' : 'Our answer, and thank you.', why: 'You get this because you applied for a role at PiggyBank.',
+      blocks: [{ h: `${v(x, 'name') ? `${v(x, 'name')}, ` : ''}${yes ? 'we would like to talk with you' : 'thank you for applying'}` },
+        { p: v(x, 'result') === 'offer' ? `We would like to offer you the role: ${title}. A person writes to you at this address with the details.` : yes ? `We read your application for ${title} and want to meet you. A person writes to you at this address to agree on a time.`
+          : `We read your application for ${title} and chose another person this time. We keep your application for a year at most. You are welcome to apply again.` },
+        ...(yes ? [{ p: 'We never ask an applicant for money, a card or a wallet.' }] : [{ button: { label: 'See open roles', href: '/careers' } }])]
+    };
+  },
+  // Status page updates by email: only to people who asked for them and confirmed the address.
+  status_confirm: (x) => ({
+    category: 'transactional', subject: 'Confirm status updates by email', preheader: 'One tap, then you hear about incidents.', why: 'You get this because this address was entered on our status page.',
+    blocks: [{ h: 'Confirm status updates' }, { p: 'Tap the button to get an email when we report an incident and when it is fixed. The link works for 2 days.' }, { button: { label: 'Confirm', href: v(x, 'link') } }, { p: 'If you did not ask for this, ignore this email. We will not write again.' }]
+  }),
+  status_incident: (x) => ({
+    category: 'transactional', subject: `Status: ${v(x, 'title')}`.slice(0, 88), preheader: v(x, 'state'), why: 'You get this because you asked for status updates by email.', unsubscribeUrl: v(x, 'stop_link') || undefined, unsubscribeLabel: 'Stop these emails',
+    blocks: [{ h: v(x, 'title') }, { rows: [['Now', v(x, 'state')], ['Affects', v(x, 'component')], ['When', v(x, 'at')]] }, { p: v(x, 'body') }, { button: { label: 'Open the status page', href: '/status' } }]
+  }),
+  // Account deletion: asked, stopped, done.
+  account_deletion_asked: (x) => ({
+    category: 'transactional', safe: true, subject: `Your account will be deleted on ${v(x, 'date')}`, preheader: `You can stop it until ${v(x, 'date')}.`,
+    blocks: [{ h: 'We got your request to delete your account' }, { rows: [['Deleted on', v(x, 'date')], ['Until then', 'You can stop it']] }, { p: 'On that date your cards end and your personal details are erased for good: your email, your Telegram link, messages, addresses, devices and wallet addresses.' },
+      { p: 'We keep only the money records we must keep, without your name or contact details.' }, { button: { label: 'Stop the deletion', href: '/account/delete' } }, { p: 'If you did not ask for this, stop it now and message support.' }]
+  }),
+  account_deletion_cancelled: () => ({
+    category: 'transactional', safe: true, subject: 'Your account stays open', preheader: 'The deletion is stopped.',
+    blocks: [{ h: 'Your account stays open' }, { p: 'The deletion is stopped. Nothing was erased, and your card, your balance and your points are as they were.' }, { button: { label: 'Open your account', href: '/account' } }]
+  }),
+  account_deletion_done: () => ({
+    category: 'transactional', subject: 'Your PiggyBank account is deleted', preheader: 'Your personal details are erased.', why: 'You get this once, because you asked us to delete your account.',
+    blocks: [{ h: 'Your account is deleted' }, { p: 'Your personal details are erased, and your cards are closed. This is the last email from us: we removed this address too.' }, { p: 'We kept only the money records we must keep. They hold no name, no email and no Telegram link.' }, { p: 'You can open a new account at any time.' }]
+  }),
+  // The investor portal (src/server/investor.ts renders the kit's three emails with these).
+  investor_sign_in: (x) => ({
+    category: 'transactional', subject: 'Your sign-in link for the PiggyBank investor portal', preheader: 'The link works once, for 30 minutes.', why: INVESTOR,
+    blocks: [{ h: 'Sign in to your investor portal' }, { p: 'Use the button to sign in. The link works once and for 30 minutes.' }, { button: { label: 'Sign in', href: v(x, 'link') } }, { p: 'If you did not ask for it, ignore this email. Nobody can sign in without the link.' }]
+  }),
+  investor_invite: (x) => ({
+    category: 'transactional', subject: 'Your PiggyBank investor portal is ready', preheader: 'Your documents and updates in one place.', why: INVESTOR,
+    blocks: [{ h: 'Your investor portal is ready' }, { p: `Hello ${v(x, 'name', 'there')}, your portal has these documents, and we email you when one is added or updated:` }, { list: ['The business plan', 'The financial forecast', 'The pitch deck and the feature decks', 'What each release added'] },
+      { button: { label: 'Open my portal', href: v(x, 'link') } }, { p: 'The button signs you in. It works once, for 3 days. After that, ask for a new link on the sign-in page.' }]
+  }),
+  investor_document_updated: (x) => ({
+    category: 'transactional', subject: `${v(x, 'version') === '1' ? 'New document' : 'New version'}: ${v(x, 'title')}`.slice(0, 88), preheader: `${v(x, 'section')}, version ${v(x, 'version')}.`, why: INVESTOR,
+    blocks: [{ h: `${v(x, 'version') === '1' ? 'New document' : 'New version'}: ${v(x, 'title')}` }, { rows: [['Document', v(x, 'title')], ['Section', v(x, 'section')], ['Version', v(x, 'version')], ['Updated', v(x, 'date')]] },
+      { button: { label: 'Open the document', href: v(x, 'link') } }, { p: 'Documents open through a private link that works for 5 minutes.' }]
   })
 };
 
 Object.assign(TEMPLATES, CARD_TEMPLATES);
 
-export function renderEmail(code: string, vars: Vars, facts: BrandFacts = {}, unsubscribeUrl?: string): Rendered & { category: Mail['category'] } {
+export function renderEmail(code: string, vars: Vars, facts: BrandFacts = {}, unsubscribeUrl?: string, brand?: EmailBrand | null): Rendered & { category: Mail['category'] } {
   const t = TEMPLATES[code];
   if (!t) throw new Error(`unknown email code: ${code}`);
   const m = t(vars);
-  return { ...render({ ...m, unsubscribeUrl: m.category === 'marketing' ? unsubscribeUrl : undefined }, facts), category: m.category };
+  if (brand) return { ...renderLicensee(m, brand), category: m.category };
+  return { ...render({ ...m, unsubscribeUrl: m.category === 'marketing' ? unsubscribeUrl : m.unsubscribeUrl }, facts), category: m.category };
 }

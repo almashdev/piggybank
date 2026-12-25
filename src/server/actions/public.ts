@@ -2,9 +2,9 @@
 import { pageField } from '@almash/kit/track';
 import { headers } from 'next/headers';
 import { call, dbMessage } from '@/lib/db/repo';
-import { formGuard as guard } from '../form-guard';
+import { CHECK_FAILED, formGuard as guard } from '../form-guard';
 import { ipHash } from '@/lib/server/session';
-import { dailyKey, visitorId } from '../public';
+import { dailyKey, statusSubUrl, visitorId } from '../public';
 import { queueEmail } from '../mail';
 import { refAttach } from '../referral';
 import type { FormState } from '@/components/client';
@@ -15,7 +15,7 @@ const ctx = async (fd: FormData) => ({ vid: (await visitorId()) ?? (await dailyK
 
 export async function leadAction(_: FormState, fd: FormData): Promise<FormState> {
   const bad = await guard(fd);
-  if (bad) return { error: bad };
+  if (bad) return { error: bad, bot: bad === CHECK_FAILED };
   try {
     const r = await call<{ lead_id: string; created: boolean; email: string }>('lead_capture', { p: {
       ...(await ctx(fd)), email: String(fd.get('email') ?? ''), name: String(fd.get('name') ?? ''), message: String(fd.get('message') ?? ''),
@@ -28,7 +28,7 @@ export async function leadAction(_: FormState, fd: FormData): Promise<FormState>
 
 export async function applyAction(_: FormState, fd: FormData): Promise<FormState> {
   const bad = await guard(fd);
-  if (bad) return { error: bad };
+  if (bad) return { error: bad, bot: bad === CHECK_FAILED };
   try {
     const r = await call<{ created: boolean; title: string; email: string; name?: string }>('job_apply', { p: {
       ip_key: await ipHash(), slug: String(fd.get('slug') ?? ''), name: String(fd.get('name') ?? ''), email: String(fd.get('email') ?? ''),
@@ -40,11 +40,20 @@ export async function applyAction(_: FormState, fd: FormData): Promise<FormState
 
 export async function playAction(_: FormState, fd: FormData): Promise<FormState> {
   const bad = await guard(fd);
-  if (bad) return { error: bad };
+  if (bad) return { error: bad, bot: bad === CHECK_FAILED };
   try {
     const r = await call<{ again: boolean; prize: string; detail: string | null; code: string; email: string }>('game_play', { p: {
       ...(await ctx(fd)), email: String(fd.get('email') ?? ''), consent_marketing: fd.get('consent_marketing') === 'on' } });
     if (!r.again) await queueEmail('game_prize', r.email, { prize: r.prize, detail: r.detail, code: r.code }, `prize:${r.code}`);
     return { ok: `${r.again ? 'You already played. Your prize' : 'You won'}: ${r.prize}. We emailed the code too.`, code: r.code, ...(r.again ? {} : { prize: r.prize }) };
   } catch (e) { return { error: dbMessage(e) }; }
+}
+
+/** Status updates by email: the address counts only after the link in the first email. The answer never says whether it was on the list. */
+export async function statusSubAction(_: FormState, fd: FormData): Promise<FormState> {
+  const bad = await guard(fd);
+  if (bad) return { error: bad };
+  const email = String(fd.get('email') ?? '').trim().toLowerCase();
+  try { if (await call<boolean>('status_sub_ask', { p_email: email })) await queueEmail('status_confirm', email, { link: statusSubUrl(email, 'confirm') }); } catch (e) { return { error: dbMessage(e) }; }
+  return { ok: 'Check your email. Open the link in it to start the updates.' };
 }

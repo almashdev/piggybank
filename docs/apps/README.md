@@ -1,36 +1,113 @@
-# The PiggyBank apps (R2A): what is prepared, what is left
+# The PiggyBank app
 
-One app for iPhone and Android, a Capacitor shell that opens `piggybank.cards/app`. Bundle and package id
-`cards.piggybank.app`. Published only from PiggyBank's own Apple and Google developer accounts.
-
-## Prepared in this repository
+One app for iPhone, iPad and Android: `apps/piggybank-native` (Expo, React Native). Bundle and package id
+`cards.piggybank.app`. It is published only from PiggyBank's own Apple and Google developer accounts.
 
 | Piece | Where |
 |---|---|
-| App config (id, name, dark colours, status bar, splash, push presentation, allowed navigation) | `apps/piggybank/capacitor.config.ts` |
-| Plugins list (push, biometric unlock, app links, share, haptics, network, preferences, splash, status bar) | `apps/piggybank/package.json` |
-| The bundled fallback and offline screens | `apps/piggybank/www/` |
-| Store listing drafts for both stores, written for PiggyBank | `apps/piggybank/store/` |
-| `/app`: sends a signed-in cardholder to the account, a team member to the portal, others to the home page | `src/app/app/route.ts` |
-| Universal links and app links files, served once the ids exist | `src/app/.well-known/*`, `src/lib/native/shell.ts` |
-| The site recognises the app by its user agent token | `src/lib/native/shell.ts` (unit tested against the app config) |
+| The app, its screens and its tests | `apps/piggybank-native` (README there) |
+| The server side the app talks to (`/api/m/v1`) | `src/server/mobile*.ts`, `src/app/api/m` |
+| Every site page and its app screen | `apps/piggybank-native/parity.json`, checked in CI |
+| Link files for the two stores | `src/app/.well-known/*`, `src/lib/native/shell.ts` |
+| Pictures of every screen, the tap test and the crash test | `apps/piggybank-native/scripts/render` (README there) |
+| The real app on Simulators, signed in as every person | the workflow `apps-native-look`, `apps/piggybank-native/scripts/sim` |
+| Pictures of the sample build on Simulators and an emulator | the workflow `apps-native-shots`, `apps/piggybank-native/scripts/shots` |
+| The store pack: words in English and French, icons, pictures, review notes, privacy answers | `apps/piggybank-native/store` |
+| The demo account for the store review | `apps/piggybank-native/scripts/demo-account.mjs` |
+| How to build and send it, and what the owner does first | `docs/apps/native-publish.md` |
+| Retired first shell | `apps/piggybank` (README there) |
 
-Decision: no camera and no location permission. This brand never asks for a document or a photo, and a permission
-the app does not use is a common reason for a store rejection.
+## Switches
 
-## Left to do (needs accounts, a Mac runner or devices)
+`extra.flags` in `apps/piggybank-native/app.json`:
 
-1. Icons, splash and store graphics from the brand mark (the final logo is not in this repository yet).
-2. `npm install` in `apps/piggybank`, `npx cap add ios`, `npx cap add android`, then the native setup script (entitlements for push and universal links, Android manifest app links, the alert icon and channel). The platform's script was not copied yet: its permission texts are written for another business and must be rewritten, not renamed.
-3. Push: a Firebase project in a PiggyBank Google account, the APNs key, a `push_token` table and the five topics (card status, transaction, top-up received, concierge order, support reply), and the senders in the tick.
-4. Biometric unlock in the account pages (the plugin is listed; the gate in the site is not written).
-5. The `apps.yml` workflow: signed builds to TestFlight and the Play internal track (needs the signing keys as GitHub secrets).
-6. Set `APPLE_TEAM_ID` and `ANDROID_CERT_SHA256` on the server so the two link files are served.
-7. Review of the listing against the issuer agreement and Apple guidelines 3.1.5 and 5.1, then submit.
+| Flag | Now | What it does |
+|---|---|---|
+| `tier_buy_ios` | off | Buying a tier on iPhone and iPad. Apple may ask for its own payment system for this, so people buy it on the website or in the bot. |
+| `game_ios` | off | The prize game on iPhone and iPad. It needs official rules first (`store/prize-game.md`). |
+| `telegram_sign_in_ios` | on | Sign in with Telegram on iPhone and iPad, beside email. |
 
-## Owner steps
+The server setting `APP_ANDROID_ALERT_BUTTONS=1` adds buttons to Android alerts; leave it off until
+a signed Android build has shown them.
 
-D-U-N-S number for the PiggyBank company; Apple Developer Program (organisation) and Google Play Console
-(organisation) in PiggyBank's own name; an App Store Connect API key and a Play service account; a PiggyBank Google
-account for Firebase. If a store refuses a card app without identity checks, Android ships as a direct download from
-the site and iPhone stays the installable web app (OPEN_QUESTIONS 6).
+## Outside the app
+
+The kit's `glance` parts (`apps/piggybank-native/src/glance.ts`, `src/widgets`) draw them; the words come from `src/server/glance-view.ts` and the facts from `app.glance_facts` (migration 0093).
+
+| Part | What it shows |
+|---|---|
+| Widget: iPhone Home and Lock Screen, Android Home Screen | A cardholder: what waits for them, then a top-up, a card in the post or in the making. Support and Admins: people who wait, to-dos, leads, approvals. Growth: posts that need work. |
+| Card: Lock Screen and Dynamic Island (iPhone, iOS 17.2 to start it with the app closed) | One top-up, from the first confirmation to credited, on hold, or going back. The minute tick sends each change. |
+| Menu on the app icon | Four pages by role (`src/quick.ts`) |
+| Alerts | Every event and the page it opens: `docs/notifications/map.json`, checked by `scripts/check.sh` |
+
+Never a balance, an amount, a name, a coin or an address: the site has no such words to send, and a test proves it. A physical card
+in the post has no Lock Screen card: its steps take days and Apple ends such a card after 8 hours. A phone where somebody else signs
+in, or where the person signs out, loses the widget's words, the card and the waiting alerts. A session ended from another device
+clears the card within a minute and the widget at the next moment the app wakes.
+
+## Every window size
+
+The app reads the size of its window and the edges the phone keeps for itself, never the kind of device (`src/ui/frame.ts`):
+
+| Window | Tabs | Pages |
+|---|---|---|
+| Phones, a folded iPhone Duo, an open one held tall, an app beside another | a bar at the bottom | one column |
+| An open iPhone Duo held wide, an iPad | a column of icons at the left | a list, and what was chosen beside it |
+| A phone on its side | a column of icons at the left | one column |
+| An iPad held wide | a side bar with names | a list, and what was chosen beside it |
+
+On an open iPhone Duo the line between the two halves lies on the fold, and sheets and sign-in stand in the right half.
+Folding, opening or turning the phone keeps the page, the place in it, typed words and an open sheet. One limit: a page that
+was opened while the phone was folded keeps the full width when the phone opens, so that nothing on it is lost.
+
+## The sample build
+
+`PB_DEMO=1` makes a build that needs no server and no account: it is signed in to every portal, answers from
+`src/demo/answers.json` (made-up people, recorded from the sample database) and refuses every change in words. It is for
+pictures only. `metro.config.js` leaves the answers out of every other build and stops a store build that asks for them, and
+`src/demo.test.ts` checks both. Record the answers again after a screen asks for something new: `run.mjs record`, then
+`run.mjs links` (`scripts/render/README.md`).
+
+The workflow `apps-native-shots` (started by hand, no secrets, read only) builds it and takes pictures:
+
+- `shots-duo`: folded, scrolled, opened with the same page up, open wide, half open, open tall, large text.
+- `shots-iphone`, `shots-ipad`: tall and large text. Apple's tools cannot turn these Simulators, so their wide layouts are checked in the browser render.
+- `shots-android`: a phone, an open folding phone and a tablet, from a release build, which also proves the Android shrinker rules.
+
+It fails when the app stopped, a link did not open or a picture is missing; `result.json` in each folder says which. The Macs
+are the same as below.
+
+## Looking at the real app, signed in
+
+The workflow `apps-native-look` runs the real app against a real copy of the site on the same Mac, with the made-up people of
+the smoke test. It never talks to the live site and holds no secret. Start it by hand from `main`:
+
+```
+gh workflow run apps-native-look.yml --ref main -f devices=all -f only=
+```
+
+- `devices`: `all`, `iphone and ipad` or `duo`. iPhone and iPad run on `macos-26`. The iPhone Duo needs Xcode 27.1 or newer: the
+  repository variable `APPLE_RUNNER`, or the label `xcode-27`. That Mac is scarce, and a job that waits about 15 minutes for it is
+  dropped: start the Duo again alone with `devices=duo`. The other devices do not wait for it.
+- `only`: people with commas, empty for all: `visitor`, `partner`, `cardholder`, `business`, `investor`, `owner`, `admin`,
+  `support`, `growth`, `by-hand`.
+
+A Linux job builds the site, fills it with the smoke test's people and keeps the database as a file (`demo-site`). Each Mac
+starts Postgres and that site (`stack.mjs`). For each person the app starts signed in, a finger moves the page, presses every tab
+and changes the portal, and the inner pages open by their links. `by-hand` signs in the way a person does: a cardholder with a
+one-time link, a team member by typing email, password and a recovery code.
+
+What comes back, one artifact for each device (`look-iphone`, `look-ipad`, `look-duo`): `<person>-<shape>-<page>.png`,
+`<person>-video.mp4` and `result.json` with every fault. A run fails when the app stopped, a page shows an error, a tab was not
+found or a picture is missing; the pictures come back all the same. The tool that touches the iPhone and iPad (AXe) is pinned by
+its hash. When it does not work on a Mac, the run says so once and still opens the pages by link.
+
+Only the Mac that builds for the Simulator changes the app's start page and server address (`prepare.mjs`, which refuses to run
+in a store build). `src/sim.test.ts` checks that. Before a change to these scripts goes to `main`, rehearse it on Linux:
+`scripts/sim/rehearse.mjs` runs the same `look.mjs` against the browser render, with stand-ins for Apple's tools.
+
+## If a store says no
+
+If a store refuses a card app without identity checks, Android ships as a direct download from the site and iPhone keeps the
+website on the home screen (OPEN_QUESTIONS 6).

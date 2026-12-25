@@ -1,0 +1,6 @@
+{ "id": "pb-dispute-update", "title": "Move a dispute along", "summary": "Set the status of a dispute and tell the cardholder in one line.", "who": ["admin", "super_admin", "support"], "start": "/staff/disputes",
+  "steps": [
+    {"id": "open", "text": "Open Disputes. The open ones are listed with their deadline.", "on": "/staff/disputes", "href": "/staff/disputes", "done": {"route": "/staff/disputes"}, "skipIfDone": true},
+    {"id": "status", "target": "dispute-status", "text": "Choose the status the card network gave.", "on": "/staff/disputes", "done": {"clicked": "dispute-status"}},
+    {"id": "note", "target": "dispute-note", "text": "Write one plain line. The cardholder reads it. Then press Update.", "on": "/staff/disputes", "done": {"filled": "dispute-note"}}
+  ] }

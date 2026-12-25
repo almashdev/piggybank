@@ -1,0 +1,2 @@
+// Answers a question box with its first real choice, and remembers what was asked: window.__alerts.
+export default { alert(title, body, buttons = []) { (globalThis.__alerts = globalThis.__alerts || []).push([title, body, buttons.map((b) => b.text)]); const b = globalThis.__answer === 'cancel' ? buttons.find((x) => x.style === 'cancel') : buttons.find((x) => x.style !== 'cancel'); setTimeout(() => b && b.onPress && b.onPress(), 20); } };

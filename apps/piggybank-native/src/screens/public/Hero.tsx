@@ -1,24 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
-import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
+import { radius, space, type, useTheme } from '../../ui/theme';
 import type { ChatLine } from '../../blocks';
+import { CardFace } from '../account/parts';
 
-// The home hero of the site: the logo that draws itself, the pink card that floats, and the chat that plays line by line
+const SAMPLE = { design: 'standard', colour: 'pink', nickname: 'Your card', last4: null, exp: null, status: 'active', kind: 'virtual', vault_number: null } as const;
+
+// The home hero of the site: the pink card that floats, and the chat that plays line by line
 // (0.5 s, then 0.75 s a line). Reduced motion shows everything at once.
-function Logo() {
-  const { c, reduce } = useTheme();
-  const a = useRef(new Animated.Value(reduce ? 1 : 0)).current;
-  useEffect(() => { if (!reduce) Animated.timing(a, { toValue: 1, duration: 720, delay: 150, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: true }).start(); }, [a, reduce]);
-  const st = { opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] };
-  return (
-    <Animated.View accessibilityElementsHidden style={[{ width: 56, height: 56 }, st]}>
-      <View style={{ position: 'absolute', left: 6, top: 14, width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: c.ink }} />
-      <View style={{ position: 'absolute', left: 32, top: 2, width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: c.accent }} />
-      <View style={{ position: 'absolute', left: 18, top: 32, width: 12, height: 8, borderRadius: 6, borderWidth: 2, borderColor: c.ink2 }} />
-    </Animated.View>
-  );
-}
-
 function Msg({ m, i }: { m: ChatLine; i: number }) {
   const { c, reduce } = useTheme();
   const v = useRef(new Animated.Value(reduce ? 1 : 0)).current;
@@ -43,15 +32,10 @@ export function Hero({ chat }: { chat: ChatLine[] }) {
     return () => l.stop();
   }, [float, reduce]);
   return (
-    <View style={{ gap: space.l }}>
-      <Logo />
-      <View style={{ height: 150, alignItems: 'flex-end' }} accessibilityElementsHidden>
-        <Animated.View style={{ width: 220, aspectRatio: 1.586, borderRadius: 18, padding: 14, justifyContent: 'space-between', backgroundColor: '#D81B78', borderWidth: 1, borderColor: c.ink, transform: [{ rotate: float.interpolate({ inputRange: [0, 1], outputRange: ['7deg', '3deg'] }) }, { translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) }] }}>
-          <View style={{ width: 34, height: 25, borderRadius: 6, backgroundColor: c.accent }} />
-          <View style={{ position: 'absolute', right: 16, top: 14, width: 26, height: 26, borderRadius: 13, borderWidth: 3, borderColor: 'rgba(255,255,255,0.85)' }} />
-          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 17 }}>PiggyBank</Text>
-        </Animated.View>
-      </View>
+    <View style={{ gap: space.xl }}>
+      <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: '78%', maxWidth: 320, alignSelf: 'center', marginVertical: space.l, transform: [{ rotate: float.interpolate({ inputRange: [0, 1], outputRange: ['-5deg', '-2deg'] }) }, { translateY: float.interpolate({ inputRange: [0, 1], outputRange: [0, -8] }) }] }}>
+        <CardFace c={SAMPLE} />
+      </Animated.View>
       <View style={{ backgroundColor: c.card, borderWidth: 1, borderColor: c.line, borderRadius: radius.outer + 6, padding: space.l, gap: 10 }} accessibilityLabel="A sample chat with the PiggyBank bot">
         {chat.map((m, i) => <Msg key={i} m={m} i={i} />)}
       </View>

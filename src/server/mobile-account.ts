@@ -3,20 +3,25 @@ import { createHash } from 'node:crypto';
 import { checkUpload, storageKey } from '@almash/kit/src/security/upload.ts';
 import { call } from '@/lib/db/repo';
 import { signSid } from '@/lib/auth/cookie';
-import { burnPasswordCheck, hashPassword, passwordOk, verifyPassword } from '@/lib/auth/password';
+import { burnPasswordCheck, verifyPassword } from '@/lib/auth/password';
+import { holderRecoveryCode } from '@/lib/auth/recovery';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import { botLink } from '@/integrations/telegram';
 import { addressFrom, sealAddress } from '@/features/card/address';
 import { statementCsv, statementPdf, type Statement } from '@/features/card/statement';
-import { accountOptions, hDo, hGet, issuerState, tgCode, type Holder } from './account';
-import { cardIssuer, ensureAddress, liveRate } from './card';
+import { finishEmailChange, finishPinReset, prove, proofNeed, proveFirst, Refusal, removePassword, setPassword, startEmailChange, startPinReset } from './account-security';
+import { accountOptions, clientSeen, hDo, hGet, issuerState, tgCode, type Holder } from './account';
+import { cardIssuer, ensureAddress, liveRate, pushIssuer } from './card';
+import { cancelConcierge } from './concierge';
+import type { DeleteState } from './deletion';
 import { fileStore } from './files';
+import { saveSupportPhoto, supportPhoto } from './support-photo';
 import { queueEmail } from './mail';
 import { publicSettings } from './public';
-import { ApiRefusal, bad, holder, obj, str } from './mobile-core';
-import { ACT_OPS, MONTH, READ_OPS, UUID, prims, statementName } from './mobile-account-lib';
+import { ApiRefusal, appSeen, bad, holder, obj, str } from './mobile-core';
+import { ACT_OPS, ISSUER_OPS, MONTH, READ_OPS, UUID, YEAR, prims, referralStart, statementName } from './mobile-account-lib';
 import type { Ext } from './mobile-ext';
 
 // The customer portal in the app (apps/piggybank-native). Every route here does what the matching page or server action
@@ -27,17 +32,19 @@ import type { Ext } from './mobile-ext';
 type Said = { ok?: boolean; error?: string; say?: string } | null | undefined;
 const said = (r: Said) => { if (r && r.ok === false) throw new ApiRefusal('refused', r.error ?? r.say ?? 'That did not work.', 422); return { say: r?.say ?? 'Done.' }; };
 /** The database asks for the PIN with code PB401; the app shows the same sentence the site does. */
-const pinRefusal = (e: unknown): never => { if ((e as { code?: string }).code === 'PB401') throw new ApiRefusal('refused', 'Enter your 6-digit PIN to continue.', 403); throw e; };
+const pinRefusal = (e: unknown): never => { if (e instanceof Refusal) throw new ApiRefusal('refused', e.message, e.need ? 403 : 400); if ((e as { code?: string }).code === 'PB401') throw new ApiRefusal('refused', 'Enter your 6-digit PIN to continue.', 403); throw e; };
 async function writer(req: Request): Promise<Holder> {
   const h = await holder(req);
   if (h.view_as) throw new ApiRefusal('refused', 'This is a read-only view. Nothing was changed.', 403);
   return h;
 }
-const token = (sid: string) => ({ token: signSid(env.cookieSecret(), sid), expires_in_days: 30 });
+const token = async (req: Request, sid: string) => { await appSeen(req, sid); return { token: signSid(env.cookieSecret(), sid), expires_in_days: 30 }; };
+/** Runs a shared sign-in setting; its refusal keeps its words (a missing or wrong PIN or password answers 403). */
+const secure = async (f: () => Promise<string>) => { try { return { say: await f() }; } catch (e) { return pinRefusal(e); } };
 const b64 = (b: Uint8Array | string) => Buffer.from(b).toString('base64');
 
 export const accountRoutes: Ext = async (req, path, body) => {
-  if (path[0] === 'auth') return authRoutes(path.slice(1).join('/'), body);
+  if (path[0] === 'auth') return authRoutes(req, path.slice(1).join('/'), body);
   if (path[0] !== 'account') return undefined;
   const route = path.slice(1).join('/');
   if (req.method !== 'POST') return undefined;
@@ -51,7 +58,13 @@ export const accountRoutes: Ext = async (req, path, body) => {
     case 'act': {
       const h = await writer(req), op = str(body.op, 40);
       if (!ACT_OPS.has(op)) throw bad('That action is not available.');
-      try { return said(await hDo<Said>(h, op, prims(body.p))); } catch (e) { return pinRefusal(e); }
+      try {
+        const { current, ...p } = prims(body.p);
+        if (op === 'pin_set') await proveFirst(h, { password: str(current, 200) });
+        const r = said(await hDo<Said>(h, op, p));
+        if (ISSUER_OPS.has(op)) await pushIssuer();
+        return r;
+      } catch (e) { return pinRefusal(e); }
     }
     case 'quote': {
       // the rate comes from the rate provider here, never from the app; the address is made first
@@ -60,7 +73,9 @@ export const accountRoutes: Ext = async (req, path, body) => {
       const rate = await liveRate(sym);
       if (!rate) throw new ApiRefusal('refused', 'We cannot get a rate for that coin right now. Try again in a minute, or pick another coin.', 503);
       try {
-        await ensureAddress(h.id, asset);
+        if (!(await ensureAddress(h.id, asset))) throw new ApiRefusal('refused', 'Your account is being set up at the card issuer. This takes about a minute. Then ask for the quote again.', 503);
+        // paying for Vault with crypto: the number the person picked is kept for them until the payment lands
+        if (/^\d{1,3}$/.test(str(body.number, 3))) await hDo(h, 'vault_pref', { number: str(body.number, 3) });
         await hDo(h, 'quote_new', { asset, mode: str(body.mode, 20) || 'target_usd', amount: str(String(body.amount ?? ''), 40), purpose: str(body.purpose, 20) || 'topup', rate: String(rate.usd), rate_source: rate.source });
       } catch (e) { return pinRefusal(e); }
       return { say: 'Here is your quote. The rate is locked for 15 minutes.' };
@@ -80,10 +95,10 @@ export const accountRoutes: Ext = async (req, path, body) => {
     }
     case 'recovery': {
       const h = await writer(req);
-      let r: { ok: boolean; error?: string; codes?: string[] };
-      try { r = await hDo(h, 'recovery_new', { pin: str(body.pin, 12) }); } catch (e) { return pinRefusal(e); }
+      let r: { ok: boolean; error?: string; codes?: string[]; name?: string };
+      try { await proveFirst(h, { password: str(body.current, 200) }); r = await hDo(h, 'recovery_new', { pin: str(body.pin, 12) }); } catch (e) { return pinRefusal(e); }
       if (!r.ok || !r.codes) throw new ApiRefusal('refused', r.error ?? 'That did not work.', 422);
-      return { codes: r.codes };
+      return { codes: r.codes, name: r.name ?? '' };
     }
     case 'physical': {
       // the address is sealed here (never stored open), then the database decides
@@ -130,19 +145,35 @@ export const accountRoutes: Ext = async (req, path, body) => {
       return { name: `${r.label}.${r.key.split('.').pop()}`, type: f.contentType, data: b64(f.body) };
     }
     case 'statement': {
-      const h = await holder(req), m = str(body.month, 7), fmt = body.format === 'pdf' ? 'pdf' : 'csv';
-      if (!MONTH.test(m)) throw bad('Choose a month as YYYY-MM.');
-      const s = await hGet<Statement>(h, 'statement', { month: `${m}-01` });
+      const h = await holder(req), m = str(body.month, 7) || str(body.year, 4), fmt = body.format === 'pdf' ? 'pdf' : 'csv';
+      if (!MONTH.test(m) && !YEAR.test(m)) throw bad('Choose a month as YYYY-MM, or a year.');
+      const s = await hGet<Statement>(h, 'statement', YEAR.test(m) ? { year: m } : { month: `${m}-01` });
       return fmt === 'pdf' ? { name: statementName(m, 'pdf'), type: 'application/pdf', data: b64(await statementPdf(s)) } : { name: statementName(m, 'csv'), type: 'text/csv', text: statementCsv(s) };
     }
     // ------------------------------------------------------------------ support, deletion
     case 'referral': {
       const h = await holder(req);
-      const [d, b, pub] = await Promise.all([hGet<{ code: string }>(h, 'refer'), hGet(h, 'leaderboard'), publicSettings()]);
-      return { d, b, link: pub.telegram_bot ? botLink(pub.telegram_bot, `ref_${d.code}`) : '' };
+      const [d, b, pub] = await Promise.all([hGet<{ code: string | null }>(h, 'refer'), hGet(h, 'leaderboard'), publicSettings()]);
+      const start = referralStart(d.code);
+      return { d: { ...d, code: d.code ?? '' }, b, link: pub.telegram_bot && start ? botLink(pub.telegram_bot, start) : '' };
     }
     case 'support/log': { const h = await holder(req); return call('ch_support', { p_sid: h.sid }); }
-    case 'delete': { const h = await writer(req); await call('ch_delete_request', { p_sid: h.sid }); return { say: 'We have your request to delete this account.' }; }
+    case 'support/photo': {
+      const h = await writer(req), data = typeof body.data === 'string' ? body.data : '';
+      if (!data || data.length > 40 * 1048576) throw bad('Choose a photo.');
+      const r = await saveSupportPhoto(h, new Uint8Array(Buffer.from(data, 'base64')), str(body.body, 4000));
+      if ('error' in r) throw bad(r.error!);
+      return { say: r.ok };
+    }
+    case 'support/file': {
+      const h = await holder(req), id = str(body.id, 40);
+      const f = UUID.test(id) ? await supportPhoto(h, id) : null;
+      if (!f) throw new ApiRefusal('not_found', 'That photo was not found.', 404);
+      return { type: f.contentType, data: b64(f.body) };
+    }
+    case 'delete': { const h = await writer(req); await call('ch_delete_request', { p_sid: h.sid }); return { say: 'We have your request to delete this account. You can stop it here until the day comes.' }; }
+    case 'delete/state': { const h = await holder(req); return call<DeleteState>('ch_delete_state', { p_sid: h.sid }); }
+    case 'delete/cancel': { const h = await writer(req); return { say: (await call<boolean>('ch_delete_cancel', { p_sid: h.sid })) ? 'Stopped. Your account stays open.' : 'There is no deletion to stop.' }; }
     // ------------------------------------------------------------------ concierge (cardholder side) and business
     case 'concierge': {
       const h = await holder(req);
@@ -152,7 +183,7 @@ export const accountRoutes: Ext = async (req, path, body) => {
     case 'concierge/act': {
       const h = await writer(req), a = str(body.action, 20), request = str(body.request, 40);
       if (a === 'request') await call('cg_request', { p_sid: h.sid, p_offer: str(body.offer, 40), p_note: str(body.note, 2000) });
-      else if (a === 'cancel') await call('cg_cancel', { p_sid: h.sid, p_request: request });
+      else if (a === 'cancel') await cancelConcierge(h.sid, request);
       else if (a === 'promo') await call('cg_promo_apply', { p_sid: h.sid, p_request: request, p_code: str(body.code, 20) });
       else if (a === 'review') await call('ch_review_save', { p_sid: h.sid, p_request: request, p_rating: Number(body.rating), p_body: str(body.body, 2000) });
       // test chain only: the database refuses it in live mode
@@ -172,8 +203,8 @@ export const accountRoutes: Ext = async (req, path, body) => {
       else if (a === 'quote') {
         const [tok, network] = str(body.route, 40).split('/'), amount = Number(body.amount);
         if (!Number.isFinite(amount)) throw bad('Enter an amount above zero.');
-        const q = await call<{ email: string; pay_amount: string; token: string; network: string; offer: string }>('biz_quote', { p_sid: h.sid, p_request: str(body.request, 40), p_amount: amount, p_token: tok, p_network: network });
-        await queueEmail('concierge_quote', q.email, { offer: q.offer, amount: `${q.pay_amount} ${q.token}`, network: q.network });
+        const q = await call<{ email: string | null; pay_amount: string; token: string; network: string; offer: string; business_id?: string }>('biz_quote', { p_sid: h.sid, p_request: str(body.request, 40), p_amount: amount, p_token: tok, p_network: network });
+        if (q.email) await queueEmail('concierge_quote', q.email, { offer: q.offer, amount: `${q.pay_amount} ${q.token}`, network: q.network }, undefined, q.business_id);
       } else throw bad('That action is not available.');
       return { say: a === 'decline' ? 'Declined.' : a === 'quote' ? 'Quote sent to the cardholder.' : 'Saved.' };
     }
@@ -186,35 +217,21 @@ export const accountRoutes: Ext = async (req, path, body) => {
     // ------------------------------------------------------------------ sign-in settings (the site's settings page)
     case 'settings': {
       const h = await holder(req), o = await accountOptions();
-      return { email: h.email, has_password: h.has_password, telegram: h.telegram, options: { password: o.password, telegram: o.telegram && !!o.bot }, view_as: h.view_as };
+      return { email: h.email, has_password: h.has_password, telegram: h.telegram, options: { password: o.password, telegram: o.telegram && !!o.bot }, view_as: h.view_as, proof: h.view_as ? null : (await proofNeed(h)).need };
     }
+    case 'pin-reset/start': { const h = await writer(req); return secure(() => startPinReset(h)); }
+    case 'pin-reset/finish': { const h = await writer(req); return secure(() => finishPinReset(h, { token: str(body.token, 80), code: str(body.code, 40), pin: str(body.new_pin, 6) })); }
     case 'settings/act': {
-      const h = await writer(req), a = str(body.action, 20);
-      if (a === 'email') {
-        const t = randomToken(32);
-        const r = await call<{ old: string; new: string }>('ch_email_change_start', { p_sid: h.sid, p_new: str(body.email, 254), p_token_hash: sha256hex(t) });
-        await queueEmail('cardholder_email_change', r.new, { link: `${env.origin()}/account/email?t=${t}` });
-        await queueEmail('cardholder_security_notice', r.old, { what: 'A change of the email address of your account was asked for. It only happens when the link sent to the new address is opened.' });
-        return { say: 'We sent a link to the new address. Open it within an hour to finish. Until then nothing changes.' };
-      }
-      if (a === 'password') {
-        const pw = str(body.password, 200);
-        if (!passwordOk(pw)) throw bad('Use 12 characters or more.');
-        if (pw !== str(body.confirm, 200)) throw bad('The two passwords are not the same.');
-        const r = await call<{ email: string; changed: boolean }>('ch_password_set', { p_sid: h.sid, p_hash: await hashPassword(pw) });
-        await queueEmail('cardholder_security_notice', r.email, { what: r.changed ? 'The password of your account was changed.' : 'A password was set on your account.' });
-        return { say: 'Password saved. Other devices were signed out.' };
-      }
-      if (a === 'password_remove') {
-        await call('ch_password_remove', { p_sid: h.sid });
-        if (h.email) await queueEmail('cardholder_security_notice', h.email, { what: 'The password of your account was removed. The email link still signs you in.' });
-        return { say: 'Password removed. Sign in with the email link.' };
-      }
-      if (a === 'tg_unlink') { await call('ch_tg_unlink', { p_sid: h.sid }); return { say: 'Telegram disconnected.' }; }
+      // the person proves who they are: body.pin, or body.current when there is a password and no PIN (settings.proof says which)
+      const h = await writer(req), a = str(body.action, 20), proof = { pin: str(body.pin, 6), password: str(body.current, 200) };
+      if (a === 'email') return secure(() => startEmailChange(h, str(body.email, 254), proof));
+      if (a === 'password') return secure(() => setPassword(h, str(body.password, 200), str(body.confirm, 200), proof));
+      if (a === 'password_remove') return secure(() => removePassword(h, proof));
+      if (a === 'tg_unlink') return secure(async () => { if (h.email) await prove(h, proof); await call('ch_tg_unlink', { p_sid: h.sid }); return 'Telegram disconnected.'; });
       if (a === 'tg_link') {
         const o = await accountOptions(), t = randomToken(24);
         if (!o.telegram || !o.bot) throw new ApiRefusal('refused', 'Telegram is not available right now.', 503);
-        try { await call('ch_tg_link_start', { p_sid: h.sid, p_token_hash: sha256hex(t) }); } catch { throw new ApiRefusal('rate', 'Too many tries. Wait an hour.', 429); }
+        await secure(async () => { await prove(h, proof); await call('ch_tg_link_start', { p_sid: h.sid, p_token_hash: sha256hex(t) }); return ''; });
         return { url: botLink(o.bot, `link_${t}`) };
       }
       throw bad('That action is not available.');
@@ -225,7 +242,7 @@ export const accountRoutes: Ext = async (req, path, body) => {
 
 // ---------------------------------------------------------------------- sign-in (no token yet)
 const SENT_NO = 'That email and password do not match. You can always sign in with the email link.';
-async function authRoutes(route: string, body: Record<string, unknown>): Promise<unknown | undefined> {
+async function authRoutes(req: Request, route: string, body: Record<string, unknown>): Promise<unknown | undefined> {
   switch (route) {
     case 'options': { const [o, st] = await Promise.all([accountOptions(), issuerState()]); return { open: st.mode !== 'off', password: o.password, telegram: o.telegram && !!o.bot }; }
     case 'password': {
@@ -237,28 +254,42 @@ async function authRoutes(route: string, body: Record<string, unknown>): Promise
       if (!r.id || !r.password_hash) { await burnPasswordCheck(pw); throw new ApiRefusal('refused', SENT_NO, 401); }
       const sid = await call<string | null>('ch_pw_finish', { p_id: r.id, p_ok: await verifyPassword(pw, r.password_hash) });
       if (!sid) throw new ApiRefusal('refused', SENT_NO, 401);
-      return token(sid);
+      return token(req, sid);
+    }
+    case 'email': {
+      // the two links of an address change (the site's /account/email): the one that confirms the new address, and the one
+      // the old address got to stop it. No sign-in: each is used once.
+      const good = (v: string) => /^[A-Za-z0-9_-]{20,80}$/.test(v), stop = str(body.stop, 80), t = str(body.token, 80);
+      if (good(stop)) {
+        const r = await call<{ ok: boolean }>('ch_email_change_stop', { p_cancel_hash: sha256hex(stop) }).catch(() => ({ ok: false }));
+        if (!r.ok) throw new ApiRefusal('refused', 'That link has run out or was used already.', 400);
+        return { say: 'Stopped. Your email address stays as it is.' };
+      }
+      const r = good(t) ? await finishEmailChange(t).catch(() => ({ ok: false, waiting: false })) : { ok: false, waiting: false };
+      if (!r.ok) throw new ApiRefusal('refused', 'That link has run out or was used already. Ask for a new one in Settings.', 400);
+      return { say: r.waiting ? 'Your new address is confirmed. The change starts after a waiting time, and your old address can stop it until then.' : 'Your new address is confirmed. Sign in again with it.', waiting: !!r.waiting };
     }
     case 'recover': {
-      const code = str(body.code, 20).trim().toLowerCase().replace(/\s+/g, '');
-      if (!/^[0-9a-f]{5}-?[0-9a-f]{5}$/.test(code)) throw bad('A recovery code looks like ab12c-34de5.');
-      const sid = await call<string | null>('ch_recovery_sign_in', { p_code_hash: sha256hex(code.includes('-') ? code : `${code.slice(0, 5)}-${code.slice(5)}`), p_ip_key: await ipHash() }).catch(() => null);
-      if (!sid) throw new ApiRefusal('refused', 'That code does not work. Each code works once.', 401);
-      return token(sid);
+      // who: the email, Telegram name or account name the codes were saved with
+      const code = holderRecoveryCode(str(body.code, 40));
+      if (!code) throw bad('Check the recovery code. It looks like ab12c-34de5-67f89-0ab12.');
+      const sid = await call<string | null>('ch_recovery_sign_in', { p_code_hash: sha256hex(code), p_ip_key: await ipHash(), p_who: str(body.who, 254) }).catch(() => null);
+      if (!sid) throw new ApiRefusal('refused', 'That account and code do not match. Each code works once.', 401);
+      return token(req, sid);
     }
     case 'tg/start': {
       // the app keeps the secret (the site keeps it in a cookie); the code on screen is derived from it
-      const o = await accountOptions(), t = randomToken(24), secret = randomToken(32);
+      const o = await accountOptions(), t = randomToken(24), secret = randomToken(32), c = await clientSeen(true);
       if (!o.telegram || !o.bot) throw new ApiRefusal('refused', 'Telegram sign-in is not available right now. Use the email link.', 503);
-      try { await call('ch_tg_login_start', { p_token_hash: sha256hex(t), p_browser_hash: sha256hex(secret), p_code: tgCode(secret), p_ip_key: await ipHash() }); } catch { throw new ApiRefusal('rate', 'Telegram sign-in is not available right now. Use the email link.', 429); }
+      try { await call('ch_tg_login_start', { p_token_hash: sha256hex(t), p_browser_hash: sha256hex(secret), p_code: tgCode(secret), p_ip_key: await ipHash(), p_device: c.device, p_place: c.place }); } catch { throw new ApiRefusal('rate', 'Telegram sign-in is not available right now. Use the email link.', 429); }
       return { url: botLink(o.bot, `login_${t}`), code: tgCode(secret), secret };
     }
     case 'tg/finish': {
       const secret = str(body.secret, 80);
       if (!/^[A-Za-z0-9_-]{30,80}$/.test(secret)) throw new ApiRefusal('refused', 'This sign-in has run out. Start again.', 400);
       const sid = await call<string | null>('ch_tg_login_finish', { p_browser_hash: sha256hex(secret) });
-      if (!sid) throw new ApiRefusal('refused', 'Not confirmed yet. Open the bot, press Start, send the code, then press Continue.', 400);
-      return token(sid);
+      if (!sid) throw new ApiRefusal('refused', 'Not confirmed yet. Open the bot, press Start, tap your number, then press Continue.', 400);
+      return token(req, sid);
     }
     default: return undefined;
   }

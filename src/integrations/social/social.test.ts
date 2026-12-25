@@ -73,7 +73,7 @@ test('X sends a video in initialize, append and finalize steps', async () => {
   await xAdapter({ X_USER_TOKEN: 'tok' }, f)!.publish({ ...post, format: 'video', mediaType: 'video', mediaUrl: 'https://piggybank.cards/api/social-media/abc' });
   assert.deepEqual(calls.filter((c) => !c.includes('social-media')), ['/media/upload/initialize', '/media/upload/v9/append', '/media/upload/v9/finalize', '/tweets']);
 });
-test('Instagram posts an image or a Reel from the link; Facebook posts a photo; Threads refuses a video', async () => {
+test('Instagram posts an image or a Reel from the link; Facebook posts a photo; Threads takes a video', async () => {
   const seen: string[] = [];
   const f = (async (u: string, i?: RequestInit) => { seen.push(`${u.split('/').slice(-1)[0]} ${String(i?.body)}`); return new Response(JSON.stringify({ id: 'x1', post_id: 'pg_1' })); }) as unknown as typeof fetch;
   const img = { ...post, channel: 'instagram' as const, format: 'image', mediaType: 'image' as const, mediaUrl: 'https://piggybank.cards/api/social-media/t' };
@@ -82,7 +82,8 @@ test('Instagram posts an image or a Reel from the link; Facebook posts a photo; 
   assert.ok(seen[0]!.includes('image_url=') && seen[2]!.includes('media_type=REELS') && seen[2]!.includes('video_url='));
   const fb = await metaAdapter('facebook', { META_PAGE_TOKEN: 't', META_PAGE_ID: '2' }, f)!.publish({ ...img, channel: 'facebook' });
   assert.equal(fb.postId, 'pg_1'); assert.ok(seen.some((s) => s.startsWith('photos ')));
-  await assert.rejects(metaAdapter('threads', { THREADS_TOKEN: 't', THREADS_USER_ID: '9' }, f)!.publish({ ...img, channel: 'threads', format: 'video', mediaType: 'video' }), /Threads takes text and images/);
+  await metaAdapter('threads', { THREADS_TOKEN: 't', THREADS_USER_ID: '9' }, f)!.publish({ ...img, channel: 'threads', format: 'video', mediaType: 'video' });
+  assert.ok(seen.some((s) => s.startsWith('threads ') && s.includes('media_type=VIDEO') && s.includes('video_url=')));
 });
 test('the fake inbox gives two basic questions, an account question and a comment, and keeps replies', async () => {
   const f = fakeSocial('instagram'), items = await f.inbox!();

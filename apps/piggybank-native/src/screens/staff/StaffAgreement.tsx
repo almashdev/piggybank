@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Image } from 'react-native';
-import { Button, Field, H2, Note, P, success } from '@almash/kit/native-app/ui';
+import { Button, Field, H2, Note, P, success } from '../../ui/ui';
 import { door } from '../../session';
 import { Choice, Head, Page, Section } from './kit';
 import { staffApi, type Clause } from './api';

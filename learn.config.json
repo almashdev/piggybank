@@ -3,7 +3,8 @@
   "roles": [
     "super_admin",
     "admin",
-    "support"
+    "support",
+    "growth"
   ],
   "migrations": "db/migrations",
   "guides": {
@@ -19,6 +20,8 @@
     "node_modules/@almash/kit/src/ledger",
     "node_modules/@almash/kit/src/heal",
     "node_modules/@almash/kit/src/ui",
+    "node_modules/@almash/kit/src/whatsnew",
+    "node_modules/@almash/kit/src/guide-me",
     "apps/piggybank-native/src"
   ],
   "ignoreLabels": [],

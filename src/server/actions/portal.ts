@@ -27,16 +27,19 @@ export async function act(_: ActState, fd: FormData): Promise<ActState> {
     else if (k.startsWith('j:')) { try { p[k.slice(2)] = JSON.parse(raw); } catch { return { error: 'That value is not in the allowed form.' }; } }
     else p[k] = raw;
   }
+  let say: string | undefined; // the database's own words say what happened (saved, or waiting for a second Admin)
   try {
-    const out = await write<{ email?: string; body?: string } | null>(tier as 'staff', name, p);
+    const out = await write<{ email?: string; body?: string; say?: string; notice?: string; waiting?: boolean } | null>(tier as 'staff', name, p);
+    say = out?.say ?? out?.notice;
     if (name === 'inbox_reply') await sendTelegramQueue(5).catch(() => 0);
     if (name === 'cardholder_reply' && out?.email) await queueEmail('cardholder_support_reply', out.email, { body: out.body });
+    if (out?.waiting) { if (path.startsWith('/')) revalidatePath(path); return { ok: 'Waiting for a second Admin. Nothing changes until they approve it.' }; }
   } catch (e) {
     if ((e as { digest?: string }).digest?.startsWith('NEXT_REDIRECT')) throw e;
     return { error: dbMessage(e) };
   }
   if (path.startsWith('/')) revalidatePath(path);
-  return { ok: String(fd.get('_done') ?? 'Saved.') };
+  return { ok: say ?? String(fd.get('_done') ?? 'Saved.') };
 }
 
 /** Invite a team member: the first password is made here, shown once to the inviter, and never emailed. */

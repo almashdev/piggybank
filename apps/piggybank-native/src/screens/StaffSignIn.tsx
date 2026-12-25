@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
-import { Button, Field, H1, Note, P, Screen, success } from '@almash/kit/native-app/ui';
-import { space, type, useTheme } from '@almash/kit/native-app/theme';
+import { Button, Field, H1, Note, P, Screen, success } from '../ui/ui';
+import { space, type, useTheme } from '../ui/theme';
 import { Qr } from './account/parts';
-import { door, setStaffToken, type StaffMe } from '../session';
+import { door, setStaffToken } from '../session';
+import { useAuth } from '../auth';
 
 // Team sign-in, the site's two steps: email and password, then the code from the authenticator app (or a recovery code).
 // A first sign-in sets up the authenticator and shows the recovery codes once. The token stays in the Keychain or Keystore.
 type Step = 'password' | 'code' | 'enrol' | 'confirm' | 'codes';
-export function StaffSignIn({ onDone }: { onDone: (me: StaffMe) => void }) {
+export function StaffSignIn() {
+  const { staffIn } = useAuth();
   const { c } = useTheme();
   const [step, setStep] = useState<Step>('password');
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [code, setCode] = useState('');
@@ -17,7 +19,7 @@ export function StaffSignIn({ onDone }: { onDone: (me: StaffMe) => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const run = async (fn: () => Promise<void>) => { setBusy(true); setErr(''); await fn(); setBusy(false); };
-  const finish = async () => { const m = await door.me(); if (m.ok) { success(); onDone(m.data); } else setErr(m.error); };
+  const finish = async () => { const m = await door.me(); if (m.ok) { success(); staffIn(m.data); } else setErr(m.error); };
 
   const signIn = () => run(async () => {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()) || !password) return setErr('Enter your email and password.');
@@ -41,7 +43,7 @@ export function StaffSignIn({ onDone }: { onDone: (me: StaffMe) => void }) {
     <Screen>
       <H1>{step === 'password' ? 'PiggyBank team' : step === 'code' ? 'Second step' : 'Set up your authenticator'}</H1>
       {step === 'password' ? <>
-        <P quiet>Team sign-in. Customers sign in on the My card tab.</P>
+        <P quiet>For the people who work at PiggyBank. Cardholders sign in with the Sign in button on Explore.</P>
         <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="username" textContentType="username" />
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" returnKeyType="go" onSubmitEditing={signIn} />
         <Button title="Continue" busy={busy} onPress={signIn} />
@@ -53,7 +55,7 @@ export function StaffSignIn({ onDone }: { onDone: (me: StaffMe) => void }) {
         <Button title="Confirm" busy={busy} onPress={verify} />
       </> : null}
       {step === 'enrol' ? <>
-        <P>Team sign-in always needs a second step. Install an authenticator app (Google Authenticator, 1Password, Authy, Microsoft Authenticator) on your phone, then continue.</P>
+        <P>Team sign-in always needs a second step. Install an authenticator app on your phone, then continue.</P>
         <Button title="Set up my authenticator" busy={busy} onPress={start} />
       </> : null}
       {step === 'confirm' && setup ? <>

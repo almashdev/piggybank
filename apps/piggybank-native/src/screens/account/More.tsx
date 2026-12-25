@@ -1,19 +1,16 @@
 import { ListScreen } from '../../load';
 import { useNav } from '../../nav';
+import { Dot } from '../../ui/ui';
+import type { IconName } from '../../icons';
 
-// The rest of the portal: one list, with search (pull down a little).
-const ITEMS: Array<[string, string, string]> = [
-  ['AccountRewards', 'Rewards', 'Your points and what they are worth'], ['AccountTopup', 'Top up', 'Add money to your card with crypto'], ['AccountCards', 'Cards', 'Freeze, limits, new cards, holiday pause'],
-  ['AccountTier', 'Tier', 'Your tier and the others'], ['AccountReferral', 'Refer a friend', 'Your link, friends and the leaderboard'], ['AccountSecurity', 'Security', 'PIN, recovery codes, sessions'],
-  ['AccountCases', 'Help and cases', 'Cases, disputes and evidence'], ['Support', 'Support', 'Message the team'], ['AccountBusiness', 'Business', 'For partner businesses'], ['Settings', 'Settings', 'Alerts, Face ID, email, password, Telegram']];
+// The rest of the portal in one list.
+const ITEMS: Array<[string, IconName, string, string]> = [
+  ['AccountCards', 'card', 'Cards', 'Freeze, limits, new cards, holiday pause'], ['AccountTopup', 'coin', 'Top up', 'Add money to your card with crypto'], ['AccountRewards', 'sparkle', 'Rewards', 'Your points and what they are worth'],
+  ['AccountSpending', 'chart', 'Spending', 'Each month, by kind of shop'], ['AccountSubscriptions', 'refresh', 'Subscriptions', 'What repeats, and what is due'],
+  ['AccountTier', 'star', 'Tier', 'Your tier and the others'], ['AccountReferral', 'gift', 'Refer a friend', 'Your link, friends and the leaderboard'], ['AccountSecurity', 'shield', 'Security', 'PIN, recovery codes, where you are signed in'],
+  ['Settings', 'gear', 'Settings', 'Alerts, unlock, email, password, sign out'], ['Support', 'chat', 'Support', 'Messages and photos to the team'], ['AccountCases', 'receipt', 'Help and cases', 'Cases, disputes and evidence'], ['AccountBusiness', 'building', 'Business', 'For partner businesses'],
+  ['AccountDelete', 'close', 'Delete account', 'What is erased and what stays'], ['Doors', 'key', 'Partner and team sign-in', 'Investors, referral partners and staff']];
 export function More() {
   const nav = useNav();
-  return (
-    <ListScreen
-      load={async () => ({ ok: true as const, data: ITEMS })}
-      rows={(d) => d.map(([name, title, detail]) => ({ id: name, title, detail, onPress: () => nav.push(name) }))}
-      empty={{ title: 'Nothing here' }}
-      actions={[{ id: 'support', label: 'Support' }, { id: 'topup', label: 'Top up' }, { id: 'cards', label: 'Cards' }]}
-      onAction={(id) => nav.push(id === 'support' ? 'Support' : id === 'topup' ? 'AccountTopup' : 'AccountCards')} />
-  );
+  return <ListScreen refresh={false} load={async () => ({ ok: true as const, data: ITEMS })} rows={(d) => d.map(([name, icon, title, detail]) => ({ id: name, title, detail, lead: <Dot icon={icon} />, onPress: () => nav.push(name) }))} empty={{ title: 'Nothing here' }} />;
 }

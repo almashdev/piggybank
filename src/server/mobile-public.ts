@@ -4,11 +4,9 @@ import { call } from '@/lib/db/repo';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { ipHash } from '@/lib/server/session';
 import { botLink } from '@/integrations/telegram';
-import { searchItems, type SearchItem } from '@/features/search/index-items';
-import { FAQ } from '@/features/site/content';
-import { FIXED_PAGES } from '@/lib/site';
+import { searchItems } from '@/features/search/index-items';
 import { dailyKey, publicSettings, unsubOk } from './public';
-import { careers, seoHub } from './seo';
+import { searchList } from './search-list';
 import { queueEmail } from './mail';
 import { chatReadWith, chatSendWith } from './chat';
 import { bad, str } from './mobile-core';
@@ -38,14 +36,7 @@ export const publicRoutes: Ext = async (req, path, body) => {
     case 'GET /public/search': {
       const q = (new URL(req.url).searchParams.get('q') ?? '').trim().slice(0, 80);
       if (q.length < 2) return { q, hits: [], limited: false };
-      const [hub, jobs] = await Promise.all([seoHub(), careers()]);
-      const items: SearchItem[] = [
-        ...FIXED_PAGES.filter((p) => p.path !== '/play').map((p) => ({ path: p.path, title: p.name, text: p.note, kind: 'Page' as const })),
-        ...FAQ.map((f) => ({ path: '/faq', title: f.question, text: f.answer, kind: 'Question' as const })),
-        ...hub.map((h) => ({ path: h.path, title: h.label, text: h.family === 'compare' || h.family === 'alternatives' ? `PiggyBank beside ${h.label}` : `Top up the card with ${h.label}`, kind: 'Guide' as const })),
-        ...jobs.map((j) => ({ path: `/careers/${j.slug}`, title: j.title, text: j.summary, kind: 'Role' as const }))
-      ];
-      let hits = searchItems(items, q);
+      let hits = searchItems(await searchList(), q);
       const limited = !(await call<boolean>('search_log', { p_q: q, p_hits: hits.length, p_ip_key: await ipHash() }).catch(() => true));
       if (limited) hits = [];
       return { q, hits, limited };

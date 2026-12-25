@@ -10,13 +10,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
   const [s, sp] = await Promise.all([publicSettings(), searchParams]);
   return (
     <Shell path={path} trail={[['Home', '/'], ['Contact']]}>
-      <div className="wrap page grid">
+      <div className="wrap page split split--top">
         <div>
-          <p className="kicker">Contact</p><h1>Talk to us</h1>
+          <h1>Talk to us</h1>
           {sp.bot === 'soon' && <p className="alert" role="status">The Telegram bot link is being set up. Leave your email here and we will write to you.</p>}
           <p className="lead">The Telegram bot is the fastest way. Your message lands in our team inbox and our team replies in the same chat. Simple questions may get an automated answer first, and you can ask for a person at any time.</p>
           <TelegramButton from={path} />
-          {s.support_email && <p style={{ marginTop: 24 }}>Email: <a href={`mailto:${s.support_email}`}>{s.support_email}</a></p>}
+          {s.support_email && <p className="after">Email: <a href={`mailto:${s.support_email}`}>{s.support_email}</a></p>}
         </div>
         <div className="card"><h2>Or write by email</h2><LeadForm form="contact" path={path} withMessage /></div>
       </div>

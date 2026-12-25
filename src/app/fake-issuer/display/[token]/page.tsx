@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
   const sim = await fakeDisplay();
   const { token } = await params;
-  if (!sim || !/^[0-9a-f]{36}$/.test(token)) notFound();
+  if (!sim || !/^[a-p]{36}$/.test(token)) notFound();
   const d = sim.takeDisplay(token);
   if (!d) return <main className="auth"><h1>This view has closed</h1><p>Open the card details again.</p></main>;
   return (<main className="auth stack" translate="no">

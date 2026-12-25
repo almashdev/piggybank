@@ -1,5 +1,4 @@
-import type { PortalTab } from '@almash/kit/native-app/PortalShell';
-import { Stack } from '../nav';
+import type { PortalDef } from '../shell';
 import { CardScreen } from '../screens/account/Card';
 import { AccountTransactions } from '../screens/account/AccountTransactions';
 import { AccountConcierge } from '../screens/account/AccountConcierge';
@@ -7,12 +6,11 @@ import { Updates } from '../screens/account/Updates';
 import { More } from '../screens/account/More';
 import '../screens/account';
 
-// The My card portal: Card (your money and cards), Activity (payments; top-up and rewards open from it), Concierge,
-// Updates, and More (security, referral, tier, business, cases, support, settings). Each tab is a Stack with its root screen.
-export const accountTabs: PortalTab[] = [
-  { id: 'card', label: 'Card', render: () => <Stack root={<CardScreen />} /> },
-  { id: 'activity', label: 'Activity', render: () => <Stack root={<AccountTransactions />} /> },
-  { id: 'concierge', label: 'Concierge', render: () => <Stack root={<AccountConcierge />} /> },
-  { id: 'updates', label: 'Updates', render: () => <Stack root={<Updates />} /> },
-  { id: 'more', label: 'More', render: () => <Stack root={<More />} /> }
-];
+// The My card portal: the card and the money on it, every payment, the concierge, what we sent you, and the rest under More.
+export const accountPortal: PortalDef = { id: 'card', label: 'My card', tabs: [
+  { id: 'card', label: 'Card', icon: 'card', root: CardScreen, mark: true },
+  { id: 'activity', label: 'Activity', icon: 'receipt', root: AccountTransactions, beside: 'Choose a payment to see it here.' },
+  { id: 'concierge', label: 'Concierge', icon: 'gift', root: AccountConcierge, beside: { name: 'Support' } },
+  { id: 'updates', label: 'Updates', icon: 'bell', root: Updates, beside: 'Choose an update to read it here.' },
+  { id: 'more', label: 'More', icon: 'more', root: More, beside: { name: 'Settings' } }
+] };

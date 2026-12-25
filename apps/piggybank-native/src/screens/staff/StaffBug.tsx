@@ -1,4 +1,4 @@
-import { H1, P, Screen } from '@almash/kit/native-app/ui';
+import { H1, P, Screen } from '../../ui/ui';
 import { DoForm } from './kit';
 
 // Report a bug: say what you did and what happened. An admin gets it at once.

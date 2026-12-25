@@ -1,15 +1,13 @@
-import Link from 'next/link';
-import { Badge, Head, Table, when } from '@/features/portal/ui';
-import { read } from '@/lib/server/session';
+import { DataList } from '@/features/portal/DataList';
+import { cardholders, type Holder } from '@/features/portal/lists';
+import type { Params } from '@/features/portal/list-query';
+import { Head } from '@/features/portal/ui';
+import { isAdmin, read, requireStaff } from '@/lib/server/session';
 
-interface C { id: string; email: string; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; is_test: boolean; waiting: number }
-export default async function Page() {
-  const rows = await read<C[]>('staff', 'cardholders');
+export default async function Page({ searchParams }: { searchParams: Promise<Params> }) {
+  const [sp, me, rows] = await Promise.all([searchParams, requireStaff('/staff/cardholders'), read<Holder[]>('staff', 'cardholders')]);
   return (<>
-    <Head title="Cardholders" purpose="People with a cardholder account, their support messages and their requests. Card numbers are never here: they stay at the issuer." topics={['support']} />
-    <Table rows={rows} rowKey={(c) => c.id} empty="No cardholder has signed in yet." cols={[
-      { label: 'Email', cell: (c) => <Link href={`/staff/cardholders/${c.id}`}>{c.email}</Link> }, { label: 'Waiting', cell: (c) => (c.waiting > 0 ? <Badge s="urgent" /> : '') },
-      { label: 'Status', cell: (c) => <><Badge s={c.status} />{c.deletion_requested_at ? ' deletion requested' : ''}{c.is_test ? ' test' : ''}</> },
-      { label: 'Last sign-in', cell: (c) => when(c.last_sign_in_at) }, { label: 'Created', cell: (c) => when(c.created_at) }]} />
+    <Head title="Cardholders" purpose="People with a cardholder account. Open one for their balance, cards, cases and messages. Card numbers are never here: they stay at the issuer." topics={['support']} />
+    <DataList def={cardholders} rows={rows} base="/staff/cardholders" sp={sp} empty="No cardholder has signed in yet." exportable={isAdmin(me)} />
   </>);
 }

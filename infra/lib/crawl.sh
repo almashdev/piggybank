@@ -1,6 +1,6 @@
 # shellcheck shell=bash
-# pb crawl: what Google and Bing met on the site, from Caddy's access log (REQ-785, ported from CarmaCars 6020 and the
-# Almash crawl.sh; db/migrations/0052_crawl_watch.sql). `pb crawl` runs every minute (pb-crawl.timer). Caddy sees every request that
+# pb crawl: what Google and Bing met on the site, from Caddy's access log
+# (db/migrations/0052_crawl_watch.sql). `pb crawl` runs every minute (pb-crawl.timer). Caddy sees every request that
 # Cloudflare did not answer from its cache, whatever the app behind it is, so this needs no code in the apps. Only
 # crawlers whose address passes reverse and forward DNS (googlebot.com, google.com, search.msn.com) are counted.
 # Sourced by bin/pb.

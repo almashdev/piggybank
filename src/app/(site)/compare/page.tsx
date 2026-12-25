@@ -1,23 +1,25 @@
 import Link from 'next/link';
 import { Shell, TelegramButton } from '@/components/site';
 import { meta } from '@/features/site/content';
-import { seoHub } from '@/server/seo';
+import { TITLES, askAnyCard } from '@/features/site/product';
+import { compareGroups } from '@/server/compare-list';
+import { siteData } from '@/server/site-data';
 
 const path = '/compare';
-const rows = async () => (await seoHub()).filter((h) => h.family === 'compare' || h.family === 'alternatives');
-// an empty hub is a thin page: it stays out of the index until it lists at least one page
-export async function generateMetadata() { return meta({ title: 'Compare the PiggyBank card', path, noindex: (await rows()).length === 0, description: 'The PiggyBank card beside other crypto cards: our own fees and limits with their sources, so you can set them next to any other card you are considering.' }); }
+export const generateMetadata = async () => meta({ ...TITLES[path], path, noindex: !(await siteData()) });
 
 export default async function Page() {
-  const list = await rows();
+  const [d, g] = await Promise.all([siteData(), compareGroups()]);
   return (
-    <Shell path={path} trail={[['Home', '/'], ['Compare cards']]}>
-      <div className="wrap narrow page">
-        <p className="kicker">Compare cards</p><h1>Compare cards</h1>
-        {list.length > 0 ? <><p className="lead">Each page gives the PiggyBank side of the comparison: our own numbers, with sources. We make no claims about other cards.</p><ul className="chips">{list.map((h) => <li key={h.path}><Link href={h.path}>{h.label}</Link></li>)}</ul></>
-          : <div className="card"><h2>Being confirmed</h2><p>Comparison pages are published once our own fee schedule is confirmed. Until then, see how the card works or ask in the bot.</p></div>}
-        <p style={{ marginTop: 24 }}>Read <Link href="/how-it-works">how the card works</Link> or the <Link href="/fees">fees and limits</Link>.</p>
-        <TelegramButton from={path} />
+    <Shell path={path} trail={[['Home', '/'], ['Compare']]}>
+      <div className="wrap mid page">
+        <h1>Nine questions for any crypto card</h1>
+        <p className="lead">Put them to every card you look at, ours included. Our answers are here, each with the page that backs it up.</p>
+        {d && <ol className="asks">{askAnyCard(d).map((x) => <li key={x.ask}><h2 className="h3">{x.ask}</h2><p>{x.ours} <Link href={x.href}>{x.href === '/fees' ? 'Fees' : x.href === '/tiers' ? 'Tiers' : x.href === '/transparency' ? 'Transparency' : 'The guide'}</Link></p></li>)}</ol>}
+        {g.cards.length > 0 && <><h2>PiggyBank beside other cards</h2><p>Each page gives our side of the comparison, with sources.</p><ul className="chips">{g.cards.map((h) => <li key={h.path}><Link href={h.path}>{h.label}</Link></li>)}</ul></>}
+        {g.networks.length > 0 && <><h2>Which network for the same coin?</h2><ul className="more">{g.networks.map((h) => <li key={h.path}><Link href={h.path}>{h.label}</Link></li>)}</ul></>}
+        {g.coins.length > 0 && <><h2>Which coin to top up with?</h2><ul className="more">{g.coins.map((h) => <li key={h.path}><Link href={h.path}>{h.label}</Link></li>)}</ul></>}
+        <h2>Ask us the tenth</h2><p>Our team answers in the bot.</p><TelegramButton from={path} />
       </div>
     </Shell>
   );

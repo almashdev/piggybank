@@ -1,8 +1,8 @@
 # PiggyBank SEO pages (programmatic)
 
-Crypto card (piggybank.cards), standalone build. Not local: pages answer "pay for <merchant> with <coin>", "spend <coin> on <network>", "use crypto to pay in <country/city>" and card comparisons. Financial and regulated topic: the gate is stricter than any other Almash site.
+Crypto card (piggybank.cards), standalone build. Not local: pages answer "pay for <merchant> with <coin>", "spend <coin> on <network>", "use crypto to pay in <country/city>" and card comparisons. Financial and regulated topic: the gate is stricter than any other platform site.
 
-Read first: `docs/handoff/SEO_STRATEGY.md` in the Almash repo (shared approach, the shared place set in `@almash/kit/places`, the shared generator `@almash/kit/seo-pages`, cross-site linking rules, the totals of every business).
+Read first: `docs/handoff/SEO_STRATEGY.md` in the platform repo (shared approach, the shared place set in `@almash/kit/places`, the shared generator `@almash/kit/seo-pages`, cross-site linking rules, the totals of every business).
 
 | | |
 |---|---|
@@ -44,7 +44,7 @@ Places are countries (250) and world cities over 15,000 people (about 26,000, Ge
 
 **Honest read.** About 0.26 billion URLs are addressable; not billions. This is a financial product, so Google applies its highest trust bar, and a card page that says a merchant "accepts" it without evidence would be false. Merchant pages are indexable only with real transaction evidence; country pages only where the issuer offers the card and the facts are reviewed. Realistic indexed set: a few thousand pages. Claims about identity checks or legality per country are never generated; they come only from issuer-approved text.
 
-Languages multiply later families once a language reaches 90% string coverage (CarmaCars mig `2004` rule); they are not counted above.
+Languages multiply later families once a language reaches 90% string coverage (the reference platform mig `2004` rule); they are not counted above.
 
 **Launch slice (stage 1 sitemap).**
 
@@ -59,11 +59,11 @@ Languages multiply later families once a language reaches 90% string coverage (C
 
 Read SEO_STRATEGY.md section 4 for the shared machinery; this section is what PiggyBank sets.
 
-**Generated on demand, never pre-built.** Every family is one dynamic route that reads one SQL function (`public.seo_page(family, term_slug, place_id)` returning one JSON row, the CarmaCars `public.place_hub` pattern of mig `0095`). `generateStaticParams` returns nothing; `next build` makes no database call for these routes (CarmaCars inventory row "Build without database timeouts"). A URL whose term, place or region is unknown or switched off answers 404 before the app renders (CarmaCars `l/edge/scraper-guard.ts` `offMarketPlace`, here in the Node entry middleware).
+**Generated on demand, never pre-built.** Every family is one dynamic route that reads one SQL function (`public.seo_page(family, term_slug, place_id)` returning one JSON row, the reference platform `public.place_hub` pattern of mig `0095`). `generateStaticParams` returns nothing; `next build` makes no database call for these routes (the reference platform inventory row "Build without database timeouts"). A URL whose term, place or region is unknown or switched off answers 404 before the app renders (the reference platform `l/edge/scraper-guard.ts` `offMarketPlace`, here in the Node entry middleware).
 
-**Cache layers (the CarmaCars cost guards, translated from the Worker to our Node + Caddy + Cloudflare free stack).**
+**Cache layers (the reference platform cost guards, translated from the Worker to our Node + Caddy + Cloudflare free stack).**
 
-| Layer | Rule for PiggyBank | CarmaCars source |
+| Layer | Rule for PiggyBank | the reference platform source |
 |---|---|---|
 | Cloudflare edge | One Cache Rule per programmatic prefix (`/spend/`, `/pay/`, `/travel/`, `/top-up/`, `/compare/`, `/alternatives/`): cache eligible, respect origin. Origin sends `Cache-Control: public, max-age=600, s-maxage=86400, stale-while-revalidate=604800` (1 day at the edge, 7 days stale-while-revalidate). Only plain GET, no query string, no session cookie, 200 without Set-Cookie | `l/edge/page-cache.ts` `PROGRAMMATIC`, `PROGRAMMATIC_TTL_S`, `PROGRAMMATIC_CC` |
 | Origin page store | Rendered HTML gzipped on disk (`/data/piggybank/page-cache`), key = path + template epoch, 30 days, LRU-capped at 2 GB (about 100,000 pages at 20 KB); a miss renders once and stores in the background; concurrent misses for one path wait on one render | `l/edge/global-store.ts` (R2 store, `edge-pages/v1/`), mig `0670` |
@@ -74,15 +74,15 @@ Read SEO_STRATEGY.md section 4 for the shared machinery; this section is what Pi
 | CPU guard | From 70% of the container's `cpus` quota averaged over 15 minutes, or 70% of the month's render budget (Program setting `seo_render_budget_month`, cache-miss renders counted), crawlers on programmatic paths get 503 `Retry-After: 86400` before render; the saved copy still serves people | mig `1860_r35g3_seo_loop` (usage degrade), `ch/11-03-crawl-scope.md` (70% guard) |
 | Search scope | Program setting `search_scope` Full or Core, read without a deploy by robots.txt, the sitemaps, IndexNow and the Node entry (Core = the launch slice only; deeper paths disallowed and 403 to crawlers) | `l/edge/crawl-scope.ts`, `l/edge/bot-shield.ts`, `ch/11-03-crawl-scope.md` |
 
-**Sitemaps.** `/sitemap.xml` is the index; the kit's `chunk()` caps a file at 50,000 URLs (CarmaCars place files use 25,000 by primary key range, priority files 10,000; keep those sizes). All files at the root (Google reads an index only for files at or below its directory, CarmaCars mig `0124`). Order in the index: `/sitemap-priority-1.xml` first (the launch slice and every page with Search Console clicks in the last 28 days), then fixed pages, then one file set per family and region: `/sitemap-pb-<family>-<region>-<n>.xml`. A sitemap lists only pages that pass the quality gate (section 3), are self-canonical and answer 200; `lastmod` is the page's own content date or the template epoch (`lastmod.ts`). Above 50,000 files, `/sitemap-index-<n>.xml` (CarmaCars mig `0110`). Sitemaps are cached an hour and precomputed into `sitemap_files` (mig `0107`, `0109`). Search Console gets up to 500 sitemaps (kit `gsc-plan.ts`); robots.txt names the index files.
+**Sitemaps.** `/sitemap.xml` is the index; the kit's `chunk()` caps a file at 50,000 URLs (the reference platform place files use 25,000 by primary key range, priority files 10,000; keep those sizes). All files at the root (Google reads an index only for files at or below its directory, the reference platform mig `0124`). Order in the index: `/sitemap-priority-1.xml` first (the launch slice and every page with Search Console clicks in the last 28 days), then fixed pages, then one file set per family and region: `/sitemap-pb-<family>-<region>-<n>.xml`. A sitemap lists only pages that pass the quality gate (section 3), are self-canonical and answer 200; `lastmod` is the page's own content date or the template epoch (`lastmod.ts`). Above 50,000 files, `/sitemap-index-<n>.xml` (the reference platform mig `0110`). Sitemaps are cached an hour and precomputed into `sitemap_files` (mig `0107`, `0109`). Search Console gets up to 500 sitemaps (kit `gsc-plan.ts`); robots.txt names the index files.
 
-**IndexNow.** One key file per domain from Program settings; changed pages first (`indexnow_queue`, batch 100), then the sweep of gated sitemap URLs (batch 1,000, daily ceiling a setting, default 10,000 for a new domain), back-off 429 by Retry-After else 1 hour doubling to a day, 5xx 10 minutes doubling to 6 hours (CarmaCars mig `0097`, `0124`, `0220`, `1101`, `1103`, `web/src/server/seo-job.ts`). Only gated, in-scope URLs are ever sent.
+**IndexNow.** One key file per domain from Program settings; changed pages first (`indexnow_queue`, batch 100), then the sweep of gated sitemap URLs (batch 1,000, daily ceiling a setting, default 10,000 for a new domain), back-off 429 by Retry-After else 1 hour doubling to a day, 5xx 10 minutes doubling to 6 hours (the reference platform mig `0097`, `0124`, `0220`, `1101`, `1103`, `web/src/server/seo-job.ts`). Only gated, in-scope URLs are ever sent.
 
 **Internal linking.**
 
 - Hubs: `/spend` > `/spend/<coin>` > networks; `/pay` > categories > merchants; `/travel` > country > city.
 - Merchant pages link their category, the coin pages and the top-up guide for the coin's most used network.
-- No cross-links to Almash sites (PiggyBank is standalone, SEO_STRATEGY.md section 6).
+- No cross-links to the platform sites (PiggyBank is standalone, SEO_STRATEGY.md section 6).
 
 Every page also gets breadcrumbs (BreadcrumbList), the kit `relatedLinks` block (at most 6, same hub first), and no page is deeper than 4 clicks from home (kit `clickDepth`, `tooDeep` in the audit). Links point only at pages that pass the gate (a noindexed page is never linked from an indexed page's body; it can be reached through on-site search).
 
@@ -92,7 +92,7 @@ Every page also gets breadcrumbs (BreadcrumbList), the kit `relatedLinks` block 
 - PB3 and PB7 country pages whose facts equal PB2's 301 to PB2 (most merchants behave the same everywhere).
 - Coin aliases (Tether, USDT) are synonyms with 301.
 
-- Synonyms ("Also searched as"): a synonym term's URL answers 301 to its group's URL in one hop, is in no sitemap, and the group page lists the synonyms in a visible line (CarmaCars `f/places/synonyms.ts` `alsoSearched`, mig `2402` section D). A synonym of a synonym is repointed by trigger.
+- Synonyms ("Also searched as"): a synonym term's URL answers 301 to its group's URL in one hop, is in no sitemap, and the group page lists the synonyms in a visible line (the reference platform `f/places/synonyms.ts` `alsoSearched`, mig `2402` section D). A synonym of a synonym is repointed by trigger.
 - "near me", "best", "top", "top rated", "affordable", "local", "professional" never get their own URL: they are synonyms of the base page (Google already localises "near me"; separate pages would be duplicates).
 - Query strings (sort, filter, page) never change the canonical; robots.txt disallows them on programmatic prefixes.
 - Every page is self-canonical only when it passes the gate; a page below the gate carries `noindex, follow` and no canonical (kit `pageMeta`).
@@ -101,9 +101,9 @@ Every page also gets breadcrumbs (BreadcrumbList), the kit `relatedLinks` block 
 
 Google indexes pages that carry distinct, useful content. Mass-produced pages that only swap a place or keyword are what Google's scaled content abuse policy targets, and a manual action or a site-wide quality demotion hurts every page on the domain, including the money pages. So the addressable set (section 1) is a URL grammar, not a publishing plan: **a page enters the sitemap, IndexNow and the internal links only when it passes the gate below, and the indexed set grows only as fast as quality and Search Console evidence allow.**
 
-Note on CarmaCars: it ran with its quality gate off (`place_quality_gate`, mig `0095`) and later made every page indexable (mig `1100`), because every one of its place pages had live cars, prices and distances. It still needed the Core search scope to keep crawl CPU in check (`ch/11-03-crawl-scope.md`). PiggyBank starts on a new domain with little authority, so here the gate is **on** by default and is the only way into the sitemap.
+Note on the reference platform: it ran with its quality gate off (`place_quality_gate`, mig `0095`) and later made every page indexable (mig `1100`), because every one of its place pages had live cars, prices and distances. It still needed the Core search scope to keep crawl CPU in check (`ch/11-03-crawl-scope.md`). PiggyBank starts on a new domain with little authority, so here the gate is **on** by default and is the only way into the sitemap.
 
-**What makes each page unique (real data, never invented).** Every sentence comes from the database or a value computed for that page; a missing fact drops its sentence, never a filler line (CarmaCars mig `1100` scaled-content rule, `features/seo/depth.ts`).
+**What makes each page unique (real data, never invented).** Every sentence comes from the database or a value computed for that page; a missing fact drops its sentence, never a filler line (the reference platform mig `1100` scaled-content rule, `features/seo/depth.ts`).
 
 | Family | Page-specific data that must be on the page |
 |---|---|
@@ -114,13 +114,13 @@ Note on CarmaCars: it ran with its quality gate off (`place_quality_gate`, mig `
 | PB6 | Our own fees and limits from the issuer schedule; not-affiliated sentence; no claims about the other card |
 | PB8 | The wallet's real steps with the live network fee and confirmation time |
 
-All families also carry: the writing kit text (250 to 600 words, banks written for PiggyBank, chosen per address by hash, CarmaCars `features/kit/engine.ts`), FAQs answered with this page's own numbers (FAQPage JSON-LD only when at least 3 answers carry page data), reviews from customers in this place or region when there are real ones (never invented, never AggregateRating without `seo_rating_min_reviews` own reviews), and photos only when real and licensed for that subject.
+All families also carry: the writing kit text (250 to 600 words, banks written for PiggyBank, chosen per address by hash, the reference platform `features/kit/engine.ts`), FAQs answered with this page's own numbers (FAQPage JSON-LD only when at least 3 answers carry page data), reviews from customers in this place or region when there are real ones (never invented, never AggregateRating without `seo_rating_min_reviews` own reviews), and photos only when real and licensed for that subject.
 
 **Minimum uniqueness rule (`app.seo_page_score`, computed when the page's facts change, stored with the page row).**
 
 1. Data facts: at least **8** facts specific to this page (a fact shared by every sibling page in the family does not count).
 2. Evidence: merchant and country pages need 3 or more successful cardholder payments in the last 90 days (aggregated, never per person); country families also need the country on the issuer's list and a reviewed fact set (`seo_country_reviewed`). Copy check refuses guarantees, legality statements and identity-check claims.
-3. Text: kit text at least 250 words; near-duplicate check (MinHash over five-word shingles, 128 hashes) below 0.5 similarity to every sibling page in the same family and place ring; the CI test (`kit.test.ts` port) samples 10,000 addresses and fails above 1% near-duplicates (CarmaCars measured 0).
+3. Text: kit text at least 250 words; near-duplicate check (MinHash over five-word shingles, 128 hashes) below 0.5 similarity to every sibling page in the same family and place ring; the CI test (`kit.test.ts` port) samples 10,000 addresses and fails above 1% near-duplicates (the reference platform measured 0).
 4. No dead end: at least 3 indexed links out to related pages and a working lead form or booking action.
 
 | Score | Page answers | Sitemap / IndexNow | Linked from indexed pages |
@@ -140,11 +140,11 @@ Program settings (Admin > Settings > Search, Admin only, audited): `place_qualit
 | 2 | PB2 merchants with evidence | Same conditions | Hold or pull back the lowest-scoring half |
 | 3 | PB5 travel for countries where the card is offered; PB3, PB4, PB7 only for reviewed countries | Same conditions and reviewed facts | Stays off |
 
-**Growth loop (CarmaCars mig `1860`, `2350`, `2640`, kit `gsc-sync.ts`, `gsc-plan.ts`).** Search Console sync every 3 hours (per page, per page+query); "striking distance" = average position 5 to 30 with 100+ impressions, and "shown a lot, clicked little" = CTR under 1.0% with 100+ impressions. Those pages enter the rewrite queue (up to 5 a day, `seo-queue.mjs` / `seo-import.mjs` flow of `docs/seo-batches.md`): the copy is rewritten from the page's facts and the data block is deepened (more local data, a better FAQ), never padded. Pages not indexed after 30 days are re-sent on a growing schedule (50 URL inspections a day). Coverage is counted by bucket (indexed, crawled not indexed, discovered, unknown) for the priority set and the long tail apart (mig `1103`). A family is expanded only by the stage table above; a family whose indexed share stays under 20% for 8 weeks has its lowest-scoring half set to noindex while its data is improved.
+**Growth loop (the reference platform mig `1860`, `2350`, `2640`, kit `gsc-sync.ts`, `gsc-plan.ts`).** Search Console sync every 3 hours (per page, per page+query); "striking distance" = average position 5 to 30 with 100+ impressions, and "shown a lot, clicked little" = CTR under 1.0% with 100+ impressions. Those pages enter the rewrite queue (up to 5 a day, `seo-queue.mjs` / `seo-import.mjs` flow of `docs/seo-batches.md`): the copy is rewritten from the page's facts and the data block is deepened (more local data, a better FAQ), never padded. Pages not indexed after 30 days are re-sent on a growing schedule (50 URL inspections a day). Coverage is counted by bucket (indexed, crawled not indexed, discovered, unknown) for the priority set and the long tail apart (mig `1103`). A family is expanded only by the stage table above; a family whose indexed share stays under 20% for 8 weeks has its lowest-scoring half set to noindex while its data is improved.
 
-## 4. CarmaCars files to copy (read-only repo; paths use the inventory short forms)
+## 4. the reference platform files to copy (read-only repo; paths use the inventory short forms)
 
-| Piece | CarmaCars files and migrations | What to change for PiggyBank |
+| Piece | the reference platform files and migrations | What to change for PiggyBank |
 |---|---|---|
 | Terms and synonyms | mig `0095` (`place_terms`), `0098` (term rows), `0115` (coverage, synonyms), `2402` section D (`canonical_slug`, group triggers), `f/places/synonyms.ts` | Rename `place_terms` to `seo_terms`; vertical values become this business's families; seed the term and synonym rows listed in section 1. |
 | Page route | `web/src/app/car-rental/[slug]/[place]`, `web/src/app/car-rental/[slug]/page.tsx`, `f/places/{route,HubPage,ServicePage,PlaceLeadForm,data,copy}.tsx?` | One route per family prefix; `HubPage` sections become this business's blocks; lead form posts to this business's `submit_place_lead` kinds. |
@@ -160,9 +160,9 @@ Program settings (Admin > Settings > Search, Admin only, audited): `place_qualit
 | Reviews on pages | mig `2002_r36s_reviews_everywhere`, `web/src/components/Reviews.tsx`, `f/seo/{reviews-ld.ts,SiteReviews.tsx}` | Kit `reviews-ld.ts`; reviews filtered to this place or region when there are enough. |
 | Alternatives and comparisons | mig `0522_seo_alternatives`, `1102_r35m_01_motors_terms`, `2003_r36s_page_families` | Same wording rule: the other company is named only as what was searched, with the not-affiliated sentence, and nothing is said about it; our own figures only. |
 | Scope and market switches | mig `2350_r37_seo_market`, `2402_r40_seo_scope`, `2403` | Set switches instead of regions (chains, coins, countries or roles on and off), per-family index switches, `search_scope`. |
-| World places (vendored) | Almash kit release `@almash/kit/places` world tier | Vendored into `src/kit/places` per the standalone rule; countries and cities15000 only |
+| World places (vendored) | the platform kit release `@almash/kit/places` world tier | Vendored into `src/kit/places` per the standalone rule; countries and cities15000 only |
 
-Migrations are renumbered into this repo's `db/migrations/` and never edited after they are applied. Every CarmaCars noun (car, vehicle, rental, renter, fleet, delivery reach) is renamed; the copy check fails on CarmaCars words in PiggyBank source.
+Migrations are renumbered into this repo's `db/migrations/` and never edited after they are applied. Every reference platform noun (car, vehicle, rental, renter, fleet, delivery reach) is renamed; the copy check fails on the reference platform words in PiggyBank source.
 
 ## 5. Releases and acceptance
 

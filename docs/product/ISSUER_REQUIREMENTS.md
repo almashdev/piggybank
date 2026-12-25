@@ -8,6 +8,7 @@ Generated from `src/integrations/issuer/adapter.ts`. When these calls and events
 | Create cardholder | One per PiggyBank account, keyed by our id. No identity documents. |
 | Issue card | Virtual, physical (shipping address), single-use; design; limits per payment, day and month. Returns the card id, last four digits and expiry month and year, never the number. |
 | Get card, freeze, unfreeze, end, replace | Status changes take effect at once. |
+| Set design | The card picture in the wallet, when a tier changes (optional). |
 | Set limits, set controls | Online, in store, contactless, ATM, foreign; blocked MCCs; blocked merchant ids. |
 | Secure display session | A short-lived URL (or encrypted token) for the issuer-hosted card details view; ttl 60 seconds; the number never reaches PiggyBank. Please allow framing by https://piggybank.cards. |
 | Credit, debit, balance, program balance | Prefunded model only, for top-ups and reconciliation. |
@@ -16,10 +17,16 @@ Generated from `src/integrations/issuer/adapter.ts`. When these calls and events
 | Respond to a 3DS challenge | Out-of-band approval in our bot. |
 
 ## Real-time authorization (JIT), if you support it
-`POST https://piggybank.cards/api/issuer/authorize`, signed like a webhook, body `{authId, cardId, amount, currency, merchant {name, id}, mcc, channel, country}`; we answer `{approve, declineCode?, holdId?}` in well under 300 ms. Any error on our side answers a decline.
+`POST https://piggybank.cards/api/issuer/authorize`, signed like a webhook, body `{authId, cardId, amount, currency, merchant {name, id}, mcc, channel, country, billingAmount?, billingCurrency?}`; we answer `{approve, declineCode?, holdId?}` in well under 300 ms. Any error on our side answers a decline. Balances are US dollars: for a payment in another currency, send the US dollar amount you will bill in `billingAmount` with `billingCurrency: "USD"`; without it we decline (`currency_unsupported`). A second payment on a single-use card is declined with `card_used`.
 
 ## Webhooks
 `POST https://piggybank.cards/api/webhooks/issuer`, header `x-pb-issuer-signature: t=<unix>,v1=<hex HMAC-SHA256 of "t.body">`, 5-minute tolerance, retried until a 200, each with a unique event id. Events: authorization approved, declined (with a normalised reason), reversed; transaction cleared, refund; chargeback opened, representment, won, lost; card status changed, shipped, delivered, activated; 3DS challenge; balance adjusted; fee charged. Amounts are integer USD cents. No field may carry a card number, security code or PIN: we refuse any payload that contains one.
+
+Money events, so that nothing is lost or counted twice:
+- `transaction.cleared`: one event per settlement, each with its own `txId`, and the `authId` it belongs to. Send `final: true` with the last one of a payment (what is left of the hold is released) and `final: false` while more will come. Without the flag we release the rest 7 days after the last part.
+- `balance.adjusted`: `amount` is signed; below zero takes money off. All other amounts are zero or above.
+- `deposit.seen`: `outputIndex` when one transaction pays several addresses, the same `depositId` in every notice about one deposit, and a new notice when your screening verdict changes, also after the deposit was credited.
+- `chargeback.lost` after `chargeback.won` with the same `disputeId` means the win was reversed: we take the credit back.
 
 ## Limits
 Only your technical limits apply (owner decision D1: no identity checks, no limits that depend on them). Please confirm per-card and per-program technical limits; they are settings on our side.

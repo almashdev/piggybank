@@ -1,4 +1,4 @@
-import { H2, P, Row } from '@almash/kit/native-app/ui';
+import { H2, P, Row } from '../../ui/ui';
 import { door } from '../../session';
 import { when } from '../../staff';
 import { useNav } from '../../nav';

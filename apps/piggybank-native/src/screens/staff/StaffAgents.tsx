@@ -1,4 +1,4 @@
-import { P } from '@almash/kit/native-app/ui';
+import { P } from '../../ui/ui';
 import { door } from '../../session';
 import { agentState, when } from '../../staff';
 import { DoForm, Head, Page, Section, Status } from './kit';

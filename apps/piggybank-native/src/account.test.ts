@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MONTHS, createAccount, evidenceCheck, fromBase64, future, label, screenFor, left, pct, pinOk, pts, share, usd } from './account.ts';
+import { MONTHS, all, askDetails, canAllowOnce, createAccount, needsPin, pointsFor, pointsValue, spendChange, statementChoices, evidenceCheck, fromBase64, future, label, screenFor, left, pct, pinOk, pts, share, usd } from './account.ts';
 
 test('money and points read like the site', () => {
   assert.equal(usd(123456), '$1,234.56');
@@ -54,4 +54,50 @@ test('evidence files follow the site limits: JPEG, PNG or PDF, up to 10 MB', () 
   assert.equal(evidenceCheck({ name: 'a.pdf', mimeType: 'application/pdf', size: 0 }), 'Choose a file first.');
   assert.equal(evidenceCheck({ name: 'a.pdf', mimeType: 'application/pdf', size: 10 * 1048576 + 1 }), 'The file is larger than 10 MB.');
   assert.equal(evidenceCheck({ name: 'a.pdf', mimeType: 'application/pdf', size: 12 * 1048576 }, 20), null);
+});
+
+test('a recovery sign-in, the first codes and a statement send what the server asks for', async () => {
+  const seen: Array<[string, unknown]> = [];
+  const a = createAccount({ post: async (path, body) => { seen.push([path, body]); return { ok: true, data: {} as never }; } });
+  await a.recover('kit@example.test', 'ab12c-34de5-67f89-0ab12');
+  await a.recoveryCodes({ current: 'the password' });
+  await a.statement('2026-12', 'pdf'); await a.statement('2026', 'csv'); await a.spend('2026-11'); await a.spend();
+  assert.deepEqual(seen, [['/auth/recover', { who: 'kit@example.test', code: 'ab12c-34de5-67f89-0ab12' }], ['/account/recovery', { current: 'the password' }],
+    ['/account/statement', { month: '2026-12', format: 'pdf' }], ['/account/statement', { year: '2026', format: 'csv' }], ['/account/read', { op: 'spend', p: { month: '2026-11-01' } }], ['/account/read', { op: 'spend', p: {} }]]);
+});
+test('the pages that got their own screen open by their link, the PIN reset with its one-time code', () => {
+  const t = 'A'.repeat(43);
+  assert.deepEqual(screenFor('/account/spending?month=2026-11'), { name: 'AccountSpending', params: {} });
+  assert.deepEqual(screenFor('/account/subscriptions'), { name: 'AccountSubscriptions', params: {} });
+  assert.deepEqual(screenFor('/account/delete'), { name: 'AccountDelete', params: {} });
+  assert.deepEqual(screenFor('/account/security/pin'), { name: 'AccountPinReset', params: {} });
+  assert.deepEqual(screenFor(`/account/security/pin?t=${t}`), { name: 'AccountPinReset', params: { t } });
+});
+test('several reads make one answer, or the first refusal', async () => {
+  const ok = <T,>(data: T) => Promise.resolve({ ok: true as const, data }), no = Promise.resolve({ ok: false as const, code: 'refused' as const, error: 'No.' });
+  assert.deepEqual(await all(ok(1), ok('a')), { ok: true, data: [1, 'a'] });
+  assert.deepEqual(await all(ok(1), no), { ok: false, code: 'refused', error: 'No.' });
+});
+test('points and dollars follow the sums of the site and the database', async () => {
+  const site = await import('../../../src/features/card/points.ts');
+  for (const [n, x] of [[2000, 0.5], [2001, 0.5], [3333, 0.625], [7, 0.1], [100001, 0.5]] as const) { assert.equal(pointsValue(n, x), site.pointsValue(n, x)); assert.equal(pointsFor(n, x), site.pointsFor(n, x)); }
+  assert.ok(!needsPin(50_000) && needsPin(50_001));
+});
+test('a statement can be asked for from the first month on, and for whole years', () => {
+  const now = new Date('2026-02-10T12:00:00Z');
+  assert.deepEqual(statementChoices('2025-12', now), ['2026-02', '2026-01', '2025-12', '2026', '2025']);
+  assert.deepEqual(statementChoices(null, now), ['2026-02', '2026']);
+});
+test('a payment is let through once only when an own rule stopped it, in the last day', () => {
+  const now = Date.parse('2026-12-24T12:00:00Z');
+  assert.ok(canAllowOnce({ decline_code: 'merchant_blocked', at: '2026-12-24T01:00:00Z' }, now));
+  assert.ok(!canAllowOnce({ decline_code: 'merchant_blocked', at: '2026-12-23T01:00:00Z' }, now));
+  assert.ok(!canAllowOnce({ decline_code: 'insufficient_funds', at: '2026-12-24T01:00:00Z' }, now));
+  assert.ok(!canAllowOnce({ decline_code: null, at: '2026-12-24T01:00:00Z' }, now));
+});
+test('a request reads in one line, and a month beside the one before', () => {
+  assert.equal(askDetails({ category: 'stay', date_from: '2026-12-24', date_to: '2026-12-26', budget: '500' }), 'A place to stay · Dec 24, 2026 to Dec 26, 2026 · budget $500.00');
+  assert.equal(askDetails({ category: null, date_from: null, date_to: null, budget: null }), '');
+  assert.equal(spendChange(1500, 1000), '$5.00 more than the month before');
+  assert.equal(spendChange(0, 0), '');
 });

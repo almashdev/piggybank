@@ -2,7 +2,7 @@ import 'server-only';
 import { call } from '@/lib/db/repo';
 import { readSid } from '@/lib/auth/cookie';
 import { env } from '@/lib/server/env';
-import { type Holder } from './account';
+import { clientSeen, deviceHash, type Holder } from './account';
 
 // Shared pieces of the mobile API (apps/piggybank-native): the refusal type, the body readers and the signed-in holder.
 export const API_VERSION = 1;
@@ -12,6 +12,12 @@ export class ApiRefusal extends Error { constructor(public code: Code, message: 
 export const bad = (m: string) => new ApiRefusal('bad_request', m, 400);
 export const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 export const str = (v: unknown, max: number) => (typeof v === 'string' && v.length <= max ? v : '');
+
+/** After every sign-in in the app: names the phone in the session list. `x-pb-install` is a random value the app keeps (32 to 64 url-safe characters), so a known phone raises no alert. */
+export async function appSeen(req: Request, sid: string): Promise<void> {
+  const c = await clientSeen(true);
+  await call('ch_session_seen', { p_sid: sid, p_hash: deviceHash(req.headers.get('x-pb-install')), p_device: c.device, p_place: c.place }).catch(() => undefined);
+}
 
 export async function holder(req: Request): Promise<Holder> {
   const m = /^Bearer ([\x21-\x7e]{36,200})$/.exec(req.headers.get('authorization') ?? '');

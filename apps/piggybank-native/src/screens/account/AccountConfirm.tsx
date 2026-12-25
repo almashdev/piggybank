@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, Button, Note, P } from '@almash/kit/native-app/ui';
+import { Card, Button, Note, P } from '../../ui/ui';
 import { acct } from '../../account-api';
 import { pinOk } from '../../account';
 import { Hint, Page, PinField, useRun } from './parts';
@@ -7,9 +7,9 @@ import { Hint, Page, PinField, useRun } from './parts';
 // The secure step behind a bot button that needs the PIN: what it will do, then the PIN, here and never in the chat.
 // Opened from the bot's link (piggybank.cards/account/confirm?t=...), which carries the one-time code t.
 export function AccountConfirm({ t }: { t: string }) {
-  return <Page title="Confirm with your PIN" load={() => acct.confirmGet(t)} deps={[t]}>{(c, reload) => (c ? <Body t={t} summary={c.summary} reload={reload} /> : <Note kind="bad">This link has run out or belongs to another account. Start again in the bot.</Note>)}</Page>;
+  return <Page title="Confirm with your PIN" load={() => acct.confirmGet(t)} deps={[t]} none={<Note kind="bad">This link has run out or belongs to another account. Start again in the bot.</Note>}>{(c) => <Body t={t} summary={c!.summary} />}</Page>;
 }
-function Body({ t, summary }: { t: string; summary: string; reload: () => Promise<void> }) {
+function Body({ t, summary }: { t: string; summary: string }) {
   const [pin, setPin] = useState('');
   const [done, setDone] = useState(false);
   const { busy, run, note } = useRun(async () => setDone(true));

@@ -1,18 +1,41 @@
 import Link from 'next/link';
-import { Badge, Head, Table, Tabs, when } from '@/features/portal/ui';
-import { read } from '@/lib/server/session';
+import type { SavedReply } from '@/features/portal/Composer';
+import { CHANNELS, inboxHref, parseOpen, type Channel } from '@/features/portal/inbox';
+import { PersonPane, Thread, type Person } from '@/features/portal/Thread';
+import { future } from '@/features/card/format';
+import { Badge, Head, waited, when } from '@/features/portal/ui';
+import { getSession, isAdmin, read } from '@/lib/server/session';
+import { settle } from '@/lib/settle';
 
-interface Chat { chat_id: string; username: string | null; first_name: string | null; status: string; lead_id: string | null; last_in_at: string | null; unanswered: boolean; last_body: string | null }
-export default async function Page({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
-  const show = (await searchParams).show ?? 'open';
-  const rows = await read<Chat[]>('staff', 'inbox', { show });
-  return (<>
-    <Head title="Telegram inbox" purpose="Every chat with the bot. Chats waiting for a reply are first." topics={['inbox']} />
-    <Tabs base="/staff/inbox" name="show" value={show} options={[['open', 'Open'], ['all', 'All']]} />
-    <Table rows={rows} rowKey={(c) => c.chat_id} empty="No chats yet. They appear when someone writes to the bot." cols={[
-      { label: 'Person', cell: (c) => <Link href={`/staff/inbox/${c.chat_id}`}>{c.username ? `@${c.username}` : c.first_name || 'Telegram user'}</Link> },
-      { label: 'Waiting', cell: (c) => (c.unanswered ? <Badge s="urgent" /> : c.status !== 'open' ? <Badge s={c.status} /> : 'Answered') },
-      { label: 'Last message', cell: (c) => c.last_body }, { label: 'Last in', cell: (c) => when(c.last_in_at) }
-    ]} />
-  </>);
+interface Row { channel: Channel; ref: string; who: string; line: string | null; last_at: string; since: string | null; due: string | null; status: string; owner: string | null; mine: boolean }
+const SHOW: Array<[string, string]> = [['waiting', 'Waiting'], ['mine', 'Mine'], ['all', 'All']];
+export const metadata = { title: 'Inbox' };
+export default async function Page({ searchParams }: { searchParams: Promise<{ show?: string; channel?: string; open?: string }> }) {
+  const sp = await searchParams, show = SHOW.some(([k]) => k === sp.show) ? sp.show! : 'waiting', channel = Object.hasOwn(CHANNELS, sp.channel ?? '') ? sp.channel! : '', at = parseOpen(sp.open);
+  const [rows, me, replies, person] = await Promise.all([read<Row[]>('staff', 'inbox_all', { show, channel }), getSession(), settle(read<SavedReply[]>('staff', 'saved_replies'), [], 'saved replies'),
+    at ? settle(read<Person>('staff', 'desk_person', { channel: at.channel, ref: at.ref }), null, 'person') : null]);
+  const here = at ? rows.findIndex((r) => r.channel === at.channel && r.ref === at.ref) : -1;
+  const wait = rows.filter((r) => r.since && !(at && r.channel === at.channel && r.ref === at.ref)), nxt = (here >= 0 ? rows.slice(here + 1).find((r) => r.since) : undefined) ?? wait[0];
+  const admin = !!me && isAdmin(me), social = rows.some((r) => r.channel === 'social') || admin;
+  return (<div className={`inbox${at ? ' has-open' : ''}`}>
+    <Head title="Inbox" purpose="Every conversation in one place: Telegram, website chat, support, cases and social. The longest wait is first." topics={['inbox', 'chat', 'support', 'cases', 'social']} />
+    <div className="inbox__filters">
+      <nav className="tabs" aria-label="Show">{SHOW.map(([k, l]) => <Link key={k} href={inboxHref({ show: k, channel })} aria-current={k === show ? 'page' : undefined}>{l}</Link>)}</nav>
+      <nav className="tabs tabs--small" aria-label="Channel"><Link href={inboxHref({ show })} aria-current={channel ? undefined : 'page'}>Every channel</Link>{Object.entries(CHANNELS).filter(([k]) => k !== 'social' || social).map(([k, l]) => <Link key={k} href={inboxHref({ show, channel: k })} aria-current={k === channel ? 'page' : undefined}>{l}</Link>)}</nav>
+    </div>
+    <div className="desk">
+      <section className="desk__list" aria-label="Conversations" data-guide="inbox-list">
+        {!rows.length && <p className="empty">{show === 'waiting' ? 'Nobody is waiting. Every message is answered.' : show === 'mine' ? 'You have no conversations yet. A chat becomes yours when you answer it.' : 'No conversations yet.'}</p>}
+        <ul>{rows.map((r) => <li key={r.channel + r.ref} data-row><Link href={inboxHref({ show, channel, open: `${r.channel}:${r.ref}` })} aria-current={at && r.channel === at.channel && r.ref === at.ref ? 'true' : undefined}>
+          <span className="desk__who" data-layout-ok>{r.who}</span><span className="desk__time">{r.due && !future(r.due) ? <Badge s="late" /> : r.since ? waited(r.since) : when(r.last_at)}</span>
+          <span className="desk__line" data-layout-ok>{r.line ?? 'No text'}</span><span className="desk__meta">{CHANNELS[r.channel]}{r.since ? '' : ' · answered'}{r.owner ? ` · ${r.owner}` : ''}</span></Link></li>)}</ul>
+      </section>
+      <section className="desk__thread" aria-label="Conversation">
+        {at ? <><Link className="btn btn--sm desk__back" href={inboxHref({ show, channel })}>Back to the list</Link>
+          <Thread key={`${at.channel}:${at.ref}`} channel={at.channel} id={at.ref} path="/staff/inbox" admin={admin} replies={replies} person={person} next={nxt ? inboxHref({ show, channel, open: `${nxt.channel}:${nxt.ref}` }) : undefined} /></>
+          : <p className="empty desk__none">Choose a conversation from the list.</p>}
+      </section>
+      {at && <aside className="desk__person" aria-label="Person"><PersonPane p={person} /></aside>}
+    </div>
+  </div>);
 }

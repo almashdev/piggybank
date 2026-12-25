@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Button, Card, Field, H2, P } from '@almash/kit/native-app/ui';
+import { Text, View } from 'react-native';
+import { Button, Card, Dot, Field, H2, P, Sheet } from '../../ui/ui';
+import { useTheme } from '../../ui/theme';
 import { acct } from '../../account-api';
 import { useNav } from '../../nav';
-import { REASONS, at, day, future, label, usd, type TxJson } from '../../account';
-import { Choice, Hint, Kv, Page, Safety, Status, useRun } from './parts';
+import { REASONS, at, canAllowOnce, day, future, label, pinOk, txState, usd, type TxJson } from '../../account';
+import { Choice, Hint, Kv, Page, PinField, Safety, useRun } from './parts';
 
 // One payment: the facts, why it was declined and the fix, and the actions the site has: block the merchant, "not me",
 // dispute (free, with a deadline) and ask support.
@@ -12,22 +14,28 @@ export function AccountTransactionsItem({ id }: { id: string }) {
 }
 function Body({ t, reload }: { t: TxJson; reload: () => Promise<void> }) {
   const nav = useNav();
+  const { c } = useTheme();
+  const st = txState(t);
   const [reason, setReason] = useState('not_me');
   const [details, setDetails] = useState('');
-  const { busy, run, note } = useRun(reload);
+  const [once, setOnce] = useState(false);
+  const [pin, setPin] = useState('');
+  const { busy, run, note, setMsg } = useRun(async () => { setOnce(false); await reload(); });
   const canDispute = t.kind === 'purchase' && t.status === 'settled' && !t.dispute && future(t.dispute_until);
   return (
     <>
-      <H2>{t.merchant}</H2>
-      <P>{`${t.amount_cents > 0 ? '+' : ''}${usd(t.amount_cents)}`}</P>
-      <Status s={t.status} />
-      <Kv rows={[['When', at(t.at)], ...(t.settled_at ? [['Settled', at(t.settled_at)] as [string, string]] : []), ['Status', label(t.status)], ['Card', t.card ?? ''], ['Category', `${t.category}${t.mcc ? ` (MCC ${t.mcc})` : ''}`],
+      <View style={{ alignItems: 'center', gap: 6 }}><Dot letter={t.merchant} /><H2>{t.merchant}</H2>
+        <Text style={{ color: st.tone === 'bad' ? c.text2 : c.text, fontSize: 34, fontWeight: '800', textDecorationLine: st.tone === 'bad' ? 'line-through' : 'none' }}>{usd(t.amount_cents)}</Text><Text style={{ color: st.tone ? c[st.tone] : c.text2, fontSize: 16, fontWeight: '700' }}>{st.text}</Text></View>
+      <Kv rows={[['When', at(t.at)], ...(t.settled_at ? [['Settled', at(t.settled_at)] as [string, string]] : []), ['Card', t.card ?? ''], ['Category', `${t.category}${t.mcc ? ` (MCC ${t.mcc})` : ''}`],
         ...(t.refunded_cents > 0 ? [['Refunded', usd(t.refunded_cents)] as [string, string]] : []), ['Points', String(t.points)]]} />
       {t.decline ? <Card><H2>Why it was declined</H2><P>{t.decline.reason}</P><P>Fix: {t.decline.fix}</P>
+        {t.decline.action === 'fraud' ? <Button title="It was me" busy={busy} onPress={() => run(() => acct.act('fraud_ok', { tx: t.id }))} /> : null}
+        {canAllowOnce(t) ? <Button title="Allow it once" onPress={() => { setMsg(null); setPin(''); setOnce(true); }} /> : null}
         {t.decline.action === 'topup' ? <Button title="Top up" onPress={() => nav.push('AccountTopup')} /> : null}
-        {['blocks', 'limits', 'unfreeze'].includes(t.decline.action) ? <Button title="Open cards" kind="quiet" onPress={() => nav.push('AccountCards')} /> : null}</Card> : null}
+        {['blocks', 'limits', 'unfreeze'].includes(t.decline.action) ? <Button title="Open the card" kind="quiet" onPress={() => nav.push('AccountCards', t.card_id ? { focus: t.card_id } : {})} /> : null}
+        {once ? null : note}</Card> : null}
       {t.dispute ? <><P>Dispute: {label(t.dispute.status)}.</P><Button title="Follow it" kind="quiet" onPress={() => nav.push('AccountCases')} /></> : null}
-      {t.merchant_id ? <Button title="Block this merchant" kind="quiet" busy={busy} onPress={() => run(() => acct.act('merchant_block', { tx: t.id }))} /> : null}
+      {t.merchant_blocked ? <Button title={`Unblock ${t.merchant}`} kind="quiet" busy={busy} onPress={() => run(() => acct.act('merchant_block', { tx: t.id, on: false }))} /> : t.merchant_id && t.kind === 'purchase' ? <Button title="Block this shop" kind="quiet" busy={busy} confirm={{ title: `Block ${t.merchant}?`, body: 'Its next payment is declined. You can allow it again under Cards.', yes: 'Block' }} onPress={() => run(() => acct.act('merchant_block', { tx: t.id, on: true }))} /> : null}
       {t.status === 'pending' ? <Button title="Not me: freeze the card" kind="quiet" busy={busy} onPress={() => run(() => acct.act('not_me', { tx: t.id }))} /> : null}
       {canDispute ? (
         <Card>
@@ -40,8 +48,14 @@ function Body({ t, reload }: { t: TxJson; reload: () => Promise<void> }) {
         </Card>
       ) : null}
       <Button title="Ask support about this payment" kind="quiet" busy={busy} onPress={() => run(() => acct.act('support_open', { tx: t.id, body: 'Please help with this payment.' }))} />
-      {note}
+      {t.decline ? null : note}
       <Safety />
+      <Sheet open={once} onClose={() => setOnce(false)} title="Allow it once">
+        <P>{`One payment at ${t.merchant}, up to ${usd(Math.abs(t.amount_cents))}, in the next 10 minutes. Your settings stay as they are.`}</P>
+        <PinField value={pin} onChange={setPin} />
+        <Button title="Allow it once" busy={busy} disabled={!pinOk(pin)} onPress={() => run(() => acct.act('allow_once', { tx: t.id, pin }).finally(() => setPin('')))} />
+        {note}
+      </Sheet>
     </>
   );
 }

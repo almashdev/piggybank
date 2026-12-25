@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, P, Sheet } from '@almash/kit/native-app/ui';
+import { Button, P, Sheet } from '../../ui/ui';
 import { door } from '../../session';
 import { routeFor, when } from '../../staff';
 import { StaffList, Tap, useGo } from './kit';

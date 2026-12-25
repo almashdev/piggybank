@@ -1,6 +1,6 @@
 # 0033: social publishing
 
-Migration `db/migrations/0033_social.sql`, DB test `db/tests/33_social.sql`, code test `src/integrations/social/social.test.ts`. New code (CARD_SPEC 7): no CarmaCars row covers it.
+Migration `db/migrations/0033_social.sql`, DB test `db/tests/33_social.sql`, code test `src/integrations/social/social.test.ts`. New code (CARD_SPEC 7): no reference platform row covers it.
 
 | Part | What changed |
 |---|---|

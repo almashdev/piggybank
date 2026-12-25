@@ -10,7 +10,8 @@ export interface Subject { phrase: string; short: string }
 export interface Block { heading: string; paragraphs: string[] }
 export interface Qa { question: string; answer: string }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+/** Lower case for the middle of a sentence; "ATM withdrawals" keeps its capitals. */
+const lc = (s: string) => (/^[A-Z]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
 const hash = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const pick = <T>(key: string, slot: string, xs: readonly T[]): T => xs[hash(`${key}|${slot}`) % xs.length]!;
 const list = (xs: readonly string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
@@ -22,7 +23,7 @@ export const FORBIDDEN = /\b(legal in|no id (required|needed)|no kyc|guarantee[d
 export function variantTitle(subject: string, c: Ctx): string {
   const tail = [c.cat?.name, c.use ? c.use.name : null, c.place?.name].filter((x): x is string => !!x);
   if (!tail.length) return subject;
-  const natural = `${subject}${c.cat ? ` at ${lc(c.cat.name)}` : ''}${c.use ? ` for ${lc(c.use.name)}` : ''}${c.place ? ` in ${c.place.name}` : ''}`;
+  const natural = `${subject}${c.cat ? ` for ${lc(c.cat.name)}` : ''}${c.use ? `${c.cat ? ', ' : ' for '}${lc(c.use.name)}` : ''}${c.place ? ` in ${c.place.name}` : ''}`;
   if (natural.length <= 46) return natural;
   const short = subject.replace(/^Spend /, '').replace(/ by card$/, ''), end = tail.join(', ');
   for (const lead of [subject, short]) { const compact = `${lead}: ${end}`; if (compact.length <= 46) return compact; }
@@ -31,32 +32,32 @@ export function variantTitle(subject: string, c: Ctx): string {
   if (room >= 6) return `${short.slice(0, room).replace(/[\s,]+\S*$/, (m, o) => (o === 0 ? m : ''))}: ${end}`;
   return end.slice(0, 46).replace(/[\s,]+\S*$/, '');
 }
-export const variantH1 = (base: string, c: Ctx): string => `${base}${c.cat ? ` at ${lc(c.cat.phrase)}` : ''}${c.use ? `, for ${lc(c.use.phrase)}` : ''}${c.place ? ` in ${c.place.label}` : ''}`;
+export const variantH1 = (base: string, c: Ctx): string => `${base}${c.cat ? ` to pay for ${lc(c.cat.phrase)}` : ''}${c.use ? `${c.cat ? ', for ' : ' for '}${lc(c.use.phrase)}` : ''}${c.place ? ` in ${c.place.label}` : ''}`;
 
 export function gridBlocks(sub: Subject, path: string, c: Ctx): Block[] {
   const key = `${path}|${c.cat?.slug ?? ''}|${c.use?.slug ?? ''}|${c.place?.slug ?? ''}`, out: Block[] = [];
   if (c.cat) out.push({ heading: `Paying for ${c.cat.phrase}`, paragraphs: [
     pick(key, 'cat', [`This page is about ${sub.phrase} when the spending is ${c.cat.phrase}. It describes how to plan the top-up, not which merchants take the card.`, `Planning a top-up for ${c.cat.phrase}? The steps below start from ${sub.phrase}.`, `For ${c.cat.phrase}, the question is how much to top up and when. These notes start from ${sub.phrase}.`]),
     c.cat.check,
-    `Whether a particular merchant takes a card is the merchant's decision and its payment provider's. We do not list merchants that take the PiggyBank card, because no list has been checked yet. Before you pay, look at what the merchant's own payment page says.`] });
+    `Which cards a shop takes is up to the shop and its payment provider. Its payment page says so before you pay.`] });
   if (c.use) out.push({ heading: `${c.use.name} with the card`, paragraphs: [
     pick(key, 'use', [`For ${c.use.phrase}, the planning below applies to ${sub.phrase}.`, `${cap(c.use.phrase)} is one of the common reasons to top up. Here is how to plan it for ${sub.phrase}.`, `If you plan to use the card for ${c.use.phrase}, these points apply to ${sub.phrase}.`]),
     `${list(c.use.plan.map((t) => t.replace(/\.$/, '')))}.`] });
   if (c.place) out.push({ heading: `In ${c.place.name}`, paragraphs: [
     pick(key, 'soon', c.place.kind === 'country'
-      ? [`PiggyBank is offered worldwide, and that includes ${c.place.label}. Ask in the Telegram bot, where our team answers, about anything that depends on your situation.`,
-        `The PiggyBank card is offered worldwide, ${c.place.label} included. For questions about your own case, ask in the Telegram bot, where our team answers.`]
-      : [`PiggyBank is offered worldwide. We hold no facts that are specific to ${c.place.label}, so this page covers the card in general. Ask in the Telegram bot, where our team answers.`,
-        `The card is offered worldwide, and this page has nothing specific to ${c.place.label} beyond what is below. Ask in the Telegram bot, where our team answers.`]),
+      ? [`PiggyBank is offered worldwide, and that includes ${c.place.label}${c.place.except ? `, except ${c.place.except}` : ''}. Ask in the Telegram bot, where our team answers, about anything that depends on your situation.`,
+        `The PiggyBank card is offered worldwide, ${c.place.label} included${c.place.except ? `, except ${c.place.except}` : ''}. For questions about your own case, ask in the Telegram bot, where our team answers.`]
+      : [`PiggyBank is offered worldwide. The same fee, limits and coins apply in ${c.place.label} as anywhere else. Ask in the Telegram bot, where our team answers.`,
+        `The card is offered worldwide, and the fee, limits and coins on it are the same in ${c.place.label} as anywhere else. Ask in the Telegram bot, where our team answers.`]),
     ...(c.place.population ? [pick(key, 'pop', [`${c.place.name} has a population of ${c.place.population.toLocaleString('en-CA')} (GeoNames).`, `GeoNames lists a population of ${c.place.population.toLocaleString('en-CA')} for ${c.place.name}.`])] : []),
     `This page makes no statement about the rules, taxes or reporting duties that apply to crypto or to cards where you live. Those depend on your situation, so ask a qualified adviser.`] });
   return out;
 }
 export function gridFaq(sub: Subject, c: Ctx): Qa[] {
   const out: Qa[] = [];
-  if (c.cat) out.push({ question: `Can I use the card for ${c.cat.phrase}?`, answer: `We do not list which merchants take the card, so we cannot say for a given merchant. Check the merchant's payment page, and read the notes on this page about planning a top-up for ${c.cat.phrase}.` });
+  if (c.cat) out.push({ question: `Can I use the card for ${c.cat.phrase}?`, answer: `Pay with it where the shop's payment page takes cards. This page has notes on how much to top up for ${c.cat.phrase}, and when.` });
   if (c.use) out.push({ question: `How should I plan ${c.use.phrase} with the card?`, answer: `${c.use.plan[0]}` });
-  if (c.place) out.push({ question: `Is the card available in ${c.place.name}?`, answer: `PiggyBank is offered worldwide. Rules about crypto and cards differ from place to place and by your own case, so ask in the bot, and a qualified adviser for the rules where you live.` });
+  if (c.place) out.push({ question: `Is the card available in ${c.place.name}?`, answer: `PiggyBank is offered worldwide${c.place.except ? `, except ${c.place.except}` : ''}. Rules about crypto and cards differ from place to place and by your own case, so ask in the bot, and a qualified adviser for the rules where you live.` });
   void sub;
   return out;
 }

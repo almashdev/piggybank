@@ -1,21 +1,51 @@
 {
   "slug": "pb-inbox",
-  "title": "Telegram inbox and website chat",
-  "blurb": "Answer, close, block.",
+  "title": "One inbox",
+  "blurb": "Answer, send and next, close, block.",
   "lessons": [
     {
-      "title": "Telegram",
+      "title": "Work from the top",
       "scenes": [
         {
-          "caption": "Open the chat, answer and press Send in Telegram. Close chat when it is done; Reopen if needed; Block spam."
+          "caption": "Today lists everything that waits, in the order to do it. The Inbox holds every conversation: Telegram, website chat, support, cases and social. The longest wait is first."
         }
       ]
     },
     {
-      "title": "Website chat",
+      "title": "Answer",
       "scenes": [
         {
-          "caption": "Answer with Send reply and Close chat when it is done. The automatic answers wait while you talk with someone."
+          "caption": "Pick a saved reply or write your own, read it, then send. Send and next opens the next person who waits. Close chat when it is done; Block this chat for spam. The automatic answers wait while you talk with someone."
+        }
+      ]
+    },
+    {
+      "title": "Photos, files and hidden numbers",
+      "scenes": [
+        {
+          "caption": "Photos and PDF files people send are in the conversation. Card numbers they type are hidden before you see the chat. Do not ask for them again."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open the Inbox and choose one channel above the list, then all of them again.",
+            "Open a conversation and find the part that says who the person is."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Work with the keys",
+      "scenes": [
+        {
+          "caption": "Press / to search from any page: a name, a case number, a transaction or the last four digits of a card. On a list, j and k move, Enter opens and r goes to the reply."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Press / and search for the name of a cardholder.",
+            "On the Inbox press j twice, then Enter."
+          ]
         }
       ]
     },
@@ -23,23 +53,23 @@
       "title": "See it",
       "scenes": [
         {
-          "caption": "A Telegram chat, start to finish.",
+          "caption": "A conversation, start to finish.",
           "visual": {
             "kind": "flow",
-            "heading": "Telegram",
-            "alt": "Three steps: open the chat, Send in Telegram, Close chat when done",
+            "heading": "Inbox",
+            "alt": "Three steps: open the longest wait, write or pick a reply, Send and next",
             "steps": [
               {
                 "icon": "chat",
-                "label": "Open the chat"
+                "label": "Open the longest wait"
+              },
+              {
+                "icon": "pen",
+                "label": "Write or pick a reply"
               },
               {
                 "icon": "mail",
-                "label": "Send in Telegram"
-              },
-              {
-                "icon": "check",
-                "label": "Close chat"
+                "label": "Send and next"
               }
             ]
           }
@@ -52,7 +82,7 @@
             "alt": "Do block spam; do not leave answered chats open",
             "pairs": [
               {
-                "do": "Press Block on spam",
+                "do": "Press Block this chat on spam",
                 "dont": "Reply to spam"
               },
               {
@@ -89,21 +119,21 @@
   ],
   "questions": [
     {
-      "prompt": "How do you answer a Telegram message?",
+      "prompt": "Who is at the top of the inbox?",
       "options": [
-        "Send in Telegram",
-        "Send reply",
-        "Send to support"
+        "The person who waits longest",
+        "The newest message",
+        "The biggest balance"
       ],
       "answer": 0,
-      "explain": "It goes out through the bot."
+      "explain": "The longest wait comes first, and late ones are marked."
     },
     {
       "prompt": "A Telegram chat is spam. What do you press?",
       "options": [
         "Close chat",
         "Reopen",
-        "Block"
+        "Block this chat"
       ],
       "answer": 2,
       "explain": "Blocking stops it reaching the inbox."
@@ -121,7 +151,7 @@
     {
       "prompt": "A website chat is answered. What do you press?",
       "options": [
-        "Block",
+        "Block this chat",
         "Publish",
         "Close chat"
       ],
@@ -139,6 +169,27 @@
       "answer": 3,
       "explain": "Telegram is the main call to action.",
       "joke": 1
+    },
+    {
+      "prompt": "A chat shows a hidden card number. What do you do?",
+      "options": [
+        "Ask the person to send it again",
+        "Answer the question without it",
+        "Ask a colleague for the number"
+      ],
+      "answer": 1,
+      "explain": "You never need the full number."
+    },
+    {
+      "prompt": "Which key opens the search from any page?",
+      "options": [
+        "/",
+        "j",
+        "The big red one under the desk"
+      ],
+      "answer": 0,
+      "explain": "Ctrl and K does the same.",
+      "joke": 2
     }
   ]
 }

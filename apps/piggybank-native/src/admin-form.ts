@@ -33,19 +33,20 @@ export function buildParams(fields: FieldDef[], v: Values, set: Record<string, u
   return { ok: true, p };
 }
 
-const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-/** "14 Nov, 15:05 UTC", the same words as the website's tables. */
+const T = 'America/Toronto';
+/** The team's one clock: Toronto time, 24 hours, the same words as the Team pages ("Dec 24, 09:05"). A day alone stays that day. */
 export function when(iso: unknown): string {
   if (typeof iso !== 'string' || !iso) return '';
-  const t = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
+  const dayOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso), t = dayOnly ? new Date(`${iso}T12:00:00Z`) : new Date(iso);
   if (Number.isNaN(t.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${t.getUTCDate()} ${SHORT[t.getUTCMonth()]}, ${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())} UTC`;
+  return t.toLocaleString('en-CA', dayOnly ? { timeZone: 'UTC', month: 'short', day: 'numeric' } : { timeZone: T, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 }
 export const usd = (cents: number | string | null | undefined): string => {
   const c = Number(cents ?? 0);
   return `${c < 0 ? '-' : ''}$${(Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
+/** What a request for a second Admin is about; the site has the same words in src/features/card/format.ts. */
+export const APPROVAL: Record<string, string> = { adjust: 'Balance correction', deposit_release: 'Held deposit', tier_rules: 'Tier rules', broadcast: 'Broadcast', case_return: 'Balance return', setting: 'Setting', concierge_refund: 'Concierge refund', prize: 'Leaderboard prize' };
 export const label = (s: string | null | undefined): string => (s ? s.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : '');
 /** "12 USDT, 3 BTC" from { USDT: '12', BTC: '3' } */
 export const sums = (o: Record<string, string> | null | undefined): string => Object.entries(o ?? {}).map(([t, v]) => `${Number(v)} ${t}`).join(', ') || '0';

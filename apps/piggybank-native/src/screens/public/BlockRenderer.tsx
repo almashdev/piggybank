@@ -1,31 +1,32 @@
 import { useState } from 'react';
 import { LayoutAnimation, Text, View } from 'react-native';
-import { Button, Card, H1, H2, Note, P, Pressy } from '@almash/kit/native-app/ui';
-import { radius, space, type, useTheme } from '@almash/kit/native-app/theme';
+import { Button, Card, H1, H2, Kicker, Note, P, Pressy } from '../../ui/ui';
+import { radius, space, type, useTheme } from '../../ui/theme';
 import type { Block } from '../../blocks';
 import { BoardCard, LinkChips, Table } from './Board';
 import { ApplyForm, LeadForm } from './Forms';
 import { Game } from './Game';
 import { Hero } from './Hero';
 import { Inline } from './Inline';
+import { Icon } from '../../icons';
 import { SearchBox } from './SearchBox';
 import { useOpen, useTelegram } from './store';
 
 // The one renderer for every public page: the server sends blocks, this draws them. Blocks fade and lift in one after
 // another (the site's reveal, 40 ms apart); the page path is only used for the Telegram link's source.
 function Faq({ items, title }: { items: Array<{ question: string; answer: string }>; title?: string }) {
-  const { c } = useTheme();
+  const { c, reduce } = useTheme();
   const [at, setAt] = useState(-1);
   return (
     <View style={{ gap: space.s }}>
       {title ? <H2>{title}</H2> : null}
       {items.map((q, i) => (
-        <Pressy key={q.question} role="button" label={q.question} onPress={() => { LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setAt(at === i ? -1 : i); }}>
-          <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.inner, backgroundColor: c.card, padding: space.m, gap: space.s }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}><Text style={{ flex: 1, color: c.text, fontSize: type.body, fontWeight: '600' }}>{q.question}</Text><Text style={{ color: c.ink, fontWeight: '800' }}>{at === i ? '-' : '+'}</Text></View>
-            {at === i ? <P><Inline text={q.answer} /></P> : null}
-          </View>
-        </Pressy>
+        <View key={q.question} style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.inner, backgroundColor: c.card, paddingHorizontal: space.m }}>
+          <Pressy expanded={at === i} label={q.question} onPress={() => { if (!reduce) LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut); setAt(at === i ? -1 : i); }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, paddingVertical: space.m }}><Text style={{ flex: 1, color: c.text, fontSize: type.body, lineHeight: 22, fontWeight: '600' }}>{q.question}</Text><View style={{ transform: [{ rotate: at === i ? '180deg' : '0deg' }] }}><Icon name="down" size={18} /></View></View>
+          </Pressy>
+          {at === i ? <View style={{ paddingBottom: space.m }}><P><Inline text={q.answer} /></P></View> : null}
+        </View>
       ))}
     </View>
   );
@@ -44,22 +45,23 @@ function Status({ b }: { b: Extract<Block, { t: 'status' }> }) {
 
 function Stars({ n }: { n: number }) { const { c } = useTheme(); return <Text accessibilityLabel={`${n} out of 5 stars`} style={{ color: c.accent, fontSize: type.h2 }}>{'★'.repeat(n)}{'☆'.repeat(5 - n)}</Text>; }
 
-export function BlockView({ b, path }: { b: Block; path: string }) {
+export function BlockView({ b, acts, path }: { b: Block; acts?: Block[]; path: string }) {
   const { c } = useTheme();
   const open = useOpen();
   const tg = useTelegram(path);
   switch (b.t) {
     case 'hero': return (
       <View style={{ gap: space.m }}>
-        <Text style={{ color: c.accentInk, fontWeight: '700', fontSize: type.small, letterSpacing: 1.5 }}>{b.kicker.toUpperCase()}</Text>
-        <Text accessibilityRole="header" style={{ color: c.text, fontSize: type.display, fontWeight: '800', lineHeight: 40 }}>{b.title} <Text style={{ color: c.ink }}>{b.em}</Text></Text>
+        <Kicker>{b.kicker}</Kicker>
+        <Text accessibilityRole="header" style={{ color: c.text, fontSize: type.display, fontWeight: '800' }}>{b.title} <Text style={{ color: c.ink }}>{b.em}</Text></Text>
         <P><Text style={{ color: c.text2 }}>{b.lead}</Text></P>
+        {acts?.map((a, i) => <BlockView key={i} b={a} path={path} />)}
         <Hero chat={b.chat} />
       </View>
     );
     case 'heading': return (
       <View style={{ gap: space.xs, paddingTop: b.level === 1 ? 0 : space.m }}>
-        {b.kicker ? <Text style={{ color: c.accentInk, fontWeight: '700', fontSize: type.small, letterSpacing: 1.5 }}>{b.kicker.toUpperCase()}</Text> : null}
+        {b.kicker ? <Kicker>{b.kicker}</Kicker> : null}
         {b.level === 1 ? <H1>{b.text}</H1> : b.level === 2 ? <H2>{b.text}</H2> : <Text accessibilityRole="header" style={{ color: c.text, fontSize: type.h3, fontWeight: '600' }}>{b.text}</Text>}
       </View>
     );
@@ -88,7 +90,7 @@ export function BlockView({ b, path }: { b: Block; path: string }) {
     case 'board': return <View style={{ gap: space.m }}>{b.sections.map((s) => <BoardCard key={s.id} s={s} />)}</View>;
     case 'status': return <Status b={b} />;
     case 'review': return <Card><Stars n={b.rating} /><P>{b.body}</P><P quiet>{b.meta}</P>{b.reply ? <View style={{ backgroundColor: c.surface, padding: space.m, borderRadius: radius.inner }}><P>{b.reply}</P><Text style={{ color: c.text2, fontSize: type.small }}>Reply from PiggyBank</Text></View> : null}</Card>;
-    case 'cta': return b.kind === 'telegram' ? <Button title={`${b.label}  →`} onPress={tg} /> : <Button title={b.label} kind="quiet" onPress={() => open(b.path!)} />;
+    case 'cta': return b.kind === 'telegram' ? <Button title={b.label.replace(/\s*→$/, '')} icon="chat" onPress={tg} /> : <Button title={b.label} kind="quiet" onPress={() => open(b.path!)} />;
     case 'form': return b.form === 'apply' ? <ApplyForm slug={b.slug!} /> : <LeadForm form={b.form === 'lead' ? 'home' : 'contact'} path={path} withMessage={b.form === 'contact'} />;
     case 'note': return <Note kind={b.kind}>{b.text}</Note>;
     case 'mono': return <View style={{ backgroundColor: c.surface, padding: space.m, borderRadius: radius.inner }}><Text selectable style={{ color: c.text, fontFamily: 'Courier', fontSize: type.small }}>{b.text}</Text></View>;

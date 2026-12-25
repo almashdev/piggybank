@@ -2,7 +2,7 @@
 
 Status: spec v1, 2026-11-20; owner decisions answered the same day (section 8). Built in R5 (`docs/releases/r5-card.md`).
 Scope: piggybank.cards web app, the Telegram bot (@piggybankcardsbot) plus a Telegram Mini App, the Admin portal, and the issuer adapter.
-Build home: PiggyBank's own server, codebase and accounts. Nothing is shared with other Almash builds, and the hub talks to it only through the API.
+Build home: PiggyBank's own server, codebase and accounts. Nothing is shared with any other company's system.
 
 How to read this:
 - P0 = needed to launch with trust.
@@ -645,7 +645,7 @@ On top of definition-of-done.md, each feature needs:
 
 ## 7. Social publishing: X, Telegram, Meta, TikTok, Reddit (owner requirement, added Nov 20)
 
-A **Social** module in the PiggyBank Admin. It belongs to the PiggyBank build only; nothing is shared with other Almash brands.
+A **Social** module in the PiggyBank Admin. It belongs to the PiggyBank build only; nothing is shared with other brands.
 - It generates a monthly calendar.
 - Staff approve every post.
 - It publishes through each platform's official API.

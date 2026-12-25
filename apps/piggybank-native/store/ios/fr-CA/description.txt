@@ -1,0 +1,33 @@
+PiggyBank est l'application de votre carte PiggyBank. Rechargez-la avec la crypto que vous avez déjà, payez partout où les cartes sont acceptées et voyez chaque paiement au moment où il se fait.
+
+VOTRE CARTE
+- Votre solde, vos cartes et vos derniers paiements sur un seul écran.
+- Bloquez une carte d'un geste. Débloquez-la avec votre NIP.
+- Fixez des limites par paiement, par jour et par mois.
+- Choisissez où la carte fonctionne : en ligne, en magasin, sans contact, au guichet, à l'étranger.
+- Créez une carte virtuelle, donnez-lui un nom et une couleur. Demandez une carte physique.
+
+RECHARGEZ EN TROIS ÉTAPES
+- Choisissez la crypto et le réseau, puis le montant, et envoyez.
+- Vous voyez le taux, les frais uniques et le montant reçu avant d'envoyer.
+- Suivez votre recharge dans l'application jusqu'à votre carte.
+
+SUIVEZ VOS DÉPENSES
+- Chaque paiement avec le commerce, la catégorie et l'état.
+- Vos dépenses par catégorie et les paiements qui reviennent.
+- Relevés mensuels en PDF ou CSV.
+- Des points sur les achats réglés et des niveaux aux limites plus hautes.
+
+LA SÉCURITÉ D'ABORD
+- Ouvrez l'application avec Face ID, une empreinte ou le verrou du téléphone.
+- Les détails de la carte s'ouvrent après votre NIP, dans la page sécurisée de l'émetteur. PiggyBank ne les voit pas et ne les garde pas.
+- Bloquez un commerce ou contestez un paiement depuis le paiement lui-même.
+- Alertes pour les paiements, les recharges et les changements au compte. Vous choisissez lesquelles.
+
+UNE PERSONNE VOUS RÉPOND
+- Écrivez au soutien dans l'application ou dans notre bot Telegram.
+- La page d'aide montre vos dossiers ouverts et le délai de réponse.
+
+PiggyBank est une application de compte de carte. Elle n'offre ni échange ni placement, et rien ici n'est un conseil financier. Le prix des cryptos varie. Les frais de réseau d'un transfert sont facturés par le réseau. Les frais et les conditions sont sur piggybank.cards.
+
+L'application est en anglais.

@@ -1,4 +1,16 @@
-# R5 card platform
+# The card platform
+
+Investor update: PiggyBank runs its own card platform, and a Telegram bot controls all of it.
+
+## In short (2026-11-21)
+- Sign-up in the bot with one tap, and sign-in on the web approved in the bot.
+- Top-ups in crypto that show what you send, the fee and what arrives before you confirm.
+- Freeze in one tap, limits, single-use cards, blocked kinds of shop and a holiday pause.
+- Card details only on the secure screen of the issuer, for 60 seconds.
+- Points, three tiers and numbered metal Vault cards.
+- Free disputes, cases with promised times, a public status page and a transparency page.
+
+## R5 card platform
 
 Date: 2026-11-21
 

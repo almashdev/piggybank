@@ -11,7 +11,7 @@ export function staffAnswers(issues: readonly DataIssue[], subjectId: string, pa
   return Object.fromEntries(issues.filter((i) => i.severity !== 'blocking').map((i) => [i.key, <div className="row" key={i.key}>
     <Do name="data_check_answer" path={path} set={{ key: i.key, subject_id: subjectId, answer: 'later' }} submit="Remind me later" done="Put off for now." />
     <Do name="data_check_answer" path={path} set={{ key: i.key, subject_id: subjectId, answer: 'correct' }} submit="It is correct" done="Saved.">
-      <input className="input" name="reason" aria-label="Why it is correct" placeholder="Why it is correct" required minLength={5} maxLength={300} /></Do>
+      <label className="fl"><span>Why it is correct</span><input className="input" name="reason" required minLength={5} maxLength={300} /></label></Do>
   </div>]));
 }
 export const RemindButton = ({ subject, id, path }: { subject: Subject; id: string; path: string }) =>

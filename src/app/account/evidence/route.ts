@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { checkUpload, storageKey } from '@almash/kit/src/security/upload.ts';
 import { call, dbMessage } from '@/lib/db/repo';
+import { readForm } from '@/lib/server/body';
 import { getHolder, hDo } from '@/server/account';
 import { fileStore } from '@/server/files';
 
@@ -14,10 +15,9 @@ export async function POST(req: Request) {
   if (!h) return Response.json({ error: 'Sign in first.' }, { status: 401, headers: H });
   if (h.view_as) return Response.json({ error: 'This is a read-only view. Nothing was changed.' }, { status: 403, headers: H });
   const maxMb = await call<{ card_evidence_max_mb?: number }>('public_settings').then((s) => Number(s.card_evidence_max_mb) || 10).catch(() => 10);
-  const len = Number(req.headers.get('content-length') ?? 0);
-  if (len > (maxMb + 1) * 1048576) return Response.json({ error: `The file is larger than ${maxMb} MB.` }, { status: 413, headers: H });
-  let fd: FormData;
-  try { fd = await req.formData(); } catch { return Response.json({ error: 'Choose a file to upload.' }, { status: 400, headers: H }); }
+  const fd = await readForm(req, (maxMb + 1) * 1048576);
+  if (fd === 'large') return Response.json({ error: `The file is larger than ${maxMb} MB.` }, { status: 413, headers: H });
+  if (!fd) return Response.json({ error: 'Choose a file to upload.' }, { status: 400, headers: H });
   const file = fd.get('file'), id = String(fd.get('id') ?? ''), label = String(fd.get('label') ?? '').slice(0, 80);
   if (!(file instanceof File) || !/^[0-9a-f-]{36}$/.test(id)) return Response.json({ error: 'Choose a file to upload.' }, { status: 400, headers: H });
   const bytes = new Uint8Array(await file.arrayBuffer());

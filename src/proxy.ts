@@ -3,15 +3,19 @@ import { cspHeader, newNonce, securityHeaders } from '@almash/kit/src/security/c
 import { crossSiteWriteRefused, CROSS_SITE_REFUSAL } from '@almash/kit/src/security/request-guard.ts';
 import { createShield, DEFAULT_PORTAL_SEGMENTS } from '@almash/kit/src/security/bot-shield.ts';
 import { PROGRAMMATIC } from '@/lib/site';
+import { stageOf } from '@/lib/stage';
+import { accountPath } from '@/features/card/links';
 
 // Before every page and route: the crawler shield, the cross-site write guard, the nonce CSP and the fixed security
 // headers. Webhooks and the tick authenticate themselves (a secret header), so the origin guard lets them through.
-const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'partners'], queryViewPattern: /^\/(spend|top-up|compare|alternatives)(\/|$)/, outOfScope: (p) => PROGRAMMATIC.test(p) });
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'partners', 'sign', 'tg'], queryViewPattern: /^\/(spend|top-up|compare|alternatives)(\/|$)/, outOfScope: (p) => PROGRAMMATIC.test(p) });
 const SIGNED = ['/api/webhooks/', '/api/tick', '/api/unsubscribe'];
 const CORE = process.env.SEARCH_SCOPE !== 'full';
+// a test copy of the site (PB_STAGE=staging) is closed to search engines on every answer
+const STAGING = stageOf() === 'staging';
 // Cardholder pages that open without a session (sign-in and the links that make one). Everything else under /account
 // needs the session cookie: no cookie answers a real 307 here, before any page code runs (the page checks the session again).
-const ACCOUNT_OPEN = /^\/account\/(sign-in|verify|email|tg|recover)(\/|$)/;
+const ACCOUNT_OPEN = /^\/account\/(sign-in|verify|email|tg|recover|security\/pin)(\/|$)/;
 const hasAccountCookie = (req: NextRequest) => !!(req.cookies.get('__Host-pb_acct')?.value || req.cookies.get('pb_acct_dev')?.value);
 
 export function proxy(req: NextRequest) {
@@ -27,7 +31,8 @@ export function proxy(req: NextRequest) {
   if ((req.nextUrl.pathname === '/account' || req.nextUrl.pathname.startsWith('/account/')) && !ACCOUNT_OPEN.test(req.nextUrl.pathname) && req.method === 'GET' && !hasAccountCookie(req)) {
     const h = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? req.nextUrl.host;
     const to = new URL('/account/sign-in', `${/^(127\.|localhost)/.test(h) ? 'http' : 'https'}://${h}`);
-    if (req.nextUrl.pathname !== '/account') to.searchParams.set('next', req.nextUrl.pathname);
+    const next = accountPath(req.nextUrl.pathname + req.nextUrl.search);
+    if (next !== '/account') to.searchParams.set('next', next);
     return NextResponse.redirect(to, 307);
   }
   const nonce = newNonce();
@@ -39,6 +44,9 @@ export function proxy(req: NextRequest) {
   const reveal = /^\/account\/cards\/[^/]+\/reveal$/.test(req.nextUrl.pathname), display = req.nextUrl.pathname.startsWith('/fake-issuer/');
   if (reveal) csp = csp.replace(/frame-src [^;]+/, `frame-src 'self'${/^https:\/\/[a-z0-9.-]+$/.test(process.env.ISSUER_DISPLAY_ORIGIN ?? '') ? ` ${process.env.ISSUER_DISPLAY_ORIGIN}` : ''}`);
   if (display) csp = csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'");
+  // the account's door inside Telegram: Telegram on the web shows it in a frame, and only Telegram may
+  const tg = req.nextUrl.pathname === '/tg';
+  if (tg) csp = csp.replace("frame-ancestors 'none'", 'frame-ancestors https://web.telegram.org');
   const h = new Headers(req.headers);
   h.set('x-nonce', nonce);
   h.set('x-path', req.nextUrl.pathname);
@@ -50,10 +58,15 @@ export function proxy(req: NextRequest) {
   res.headers.set('content-security-policy', csp);
   for (const [k, v] of Object.entries(securityHeaders())) res.headers.set(k, v);
   if (display) res.headers.set('x-frame-options', 'SAMEORIGIN');
+  if (tg) res.headers.delete('x-frame-options');
   res.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  // the page a person asked for before signing in: kept for half an hour, whichever way they sign in (afterSignIn reads it)
+  const next = req.nextUrl.pathname === '/account/sign-in' ? accountPath(req.nextUrl.searchParams.get('next')) : '/account';
+  if (next !== '/account') res.cookies.set('pb_next', next, { httpOnly: true, sameSite: 'lax', secure: req.nextUrl.protocol === 'https:', path: '/account', maxAge: 1800 });
   const seg = req.nextUrl.pathname.split('/')[1] ?? '';
-  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'r', 'search', 'fake-issuer'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); res.headers.set('cache-control', 'no-store'); }
+  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'sign', 'r', 'search', 'fake-issuer', 'tg'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); if (!req.nextUrl.pathname.startsWith('/api/search/')) res.headers.set('cache-control', 'no-store'); }
+  if (STAGING) res.headers.set('x-robots-tag', 'noindex, nofollow');
   return res;
 }
 
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg).*)'] };
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|icon-|apple-touch-icon.png).*)'] };

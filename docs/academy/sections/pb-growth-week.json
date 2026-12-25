@@ -1,0 +1,223 @@
+{
+  "slug": "pb-growth-week",
+  "title": "The growth week",
+  "blurb": "Your desk, from Monday to the sign-up report.",
+  "lessons": [
+    {
+      "title": "Monday",
+      "scenes": [
+        {
+          "caption": "The jobs of the week are made every Monday. Work from the top and press Mark as done. The numbers above the list show what needs you first."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open the Growth desk and count what is left.",
+            "Open one job and finish it."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Links that stay",
+      "scenes": [
+        {
+          "caption": "The site looks at each live page once a week. When our link is gone, the site is marked as lost. Write to them, then press Check again."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open Backlinks and listings, then Lost.",
+            "Write the two lines you would send to the first site."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Posts in communities",
+      "scenes": [
+        {
+          "caption": "Read the rules of the community and say that you work for PiggyBank. An Admin approves the exact words. You post by hand, then press Mark as posted with the link."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open Community posts and write a post that answers a real question.",
+            "Read it again and take out every word that sounds like an advert."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "One link for each place",
+      "scenes": [
+        {
+          "caption": "Each place gets its own link for the site and the bot. A person counts for the first place they came from. Without its own link, a sign-up counts for nobody."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open Sign-ups by channel and find the channel with the most sign-ups in 30 days."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "What AI assistants say",
+      "scenes": [
+        {
+          "caption": "Ask our questions in an assistant, in a new chat, and save the answer. A wrong fee in an answer goes to an Admin: our own page is the place to fix it."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open AI answers and ask one question today.",
+            "Save if we are named, and which page it cites."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Your agent",
+      "scenes": [
+        {
+          "caption": "The Growth agent prepares a better text, a site that could list us or the round of the week. It never saves or posts. You check each fact and do it yourself."
+        },
+        {
+          "caption": "Try it now.",
+          "points": [
+            "Open Agents. If your agent is on, ask it for a better first line for one post."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "See it",
+      "scenes": [
+        {
+          "caption": "A community post.",
+          "visual": {
+            "kind": "flow",
+            "heading": "A post, start to finish",
+            "alt": "Four steps: read the rules, write it, an Admin approves, post it and mark it",
+            "steps": [
+              {
+                "icon": "eye",
+                "label": "Read the rules"
+              },
+              {
+                "icon": "pen",
+                "label": "Write it"
+              },
+              {
+                "icon": "check",
+                "label": "An Admin approves"
+              },
+              {
+                "icon": "link",
+                "label": "Post it, save the link"
+              }
+            ]
+          }
+        },
+        {
+          "caption": "Growth habits.",
+          "visual": {
+            "kind": "dodont",
+            "heading": "Growth habits",
+            "alt": "Do say who you are and use the link of the channel; do not promise what the site does not state",
+            "pairs": [
+              {
+                "do": "Say that you work for PiggyBank",
+                "dont": "Pretend to be a customer"
+              },
+              {
+                "do": "Use the link of the channel",
+                "dont": "Hand out the plain address"
+              },
+              {
+                "do": "Say what the fees page says",
+                "dont": "Promise a price or a limit"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "prompt": "When are the jobs of the week made?",
+      "options": [
+        "Every Monday",
+        "When you ask",
+        "Once a year, at New Year"
+      ],
+      "answer": 0,
+      "explain": "The usual jobs come back every week.",
+      "joke": 2
+    },
+    {
+      "prompt": "A live link is marked as lost. What is first?",
+      "options": [
+        "Delete the site from the list",
+        "Open the page and write to the site",
+        "Buy a new link"
+      ],
+      "answer": 1,
+      "explain": "Then press Check again."
+    },
+    {
+      "prompt": "What must every community post say?",
+      "options": [
+        "That we are the best",
+        "Nothing special",
+        "That we work for PiggyBank"
+      ],
+      "answer": 2,
+      "explain": "People trust an answer when they know who gives it."
+    },
+    {
+      "prompt": "Who approves a community post?",
+      "options": [
+        "An Admin",
+        "You",
+        "The community"
+      ],
+      "answer": 0,
+      "explain": "For the exact words. An edit goes back for approval."
+    },
+    {
+      "prompt": "Why does each place get its own link?",
+      "options": [
+        "It looks nicer",
+        "So a sign-up counts for the place it came from",
+        "So it is harder to type"
+      ],
+      "answer": 1,
+      "explain": "Without it we cannot see what works.",
+      "joke": 2
+    },
+    {
+      "prompt": "An AI assistant names a wrong fee. What do you do?",
+      "options": [
+        "Argue with it",
+        "Ignore it",
+        "Save the answer and tell an Admin"
+      ],
+      "answer": 2,
+      "explain": "The fix is usually a clearer fact on our site.",
+      "joke": 0
+    },
+    {
+      "prompt": "Somebody asks you about their balance. What do you say?",
+      "options": [
+        "Please write to the bot",
+        "Your balance is fine",
+        "Send me your card number"
+      ],
+      "answer": 0,
+      "explain": "You cannot see accounts, and account questions stay private."
+    }
+  ]
+}

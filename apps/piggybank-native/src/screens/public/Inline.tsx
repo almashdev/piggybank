@@ -1,5 +1,5 @@
 import { Text } from 'react-native';
-import { useTheme } from '@almash/kit/native-app/theme';
+import { useTheme } from '../../ui/theme';
 import { inline } from '../../blocks';
 import { useOpen } from './store';
 

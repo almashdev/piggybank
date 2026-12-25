@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Button, Field } from '@almash/kit/native-app/ui';
+import { Button, Field } from '../../ui/ui';
 import { door } from '../../session';
 import { StaffList, useGo } from './kit';
-import { space } from '@almash/kit/native-app/theme';
+import { space } from '../../ui/theme';
 
 interface H { kind: string; title: string; note: string | null; url: string }
 

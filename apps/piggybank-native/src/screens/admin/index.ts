@@ -24,7 +24,9 @@ import { AdminSettings } from './AdminSettings';
 import { AdminSocial } from './AdminSocial';
 import { AdminStaff } from './AdminStaff';
 import { AdminStatus } from './AdminStatus';
+import { AdminAlerts } from './AdminAlerts';
+import { AdminTransparency } from './AdminTransparency';
 import { AdminUsage } from './AdminUsage';
 
 registerScreens({ Admin, AdminAcademy, AdminAccounting, AdminAgreements, AdminAudit, AdminCampaigns, AdminCards, AdminCardsSimulator, AdminCareers, AdminConcierge, AdminDeck, AdminEmails, AdminGames, AdminHealth, AdminInvestors, AdminKpis, AdminMoney,
-  AdminReferrals, AdminReports, AdminSelfHealing, AdminSeo, AdminSettings, AdminSocial, AdminStaff, AdminStatus, AdminUsage });
+  AdminReferrals, AdminReports, AdminSelfHealing, AdminSeo, AdminSettings, AdminSocial, AdminStaff, AdminStatus, AdminTransparency, AdminAlerts, AdminUsage });

@@ -1,0 +1,76 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { read } from '@/lib/server/session';
+import { settle } from '@/lib/settle';
+import { label, usd } from '@/features/card/format';
+import { CaseCard, type Case } from './CaseCard';
+import { Composer, type SavedReply } from './Composer';
+import type { Channel } from './inbox';
+import type { Lead } from './lists';
+import { Badge, Do, when } from './ui';
+
+interface Tg { chat: { chat_id: string; username: string | null; first_name: string | null; status: string; lead_id: string | null }; messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; auto: boolean; send_status: string | null; error: string | null; by: string | null; files?: Array<{ id: string; name: string; type: string }> | null }> }
+interface Web { chat: { id: string; status: string; ai: boolean; path: string | null; created_at: string; lead_id: string | null }; messages: Array<{ id: number; at: string; sender: 'visitor' | 'staff' | 'ai' | 'system'; body: string; by: string | null }> }
+interface Hold { cardholder: { id: string; email: string | null; status: string }; messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; by: string | null; photos?: string[] }> }
+interface Soc { id: string; channel_name: string; kind: string; author: string; body: string; at: string; why: string | null; status: string; reply_text: string | null; auto: boolean; by: string | null; replied_at: string | null; due_at: string | null; error: string | null }
+export interface Person { lead: Lead | null; holder: { id: string; name: string; status: string; tier: string; balance_cents: number; joined: string; cards: number; cases: Array<{ id: string; number: string; type: string; status: string }> } | null }
+const WHO = { visitor: 'Visitor', staff: 'Team', ai: 'Assistant (automatic)', system: 'Shown to the visitor' };
+const Bubble = ({ out, body, small, children }: { out: boolean; body: string; small: string; children?: ReactNode }) => <p className={`bubble${out ? ' bubble--out' : ''}`}>{body}{children}<small>{small}</small></p>;
+/** Photos a cardholder sent to support, and photos or files sent to the bot: opened from the message itself. */
+export const Photos = ({ ids }: { ids?: string[] }) => (ids?.length ? <span className="bubble-files">{ids.map((id, i) => <a key={id} href={`/staff/support-photo/${id}`}>Open photo {i + 1}</a>)}</span> : null);
+const Files = ({ files }: { files?: Array<{ id: string; name: string; type: string }> | null }) => (files?.length ? <span className="bubble-files">{files.map((f) => <a key={f.id} href={`/staff/inbox/file/${f.id}`} download>{f.type === 'application/pdf' ? 'Open the PDF' : 'Open the photo'}{f.name === 'photo' ? '' : `: ${f.name}`}</a>)}</span> : null);
+export const first = (n: string | null | undefined) => { const w = (n ?? '').trim(); return !w || w.includes('@') || /^(Telegram|Website) /.test(w) ? 'there' : w.split(/\s+/)[0]!; };
+
+/** The middle pane: the messages of one conversation, whatever the channel, with the channel's own actions and the one reply box. */
+export async function Thread({ channel, id, path, admin, replies, next, person }: { channel: Channel; id: string; path: string; admin: boolean; replies: SavedReply[]; next?: string; person: Person | null }) {
+  const gone = <p className="empty">This conversation is not here any more. Choose another one from the list.</p>;
+  const box = { path, draft: `${channel}-${id}`, replies, next, vars: { name: first(person?.lead?.name) } };
+  if (channel === 'telegram') {
+    const t = await read<Tg | null>('staff', 'inbox_thread', { chat_id: id });
+    if (!t) return gone;
+    const name = t.chat.username ? `@${t.chat.username}` : t.chat.first_name || 'Telegram user';
+    return (<><header className="desk__head"><h2>{name}</h2><p className="tags"><Badge s="telegram" /><Badge s={t.chat.status} /></p></header>
+      <div className="desk__log" aria-label="Messages" role="log">{t.messages.map((m) => <Bubble key={m.id} out={m.direction === 'out'} body={m.body} small={`${m.direction === 'in' ? 'Them' : m.auto ? 'Bot' : m.by ?? 'Team'} · ${when(m.at)}${m.direction === 'out' && m.send_status !== 'sent' ? ` · ${m.send_status}${m.error ? `: ${m.error}` : ''}` : ''}`}><Files files={m.files} /></Bubble>)}</div>
+      {t.chat.status !== 'blocked' && <Composer {...box} name="inbox_reply" set={{ chat_id: id }} max={4096} submit="Send in Telegram" vars={{ name: first(t.chat.first_name) }} />}
+      <div className="acts">{t.chat.status === 'open' ? <Do name="inbox_set_status" path={path} set={{ chat_id: id, status: 'closed' }} submit="Close chat" done="Closed." /> : <Do name="inbox_set_status" path={path} set={{ chat_id: id, status: 'open' }} submit="Reopen" done="Open again." />}
+        {t.chat.status !== 'blocked' && <Do name="inbox_set_status" path={path} set={{ chat_id: id, status: 'blocked' }} submit="Block this chat" done="Blocked." confirm="The bot stops answering this person and nobody can write to them until you reopen the chat." />}</div></>);
+  }
+  if (channel === 'chat') {
+    const t = await read<Web | null>('staff', 'chat', { id });
+    if (!t) return gone;
+    return (<><header className="desk__head"><h2>{person?.lead?.name ?? person?.lead?.email ?? 'Website visitor'}</h2><p className="tags"><Badge s="website chat" /><Badge s={t.chat.status} />{t.chat.ai && <Badge s="assistant answering" />}</p><p className="hint">Started {when(t.chat.created_at)} on {t.chat.path ?? 'the site'}. After your first reply the automatic assistant stays out of this chat.</p></header>
+      <div className="desk__log" role="log" aria-label="Messages">{t.messages.map((m) => <Bubble key={m.id} out={m.sender !== 'visitor'} body={m.body} small={`${m.sender === 'staff' ? m.by ?? 'Team' : WHO[m.sender]} · ${when(m.at)}`} />)}</div>
+      <Composer {...box} name="chat_reply" set={{ id }} max={2000} submit="Send reply" />
+      {t.chat.status === 'open' && <div className="acts"><Do name="chat_close" path={path} set={{ id }} submit="Close chat" done="Closed." /></div>}</>);
+  }
+  if (channel === 'support') {
+    const t = await read<Hold | null>('staff', 'cardholder', { id });
+    if (!t) return gone;
+    return (<><header className="desk__head"><h2>{person?.holder?.name ?? t.cardholder.email ?? 'Cardholder'}</h2><p className="tags"><Badge s="support" /></p></header>
+      <div className="desk__log" role="log" aria-label="Messages">{t.messages.map((m) => <Bubble key={m.id} out={m.direction === 'out'} body={m.body} small={`${m.direction === 'in' ? 'Cardholder' : m.by ?? 'Team'} · ${when(m.at)}`}><Photos ids={m.photos} /></Bubble>)}</div>
+      {t.cardholder.status === 'active' ? <Composer {...box} name="cardholder_reply" set={{ id }} max={4000} submit="Send reply" note="Saved here and sent by email." /> : <p className="hint">This account is closed.</p>}</>);
+  }
+  if (channel === 'case') {
+    const k = (await read<Case[]>('staff', 'card_cases', { id, status: '' }))[0];
+    if (!k) return gone;
+    return (<><header className="desk__head"><h2>{k.number} · {label(k.type)}</h2><p className="hint">{person?.holder?.name}</p></header><CaseCard k={k} admin={admin} path={path} replies={replies} next={next} heading={false} name={first(person?.lead?.name)} /></>);
+  }
+  const m = (await settle(read<Soc[]>('staff', 'social_inbox', { status: 'all' }), [], 'social inbox')).find((x) => x.id === id);
+  if (!m) return gone;
+  return (<><header className="desk__head"><h2>{m.author}</h2><p className="tags"><Badge s={m.channel_name} /><Badge s={m.kind === 'dm' ? 'direct message' : 'comment'} /><Badge s={m.status} /></p>{m.why && <p className="hint">{m.why}</p>}</header>
+    <div className="desk__log" role="log" aria-label="Messages"><Bubble out={false} body={m.body} small={`${m.author} · ${when(m.at)}${m.due_at && m.status === 'open' ? ` · reply by ${when(m.due_at)}` : ''}`} />{m.reply_text && <Bubble out body={m.reply_text} small={`${m.auto ? 'AI reply' : m.by ?? 'Team'} · ${when(m.replied_at)}${m.error ? ` · ${m.error}` : ''}`} />}</div>
+    {m.status === 'open' && <><Composer {...box} name="social_inbox_reply" set={{ id }} max={1000} submit="Send reply" /><div className="acts"><Do name="social_inbox_close" path={path} set={{ id }} submit="Close, no reply needed" done="Closed." /></div></>}</>);
+}
+
+/** The right pane: who this is, across the lead and the cardholder account. */
+export function PersonPane({ p }: { p: Person | null }) {
+  if (!p?.lead && !p?.holder) return <p className="hint">Nothing is known about this person yet. They become a lead when they leave an email or start the bot.</p>;
+  const l = p.lead, h = p.holder;
+  return (<>
+    {h && <section><h3>Cardholder</h3><p><Link href={`/staff/cardholders/${h.id}`}>{h.name}</Link></p>
+      <dl className="pairs"><div><dt>Tier</dt><dd>{label(h.tier)}</dd></div><div><dt>Balance</dt><dd>{usd(h.balance_cents)}</dd></div><div><dt>Cards</dt><dd>{h.cards}</dd></div><div><dt>Status</dt><dd>{label(h.status)}</dd></div></dl>
+      {h.cases.length > 0 && <ul className="plain">{h.cases.map((k) => <li key={k.id}><Link href={`/staff/cases?id=${k.id}`}>{k.number}</Link> {label(k.type)}, {label(k.status).toLowerCase()}</li>)}</ul>}</section>}
+    {l && <section><h3>Lead</h3><p><Link href={`/staff/leads/${l.id}`}>{l.name || l.email || (l.telegram_username ? `@${l.telegram_username}` : 'Telegram lead')}</Link></p><p className="tags"><Badge s={l.status} /><Badge s={l.level} /></p>{l.why && <p className="hint">{l.why}</p>}
+      <p className="hint">{l.owner ? `Owner: ${l.owner}` : 'No owner yet.'}</p>{!l.owner_id && <Do name="lead_claim" path="/staff/inbox" set={{ id: l.id }} submit="Claim this lead" done="Yours." />}</section>}
+  </>);
+}

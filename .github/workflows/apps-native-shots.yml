@@ -1,0 +1,50 @@
+name: apps-native-shots
+# The real app on the iPhone Duo, iPhone and iPad Simulators and on an Android emulator, with a picture of every screen. It is the
+# sample build (PB_DEMO=1): every screen opens by its link from recorded answers, with no server and no account. Manual only, no
+# secrets, read only. The pictures are the artifacts shots-<device>. How to read them: docs/apps/README.md.
+# iPhone and iPad run on macos-26; the iPhone Duo needs Xcode 27.1 or newer: the repository variable APPLE_RUNNER, or the label xcode-27.
+on:
+  workflow_dispatch:
+    inputs:
+      all: { description: 'Every screen (about an hour), not only the ten main ones', required: false, default: false, type: boolean }
+permissions: { contents: read }
+jobs:
+  iphone-ipad:
+    uses: ./.github/workflows/apps-native-mac.yml
+    with: { runner: macos-26, devices: '["iphone","ipad"]', group: iphone-ipad, sample: true, all: '${{ inputs.all }}' }
+  duo:
+    uses: ./.github/workflows/apps-native-mac.yml
+    with: { runner: "${{ vars.APPLE_RUNNER || 'xcode-27' }}", devices: '["duo"]', group: duo, sample: true, all: '${{ inputs.all }}' }
+  android:
+    env: { PB_DEMO: '1' }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    defaults: { run: { working-directory: apps/piggybank-native } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/piggybank-native/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci --no-audit --no-fund
+      - run: scripts/shots/firebase-placeholders.sh
+      - run: npx expo prebuild --platform android --no-install
+      # a release build, shrunk as the store's is, signed with the debug key of the template: it proves the shrinker rules too
+      - name: Build
+        working-directory: apps/piggybank-native/android
+        run: ./gradlew assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=x86_64
+      - name: Let the emulator use the machine's virtualisation
+        run: sudo chmod 666 /dev/kvm
+      - name: Pictures on the emulator
+        run: |
+          SDK="$ANDROID_HOME"; IMG='system-images;android-35;google_apis;x86_64'
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "$IMG" emulator platform-tools > /dev/null
+          echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n shots -k "$IMG" -d pixel_7
+          export PATH="$SDK/platform-tools:$PATH"
+          "$SDK/emulator/emulator" -avd shots -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          scripts/shots/android.sh android/app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/shots"
+          adb emu kill || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots-android, path: shots, if-no-files-found: warn }

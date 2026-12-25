@@ -4,7 +4,7 @@ import { createHmac } from 'node:crypto';
 import { chain, fallbackProviders, FundingDown, issuerFunding, webhookProvider, type FundingProvider } from './index.ts';
 import { sortedJson } from './hmac.ts';
 import { FakeBlowfish } from '../issuer/fake.ts';
-import { amlbot, fakeScreener, laterSlot, screenerFor, verdictOf } from '../screening/index.ts';
+import { amlbot, chainHash, fakeScreener, laterSlot, screenerFor, verdictOf } from '../screening/index.ts';
 
 const issuer = () => new FakeBlowfish({ secret: 'x'.repeat(32) });
 
@@ -35,14 +35,21 @@ test('fallback webhooks verify their own signatures and fail closed', () => {
   const env = { FUNDING_FALLBACKS: 'btcpay,nowpayments,oxapay', BTCPAY_URL: 'https://pay.example.test', BTCPAY_API_KEY: 'k', BTCPAY_STORE_ID: 's', BTCPAY_WEBHOOK_SECRET: 'btcpay-secret',
     NOWPAYMENTS_API_KEY: 'k', NOWPAYMENTS_IPN_SECRET: 'ipn-secret', OXAPAY_MERCHANT_KEY: 'oxa-key' };
   const np = webhookProvider('nowpayments', env)!;
-  const body = { payment_status: 'finished', pay_address: 'TADDRESS00000000000000000000000001', pay_currency: 'usdttrc20', actually_paid: 104.17, payin_hash: 'hash0001', payment_id: 5 };
+  const body = { payment_status: 'finished', pay_address: 'TADDRESS00000000000000000000000001', pay_currency: 'usdttrc20', actually_paid: 104.17, payin_hash: 'hash0001', payment_id: 5001 };
   const raw = Buffer.from(JSON.stringify(body));
   assert.equal(np.verifyWebhook!({ 'x-nowpayments-sig': createHmac('sha512', 'ipn-secret').update(sortedJson(body)).digest('hex') }, raw), true);
   assert.equal(np.verifyWebhook!({ 'x-nowpayments-sig': '00' }, raw), false);
-  assert.deepEqual(np.parseWebhook!(raw), { asset: 'usdt-trc20', address: body.pay_address, tx_hash: 'hash0001', amount: '104.17', confirmations: 99, ref: '5' });
+  assert.deepEqual(np.parseWebhook!(raw), { asset: 'usdt-trc20', address: body.pay_address, tx_hash: 'nowpay5001', provider_id: '5001', amount: '104.17', confirmations: 99, chain_hash: 'hash0001' });
+  const npAt = (o: Record<string, unknown>) => np.parseWebhook!(Buffer.from(JSON.stringify({ ...body, ...o })))!;
+  assert.equal(npAt({ payment_status: 'confirming', payin_hash: undefined }).tx_hash, 'nowpay5001', 'the notice without a chain hash names the same deposit');
+  for (const s of ['confirming', 'confirmed', 'sending', 'partially_paid', 'expired']) assert.equal(npAt({ payment_status: s }).confirmations, 0, `${s} is not paid out yet`);
+  assert.match(npAt({ payment_status: 'partially_paid' }).attention!, /5001 is partially paid with 104\.17/);
+  assert.equal(npAt({ payment_status: 'confirmed' }).attention, undefined);
   const bp = webhookProvider('btcpay', env)!, braw = Buffer.from(JSON.stringify({ type: 'InvoicePaymentSettled', payment: { destination: 'bc1qexampleexampleexampleexample0', id: 'abcd-0', value: '0.001', status: 'Settled' } }));
   assert.equal(bp.verifyWebhook!({ 'btcpay-sig': `sha256=${createHmac('sha256', 'btcpay-secret').update(braw).digest('hex')}` }, braw), true);
   assert.equal(bp.verifyWebhook!({}, braw), false);
+  const out = (id: string) => { const n = bp.parseWebhook!(Buffer.from(JSON.stringify({ payment: { destination: 'bc1qexampleexampleexampleexample0', id, value: '0.001', status: 'Settled' } })))!; return [n.tx_hash, n.output_index]; };
+  assert.deepEqual([out('abcd-0'), out('abcd-1'), out('abcd')], [['abcd', 0], ['abcd', 1], ['abcd', undefined]], 'two outputs of one transaction are two deposits');
   const ox = webhookProvider('oxapay', env)!, oraw = Buffer.from(JSON.stringify({ address: 'TADDRESS00000000000000000000000002', currency: 'USDT', network: 'TRC20', amount: '50', txID: 'tx0002', status: 'Paid', senderAddress: 'TSENDER' }));
   assert.equal(ox.verifyWebhook!({ hmac: createHmac('sha512', 'oxa-key').update(oraw).digest('hex') }, oraw), true);
   assert.equal(ox.parseWebhook!(oraw)!.from, 'TSENDER');
@@ -62,4 +69,11 @@ test('screening holds sanctioned, stolen and mixer funds; a failed check is neve
   assert.match(sent, /token=[0-9a-f]{32}/);
   const bad = (async () => new Response('no', { status: 500 })) as unknown as typeof fetch;
   await assert.rejects(amlbot({ AMLBOT_ACCESS_ID: 'id', AMLBOT_ACCESS_KEY: 'key' }, bad)!.check({ asset: 'usdt-trc20', address: 'T', tx_hash: 'h', amount: '1' }));
+});
+test('a deposit is screened by the hash on the chain, never by the number of the processor', () => {
+  const p = webhookProvider('nowpayments', { FUNDING_FALLBACKS: 'nowpayments', NOWPAYMENTS_API_KEY: 'k', NOWPAYMENTS_IPN_SECRET: 's' })!;
+  const notice = (more: object) => p.parseWebhook!(Buffer.from(JSON.stringify({ pay_address: 'T'.repeat(34), pay_currency: 'usdttrc20', actually_paid: 10, payment_status: 'confirming', payment_id: 5550001, ...more })))!;
+  assert.equal(chainHash(notice({})), null, 'no hash yet: it waits');
+  assert.equal(chainHash(notice({ payin_hash: 'ab'.repeat(32) })), 'ab'.repeat(32));
+  assert.equal(chainHash({ tx_hash: 'cd'.repeat(32), provider_id: 'dep_1' }), 'cd'.repeat(32), 'the issuer gives the real hash beside its own id');
 });

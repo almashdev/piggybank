@@ -5,6 +5,12 @@
 import { createHash } from 'node:crypto';
 
 export type Verdict = 'clear' | 'review' | 'blocked';
+const RANK: Record<string, number> = { clear: 0, pending: 1, review: 2, blocked: 3 };
+/** The issuer's answer and ours as one: the worse one. `ours` is 'pending' when our check has no answer (yet), null when it does not run. */
+export function combined(issuer: Verdict | null | undefined, ours: Verdict | 'pending' | null): Verdict | 'pending' {
+  if (ours === null) return issuer ?? 'pending';
+  return issuer && RANK[issuer]! > RANK[ours]! ? issuer : ours;
+}
 export interface ScreenInput { asset: string; address: string; tx_hash: string; amount: string; from?: string }
 export interface ScreenResult { verdict: Verdict; categories: string[]; score: number | null; ref: string | null }
 export interface Screener { readonly name: string; check(x: ScreenInput): Promise<ScreenResult> }
@@ -18,6 +24,11 @@ export function verdictOf(categories: string[], score: number | null, reviewAbov
   if (c.some((x) => /mixer|tumbler|darknet|gambling_illegal|high_risk|exchange_fraud/.test(x)) || (score !== null && score >= reviewAbove)) return 'review';
   return 'clear';
 }
+
+/** The hash a screener can look up. A hosted processor names a deposit by its own payment number until it says the transaction: that number is
+ *  on no chain, so there is nothing to screen yet, and the deposit waits. */
+export const chainHash = (n: { tx_hash: string; chain_hash?: string | null; provider_id?: string | null }): string | null =>
+  n.chain_hash || (n.provider_id && n.tx_hash === `nowpay${n.provider_id}` ? null : n.tx_hash);
 
 /** Tests and local work: a sender address that starts with TESTFLAG is a mixer, TESTSANCTION is sanctioned. */
 export const fakeScreener: Screener = {

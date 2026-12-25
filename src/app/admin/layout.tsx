@@ -1,3 +1,7 @@
+import '@/styles/learn.css';
+import '@/styles/access.css';
+import '@/styles/team.css';
+import '@/styles/growth.css';
 import { PortalShell } from '@/features/portal/ui';
 import { requireAdmin } from '@/lib/server/session';
 

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { call } from '@/lib/db/repo';
 import { randomToken } from '@/lib/crypto/enc';
 import { isBot } from '@almash/kit/src/track/shared.ts';
-import { safeNext } from '@almash/kit/src/security/safe-next.ts';
+import { safeNext } from '@/lib/safe-next';
 import { botLink } from '@/integrations/telegram';
 import { dailyKey, publicSettings, visitorId } from '@/server/public';
 import { refAttach } from '@/server/referral';

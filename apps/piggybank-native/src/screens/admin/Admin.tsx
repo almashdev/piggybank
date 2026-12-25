@@ -1,4 +1,4 @@
-import { Row } from '@almash/kit/native-app/ui';
+import { Row } from '../../ui/ui';
 import { useNav } from '../../nav';
 import { useAuth } from '../../auth';
 import { Page, Section, Tiles, rd } from './kit';
@@ -6,7 +6,7 @@ import { Page, Section, Tiles, rd } from './kit';
 // The Admin overview (the site's /admin): the state of the site in one look, then every Admin page in the site's menu order.
 interface H { jobs: Array<{ job: string; ok: boolean }>; owner_steps: Array<{ done_at: string | null; needed_for: string }>; schema: number; audit_chain_ok: boolean }
 interface S { indexable: number; indexnow_waiting: number; facts: unknown[] }
-export const ADMIN_MENU: Array<[string, string, string]> = [['AdminCards', 'Cards', 'Balances, approvals, declines, tiers and rules'], ['AdminSocial', 'Social', 'Calendar, approvals and results'], ['AdminStatus', 'Status page', 'Components and incidents'], ['AdminSettings', 'Settings', 'Wording, switches and limits'],
+export const ADMIN_MENU: Array<[string, string, string]> = [['AdminCards', 'Cards', 'Balances, approvals, declines, tiers and rules'], ['AdminSocial', 'Social', 'Calendar, approvals and results'], ['AdminStatus', 'Status page', 'Components and incidents'], ['AdminTransparency', 'Transparency', 'Balance statements and changes of terms'], ['AdminAlerts', 'Staff alerts', 'Who hears about what, and how'], ['AdminSettings', 'Settings', 'Wording, switches and limits'],
   ['AdminSeo', 'SEO and facts', 'Coins, networks, wallets and facts'], ['AdminEmails', 'Emails', 'The outbox and the catalogue'], ['AdminConcierge', 'Concierge', 'Partner businesses, addresses and requests'], ['AdminMoney', 'Tax, codes and invoices', 'Tax rules and promo codes'],
   ['AdminAccounting', 'Accounting', 'The books: trial balance, profit and loss, GST/HST'], ['AdminReferrals', 'Referral partners', 'Partners, rates and commission'], ['AdminCampaigns', 'Campaigns', 'News by email'], ['AdminKpis', 'KPIs', 'The numbers of the last 30 days'],
   ['AdminReports', 'Reports', 'One row a day'], ['AdminUsage', 'Usage', 'Daily ceilings'], ['AdminCareers', 'Careers', 'Roles and applications'], ['AdminGames', 'Prize game', 'Prizes, plays and codes'], ['AdminHealth', 'Health and owner steps', 'Jobs, owner steps and bug reports'],

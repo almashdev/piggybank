@@ -1,4 +1,4 @@
-// What an AI chat reply may and may not say. ported in shape from carmacars f/chat/guardrails.ts. The model is told to
+// What an AI chat reply may and may not say. The model is told to
 // answer only from the published facts and questions; this module is the check after it: a reply that makes a claim
 // this brand may not make, shows a long number, links off the site or runs long is dropped and a person answers.
 export const SYSTEM = [

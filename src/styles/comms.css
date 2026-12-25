@@ -1,0 +1,35 @@
+/* The status, transparency and legal pages, the delete page, and the two admin pages for alerts and transparency (REQ-083). */
+.doc { display: grid; gap: var(--s-6); margin-top: var(--s-6); }
+.doc > section > h2 { margin: 0 0 var(--s-3); }
+.doc > section > :is(p, ul, table) { margin-block: 0 var(--s-3); }
+.doc ul { padding-inline-start: 1.25rem; display: grid; gap: var(--s-2); }
+.status-list { display: grid; gap: var(--s-3); margin: var(--s-5) 0 0; padding: 0; list-style: none; }
+.status-list > li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--ui-r-card); padding: var(--s-4); }
+.status-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-4); margin: 0; }
+.status-row strong { min-width: 0; } .status-row > span:last-child { flex: none; color: var(--text-2); }
+.status-row span.hint { white-space: nowrap; }
+.status-list .uptime { margin-top: var(--s-3); }
+.status-dot--unknown { background: var(--text-2); }
+.log { display: grid; gap: var(--s-4); list-style: none; margin: 0; padding: 0; }
+.log > li { border-inline-start: 2px solid var(--line); padding-inline-start: var(--s-4); }
+.log time { display: block; color: var(--text-2); font-size: 0.875rem; }
+.log p { margin: 0; }
+.hint + :is(.log, form, .btn, .scroll), .alert-rules + .hint, .months + .hint, .scroll + .hint { margin-top: var(--s-4); }
+@media (max-width: 22rem) { .tiles--pairs .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tiles--pairs .tiles > :last-child { grid-column: auto; } }
+.attest .facts th { width: 45%; }
+.attest code { overflow-wrap: anywhere; font-size: 0.8125rem; }
+.months td, .months th { white-space: nowrap; }
+.blockers { display: grid; gap: var(--s-2); margin: var(--s-3) 0; padding-inline-start: 1.25rem; }
+@media (max-width: 640px) {
+  .months thead { display: none; }
+  .months, .months tbody, .months tr, .months td, .months th { display: block; white-space: normal; }
+  .months tr { padding: var(--s-3); border-bottom: 1px solid var(--line); }
+  .months :is(td, th) { display: flex; justify-content: space-between; gap: var(--s-4); padding: var(--s-1) 0; border: 0; background: none; text-align: start; }
+  .months td::before { content: attr(data-label); color: var(--text-2); }
+}
+/* staff alerts by role */
+.alert-rules { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); margin-top: var(--s-5); }
+.alert-rules .panel { margin: 0; }
+.alert-rules__row { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-5); }
+.alert-rules .alert-rules__row .row { margin: 0; }
+.alert-rules__row > .field { flex: 1 1 8rem; min-width: 0; }

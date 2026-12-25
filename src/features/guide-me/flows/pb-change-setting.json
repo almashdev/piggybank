@@ -1,0 +1,5 @@
+{ "id": "pb-change-setting", "title": "Change a setting", "summary": "Find a setting, change it and save once.", "who": ["admin", "super_admin"], "start": "/admin/settings",
+  "steps": [
+    {"id": "open", "text": "Open Settings and pick a group, or search for a word such as fee.", "on": "/admin/settings", "href": "/admin/settings", "done": {"route": "/admin/settings"}, "skipIfDone": true},
+    {"id": "save", "target": "settings-save", "text": "Change the field. The limits stand under it. Then press Save all.", "on": "/admin/settings", "done": {"clicked": "settings-save"}}
+  ] }

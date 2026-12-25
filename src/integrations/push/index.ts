@@ -1,5 +1,5 @@
-// Web push adapter: interface, the real sender (VAPID, no payload) and a fake. ported in shape from carmacars
-// l/push (subscriptions per device, a sender per push service). Here a push carries no payload at all: it only wakes
+// Web push adapter: interface, the real sender (VAPID, no payload) and a fake.
+// Subscriptions per device, a sender per push service. A push carries no payload at all: it only wakes
 // the browser's service worker, which then asks this site what to show. So no customer text passes through a push
 // service and no payload encryption is needed. Without the three VAPID values on the server nothing is sent.
 import { createPrivateKey, createSign, createPublicKey, generateKeyPairSync, type KeyObject } from 'node:crypto';
@@ -13,7 +13,7 @@ export const allowedEndpoint = (url: string): boolean => url.length <= 1000 && S
 
 const b64u = (b: Buffer | string) => Buffer.from(b).toString('base64url');
 export interface Vapid { publicKey: string; privateKey: string; subject: string }
-/** A fresh key pair in the form browsers and this adapter use (scripts/vapid.mjs prints one for the server's env file). */
+/** A fresh key pair in the form browsers and this adapter use (`pb up <slug> --domain` makes the server's own: infra/lib/ops.sh vapid_pair). */
 export function newVapidKeys(): { publicKey: string; privateKey: string } {
   const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
   const jwk = privateKey.export({ format: 'jwk' }) as { d: string; x: string; y: string };

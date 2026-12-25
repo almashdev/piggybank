@@ -1,13 +1,15 @@
 import 'server-only';
 import { cache } from 'react';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { call } from '@/lib/db/repo';
 import { readSid, signSid } from '@/lib/auth/cookie';
-import { hmacHex, randomToken } from '@/lib/crypto/enc';
+import { hmacHex, randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
+import { deviceName, placeName } from '@/lib/device';
+import { accountPath } from '@/features/card/links';
 
 export const ACCT_COOKIE = () => (env.secureCookie() ? '__Host-pb_acct' : 'pb_acct_dev');
-export interface Holder { sid: string; id: string; email: string | null; telegram_username?: string | null; tier?: string; pin_set?: boolean; issuer_ref: string | null; terms_ok: boolean; deletion_requested: boolean; has_password: boolean; telegram: boolean; view_as: boolean }
+export interface Holder { sid: string; id: string; email: string | null; telegram_username?: string | null; tier?: string; pin_set?: boolean; issuer_ref: string | null; terms_ok: boolean; deletion_requested: boolean; delete_due_at?: string | null; has_password: boolean; telegram: boolean; view_as: boolean }
 export interface AccountOptions { password: boolean; telegram: boolean; bot: string | null }
 export const accountOptions = cache(async (): Promise<AccountOptions> => { try { return await call<AccountOptions>('account_options'); } catch { return { password: false, telegram: false, bot: null }; } });
 export interface IssuerState { mode: 'off' | 'fake' | 'live'; fake_down: boolean; terms_version: string }
@@ -26,15 +28,25 @@ export async function setHolderCookie(sid: string, maxAge = 30 * 86400, device =
   jar.set(ACCT_COOKIE(), signSid(env.cookieSecret(), sid), { httpOnly: true, secure: env.secureCookie(), sameSite: 'lax', path: '/', maxAge });
   if (device) await deviceSeen(sid);
 }
-/** The self-referral check's device signal: a random device cookie of this browser, kept two years. Only its keyed
- *  hash reaches the database, never the cookie itself; a staff "view as" never records one. */
+/** What the session list and the "new sign-in" alert call this browser and its place. */
+export async function clientSeen(app = false): Promise<{ device: string; place: string | null }> {
+  const h = await headers();
+  return { device: deviceName(h.get('user-agent'), app), place: placeName(h.get('cf-ipcountry')) };
+}
+/** The database's mark of a browser or an installed app: a keyed hash, never the value itself. */
+export const deviceHash = (v: string | null | undefined): string | null => (v && /^[A-Za-z0-9_-]{32,64}$/.test(v) ? hmacHex(env.cookieSecret(), `device:${v}`) : null);
+/** The mark this browser already has, or null. */
+export async function knownDevice(): Promise<string | null> { return deviceHash((await cookies()).get(DEVICE_COOKIE())?.value); }
+/** The device signal: a random device cookie of this browser, kept two years. It names the browser in the session list,
+ *  tells a known browser from a new one and feeds the self-referral check; a staff "view as" never records one. */
 const DEVICE_COOKIE = () => (env.secureCookie() ? '__Host-pb_dev' : 'pb_dev_dev');
 async function deviceSeen(sid: string) {
   try {
     const jar = await cookies();
     let v = jar.get(DEVICE_COOKIE())?.value ?? '';
     if (!/^[A-Za-z0-9_-]{32,64}$/.test(v)) { v = randomToken(24); jar.set(DEVICE_COOKIE(), v, { httpOnly: true, secure: env.secureCookie(), sameSite: 'lax', path: '/', maxAge: 730 * 86400 }); }
-    await call('ch_device_seen', { p_sid: sid, p_hash: hmacHex(env.cookieSecret(), `device:${v}`) });
+    const c = await clientSeen();
+    await call('ch_session_seen', { p_sid: sid, p_hash: deviceHash(v), p_device: c.device, p_place: c.place });
   } catch { /* the signal never blocks a sign-in */ }
 }
 export async function clearHolderCookie() {
@@ -50,3 +62,18 @@ export async function hDo<T>(h: Holder, op: string, p: Record<string, unknown> =
 export const TG_BROWSER = 'pb_tgl', TG_TOKEN = 'pb_tgt';
 /** The 6-digit code the sign-in page shows: derived from the browser's secret, so only that browser can show it. */
 export const tgCode = (browserSecret: string) => (parseInt(hmacHex(env.cookieSecret(), `tgcode:${browserSecret}`).slice(0, 8), 16) % 1_000_000).toString().padStart(6, '0');
+
+/** Where a sign-in ends: the account page the person asked for first (proxy.ts keeps it), or the account. */
+export async function afterSignIn(): Promise<string> {
+  const jar = await cookies(), to = accountPath(jar.get('pb_next')?.value);
+  if (jar.has('pb_next')) jar.set('pb_next', '', { path: '/account', maxAge: 0 });
+  return to;
+}
+
+/** Set in the browser that asks for a sign-in link: the hash of the link's token, so the page behind the link knows its own. */
+export const LINK_COOKIE = 'pb_lnk';
+/** What the page behind a link may show before its button is pressed: whose link it is (masked), or null when it is spent. */
+export async function linkPeek(kind: 'login' | 'tg' | 'email' | 'email_stop', token: string | undefined): Promise<string | null> {
+  if (!token || !/^[A-Za-z0-9_-]{20,80}$/.test(token)) return null;
+  return (await call<{ who: string } | null>('ch_link_peek', { p_kind: kind, p_hash: sha256hex(token) }).catch(() => null))?.who ?? null;
+}

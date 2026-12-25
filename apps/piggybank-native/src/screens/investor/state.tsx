@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Answer } from '@almash/kit/native-app/api-core';
-import { Skeleton, Screen } from '@almash/kit/native-app/ui';
+import { Aside } from '../../nav';
+import { Empty, Skeleton, Screen } from '../../ui/ui';
 import { getInvestorToken, investorApi, setInvestorToken } from '../../admin-api';
 import { InvestorSignIn } from './InvestorSignIn';
 
@@ -27,7 +28,8 @@ export async function inv<T>(path: string, body: Record<string, unknown> = {}): 
   return r;
 }
 export function Gate({ children }: { children: ReactNode }) {
-  const t = useInvestorToken();
+  const t = useInvestorToken(), aside = useContext(Aside);
   if (t === undefined) return <Screen><Skeleton lines={4} /></Screen>;
+  if (!t && aside) return <Screen><Empty title="Your documents and updates" body="They open here after you sign in." /></Screen>;
   return t ? <>{children}</> : <InvestorSignIn />;
 }
