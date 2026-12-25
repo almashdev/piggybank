@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ThemeProvider as KitTheme } from '@almash/kit/src/native-app/rn/theme.tsx';
 import { colors, type Colors } from '../theme';
 import { frameOf, type Edges, type Frame } from './frame';
 
@@ -16,6 +17,8 @@ export const type = { small: 13, body: 16, input: 16, h3: 17, h2: 20, h1: 26, di
 export const FIXED_TEXT = 1.25;
 
 const Ctx = createContext<{ c: Colors; reduce: boolean }>({ c: colors, reduce: false });
+/** The same colours for the parts that come from the kit whole (the bar at the top, the map, the line of files being sent). */
+const KIT = { light: colors, dark: colors, name: 'PiggyBank' };
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
@@ -23,7 +26,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const s = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
     return () => s.remove();
   }, []);
-  return <Ctx.Provider value={{ c: colors, reduce }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ c: colors, reduce }}><KitTheme theme={KIT}>{children}</KitTheme></Ctx.Provider>;
 }
 export const useTheme = () => useContext(Ctx);
 

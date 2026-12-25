@@ -133,7 +133,7 @@ For a super admin: open **Team**.
 ## Health and owner steps {#health}
 1. Open **Health and owner steps**. Owner steps still open are listed; press **Mark done** when one is done, **Undo** if not.
 2. Jobs that failed are listed first. Each one tries again by itself.
-3. Bug reports have their own page: press **Open bug reports**.
+3. Bug reports have their own page: press **Open bug reports**. In the phone app you open a report there too, see its pictures and set its status.
 
 ## Self-healing {#self-healing}
 > blurb: What the site fixed by itself, and what needs you.

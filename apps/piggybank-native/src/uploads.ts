@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as FileSystem from 'expo-file-system/legacy';
 import { randomUUID } from 'expo-crypto';
 import { appSender, createAppUploads } from '@almash/kit/native-app/uploads';
+import { bugReportFinisher, sendBugForm, type SendBug } from '@almash/kit/native-app/BugReport';
 import { Refused, type Sender } from '@almash/kit/uploads';
 import type { Picked } from './attach';
 import { api, apiBase, build, door, getStaffToken, getToken, isSample } from './session';
@@ -10,7 +11,7 @@ import { api, apiBase, build, door, getStaffToken, getToken, isSample } from './
 // each file belongs to a side and leaves with that side's sign-out. What a cardholder sends can show card or bank details: it is
 // added with keep: false, so the app keeps no copy of it.
 type Side = 'card' | 'team';
-const SIDE: Record<string, Side> = { evidence: 'card', support: 'card', social: 'team' };
+const SIDE: Record<string, Side> = { evidence: 'card', support: 'card', social: 'team', 'bug-shot': 'team' };
 type Who = { phone: string } & Partial<Record<Side, string>>;
 const KEPT = `${FileSystem.documentDirectory}uploads-who.json`;   // this phone's own id, and whose files wait on it (ids only)
 let kept: Promise<Who> | null = null;
@@ -22,6 +23,8 @@ export async function dropFiles(side: Side, before = Infinity): Promise<void> {
   const w = await who();
   sure[side] = undefined;
   if (uploads.user === null) await uploads.setUser(w.phone);   // what an earlier visit left is read first
+  // a bug report that waits for its pictures is always a team member's
+  if (side === 'team') for (const f of uploads.finishes.filter((x) => x.kind === 'bug-report' && x.born < before)) uploads.discard(f.id);
   for (const x of [...uploads.jobs].filter((j) => SIDE[j.sender] === side && j.born < before)) uploads.remove(x.id);
   delete w[side]; await write(w);
 }
@@ -45,16 +48,20 @@ const tokenOf = (side: Side) => async (): Promise<string | null> => {
 };
 
 const headers = () => ({ 'x-pb-build': String(build) });
-const send = (path: string, side: Side): Sender => (isSample ? async () => ({}) : appSender({ url: `${apiBase}${path}`, getToken: tokenOf(side), headers }));
+const send = (path: string, side: Side, field?: string): Sender => (isSample ? async () => ({}) : appSender({ url: `${apiBase}${path}`, getToken: tokenOf(side), headers, field }));
 const evidence = send('/account/evidence/add', 'card');
+/** Sends a team member's bug report, after its pictures. */
+export const sendBug: SendBug = isSample ? async () => ({ ok: true }) : sendBugForm(`${apiBase}/staff/bug-report`, tokenOf('team'), headers);
 const n = (c: number) => `${c} file${c === 1 ? '' : 's'}`;
 export const uploads = createAppUploads({
   senders: {
     // without a label of its own a file goes by its name
     evidence: (job, ctx) => evidence({ ...job, args: { ...job.args, label: job.args.label || job.name.replace(/\.[^.]+$/, '').slice(0, 80) } }, ctx),
     support: send('/account/support/photo', 'card'),
-    social: send('/staff/social/media', 'team')
+    social: send('/staff/social/media', 'team'),
+    'bug-shot': send('/staff/bug-report', 'team', 'shot')
   },
+  finishers: { 'bug-report': bugReportFinisher(sendBug) },
   words: { photo: (i) => `file ${i}`, tray: (c) => `Sending ${n(c)}`, allSent: (c) => `${n(c)} sent.`, big: (mb) => `The file is larger than ${mb} MB.` }
 });
 /** A new sign-in: another person's files go, the same person's carry on. */

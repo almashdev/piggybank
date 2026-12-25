@@ -1,12 +1,14 @@
 import { Component, createContext, useCallback, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { BackHandler, StyleSheet, Text, View } from 'react-native';
-import { NavigationContext, StackActions, createNavigationContainerRef } from '@react-navigation/native';
+import { NavigationContext, StackActions, createNavigationContainerRef, useNavigationState } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { report } from '@almash/kit/native-app/problem';
 import { colors } from './theme';
-import { HIT, PaneWidth, space, type, useLayout, useTheme } from './ui/theme';
-import { Button, Empty, H2, HeaderTitle, InTabs, P, Pressy, Screen } from './ui/ui';
-import { Icon } from './icons';
+import type { BarAt } from '@almash/kit/native-app/bar-map';
+import { ScreenBar } from './bar';
+import { pathOf } from './bar-map';
+import { PaneWidth, space, type, useLayout, useTheme } from './ui/theme';
+import { Button, Empty, H2, HeaderTitle, InTabs, P, Screen } from './ui/ui';
 import { titleOf } from './titles';
 
 // Moving between screens, on the phone's own navigation (React Navigation with native stacks): swipe back on iPhone, the Back
@@ -52,17 +54,18 @@ export function Over({ children }: { children: ReactNode }) {
   );
 }
 
-/** Gives a screen its title and its useNav(). `own`: a page in the right half, which has its own small stack. */
-function Host({ title: first, children, into, own }: { title: string; children: ReactNode; into?: ((name: string, params: Params) => void) | null; own?: Pick<Nav, 'pop' | 'reset' | 'title'> & { deep: boolean } }) {
+/** Gives a screen its bar, its title and its useNav(). `own`: a page in the right half, which has its own small stack. */
+function Host({ at, title: first, children, into, own, over = false }: { at: BarAt; title: string; /** it stands on another page of its stack */ over?: boolean; children: ReactNode; into?: ((name: string, params: Params) => void) | null; own?: Pick<Nav, 'pop' | 'reset' | 'title'> & { deep: boolean } }) {
   const n = useContext(NavigationContext);
   const [t, setT] = useState(first);
   const nav = useMemo<Nav>(() => ({
     push: (name, params = {}) => { if (into) into(name, params); else n?.dispatch(StackActions.push('Page', { name, p: params })); },
     pop: own?.pop ?? (() => { if (n?.canGoBack()) n.goBack(); }),
     reset: own?.reset ?? (() => { n?.dispatch(StackActions.popToTop()); }),
-    title: (x) => { setT(x); if (own) own.title(x); else n?.setOptions({ title: x } as never); }
+    title: (x) => { setT(x); own?.title(x); }
   }), [n, into, own]);
-  return <Ctx.Provider value={nav}><HeaderTitle.Provider value={t}><Boundary onBack={(own ? own.deep : n?.canGoBack()) ? nav.pop : undefined}>{children}</Boundary></HeaderTitle.Provider></Ctx.Provider>;
+  const deep = own ? own.deep : over;
+  return <Ctx.Provider value={nav}><HeaderTitle.Provider value={t}><ScreenBar at={at} title={t} back={nav.pop} deep={deep} push={nav.push}><Boundary onBack={deep ? nav.pop : undefined}>{children}</Boundary></ScreenBar></HeaderTitle.Provider></Ctx.Provider>;
 }
 export function ScreenByName({ name, params }: { name: string; params: Params }) {
   const S = registry[name];
@@ -70,13 +73,18 @@ export function ScreenByName({ name, params }: { name: string; params: Params })
 }
 
 const Stack = createNativeStackNavigator<any>();
+/** The bar of the sign-ins, which stand over the whole app. Every other screen has the bar of bar.tsx. */
 export const barLook = { headerStyle: { backgroundColor: colors.bg }, headerTintColor: colors.ink, headerTitleStyle: { color: colors.text, fontWeight: '700' as const }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal' as const, contentStyle: { backgroundColor: colors.bg } };
-const PageRoute = ({ route }: { route: { params: { name: string; p?: Params } } }) => <Sides><Host title={titleOf(route.params.name)}><ScreenByName name={route.params.name} params={route.params.p ?? {}} /></Host></Sides>;
+function PageRoute({ route }: { route: { key: string; params: { name: string; p?: Params } } }) {
+  // asked as a state, not once: while a page opens, its stack does not know it yet, and the page would stay with no way back
+  const over = useNavigationState((s) => s.routes[0]?.key !== route.key);
+  return <Sides><Host over={over} at={{ path: pathOf(route.params.name) }} title={titleOf(route.params.name)}><ScreenByName name={route.params.name} params={route.params.p ?? {}} /></Host></Sides>;
+}
 
 /** What a tab shows in its right half before anything is chosen: a line of words, or a page of its own. */
 export type Beside = string | { name: string; params?: Params; title?: string };
 type Open = { id: number; name: string; p: Params; title: string };
-type Panes = { root: ComponentType<any>; title: string; beside?: Beside; open: Open[]; set: (f: (o: Open[]) => Open[]) => void };
+type Panes = { place: string; root: ComponentType<any>; title: string; beside?: Beside; open: Open[]; set: (f: (o: Open[]) => Open[]) => void };
 /** True in the right half of a tab. */
 export const Aside = createContext(false);
 const PanesCtx = createContext<Panes | null>(null);
@@ -96,8 +104,7 @@ export function openIn(tab: string, name: string | undefined, p: Params, two: bo
 }
 
 /** A tab: its own native stack over its first screen. On a wide window a row opens in the right half, beside the list. */
-export function TabStack({ id, root, title, mark, right, beside }: { id?: string; root: ComponentType<any>; title: string; mark?: boolean; right?: () => ReactNode; beside?: Beside }) {
-  const { two } = useLayout();
+export function TabStack({ id, place, root, title, beside }: { id?: string; /** its name in the bar's map */ place: string; root: ComponentType<any>; title: string; beside?: Beside }) {
   const tab = useContext(NavigationContext);
   const [open, set] = useState<Open[]>([]);
   useEffect(() => {
@@ -107,17 +114,13 @@ export function TabStack({ id, root, title, mark, right, beside }: { id?: string
   }, [id]);
   // the open tab tapped again goes back to its first screen, as a stack does
   useEffect(() => tab?.addListener('tabPress' as never, (() => { if (tab.isFocused()) set((o) => (o.length ? [] : o)); }) as never), [tab]);
-  const panes = useMemo<Panes>(() => ({ root, title, beside, open, set }), [root, title, beside, open]);
-  // folded with a page in the right half: that page fills the window and the bar is its own, with a way back to the list
-  const over = !two && open.length > 0;
-  const back = useCallback(() => <Pressy label="Back" onPress={() => set((o) => o.slice(0, -1))}><View style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" size={24} color={colors.ink} /></View></Pressy>, []);
-  const bar = over ? { title: open[open.length - 1]!.title, headerLeft: back } : { title, ...(mark ? { headerTitle: () => <Wordmark /> } : {}), ...(right ? { headerRight: right } : {}) };
+  const panes = useMemo<Panes>(() => ({ place, root, title, beside, open, set }), [place, root, title, beside, open]);
   return (
     <InTabs.Provider value>
       <PanesCtx.Provider value={panes}>
-        <Stack.Navigator screenOptions={barLook}>
-          <Stack.Screen name="Root" component={RootRoute} options={bar} />
-          <Stack.Screen name="Page" component={PageRoute as never} getId={({ params }: any) => `${params?.name}:${JSON.stringify(params?.p ?? {})}`} options={({ route }: any) => ({ title: titleOf(route.params?.name) })} />
+        <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: barLook.contentStyle }}>
+          <Stack.Screen name="Root" component={RootRoute} />
+          <Stack.Screen name="Page" component={PageRoute as never} getId={({ params }: any) => `${params?.name}:${JSON.stringify(params?.p ?? {})}`} />
         </Stack.Navigator>
       </PanesCtx.Provider>
     </InTabs.Provider>
@@ -129,7 +132,7 @@ export function Wordmark({ size = 20 }: { size?: number }) { const { c } = useTh
 // turning the phone changes only sizes: no page is made again, and nothing typed or scrolled is lost.
 const under = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants', 'aria-hidden': true, pointerEvents: 'none' } as const;
 function RootRoute() {
-  const { root: Root, title, beside, open, set } = useContext(PanesCtx)!;
+  const { place, root: Root, title, beside, open, set } = useContext(PanesCtx)!;
   const { two, room, list, edges } = useLayout();
   const { c } = useTheme();
   const n = useContext(NavigationContext);
@@ -149,29 +152,24 @@ function RootRoute() {
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.bg }}>
       <View {...(covered ? under : null)} style={half ? { width: list, borderRightWidth: 1, borderColor: c.line } : { width: '100%' }}>
-        <Sides right={!half} width={half ? list : undefined}><Host title={title} into={two ? into : null}><Root /></Host></Sides>
+        <Sides right={!half} width={half ? list : undefined}><Host at={{ tab: place }} title={title} into={two ? into : null}><Root /></Host></Sides>
       </View>
       <View style={half ? { flex: 1 } : chosen ? StyleSheet.absoluteFill : { display: 'none' }} onStartShouldSetResponderCapture={() => { if (!chosen && idle) set(() => [idle]); return false; }}>
         {half && !pages.length ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, paddingRight: space.xl + edges.right }}><Text style={{ color: c.text2, fontSize: type.body, textAlign: 'center' }}>{String(beside)}</Text></View> : null}
-        {pages.map((o, i) => <View key={o.id} {...(i < pages.length - 1 ? under : null)} style={StyleSheet.absoluteFill}><Side o={o} way={i > 0 ? 'back' : chosen ? 'close' : null} width={half ? room - list : undefined} /></View>)}
+        {pages.map((o, i) => <View key={o.id} {...(i < pages.length - 1 ? under : null)} style={StyleSheet.absoluteFill}><Side o={o} deep={chosen} width={half ? room - list : undefined} /></View>)}
       </View>
     </View>
   );
 }
-/** One page of the right half: its name with Back or Close (in the bar at the top when it fills the window), and the page. */
-function Side({ o, way, width }: { o: Open; way: 'back' | 'close' | null; width?: number }) {
+/** One page of the right half, under a bar of its own: Back closes it. The one a tab shows by itself has no way back. */
+function Side({ o, deep, width }: { o: Open; deep: boolean; width?: number }) {
   const { set } = useContext(PanesCtx)!;
-  const { c } = useTheme();
   const { id } = o;
   const into = useCallback((name: string, p: Params) => set((all) => (same(all[all.length - 1], name, p) ? all : [...all, opened(name, p)])), [set]);
-  const own = useMemo(() => ({ deep: true, pop: () => set((all) => all.slice(0, -1)), reset: () => set(() => []), title: (t: string) => set((all) => (all.some((x) => x.id === id && x.title !== t) ? all.map((x) => (x.id === id ? { ...x, title: t } : x)) : all)) }), [set, id]);
+  const own = useMemo(() => ({ deep, pop: () => set((all) => all.slice(0, -1)), reset: () => set(() => []), title: (t: string) => set((all) => (all.some((x) => x.id === id && x.title !== t) ? all.map((x) => (x.id === id ? { ...x, title: t } : x)) : all)) }), [set, id, deep]);
   return (
     <Sides left={width === undefined} width={width}>
-      <View style={{ display: width === undefined ? 'none' : 'flex', flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.line }}>
-        {way ? <Pressy label={way === 'back' ? 'Back' : 'Close this page'} onPress={own.pop}><View style={{ width: HIT, height: HIT, alignItems: 'center', justifyContent: 'center' }}><Icon name={way} size={20} color={c.ink} /></View></Pressy> : null}
-        <Text accessibilityRole="header" style={{ flex: 1, color: c.text, fontSize: type.h3, fontWeight: '700', paddingVertical: 11, paddingRight: space.m, paddingLeft: way ? 0 : space.m }}>{o.title}</Text>
-      </View>
-      <View style={{ flex: 1 }}><Host title={o.title} into={into} own={own}><Aside.Provider value><ScreenByName name={o.name} params={o.p} /></Aside.Provider></Host></View>
+      <Host at={{ path: pathOf(o.name) }} title={o.title} into={into} own={own}><Aside.Provider value><ScreenByName name={o.name} params={o.p} /></Aside.Provider></Host>
     </Sides>
   );
 }

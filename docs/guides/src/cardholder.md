@@ -100,7 +100,7 @@ sort: 12
 
 ## Use the phone app {#app}
 1. Install the PiggyBank app, press **Email me a sign-in link** and open the link on the same phone. The app opens signed in.
-2. The **Card**, **Updates**, **Support** and **Settings** tabs match the website. Turn on Face ID or fingerprint unlock in **Settings**.
+2. The **Card**, **Updates**, **Support** and **Settings** tabs match the website. The bar at the top holds Support, Refresh and the actions of the page. Turn on Face ID or fingerprint unlock in **Settings**.
 3. Add the widget. On an iPhone, hold an empty spot on the Home Screen, press Edit, then Add Widget, and choose PiggyBank. On Android, hold an empty spot and press Widgets. It shows a top-up or an order in progress, and what waits for your answer. The iPhone Lock Screen has a small one too.
 4. Choose what it shows. On an iPhone, hold the widget, press Edit Widget and pick **Top-ups**, **New cards**, **Cases** or **Concierge** under Show. Automatic puts what needs you first. The small label in the corner counts what waits for you somewhere else.
 5. Follow a top-up. On an iPhone, a top-up you sent shows on the Lock Screen and in the Dynamic Island while the network confirms it, until it is on your card.

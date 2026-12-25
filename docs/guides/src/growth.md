@@ -68,7 +68,7 @@ You sign in with your own account and a second sign-in step. You land on the **G
 > Important: Never discuss a balance, a card or a case in public. Never promise a price, a limit or a result that our site does not state.
 
 ## Visitors {#visitors}
-1. Open **Visitors**. The map shows who is on the site now, today and in the last 7 days. We keep no address and no name.
+1. Open **Visitors**. The map shows who is on the site now, today and in the last 7 days. A new visitor shows within a few seconds. We keep no address and no name.
 2. Under it, choose the days under **Countries** to count visitors and how many opened the bot.
 3. A country that grows is a reason to look at the pages people from there read.
 

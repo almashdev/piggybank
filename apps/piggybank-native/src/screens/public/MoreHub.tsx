@@ -1,4 +1,6 @@
+import { useBarActs } from '@almash/kit/native-app/bar';
 import { ListScreen } from '../../load';
+import { barAct } from '../../ui/PullActions';
 import { Dot } from '../../ui/ui';
 import { showGame } from '../../flags';
 import { useNav } from '../../nav';
@@ -11,14 +13,16 @@ const ROWS: Array<[string, IconName, string, string]> = [['/about', 'building', 
 /** The pages the site has and this app does not list by hand yet, so a new page shows up without an app update. */
 const KNOWN = new Set([...ROWS.map((r) => r[0]), ...LEARN_PATHS, '/', '/crypto', '/play', '/sign-in', '/account']);
 export const morePages = (pages: Array<{ path: string; name: string; note: string }>) => pages.filter((p) => !KNOWN.has(p.path));
+const BOT = { id: 'bot', label: 'Open the bot' };
 export function MoreHub() {
   const open = useOpen();
   const nav = useNav();
   const bot = useTelegram('/');
   const s = useShell();
+  useBarActs([barAct(BOT, bot)]);
   return <ListScreen load={async () => ({ ok: true as const, data: ROWS })} refresh={false} rows={(d) => [...d.map(([p, icon, title, detail]) => ({ id: p, title, detail, lead: <Dot icon={icon} />, onPress: () => open(p) })),
     ...(s?.games_on && showGame ? [{ id: '/play', title: s.game_title || 'Prize game', detail: 'A welcome prize when the game is open', lead: <Dot icon="wheel" />, onPress: () => open('/play') }] : []),
     ...morePages(s?.pages ?? []).map((p) => ({ id: p.path, title: p.name, detail: p.note, lead: <Dot icon="globe" />, onPress: () => open(p.path) })),
     { id: 'doors', title: 'Partner and team sign-in', detail: 'Investors, referral partners and staff', lead: <Dot icon="key" />, onPress: () => nav.push('Doors') }]} deps={[s?.games_on, s?.pages.length]} empty={{ title: 'Nothing here yet' }}
-    actions={[{ id: 'bot', label: 'Open the bot' }]} onAction={() => bot()} />;
+    actions={[BOT]} onAction={() => bot()} />;
 }

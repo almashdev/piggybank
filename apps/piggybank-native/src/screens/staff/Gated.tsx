@@ -39,7 +39,7 @@ export function Gated({ children }: { children: ReactNode }) {
   useLive(['alerts'], alerts);
   const Agree = useCallback(() => <StaffAgreement onSigned={check} />, [check]);
   if (state === 'loading') return <Screen><Skeleton lines={5} /></Screen>;
-  if (state === 'agreement') return <TabStack root={Agree} title="Staff agreement" />;
-  if (state === 'academy') return <TabStack root={StaffAcademy} title="Academy" />;
+  if (state === 'agreement') return <TabStack place="gate" root={Agree} title="Staff agreement" />;
+  if (state === 'academy') return <TabStack place="gate" root={StaffAcademy} title="Academy" />;
   return <>{children}</>;
 }
