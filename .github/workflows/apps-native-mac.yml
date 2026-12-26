@@ -16,8 +16,7 @@ jobs:
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 90
     defaults: { run: { working-directory: apps/piggybank-native } }
-    # the part of react-native-screens that the bar at the top needs is built only with this switch; the kit sets it itself from 0.95.1
-    env: { PB_DEMO: "${{ inputs.sample && '1' || '' }}", RNS_GAMMA_ENABLED: '1' }
+    env: { PB_DEMO: "${{ inputs.sample && '1' || '' }}" }
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }

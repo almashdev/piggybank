@@ -59,8 +59,10 @@ test('two pages of one coin share little text; a coin with no network names none
   assert.equal(p.blocks[0]!.paragraphs[0], ans.text); assert.equal(p.faq[0]!.answer, ans.text);
   assert.ok(!/does not say|makes no statement about support|leave it out/.test(JSON.stringify([p, cryptoText(c, REASONS[2]!, null, null, ans)])));
 });
+// 20 to 60 characters; a longer one is right only where it says the whole name of its place (kit 0.98.1: a cut name made two pages one title)
+const fits = (titles: string[], names?: readonly string[]) => { for (const x of titles) assert.ok(x.length >= 20 && (x.length <= 60 || names?.some((n) => x.includes(n) && x.length <= n.length + 40)), `${x} (${x.length})`); };
 test('every coin has a title of its own, and one coin has one in every place', () => {
   const at = placeCtx(placeBySlug('canada-ontario-toronto')!), hub = { reason: null, feature: null }, long = { reason: REASONS.find((r) => r.slug === 'pay-for-software')!, feature: FEATURES[3]! };
-  for (const m of [hub, long]) for (const place of [null, at]) { const t = allCoins().map((c) => cryptoTitle(c, m, place)); assert.ok(t.every((x) => x.length >= 20 && x.length <= 60)); assert.ok(t.length - new Set(t).size <= 20, String(t.length - new Set(t).size)); }
-  const c = coinBySlug('uniswap')!, all = gridPlaces().map((p) => cryptoTitle(c, hub, placeCtx(p))); assert.ok(all.every((x) => x.length >= 20 && x.length <= 60)); assert.ok(all.length - new Set(all).size <= 5, String(all.length - new Set(all).size));
+  for (const m of [hub, long]) for (const place of [null, at]) { const t = allCoins().map((c) => cryptoTitle(c, m, place)); fits(t, place?.names); assert.ok(t.length - new Set(t).size <= 20, String(t.length - new Set(t).size)); }
+  const c = coinBySlug('uniswap')!, all = gridPlaces().map((p) => cryptoTitle(c, hub, placeCtx(p))); gridPlaces().forEach((p, i) => fits([all[i]!], placeCtx(p).names)); assert.ok(all.length - new Set(all).size <= 5, String(all.length - new Set(all).size));
 });
