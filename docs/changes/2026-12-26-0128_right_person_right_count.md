@@ -29,6 +29,9 @@ owner, partner business, investor), and every kind of button was pressed once by
 - The status page shows no green bar for a part with no recent check.
 - Next.js 16.5.3 and kit 0.108.0.
 
+**After the review:** the app's sign-up for status emails has a limit per caller; a long public note is refused, never dropped; a card in the
+post says it is on its way; on an iPhone a button to the games page promises no prize; an email to a lead counts as a send on a slow line.
+
 **Simulator walk:** the phone's own keyboard stays on the screen while a test types, and the photo picker's tick is pressed by its place.
 
 Migration 0129 publishes the changed guide text. After a rollback the older image still works.

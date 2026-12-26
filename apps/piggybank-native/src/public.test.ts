@@ -69,4 +69,7 @@ test('the coin finder, status emails and the sums of the calculators', async () 
 test('on an iPhone the games page shows only the free game', () => {
   const b = [{ t: 'heading', level: 1, text: 'Guess the cookies' }, { t: 'game', title: 'x', prizes: ['y'] }, { t: 'lanes', title: 'Right network', text: '', routes: [] }, { t: 'cta', kind: 'telegram', label: 'Get the card' }] as Block[];
   assert.deepEqual(playable('/play', b, false).map((x) => x.t), ['lanes', 'cta']); assert.equal(playable('/play', b, true).length, 4); assert.equal(playable('/fees', b, false).length, 4);
+  assert.deepEqual(playable('/play?utm_source=x', b, false).map((x) => x.t), ['lanes', 'cta']);
+  const home = [{ t: 'cta', kind: 'go', label: 'Play for a welcome prize', path: '/play' }] as Block[];
+  assert.equal((playable('/', home, false)[0] as { label: string }).label, 'Play the free game'); assert.equal((playable('/', home, true)[0] as { label: string }).label, 'Play for a welcome prize');
 });

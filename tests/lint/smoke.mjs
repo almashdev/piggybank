@@ -817,6 +817,7 @@ try {
   ok('the approval queue shows the week with a tick box per post', soc.status === 200 && soc.body.includes('data-guide="social-week"') && soc.body.includes('name="row"'));
   const vX = sql(`select v.id from pb.social_variant v join pb.social_post p on p.id = v.post_id join app.social_plan_post s on s.variant_id = v.id where v.channel_id = 'x' and p.format = 'text' and not v.second_needed and v.lint -> 'errors' = '[]'::jsonb and v.status = 'review' order by v.scheduled_at limit 1`);
   soc = await get(`/admin/social?view=queue&id=${vX}`);
+  const canApprove = soc.body;
   ok('one post shows the channel preview with its count and disclaimers', soc.body.includes('characters') && soc.body.includes('Approve this text'));
   await submit(`/admin/social?view=queue&id=${vX}`, soc.body, (x) => x.includes('value="social_decide"') && x.includes('value="approve"'), {});
   ok('approving records the text hash', sql(`select count(*) from pb.social_approval a join pb.social_variant v on v.id = a.variant_id where v.id = '${vX}' and a.text_hash = v.text_hash`) === '1');
@@ -844,7 +845,9 @@ try {
   ok('an image over the size cap is refused', ur.status === 400 && /larger than 8 MB/.test(ur.body), ur.body.slice(0, 120));
   ok('nothing was stored or attached by the refusals', sql(`select count(*) from pb.social_post where id = '${mpost.post}' and media_key is not null`) === '0');
   const aprv = await get(`/admin/social?view=queue&id=${mv}`);
-  await submit(`/admin/social?view=queue&id=${mv}`, aprv.body, (x) => x.includes('value="social_decide"') && x.includes('value="approve"'), {});
+  ok('a post with no file says why it cannot be approved, in place of the button', aprv.body.includes('It can be approved once the notes in red are solved.') && !aprv.body.includes('Approve this text'));
+  // the button of another post, sent with this post's id: the server refuses it too
+  await submit(`/admin/social?view=queue&id=${mv}`, canApprove, (x) => x.includes('value="social_decide"') && x.includes('value="approve"'), { id: mv, hash: sql(`select text_hash from pb.social_variant where id = '${mv}'`) });
   ok('a post with no file cannot be approved', sql(`select count(*) from pb.social_approval where variant_id = '${mv}'`) === '0');
   ur = await mup(pngBytes, 'card.png', 'image/png');
   ok('a real image is accepted', ur.status === 200 && /Image added/.test(ur.body), ur.body.slice(0, 120));
@@ -869,7 +872,7 @@ try {
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   ok('the post with its file is published to the test account', sql(`select status from pb.social_variant where id = '${mv}'`) === 'published');
   const vpost = JSON.parse(sql(`select app._adm_social_post_new('${ownerId}', jsonb_build_object('pillar', 'culture', 'format', 'video', 'title', 'Smoke video post', 'caption', 'When the coffee is paid before you finish ordering.', 'channels', '["instagram"]'::jsonb, 'at', (now() + interval '3 days')::text))`));
-  ok('a video post with no video stays blocked with a message', sql(`select lint -> 'errors' -> 0 ->> 'msg' from pb.social_variant where post_id = '${vpost.post}'`) === 'Add the video before approving. A video post does not go out without its file.');
+  ok('a video post with no video stays blocked with a message', sql(`select lint -> 'errors' -> 0 ->> 'msg' from pb.social_variant where post_id = '${vpost.post}'`) === 'Add the video before approving. The post does not go out without its file.');
   // sign-ups matched to the post: the first tagged visit moves from the visitor to the lead and the cardholder
   sql(`insert into pb.visitor (id, utm) values ('vis_smoke_social1', jsonb_build_object('utm_source', 'x', 'utm_medium', 'social', 'utm_content', left('${mv}', 8)));
        insert into pb.lead (telegram_user_id, source, form, visitor) values (555019911, 'telegram', 'bot', 'vis_smoke_social1');

@@ -86,5 +86,9 @@ export function filterBlocks(blocks: Block[], q: string): Block[] {
 /** The least width of each column of a table: its longest word at this size (the first column is bold), and the room at both sides. */
 export const columnWidths = (rows: string[][], size: number, pad: number): number[] => (rows[0] ?? []).map((_, j) => Math.ceil(Math.max(0, ...rows.flatMap((r) => (r[j] ?? '').split(/\s+/).map((x) => x.length))) * size * (j ? 0.55 : 0.6)) + pad * 2);
 
-/** The games page where the prize game may not be shown (an iPhone): only the free game and what follows it. */
-export const playable = (path: string, blocks: Block[], prize: boolean): Block[] => (prize || !/^\/play$/.test(path) || !blocks.some((b) => b.t === 'game') ? blocks : blocks.slice(Math.max(0, blocks.findIndex((b) => b.t === 'lanes' || b.t === 'cta'))));
+/** Where the prize game may not be shown (an iPhone): the games page has only the free game and what follows it, and a button to it does not promise a prize. */
+export const playable = (path: string, blocks: Block[], prize: boolean): Block[] => {
+  if (prize) return blocks;
+  const page = path.split('?')[0] === '/play' && blocks.some((b) => b.t === 'game') ? blocks.slice(Math.max(0, blocks.findIndex((b) => b.t === 'lanes' || b.t === 'cta'))) : blocks;
+  return page.map((b) => (b.t === 'cta' && b.path?.split('?')[0] === '/play' ? { ...b, label: 'Play the free game' } : b));
+};

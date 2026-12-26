@@ -38,8 +38,8 @@ export const hasGap = (s: string): boolean => /\{(name|case)\}/.test(s);
 export const firstName = (n: string | null | undefined): string => { const w = (n ?? '').trim(); return !w || w.includes('@') || /^(Telegram|Website) /.test(w) ? 'there' : w.split(/\s+/)[0]!; };
 /** A moment as a date field holds it, in Toronto time: 2026-12-24T09:30. */
 export function torontoStamp(at: string | number | Date): string {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: T, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(at)).map((x) => [x.type, x.value]));
-  return `${p.year}-${p.month}-${p.day}T${p.hour === '24' ? '00' : p.hour}:${p.minute}`;
+  const d = new Date(at), clock = d.toLocaleTimeString('en-GB', { timeZone: T, hour: '2-digit', minute: '2-digit', hour12: false }).slice(0, 5);
+  return `${d.toLocaleDateString('en-CA', { timeZone: T, year: 'numeric', month: '2-digit', day: '2-digit' })}T${clock.replace(/^24/, '00')}`;
 }
 export type Fld = { name: string; kind?: 'text' | 'long' | 'number' | 'date' | 'select' | 'bool' | 'datetime' | 'url' | 'decimal'; required?: boolean; min?: number; max?: number };
 /**

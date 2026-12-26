@@ -133,7 +133,7 @@ export const adminRoutes: Ext = async (req, path, body) => {
     // A month of the balance statement, with its PDF when one was chosen (src/server/attestation.ts, shared with the website).
     case 'POST /admin/transparency-upload': {
       const s = await staff(req);
-      return { say: savedSay(await publishMonth((name, p) => door(s, 'do', 'admin', name, p), (k) => str(body[k], 700), await sentFile(body, body.b64), str(body.file_name, 200))) };
+      return { say: savedSay(await publishMonth((name, p) => door(s, 'do', 'admin', name, p), (k) => str(body[k], 5000), await sentFile(body, body.b64), str(body.file_name, 200))) };
     }
     case 'POST /admin/academy': {
       const s = await staff(req);

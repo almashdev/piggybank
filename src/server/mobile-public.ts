@@ -48,6 +48,7 @@ export const publicRoutes: Ext = async (req, path, body) => {
     case 'POST /public/status-updates': {
       const email = str(body.email, 254).trim();
       if (!EMAIL.test(email)) throw bad('Enter a valid email address.');
+      if (!await call<boolean>('rate_check', { p_key: `status-updates:${await ipHash()}`, p_limit: 10, p_window: '1 hour' }).catch(() => false)) throw bad('Too many tries. Try again in an hour.');
       return { message: await askStatusUpdates(email) };
     }
     case 'POST /public/lead': {
