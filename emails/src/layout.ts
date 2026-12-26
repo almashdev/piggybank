@@ -1,3 +1,4 @@
+import { CONTENT_END, CONTENT_START } from '@almash/kit/email';
 import { BRAND, SAFE, type BrandFacts } from './brand.ts';
 
 export const esc = (s: unknown): string => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -50,7 +51,7 @@ export function render(m: Mail, f: BrandFacts = {}): Rendered {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;text-align:left">
 <tr><td style="padding:0 0 16px"><a href="${esc(site)}" style="text-decoration:none;color:${BRAND.text};font:800 22px/44px ${F}"><img src="${esc(site + BRAND.logo)}" width="176" height="44" alt="${BRAND.name}" style="display:block;border:0;width:176px;height:44px;color:${BRAND.text}"></a></td></tr>
 <tr><td bgcolor="${BRAND.surface}" style="background:${BRAND.surface};border:1px solid ${BRAND.line};border-top:3px solid ${BRAND.pink};border-radius:16px;padding:28px 24px 12px">
-${body}
+${CONTENT_START}${body}${CONTENT_END}
 </td></tr>
 <tr><td style="padding:20px 4px 0;font:400 13px/1.6 ${F};color:${BRAND.soft};word-break:break-word">${foot.map(esc).join('<br>')}<br>${who.map(esc).join(', ')}${unsub}</td></tr>
 </table></td></tr></table></body></html>`;

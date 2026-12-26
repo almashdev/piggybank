@@ -1,3 +1,4 @@
+import { markTogether } from '@almash/kit/email';
 import { type BrandFacts } from './brand.ts';
 import { paragraphs, render, type Mail, type Rendered } from './layout.ts';
 import { CARD_TEMPLATES } from './card.ts';
@@ -232,10 +233,15 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
 
 Object.assign(TEMPLATES, CARD_TEMPLATES);
 
+/** Emails that go on their own beside the kinds the kit already keeps apart (sign-in, money, papers, late, safety,
+ *  summaries, marketing): a change of address, and an alarm. */
+export const GO_ALONE: readonly string[] = ['cardholder_email_change', 'staff_alert'];
+/** Emails to one person that are due in the same minute go as one (kit email/combine). */
 export function renderEmail(code: string, vars: Vars, facts: BrandFacts = {}, unsubscribeUrl?: string, brand?: EmailBrand | null): Rendered & { category: Mail['category'] } {
   const t = TEMPLATES[code];
   if (!t) throw new Error(`unknown email code: ${code}`);
   const m = t(vars);
-  if (brand) return { ...renderLicensee(m, brand), category: m.category };
-  return { ...render({ ...m, unsubscribeUrl: m.category === 'marketing' ? unsubscribeUrl : m.unsubscribeUrl }, facts), category: m.category };
+  const r = brand ? renderLicensee(m, brand) : render({ ...m, unsubscribeUrl: m.category === 'marketing' ? unsubscribeUrl : m.unsubscribeUrl }, facts);
+  // an email with its own stop link goes alone
+  return { ...r, html: m.unsubscribeUrl ? r.html : markTogether(r.html, code, m.category, GO_ALONE), category: m.category };
 }
