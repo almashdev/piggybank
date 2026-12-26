@@ -1,3 +1,4 @@
+import { CONTENT_END, CONTENT_START } from '@almash/kit/email';
 import { esc, type Mail, type Rendered } from './layout.ts';
 
 // Emails a licensee's customers get about an order at that licensee (white label): the licensee's name, logo, colour and sender. The
@@ -22,7 +23,7 @@ export function renderLicensee(m: Mail, b: EmailBrand): Rendered {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5"><tr><td align="center" style="padding:32px 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
 <tr><td style="padding:0 4px 20px">${logo}</td></tr>
 <tr><td style="background:#ffffff;border:1px solid #e4e4e7;border-top:3px solid ${color};border-radius:12px;padding:32px 28px">
-${body}
+${CONTENT_START}${body}${CONTENT_END}
 </td></tr>
 <tr><td style="padding:20px 4px 0;font:400 12px/1.6 ${FONT};color:#666666">${name}<br>${esc(foot)}</td></tr>
 </table></td></tr></table></body></html>`;

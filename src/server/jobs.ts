@@ -17,6 +17,7 @@ import { push } from '@/integrations/push';
 import { nativePushSender } from '@/integrations/push/native';
 import { runGlance } from './mobile-glance';
 import { statusSubUrl, unsubUrl } from './public';
+import { joinDue } from '@almash/kit/email';
 import { unsubscribeHeaders } from '@almash/kit/src/email/outbox.ts';
 import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest.ts';
 import { maskPersonal } from '@almash/kit/src/db/friendly.ts';
@@ -54,12 +55,14 @@ export async function sendTelegramQueue(limit = 20): Promise<number> {
 }
 
 async function sendEmailQueue(): Promise<number> {
-  const due = await call<Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; from_address: string | null; from_name: string | null }>>('email_due', { p_limit: 20 });
+  const due = await call<Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; from_address: string | null; from_name: string | null }>>('email_due', { p_limit: 20 });
   const out: Outcome[] = [];
-  for (const m of due) {
-    const r = await sendMail({ from: licenseeFrom(m.from_name, m.from_address) ?? env.emailFrom(), to: m.to_address, subject: m.subject, html: m.html, text: m.body_text,
-      headers: m.category === 'marketing' ? unsubscribeHeaders(unsubUrl(m.to_address)) : undefined });
-    await call('email_done', { p_id: m.id, p_ok: r.ok, p_provider: r.ok && r.provider !== 'fake' ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
+  // emails to one person that are due now go as one (kit email/combine): one send, the same result for each. The database already counted this try
+  const from = (m: (typeof due)[number]) => licenseeFrom(m.from_name, m.from_address) ?? env.emailFrom();
+  for (const { row: m, of } of joinDue(due.map((d) => ({ ...d, to: d.to_address, text: d.body_text, attempts: d.attempts - 1, sender: from(d) })))) {
+    const r = await sendMail({ from: m.sender, to: m.to, subject: m.subject, html: m.html, text: m.text,
+      headers: m.category === 'marketing' ? unsubscribeHeaders(unsubUrl(m.to)) : undefined });
+    for (const { id } of of) await call('email_done', { p_id: id, p_ok: r.ok, p_provider: r.ok && r.provider !== 'fake' ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
     out.push(r);
   }
   allFailed('Email', out);

@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderEmail } from '../../emails/src/templates.ts';
+import { joinDue } from '@almash/kit/email';
+import { GO_ALONE, renderEmail } from '../../emails/src/templates.ts';
+import { SAMPLES } from '../../emails/src/samples.ts';
 import { investorMail } from '../../emails/src/investor.ts';
 import { SAFE } from '../../emails/src/brand.ts';
 import { investorEmail } from '@almash/kit/src/investor/email.ts';
@@ -38,4 +40,11 @@ test('the investor emails are written again in our theme, from what the kit send
     const m = investorMail(investorEmail(b, e), F);
     assert.match(m.text, want); assert.ok(m.html.includes('/email/logo.png') && m.html.includes(link) && m.text.includes(link), e.kind);
   }
+});
+test('emails that are due together arrive as one, with one header and footer; sign-in, papers and an alarm go alone', () => {
+  const vars = SAMPLES as Record<string, string>;
+  const due = (code: string) => ({ to: 'sam@example.test', attempts: 0, ...renderEmail(code, vars, F) });
+  const sent = joinDue(['job_application_received', 'applicant_result', 'cardholder_magic_link', 'licence_invoice', ...GO_ALONE].map(due));
+  assert.deepEqual(sent.map((x) => x.of.length), [2, 1, 1, ...GO_ALONE.map(() => 1)]);
+  assert.equal(sent[0]!.row.html.split('<img').length, 2); assert.equal(sent[0]!.row.html.split('</h1>').length, 3);
 });
