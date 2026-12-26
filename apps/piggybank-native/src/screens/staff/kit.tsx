@@ -5,7 +5,7 @@ import type { Answer } from '@almash/kit/native-app/api-core';
 import type { BarSearch } from '@almash/kit/native-app/bar';
 import { FormVoice } from '@almash/kit/native-app/voice-slot';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
-import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Said, Screen, Sheet, Skeleton, success } from '../../ui/ui';
+import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Row, Said, Screen, Sheet, Skeleton, success } from '../../ui/ui';
 import { radius, space, type, useTheme } from '../../ui/theme';
 import { door, type Tier } from '../../session';
 import { ListScreen, Saved, useFocused, useLoad, type ListRow } from '../../load';
@@ -61,11 +61,12 @@ export function Tabs({ value, options, onChange, name }: { value: string; option
 export { Tiles } from '../../ui/Tiles';
 
 /** A message bubble: the other person's on the left, the team's on the right. */
-export function Bubble({ out, body, meta }: { out?: boolean; body: string; meta: string }) {
+export function Bubble({ out, body, meta, children }: { out?: boolean; body: string; meta: string; children?: ReactNode }) {
   const { c } = useTheme();
   return (
     <View style={{ alignSelf: out ? 'flex-end' : 'flex-start', maxWidth: '88%', padding: space.m, gap: 2, borderRadius: radius.outer, backgroundColor: out ? c.ink : c.surface }}>
       <Text selectable style={{ color: out ? c.onInk : c.text, fontSize: type.body }}>{body}</Text>
+      {children}
       <Text style={{ color: out ? c.onInk : c.text2, fontSize: type.small }}>{meta}</Text>
     </View>
   );
@@ -159,22 +160,24 @@ type FilterSpec = { value: string; options: Array<[string, string]>; onChange: (
  * A list page: the site's table as rows, with the pull tray (refresh, search, Filter, New), a skeleton, the empty line and
  * the error. `topics` refreshes it when the site's live version moves, like the site's Live component.
  */
-export function StaffList<T>({ title, purpose, load, rows, empty, topics, filter, add, extra, deps = [], onAction, actions = [], find }: {
+export function StaffList<T>({ title, purpose, load, rows, empty, topics, filter, more, add, extra, deps = [], onAction, actions = [], find }: {
   /** a search of the server in place of the list's own */ find?: BarSearch;
   title: string; purpose: string; load: () => Promise<Answer<T>>; rows: (d: T) => ListRow[]; empty: string; topics?: string[]; filter?: FilterSpec;
+  /** a second filter, behind one button: two rows of buttons read as one */ more?: FilterSpec & { title: string };
   add?: { title: string; fields: FormField[]; name: string; set?: Record<string, unknown>; submit: string; done: string };
   extra?: ReactNode; deps?: unknown[]; actions?: PullAction[]; onAction?: (id: string) => void;
 }) {
   const [tick, setTick] = useState(0);
-  const [sheet, setSheet] = useState<null | 'new'>(null);
+  const [sheet, setSheet] = useState<null | 'new' | 'filter'>(null);
   const bump = useCallback(() => setTick((n) => n + 1), []);
   useLive(topics ?? [], useCallback(() => { if (topics?.length) bump(); }, [topics, bump]));
   const tray: PullAction[] = [...(add ? [{ id: 'new', label: 'New' }] : []), ...actions];
   return (
     <>
       <ListScreen find={find} load={load} rows={rows} empty={{ title: empty }} deps={[...deps, tick]} actions={tray}
-        onAction={(id) => { if (id === 'new') setSheet('new'); else onAction?.(id); }}
-        header={<View style={{ gap: space.m }}><Head title={title} purpose={purpose} />{filter ? <Tabs value={filter.value} options={filter.options} onChange={filter.onChange} /> : null}{extra}</View>} />
+        onAction={(id) => { if (id === 'new' && add) setSheet('new'); else onAction?.(id); }}
+        header={<View style={{ gap: space.m }}><Head title={title} purpose={purpose} />{filter ? <Tabs value={filter.value} options={filter.options} onChange={filter.onChange} /> : null}{extra}{more ? <View style={{ flexDirection: 'row' }}><Chip icon="filter" label={`${more.title}: ${more.options.find(([v]) => v === more.value)?.[1] ?? more.value}`} onPress={() => setSheet('filter')} /></View> : null}</View>} />
+      {more ? <Sheet open={sheet === 'filter'} onClose={() => setSheet(null)} title={more.title}>{more.options.map(([v, l]) => <Row key={v} title={l} trailing={v === more.value ? 'Chosen' : undefined} onPress={() => { more.onChange(v); setSheet(null); }} />)}</Sheet> : null}
       {add ? <Sheet open={sheet === 'new'} onClose={() => setSheet(null)} title={add.title}><DoForm name={add.name} set={add.set} fields={add.fields} submit={add.submit} done={add.done} onDone={() => { bump(); setSheet(null); }} /></Sheet> : null}
     </>
   );

@@ -1054,6 +1054,14 @@ try {
   const photoAt = /\/staff\/inbox\/file\/[0-9a-f-]{36}/.exec(page.body)?.[0];
   r = await get(photoAt ?? '/staff/inbox/file/none');
   ok('the team opens a photo sent to the bot', r.status === 200 && r.headers.get('content-type') === 'image/png', String(r.status));
+  { // REQ-084: the same photo in the phone app, and nothing without the team's sign-in or for a kind that does not exist
+    const file = (body, auth = `Bearer ${jar.get('pb_staff_dev')}`) => get('/api/m/v1/staff/file', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', authorization: auth, 'x-pb-build': '99', cookie: '' } });
+    const id = photoAt?.split('/').pop(), a = await file({ kind: 'sent', id }), j = JSON.parse(a.body);
+    ok('the app opens a photo sent to the bot', a.status === 200 && j.data?.type === 'image/png' && j.data.base64.length > 20, a.body.slice(0, 160));
+    const support = sql('select id from pb.support_photo order by created_at desc limit 1'), b = support ? await file({ kind: 'photo', id: support }) : null;
+    ok('the app opens a photo a cardholder sent to support', b?.status === 200 && JSON.parse(b.body).data?.type === 'image/png', b?.body.slice(0, 160) ?? 'no photo in the test data');
+    ok('a photo needs the sign-in of the team, and a known kind', (await file({ kind: 'sent', id }, '')).status === 401 && (await file({ kind: 'constructor', id })).status === 400);
+  }
 
   // REQ-080 the team's desk: long names and every kind of waiting work, so the lists are looked at full, not empty
   sql(`insert into pb.lead (name, email, source, form, status) values ('Bartholomew Featherstonehaugh-Cholmondeley the Third', 'bartholomew.featherstonehaugh.cholmondeley.the.third@mail.example.test', 'form', 'contact', 'new'), ('Zoe', 'zoe@example.test', 'form', 'contact', 'new');

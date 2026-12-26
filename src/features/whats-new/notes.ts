@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-photos', date: '2026-12-26', summary: 'The app shows the photos and PDFs people send you.',
+    items: [
+      'Open a cardholder or a Telegram chat in the app: a photo or PDF has its own button in the message, as on the website.',
+      'Growth: Social in the app has one row of pages, and the status is one button that opens the list.'
+    ] },
   { release: 'p2026-12-26-waiting', date: '2026-12-26', summary: 'Nobody waits without limit, and a person can be left to people.',
     items: [
       'A message that waits an hour is an urgent alert. Press Done on its to-do when no answer is needed.',
@@ -128,6 +133,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2026-12-26-photos': ['staff#inbox', 'staff#cardholders', 'growth#social'],
   'p2026-12-26-waiting': ['staff#inbox', 'staff#leads', 'staff#cardholders', 'admin#health'],
   'p2026-12-26-find-choice': ['staff#lists', 'admin#lists', 'growth#lists'],
   'p2026-12-26-follow-up': ['admin#agents', 'staff#leads'],

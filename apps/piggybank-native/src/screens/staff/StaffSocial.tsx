@@ -46,7 +46,7 @@ function Queue({ tabs, onNew }: { tabs: React.ReactNode; onNew: () => void }) {
   return (
     <StaffList title="Social" purpose="The posting calendar. Nothing posts without an approval of its exact text." topics={['social']} deps={[status]}
       load={() => door.read<V[]>('staff', 'social_queue', { status })} empty={status === 'open' ? 'No posts waiting for approval.' : 'Nothing here.'}
-      filter={{ value: status, options: STATUSES, onChange: setStatus }} actions={[{ id: 'new', label: 'New post' }]} onAction={(a) => { if (a === 'new') onNew(); }} extra={tabs}
+      more={{ title: 'Status', value: status, options: STATUSES, onChange: setStatus }} actions={[{ id: 'new', label: 'New post' }]} onAction={(a) => { if (a === 'new') onNew(); }} extra={tabs}
       rows={(rows) => rows.map((v) => ({ id: v.id, title: `${v.channel_name} · ${when(v.at)} · ${label(v.status)}`, detail: `${v.title} · ${v.final_text}`, trailing: `${v.chars}/${v.max}`, onPress: () => push('StaffSocial', { id: v.id }) }))} />
   );
 }

@@ -11,7 +11,7 @@ export function spot(tree, want, { field = false, tab = false } = {}) {
   const mid = (n) => ({ x: Math.round(n.frame.x + n.frame.width / 2), y: Math.round(n.frame.y + n.frame.height / 2) });
   const on = flat(tree).filter((n) => n.frame && n.frame.width > 0 && n.type !== 'Application' && n.enabled !== false && names(n, want)).filter((n) => { const m = mid(n); return m.x > 0 && m.y > 0 && m.x < width && m.y < height; });
   const isField = (n) => /Text(Field|Area|View)|SecureText/i.test(`${n.type} ${n.role}`), words = (n) => /StaticText|Heading/i.test(`${n.type} ${n.role}`);
-  if (field) { const f = on.filter(isField).at(-1); return f ? { ...mid(f), bottom: Math.round(f.frame.y + f.frame.height) } : null; }
+  if (field) { const f = on.filter(isField).at(-1); return f ? { ...mid(f), value: typeof f.AXValue === 'string' ? f.AXValue : '', bottom: Math.round(f.frame.y + f.frame.height) } : null; }
   if (tab) { const edge = (n) => { const m = mid(n); return Math.min(m.x, height - m.y); }; const t = on.sort((a, b) => edge(a) - edge(b))[0]; return t ? mid(t) : null; }
   const t = on.filter((n) => !words(n)).at(-1) ?? on.at(-1);
   return t ? mid(t) : null;

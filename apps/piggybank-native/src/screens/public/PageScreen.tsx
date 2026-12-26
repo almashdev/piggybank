@@ -27,7 +27,7 @@ function Crumbs({ trail }: { trail: Crumb[] }) {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs }}>
       {trail.map((t, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, maxWidth: '100%' }}>
-        {t.path ? <Pressy role="link" label={t.label} onPress={() => open(t.path!)}><Text style={{ minWidth: 40, color: c.ink, fontSize: type.small }}>{t.label}</Text></Pressy> : <Text style={{ flexShrink: 1, color: c.text2, fontSize: type.small, lineHeight: 18 }}>{t.label}</Text>}
+        {t.path ? <Pressy role="link" label={t.label} onPress={() => open(t.path!)}><Text style={{ paddingVertical: space.xs, color: c.ink, fontSize: type.small }}>{t.label}</Text></Pressy> : <Text style={{ flexShrink: 1, color: c.text2, fontSize: type.small, lineHeight: 18 }}>{t.label}</Text>}
         {i < trail.length - 1 ? <Text accessibilityElementsHidden style={{ color: c.text2, fontSize: type.small }}>/</Text> : null}</View>)}
     </View>
   );

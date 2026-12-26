@@ -4,12 +4,12 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { Button, Note, Sheet } from '../../ui/ui';
 import { space } from '../../ui/theme';
-import { staffApi } from './api';
+import { staffApi, type StaffFile } from './api';
 import { PostFile } from './PostFile';
 import { uploads } from '../../uploads';
 
-/** A private file (dispute evidence, a social post's image or video): fetched with the team token, shown here when it is a picture, otherwise handed to the share sheet. */
-export function FileLink({ kind, id, title }: { kind: 'evidence' | 'social'; id: string; title: string }) {
+/** A private file (dispute evidence, a social post's image or video, what a person sent us): fetched with the team token, shown here when it is a picture, otherwise handed to the share sheet. */
+export function FileLink({ kind, id, title }: { kind: StaffFile; id: string; title: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [pic, setPic] = useState<string | null>(null);
