@@ -1,4 +1,5 @@
 import 'server-only';
+import { changeRows, type AgentOverview } from '@almash/kit/agents';
 import { call } from '@/lib/db/repo';
 import { burnPasswordCheck, verifyPassword } from '@/lib/auth/password';
 import { readSid, signSid } from '@/lib/auth/cookie';
@@ -106,6 +107,8 @@ export const staffRoutes: Ext = async (req, path, body) => {
       if (name === 'lead_email' || !/^[a-z0-9_]+$/.test(name)) throw bad('Unknown name.');
       const out = await call('door', { p_sid: s.sid, p_call: `${tier}_${route === 'POST /read' ? 'read' : 'do'}`, p_name: name, p: obj(body.p) });
       if (route === 'POST /do') clearSharedReads();
+      // the Agents screen gets its changes in words: the page and the app use the same ones
+      if (route === 'POST /read' && name === 'agents') { const d = out as AgentOverview; return { ...d, changes: d.admin ? changeRows(d) : [] }; }
       return out;
     }
     // Phone alerts for the team: the signed-in staff member's phone (the Firebase token) is registered, or taken off at sign-out.

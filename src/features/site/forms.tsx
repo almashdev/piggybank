@@ -3,6 +3,7 @@ import { AppleRelayNote } from '@almash/kit/forms/relay-note';
 import { headers } from 'next/headers';
 import { env } from '@/lib/server/env';
 import { ActionForm } from '@/components/client';
+import { Unsent } from './unsent';
 import { applyAction, leadAction, playAction } from '@/server/actions/public';
 
 /** The bot check on every form that `formGuard` checks (public forms and the cardholder sign-in), when a site key is
@@ -21,7 +22,7 @@ const Consent = () => <label className="tick"><input type="checkbox" name="conse
 export function LeadForm({ form, path, withMessage }: { form: string; path: string; withMessage?: boolean }) {
   return (
     <ActionForm action={leadAction} submit="Send" keep={`lead-${form}`}>
-      <input type="hidden" name="form" value={form} /><input type="hidden" name="path" value={path} />
+      <input type="hidden" name="form" value={form} /><input type="hidden" name="path" value={path} /><Unsent form={form} path={path} />
       <div className="field"><label className="label" htmlFor={`${form}-email`}>Email</label><input className="input" id={`${form}-email`} name="email" type="email" autoComplete="email" required maxLength={254} data-track="form_started" /><AppleRelayNote inputId={`${form}-email`} className="hint" /></div>
       {withMessage && <>
         <div className="field"><label className="label" htmlFor={`${form}-name`}>Name (optional)</label><input className="input" id={`${form}-name`} name="name" autoComplete="given-name" maxLength={120} /></div>
