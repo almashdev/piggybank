@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { retiredSlug } from '@/lib/seo-grid/retired';
 import type { Metadata } from 'next';
 import { call } from '@/lib/db/repo';
+import { found } from '@/server/found';
 import { evidencedCategories } from '@/server/seo';
 import '@almash/kit/seo-viz/viz.css';
 import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
@@ -48,13 +49,18 @@ function gridPage(family: Family, r: SeoRow, m: Mods, c: Ctx, evidenced: Readonl
   return { p, sub, grid, path, indexable, h1, title: grid ? variantTitle(sub.title, c) : p.title, description: (grid ? `${h1}. ${p.description}` : p.description).slice(0, 158) };
 }
 
+/** The address of a page the gate keeps out of search, else null (a page that passes, is gone or moved). For the found pages (server/found-urls.ts). */
+export async function seoWeak(family: Family, a: string, b: string | undefined, m: Mods): Promise<string | null> {
+  const r = await load(family, a, b, undefined, m), ctx = gridCtx(m, await restrictedPlaces()); if (!r || !ctx) return null;
+  const g = gridPage(family, r, m, ctx, new Set(await evidencedCategories())); return g.indexable ? null : g.path;
+}
 export async function seoMetadata(family: Family, a: string, b?: string, c?: string, m: Mods = NO_MODS): Promise<Metadata> {
   const cut = await restrictedRow(m.place); if (cut) return notOfferedMeta(cut, `/in/${m.place}`);
   const r = await load(family, a, b, c, m), ctx = gridCtx(m, await restrictedPlaces());
   if (!r || !ctx) return { title: 'Page not found', robots: { index: false, follow: false } };
   const g = gridPage(family, r, m, ctx, new Set(await evidencedCategories()));
   // below the quality gate: people can read it, search engines are told not to index it, and it has no canonical
-  return meta({ title: g.title, description: g.description, path: g.path, noindex: !g.indexable });
+  return meta({ title: g.title, description: g.description, path: g.path, noindex: !g.indexable && !(await found.has(g.path)) });
 }
 
 export async function SeoPage({ family, a, b, c, mods = NO_MODS }: { family: Family; a: string; b?: string; c?: string; mods?: Mods }) {

@@ -13,6 +13,7 @@ import { modPath, parseCompare, parseMods } from '@/lib/seo-grid/grid';
 import { inGrid, isRestricted, isReviewed, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
 import { compareText, unsafe } from '@/lib/seo-grid/text';
 import type { SeoRow } from './page';
+import { found } from '@/server/found';
 import { restrictedPlaces } from '@/server/site-data';
 import { NotOffered, notOfferedMeta, restrictedRow } from './NotOffered';
 
@@ -25,7 +26,7 @@ async function read(family: 'spend_coin' | 'spend_pair', a: string, b?: string):
   const r = await call<SeoRow>('seo_page', { p_family: family, p_a: a, p_b: b ?? null, p_c: null });
   return r.status === 'ok' ? r : null;
 }
-async function build(segs: string[]) {
+export async function comparePage(segs: string[]) {
   const c = parseCompare(segs); if (!c) return null;
   const m = parseMods(c.rest, { cats: false }); if (!m) return null;
   const row = m.place ? placeBySlug(m.place) : null; if (m.place && !row) return null;
@@ -40,13 +41,13 @@ async function build(segs: string[]) {
 }
 export async function compareMetadata(segs: string[]): Promise<Metadata> {
   const cut = await restrictedRow(placeOf(segs)); if (cut) return notOfferedMeta(cut, `/in/${placeOf(segs)}`);
-  const b = await build(segs);
+  const b = await comparePage(segs);
   if (!b) return { title: 'Page not found', robots: { index: false, follow: false } };
-  return meta({ title: b.text.title, description: b.text.description, path: b.path, noindex: !b.indexable || b.bad });
+  return meta({ title: b.text.title, description: b.text.description, path: b.path, noindex: b.bad || (!b.indexable && !(await found.has(b.path))) });
 }
 export async function CompareCoins({ segs }: { segs: string[] }) {
   const cut = await restrictedRow(placeOf(segs)); if (cut) return <NotOffered row={cut} path={`/in/${placeOf(segs)}`} />;
-  const b = await build(segs); if (!b || b.bad) { redirectIfRetired(`/compare/${segs.join('/')}`, retiredSlug); notFound(); }
+  const b = await comparePage(segs); if (!b || b.bad) { redirectIfRetired(`/compare/${segs.join('/')}`, retiredSlug); notFound(); }
   const { text, place, use } = b; const set = await restrictedPlaces(), near = place ? nearby(placeBySlug(place.slug)!, 24).filter((q) => inGrid(q) && !isRestricted(q, set)).slice(0, 6) : [];
   return (
     <Shell path={b.path} trail={[['Home', '/'], ['Compare', '/compare'], [text.h1]] as never}>

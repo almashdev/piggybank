@@ -8,6 +8,7 @@ import { Shell, TelegramButton } from '@/components/site';
 import { meta } from '@/features/site/content';
 import { childrenOf, inGrid, isReviewed, isRestricted, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
 import { NotOffered, notOfferedMeta, restrictedRow } from '@/features/seo/NotOffered';
+import { found } from '@/server/found';
 import { restrictedPlaces } from '@/server/site-data';
 import { seoHub } from '@/server/seo';
 
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: P) {
   const s = (await params).place, cut = await restrictedRow(s); if (cut) return notOfferedMeta(cut, `/in/${s}`);
   const row = placeBySlug(s); if (!row) return { title: 'Page not found', robots: { index: false, follow: false } };
   const p = placeCtx(row);
-  return meta({ title: `The PiggyBank card in ${p.label}`.slice(0, 46), path: `/in/${row.slug}`, noindex: !isReviewed(row.slug), description: `PiggyBank is offered worldwide, including ${p.label}. Pages for coins and networks, with the numbers that apply, and what to ask in the bot.`.slice(0, 158) });
+  return meta({ title: `The PiggyBank card in ${p.label}`.slice(0, 46), path: `/in/${row.slug}`, noindex: !isReviewed(row.slug) && !(await found.has(`/in/${row.slug}`)), description: `PiggyBank is offered worldwide, including ${p.label}. Pages for coins and networks, with the numbers that apply, and what to ask in the bot.`.slice(0, 158) });
 }
 export default async function Page({ params }: P) {
   const slug = (await params).place, cut = await restrictedRow(slug); if (cut) return <NotOffered row={cut} path={`/in/${slug}`} />;
