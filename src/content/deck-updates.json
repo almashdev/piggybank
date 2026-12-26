@@ -154,6 +154,20 @@
     ]
   },
   {
+    "id": "2026-12-26-nobody-waits",
+    "title": "December 26, 2026: nobody waits without limit",
+    "date": "2026-12-26",
+    "summary": "Every message from a customer now has a clock: after an hour the whole team is told, after four hours the Admins are.",
+    "points": [
+      "The clock runs on every channel: Telegram, the website chat, support messages and the contact form.",
+      "An email that comes too late to be useful is not sent any more.",
+      "A person who wants to hear from people only is left alone by agents, news and reminders.",
+      "News and points arrive on a phone without a sound.",
+      "The site watches its own main pages every hour for anything that does not belong there.",
+      "A second copy of the backups can be kept at another company."
+    ]
+  },
+  {
     "id": "2026-12-26-follow-up",
     "title": "December 26, 2026: sales follow-up and undo for agents",
     "date": "2026-12-26",
