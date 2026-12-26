@@ -545,6 +545,7 @@ select test.eq('fine in a message: ' || left(body, 45), pg_temp.tool('support', 
 -- only this conversation, and an id only in its usual spelling
 select test.ok('another chat gets no answer', pg_temp.tool('support', 'reply_chat', jsonb_build_object('id', test.id('rg:c2'), 'body', 'Hello.')) ? 'refused');
 select test.eq('an id in another spelling is refused', pg_temp.no('support', 'website_chat', jsonb_build_object('id', upper(test.id('rg:c1')::text))), case when upper(test.id('rg:c1')::text) = test.id('rg:c1')::text then null else 'Write the id exactly as the record shows it.' end);
+select pg_temp.tool('support', 'website_chat', jsonb_build_object('id', test.id('rg:c1'))); -- the visitor wrote again: open the chat again before the answer
 select test.eq('the visitor gets one answer', pg_temp.both('support', 'reply_chat', jsonb_build_object('id', test.id('rg:c1'), 'body', 'Open the bot with piggybank.cards/go/telegram, then press Start.')), 'ok');
 select test.ok('and no second', pg_temp.no('support', 'reply_chat', jsonb_build_object('id', test.id('rg:c1'), 'body', 'One more thing.')) like 'You already answered this person%');
 select pg_temp.done('support', 'done', 'Answered.');

@@ -44,8 +44,8 @@ select pg_temp.patch_fn('app.agent_op(text,text,jsonb)'::regprocedure, $o$  if p
   end if;
   if p_op not in ('call', 'finish') then$n$);
 
-revoke all on function app.site_words_error(text), app._agent_site_call(app.agent_item) from public, anon, authenticated;
-grant execute on function app.site_words_error(text), app._agent_site_call(app.agent_item) to service_role;
+revoke all on function app.site_words_error(text), app._agent_site_call(app.agent_item) from public, anon, authenticated, service_role;
+grant execute on function app.site_words_error(text) to service_role;
 
 -- Six ways a customer was missed or told something wrong, closed for good (kit 0.112.0, REQ-143). Apply after answer-order, with
 -- pg_temp.patch_fn (patch-fn.sql.tmpl) in front. A site with refund asks applies refund-once.sql.tmpl too.
@@ -200,8 +200,7 @@ $n$);
 select pg_temp.patch_fn('app.agent_op(text,text,jsonb)'::regprocedure, $o$status = 'queued' and priority <= v_max order by$o$, $n$status = 'queued'
       and (source = 'inbox' or priority <= v_max and a -> 'waiting' is distinct from 'true'::jsonb) order by$n$);
 
-revoke all on function app._agent_theirs(jsonb), app._agent_owes(jsonb, text), app._agent_wrote_again(app.agent_item, text), app._agent_reopen(app.agent_item), app._agent_money_error(uuid, text) from public, anon, authenticated;
-grant execute on function app._agent_theirs(jsonb), app._agent_owes(jsonb, text), app._agent_wrote_again(app.agent_item, text), app._agent_reopen(app.agent_item), app._agent_money_error(uuid, text) to service_role;
+revoke all on function app._agent_theirs(jsonb), app._agent_owes(jsonb, text), app._agent_wrote_again(app.agent_item, text), app._agent_reopen(app.agent_item), app._agent_money_error(uuid, text) from public, anon, authenticated, service_role;
 
 -- a message or lead nobody answered is found for 60 days, not 14: one from before the agents were switched on was never taken (a chat stays at 14)
 select pg_temp.patch_fn('app._agent_work(text)'::regprocedure, $o$and w.since > now() - interval '14 days'$o$, $n$and w.since > now() - case when k.pre = 'chat' then interval '14 days' else interval '60 days' end$n$);
