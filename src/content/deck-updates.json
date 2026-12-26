@@ -154,6 +154,17 @@
     ]
   },
   {
+    "id": "2026-12-26-postal-code",
+    "title": "December 26, 2026: a card order and a dispute that catch a slip",
+    "date": "2026-12-26",
+    "summary": "A physical card goes only to a real postal code, and a dispute no longer freezes a card by accident.",
+    "points": [
+      "The postal code of a card order is checked before the person pays.",
+      "A dispute starts with no reason chosen, so a card is frozen only when the person says the payment was not theirs.",
+      "A price above 1,000,000 in a business quote says that it is too high."
+    ]
+  },
+  {
     "id": "2026-12-26-follow-up",
     "title": "December 26, 2026: sales follow-up and undo for agents",
     "date": "2026-12-26",
