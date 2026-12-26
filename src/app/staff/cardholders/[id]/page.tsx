@@ -8,10 +8,11 @@ import { getSession, isAdmin, read } from '@/lib/server/session';
 import { settle } from '@/lib/settle';
 import { viewAsStartAction } from '@/server/actions/view-as';
 import { CardActions, CardCards, CardCases, CardMoney, CardSummary, cardHolder } from '@/features/card/staff';
+import { replyNote, type Reach } from '@/features/portal/reply-note';
 import { PersonOnly } from '@/features/portal/PersonOnly';
 import { StaffDataCheck } from '@/features/portal/DataChecks';
 
-interface D { cardholder: { id: string; person_only: boolean; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; delete_due_at: string | null; erased_at: string | null; blockers: string[] | null; terms_accepted: string | null; close_blocks: string[] }; lead_id: string | null; data_checks?: unknown;
+interface D { cardholder: { id: string; person_only: boolean; reach?: Reach; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; delete_due_at: string | null; erased_at: string | null; blockers: string[] | null; terms_accepted: string | null; close_blocks: string[] }; lead_id: string | null; data_checks?: unknown;
   messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; by: string | null; photos?: string[] }> }
 const TABS: Array<[string, string]> = [['', 'Summary'], ['money', 'Money'], ['cards', 'Cards'], ['cases', 'Cases'], ['notes', 'Notes'], ['actions', 'Account actions']];
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
@@ -36,7 +37,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <section className="panel"><h2>Support messages</h2>
         {!d.messages.length && <p className="hint">No messages yet. Your first message starts the thread.</p>}
         <div className="desk__log" role="log" aria-label="Messages">{d.messages.map((m) => <p key={m.id} className={`bubble${m.direction === 'out' ? ' bubble--out' : ''}`}>{m.body}<Photos ids={m.photos} /><small>{m.direction === 'in' ? 'Cardholder' : m.by ?? 'Team'} · {when(m.at)}</small></p>)}</div>
-        {c.status === 'active' && <Composer name="cardholder_reply" set={{ id }} path={path} draft={`support-${id}`} max={4000} submit="Send reply" replies={replies} vars={{ name: first(null) }} note="Saved here and sent by email." />}
+        {c.status === 'active' && <Composer name="cardholder_reply" set={{ id }} path={path} draft={`support-${id}`} max={4000} submit="Send reply" replies={replies} vars={{ name: first(null) }} note={replyNote(c.reach)} />}
         {!c.erased_at && <PersonOnly kind="cardholder" id={id} on={c.person_only} path={path} />}</section></>}
     {tab === 'money' && h && <CardMoney h={h} admin={admin} path={path} />}
     {tab === 'cards' && h && <CardCards h={h} />}

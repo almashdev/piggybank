@@ -6,6 +6,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
     items: [
       'A message that waits an hour is an urgent alert. Press Done on its to-do when no answer is needed.',
       'A lead or a cardholder has the button Only a person writes: agents, automatic answers, news and reminders then leave them alone.',
+      'The line beside the reply box says where your answer goes. A person whom no email reaches now gets it by Telegram.',
       'Admins: Health shows when each job last had work, and a job whose sends all fail now says so.'
     ] },
   { release: 'p2026-12-26-follow-up', date: '2026-12-26', summary: 'A form left unfinished is a lead, and you can undo what an agent changed.',
@@ -123,7 +124,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
-  'p2026-12-26-waiting': ['staff#inbox', 'staff#leads', 'admin#health'],
+  'p2026-12-26-waiting': ['staff#inbox', 'staff#leads', 'staff#cardholders', 'admin#health'],
   'p2026-12-26-follow-up': ['admin#agents', 'staff#leads'],
   'p2026-12-26-lists': ['staff#lists', 'admin#lists', 'growth#lists', 'staff#cases'],
   'p2026-12-26-voice': ['staff#alerts', 'cardholder#app'],

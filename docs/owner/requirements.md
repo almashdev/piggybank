@@ -444,9 +444,9 @@ How to use this file:
 - Done when: random addresses from every kind of sitemap file on the live site answer 200, say index and name themselves.
 
 ### REQ-090 The changes of December 26, and the investigations behind them
-- Status: in progress (built; open: the portal pages in seven phone widths and beside the app, and the look on Simulators)
-- Proof: db/migrations/0120_waiting_and_late_messages.sql, src/server/page-watch.ts, src/server/mail-limits.ts, src/server/send-outcome.ts, infra/lib/backup.sh (backup_second)
-- Test: db/tests/99_zzz_waiting_and_late.sql, src/server/page-faults.test.ts, src/server/mail-limits.test.ts, src/server/mobile-push.test.ts, infra/tests/server.test.sh
+- Status: in progress (built, every page seen at seven phone widths; open: the look on Simulators)
+- Proof: db/migrations/0120_waiting_and_late_messages.sql, src/server/page-watch.ts, src/server/mail-limits.ts, src/server/send-outcome.ts, infra/lib/backup.sh (backup_second), db/migrations/0122_reply_reach.sql
+- Test: db/tests/99_zzz_waiting_and_late.sql, db/tests/99_zzz_reply_reach.sql, src/server/page-faults.test.ts, src/server/mail-limits.test.ts, src/server/mobile-push.test.ts, infra/tests/server.test.sh
 - Asked: Dec 26 2026
 - Owner: "don't just do the edits, do the work that you did that helped you find those edits as well."
 - Rule: a person who waits for an answer is never forgotten; an email or alert is not sent once its time is over; a person can be marked "only a person writes to them"; a job says what failed and when it last did something; what can wait makes no sound; a page with a script that is not ours raises an alert; the backups are with two companies.

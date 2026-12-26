@@ -89,7 +89,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 1. Open **Cardholders** and open the account. **Summary** says what waits, the balance, the tier and the last events.
 2. **Money** lists top-ups, payments and the balance history. **Cards** shows each card and its state. **Cases** lists cases and disputes.
 3. **Notes** is for the team only. The person never sees them.
-4. Answer the messages in the **Inbox**.
+4. Answer the messages in the **Inbox**. The line beside the reply box says where the answer goes: by email, or by Telegram when no email reaches the person. When neither does, they see it only in their account.
 5. An Admin finds the account actions under **Account actions**. Each one says what will happen before it asks you to confirm.
 6. A person who deletes the account does it alone: the account closes after 30 days and everything personal is erased. You get a to-do only when money or an open case is in the way.
 
