@@ -162,16 +162,6 @@
       "explain": "It leaves your open list."
     },
     {
-      "prompt": "Someone writes only \"thank you\". How do you stop the waiting alerts?",
-      "options": [
-        "Press Done on the to-do",
-        "Block the person",
-        "Wait four hours"
-      ],
-      "answer": 0,
-      "explain": "Done says no answer is needed. A new message starts a new wait."
-    },
-    {
       "prompt": "Where do people reach us most?",
       "options": [
         "The phone",
@@ -203,6 +193,16 @@
       "answer": 0,
       "explain": "Ctrl and K does the same.",
       "joke": 2
+    },
+    {
+      "prompt": "Someone writes only \"thank you\". How do you stop the waiting alerts?",
+      "options": [
+        "Press Done on the to-do",
+        "Block the person",
+        "Wait four hours"
+      ],
+      "answer": 0,
+      "explain": "Done says no answer is needed. A new message starts a new wait."
     }
   ]
 }
