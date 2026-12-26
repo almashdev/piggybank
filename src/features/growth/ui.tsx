@@ -5,11 +5,12 @@ import { botLink } from '@/integrations/telegram';
 import { getSession, read } from '@/lib/server/session';
 import { SITE } from '@/lib/site';
 import { Campaigns, type CampaignData } from './campaigns';
+import { Greetings, type GreetingData } from './greetings';
 import { Ext, F, day, longDay, money } from './fields';
 import { CARE_DAYS, torontoToday } from './holidays';
 
 const P = '/staff/growth';
-const VIEWS: Array<[string, string]> = [['week', 'This week'], ['links', 'Backlinks and listings'], ['campaigns', 'Holiday campaigns'], ['profile', 'Business profile'], ['chatgpt', 'ChatGPT profile'], ['ai', 'AI answers'], ['community', 'Community posts'], ['channels', 'Sign-ups by channel'], ['search', 'Search Console']];
+const VIEWS: Array<[string, string]> = [['week', 'This week'], ['links', 'Backlinks and listings'], ['campaigns', 'Holiday campaigns'], ['greetings', 'Holiday greetings'], ['profile', 'Business profile'], ['chatgpt', 'ChatGPT profile'], ['ai', 'AI answers'], ['community', 'Community posts'], ['channels', 'Sign-ups by channel'], ['search', 'Search Console']];
 const b = (tone: string, text: string) => <span className={`badge badge--${tone}`}>{text}</span>;
 const num = (n: number) => <span className="num">{n.toLocaleString('en-CA')}</span>;
 type Sp = Record<string, string | undefined>;
@@ -21,6 +22,7 @@ export async function GrowthDesk({ sp }: { sp: Sp }) {
     <Tabs base={P} name="view" value={view} options={VIEWS} />
     {view === 'week' && <Week />}{view === 'links' && <Links status={sp.status ?? 'all'} />}
     {view === 'campaigns' && <><Campaigns d={await read<CampaignData>('staff', 'growth', { view })} path={`${P}?view=campaigns`} admin={admin} /><section className="panel"><h2>Days to treat with care</h2><p className="hint">Heritage months and days of remembrance. A plain, respectful post fits; a sale does not.</p><ul className="facts-line">{CARE_DAYS.map(([w, n]) => <li key={n}><b>{n}</b> {w}</li>)}</ul></section></>}
+    {view === 'greetings' && <Greetings d={await read<GreetingData>('staff', 'growth_greetings')} admin={false} />}
     {view === 'profile' && <Profile kind="business" />}{view === 'chatgpt' && <Profile kind="chatgpt" />}
     {view === 'ai' && <Ai />}{view === 'community' && <Community admin={admin} />}{view === 'channels' && <ChannelStats days={sp.days ?? '30'} />}{view === 'search' && <Search admin={admin} />}
   </>);

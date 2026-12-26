@@ -5,6 +5,7 @@ import type { EmailBrand } from '../../emails/src/licensee.ts';
 import { botLink } from '@/integrations/telegram';
 import { forEachRow } from '@/lib/each';
 import { env } from '@/lib/server/env';
+import type { GreetingRow, GreetingWords } from '@almash/kit/greetings/model';
 import { publicSettings, unsubUrl } from './public';
 
 type Asked = { id: number; code: string; to: string; vars: Record<string, string>; dedupe: string };
@@ -33,6 +34,14 @@ export async function queueEmail(code: string, to: string, vars: Vars = {}, dedu
 export async function campaignHtml(vars: Vars): Promise<string> {
   const s = await publicSettings();
   return renderEmail('marketing_campaign', vars, { legalEntity: s.legal_entity, postalAddress: s.postal_address, supportEmail: s.support_email, bot: s.telegram_bot }, unsubUrl('you@example.test')).html;
+}
+/** One holiday greeting: the database puts it in the outbox and marks the person in one step. False: already greeted, or no room today. */
+export async function queueGreeting(row: GreetingRow, w: GreetingWords): Promise<boolean> {
+  const s = await publicSettings(), stop = unsubUrl(row.email);
+  if (!s.postal_address) throw new Error('A greeting needs the postal address (Settings, Brand)');
+  const m = renderEmail('holiday_greeting', { greeting: w.subject, hello: w.hello, message: w.message, points: w.points, solemn: row.solemn ? 'yes' : '', terms: `${env.origin()}/rewards-terms` },
+    { site: env.origin(), legalEntity: s.legal_entity, postalAddress: s.postal_address, supportEmail: s.support_email, bot: s.telegram_bot }, stop);
+  return call<boolean>('greeting_queue', { p_run: row.run_id, p_email: row.email, p_subject: m.subject, p_html: m.html, p_text: m.text, p_unsubscribe: stop });
 }
 export async function queueAdmins(code: string, vars: Vars = {}, dedupe?: string): Promise<void> {
   const to = await call<string[]>('staff_emails', { p_admin_only: true });
