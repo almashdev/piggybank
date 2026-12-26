@@ -117,7 +117,9 @@ select test.ok('the usage job counts today''s emails', exists (select 1 from pb.
 select test.suite('email routing');
 select test.throws('marketing without an unsubscribe link cannot be queued', $$select app.email_queue('{"to":"yes1@example.test","code":"marketing_campaign","subject":"News item","html":"<p>x</p>","text":"x","category":"marketing"}')$$, 'notification_outbox_marketing_unsubscribe');
 select test.eq('with the link it queues', app.email_queue('{"to":"yes1@example.test","code":"marketing_campaign","subject":"News item","html":"<p>x</p>","text":"x","category":"marketing","unsubscribe_url":"https://example.test/unsubscribe?t=x","dedupe":"route-1"}') ->> 'status', 'queued');
-select test.throws('a marketing row can never be recorded as sent by SES', $$select app.email_done((select id from pb.notification_outbox where dedupe = 'route-1'), true, 'ses', 'm-1')$$, 'notification_outbox_marketing_not_ses');
+-- SES sends marketing too: a sent row is recorded, so it never goes a second time
+select test.eq('a news email sent by SES is recorded as sent', app.email_done((select id from pb.notification_outbox where dedupe = 'route-1'), true, 'ses', 'm-1'), true);
+update pb.notification_outbox set status = 'queued', provider = null, message_id = null, sent_at = null where dedupe = 'route-1';
 select test.throws('an unknown provider name is refused', $$select app.email_done((select id from pb.notification_outbox where dedupe = 'route-1'), true, 'other', 'm-1')$$, 'notification_outbox_provider_check');
 select test.throws('an unknown category is refused', $$select app.email_queue('{"to":"yes1@example.test","code":"x","subject":"A subject","html":"<p>x</p>","text":"x","category":"promo"}')$$, 'notification_outbox_category_check');
 select test.eq('the kit categories are accepted', app.email_queue('{"to":"yes1@example.test","code":"x","subject":"A subject","html":"<p>x</p>","text":"x","category":"payment","dedupe":"route-2"}') ->> 'status', 'queued');

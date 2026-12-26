@@ -86,6 +86,13 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
       ...(v(x, 'promo_code') ? [{ p: 'Your code. Add it to a concierge request before the business sends its price:' }, { code: v(x, 'promo_code') }] : []),
       ...(v(x, 'button_label') && v(x, 'button_path') ? [{ button: { label: v(x, 'button_label'), href: v(x, 'button_path') } }] : [])]
   }),
+  // A holiday (REQ-088): the words, and the points only when they were added. A day of remembrance has no button.
+  holiday_greeting: (x) => ({
+    category: 'marketing', subject: v(x, 'greeting', 'Happy holidays'), preheader: v(x, 'message').slice(0, 90),
+    blocks: [{ h: v(x, 'greeting', 'Happy holidays') }, { p: v(x, 'hello', 'Hi there,') }, ...(v(x, 'message') ? [{ p: v(x, 'message') }] : []),
+      ...(v(x, 'points') ? [{ p: `A small gift for you: ${v(x, 'points')}, already in your account.` }, { button: { label: 'See my points', href: '/account/rewards' } }, { p: `Points have no cash value except as the points terms say: ${v(x, 'terms')}` }]
+        : v(x, 'solemn') ? [] : [{ button: { label: 'Open my account', href: '/account' } }])]
+  }),
   concierge_quote: (x) => ({
     category: 'transactional', safe: true, subject: `Your price for ${v(x, 'offer')}`, preheader: 'Open your account to see where to send the payment.',
     blocks: [{ h: 'The business answered your request' }, { p: 'Send exactly this amount. The exact amount is how we match your payment.' },
