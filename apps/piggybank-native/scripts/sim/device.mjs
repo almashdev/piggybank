@@ -35,9 +35,15 @@ export async function start({ kind, app, out }) {
   const duo = (...a) => sh('python3', [process.env.DUOCTL, '-d', id, ...a.map(String)]);
   /** Once more after ten seconds: a small Mac that is busy answers "timed out" to a link or a fold that works a moment later. */
   const again = async (run) => { try { return run(); } catch (e) { console.log(`once more: ${why(e)}`); await sleep(10_000); return run(); } };
-  /** AXe refuses an input on a busy Mac and says that nothing was sent: then, and only then, it is safe to send it again. */
+  /** AXe refuses an input on a busy Mac and says that nothing was sent: then, and only then, it is safe to send it again. After an input
+   *  that was cut off it refuses every later one until the file it names is deleted: one late tap once cost a person's whole visit. */
   const axe = (...a) => {
-    for (let i = 0; ; i++) try { return sh('axe', [...a.map(String), '--udid', id], { timeout: 60_000 }); } catch (e) { if (i === 5 || !/No input was sent/.test(why(e))) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000); }
+    for (let i = 0; ; i++) try { return sh('axe', [...a.map(String), '--udid', id], { timeout: 60_000 }); } catch (e) {
+      const m = why(e), lock = /nothing was sent.* delete (\/\S+\.quarantine\.json)/s.exec(m)?.[1];
+      if (i === 5 || !(lock || /No input was sent/.test(m))) throw e;
+      if (lock) { say('taps were blocked after one that was cut off, allowed again'); rmSync(lock, { force: true }); }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000);
+    }
   };
   const running = () => (spawnSync('xcrun', ['simctl', 'spawn', id, 'launchctl', 'list'], { encoding: 'utf8', timeout: 60_000 }).stdout ?? '').includes(BUNDLE);
   const launch = async () => { sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(9000); };

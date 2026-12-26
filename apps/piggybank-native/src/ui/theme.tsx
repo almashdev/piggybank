@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ThemeProvider as KitTheme } from '@almash/kit/src/native-app/rn/theme.tsx';
+import { ThemeProvider as KitTheme, type BrandTheme } from '@almash/kit/native-app/theme';
 import { colors, type Colors } from '../theme';
 import { frameOf, type Edges, type Frame } from './frame';
 
@@ -16,9 +16,9 @@ export const type = { small: 13, body: 16, input: 16, h3: 17, h2: 20, h1: 26, di
 /** Text that sits in a fixed bar (tabs, the card face) grows only this much. Everything else follows the phone's text size. */
 export const FIXED_TEXT = 1.25;
 
+// The kit's own parts (the upload tray, the photo picker, the live map) read the kit's theme and stop without one: they get the same colours and corners.
+const kit: BrandTheme = { name: 'PiggyBank', light: colors, dark: colors, look: { corner: radius.outer, inner: radius.inner } };
 const Ctx = createContext<{ c: Colors; reduce: boolean }>({ c: colors, reduce: false });
-/** The same colours for the parts that come from the kit whole (the bar at the top, the map, the line of files being sent). */
-const KIT = { light: colors, dark: colors, name: 'PiggyBank' };
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
@@ -26,7 +26,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const s = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
     return () => s.remove();
   }, []);
-  return <Ctx.Provider value={{ c: colors, reduce }}><KitTheme theme={KIT}>{children}</KitTheme></Ctx.Provider>;
+  return <Ctx.Provider value={{ c: colors, reduce }}><KitTheme theme={kit}>{children}</KitTheme></Ctx.Provider>;
 }
 export const useTheme = () => useContext(Ctx);
 

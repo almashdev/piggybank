@@ -116,7 +116,8 @@ test('every screen has a title, and none shows it by accident of its file name',
 test('the parts that caused faults stay out of the code', () => {
   const has = (re: RegExp) => all.filter((f) => re.test(read(f)));
   assert.deepEqual(has(/requestMediaLibraryPermissionsAsync/), [], 'the system photo picker needs no permission (audit 19)');
-  assert.deepEqual(has(/native-app\/(ui|theme|PullActions)'/), [], 'the fixed copies in src/ui are used');
+  assert.deepEqual(has(/native-app\/(ui|PullActions)'/), [], 'the fixed copies in src/ui are used');
+  assert.deepEqual(has(/native-app\/theme'/), ['src/ui/theme.tsx'], 'only the app\'s own theme gives the kit\'s parts theirs: without it they stop the app');
   assert.deepEqual(has(/coming soon|opens soon/i), [], 'stores refuse unfinished features');
   assert.deepEqual(has(/YYYY-MM-DD/), [], 'dates are picked, not typed (audit 39)');
   assert.deepEqual(has(/addEventListener\('url'/), ['App.tsx'], 'one place takes links (audit 2, 34)');

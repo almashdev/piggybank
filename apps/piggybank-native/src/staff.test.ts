@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { agentState, formValues, label, leadName, left, stars, usd, wait, when } from './staff.ts';
+import { agentState, cutLine, dueDay, formValues, label, leadName, left, stars, usd, wait, when } from './staff.ts';
 import { decode, htmlBlocks } from './html.ts';
 
 test('wait and left read like the site', () => {
@@ -74,4 +74,8 @@ test('the live map: one dot a place, counts only, nothing for an unknown place',
   const p = (o: object) => ({ lat: 45.5, lng: -73.6, city: 'Montréal', country: 'CA', live: false, level: null, at: '2026-12-24T10:00:00Z', ...o });
   const d = dotsOf([p({}), p({ city: 'Laval', at: '2026-12-22T10:00:00Z' }), p({ live: true, level: 'hot' }), p({ lat: 51.5, lng: -0.1, city: 'London', country: 'GB' }), p({ lat: null, lng: null, city: null })], Date.parse('2026-12-24T12:00:00Z'));
   assert.deepEqual(d.map((x) => [x.name, x.live, x.day, x.hot, Math.round(x.x), Math.round(x.y)]), [['London', 0, 1, 0, 360, 77], ['Montréal', 1, 2, 1, 213, 89]]);
+});
+test('a due day and a cut message read as words', () => {
+  assert.match(dueDay('2026-12-23'), /Dec 23,? 2026/);
+  assert.equal(cutLine('Short.', 140), 'Short.'); assert.equal(cutLine(null, 140), undefined); assert.equal(cutLine('Open Security an', 16), 'Open Security...');
 });

@@ -11,7 +11,7 @@ import { ConsentCard } from './Chrome';
 import { Footer } from './Footer';
 import { Aside, useNav } from '../../nav';
 import { sitePath } from '../../links';
-import { onBackOnline } from '../../online';
+import { onBackOnline, useAskAgain } from '../../online';
 import { beacon, pub, useConsent, useOpen, useTelegram } from './store';
 
 // One screen for every public page. The server answers GET /page<path> with blocks; this loads them (skeleton, error, a
@@ -49,13 +49,14 @@ export function PageScreen({ path: start }: { path: string }) {
   const turn = useRef(0), had = useRef(!!page);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
+  const [fails, setFails] = useState(0);
   const [q, setQ] = useState(''); const [find, setFind] = useState(false);
   const load = useCallback(async () => {
     const mine = ++turn.current;
     setBusy(true);
     const r = await pub.page(path);
     if (mine !== turn.current) return;   // a newer question was asked, or the screen is gone
-    setBusy(false);
+    setBusy(false); const lost = !r.ok && r.code === 'offline'; setFails((n) => (lost ? n + 1 : 0));
     if (r.ok && r.data?.status) {
       const to = r.data.status === 'redirect' ? r.data.redirect : undefined;
       if (to && to !== path) { if (sitePath(to) === null) open(to); else setPath(sitePath(to)!); return; }
@@ -65,6 +66,7 @@ export function PageScreen({ path: start }: { path: string }) {
   }, [path]);
   useEffect(() => { void Promise.resolve().then(load); void beacon('page_view', path); return () => { turn.current++; }; }, [load, path]);
   useEffect(() => onBackOnline(() => { void load(); }), [load]);
+  useAskAgain(fails, load);
   // the cookie question stands once: in two halves the left one asks it
   const ask = asked === null && !(aside && two);
   // the bar at the top says the page's short name: the last word of the trail
