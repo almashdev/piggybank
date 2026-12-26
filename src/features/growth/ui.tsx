@@ -18,7 +18,7 @@ type Sp = Record<string, string | undefined>;
 export async function GrowthDesk({ sp }: { sp: Sp }) {
   const view = VIEWS.some(([v]) => v === sp.view) ? sp.view! : 'week', s = await getSession(), admin = s?.role === 'admin' || s?.role === 'super_admin';
   return (<>
-    <Head title="Growth desk" purpose="The jobs of the week, the sites that link to us, holiday emails, what AI assistants say about us, posts in communities and where sign-ups come from." topics={['growth']} />
+    <Head title="Growth desk" purpose="The jobs of the week, links, holiday emails and where sign-ups come from." topics={['growth']} />
     <Tabs base={P} name="view" value={view} options={VIEWS} />
     {view === 'week' && <Week />}{view === 'links' && <Links status={sp.status ?? 'all'} />}
     {view === 'campaigns' && <><Campaigns d={await read<CampaignData>('staff', 'growth', { view })} path={`${P}?view=campaigns`} admin={admin} /><section className="panel"><h2>Days to treat with care</h2><p className="hint">Heritage months and days of remembrance. A plain, respectful post fits; a sale does not.</p><ul className="facts-line">{CARE_DAYS.map(([w, n]) => <li key={n}><b>{n}</b> {w}</li>)}</ul></section></>}

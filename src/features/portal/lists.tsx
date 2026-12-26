@@ -9,7 +9,7 @@ import { Badge, Do, waited, when } from './ui';
 
 // Every list of the portals in one place: its columns, filters and sort order, and how it is read. The page and the CSV
 // route (/staff/export/<list>) use the same definition, so the file holds exactly what the screen shows.
-export interface Lead { id: string; created_at: string; name: string | null; email: string | null; telegram_username: string | null; has_telegram: boolean; message: string | null; source: string; form: string | null; path: string | null; visitor: string | null; status: string; owner_id: string | null; owner: string | null; score: number; level: string; is_test: boolean; why: string | null; last_signal_at: string | null }
+export interface Lead { id: string; person_only: boolean; created_at: string; name: string | null; email: string | null; telegram_username: string | null; has_telegram: boolean; message: string | null; source: string; form: string | null; path: string | null; visitor: string | null; status: string; owner_id: string | null; owner: string | null; score: number; level: string; is_test: boolean; why: string | null; last_signal_at: string | null }
 export const who = (l: Lead) => l.name || l.email || (l.telegram_username ? `@${l.telegram_username}` : 'Telegram lead');
 const opts = (xs: string[]): Array<[string, string]> => xs.map((x) => [x, label(x)]);
 

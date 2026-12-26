@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-waiting', date: '2026-12-26', summary: 'Nobody waits without limit, and a person can be left to people.',
+    items: [
+      'A message that waits an hour is an urgent alert. Press Done on its to-do when no answer is needed.',
+      'A lead or a cardholder has the button Only a person writes: agents, automatic answers, news and reminders then leave them alone.',
+      'Admins: Health shows when each job last had work, and a job whose sends all fail now says so.'
+    ] },
   { release: 'p2026-12-26-follow-up', date: '2026-12-26', summary: 'A form left unfinished is a lead, and you can undo what an agent changed.',
     items: [
       'Support and Growth: a form a visitor started and did not send is now a lead, and its page says so. Reach out once and offer to finish it with them.',
@@ -117,6 +123,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2026-12-26-waiting': ['staff#inbox', 'staff#leads', 'admin#health'],
   'p2026-12-26-follow-up': ['admin#agents', 'staff#leads'],
   'p2026-12-26-lists': ['staff#lists', 'admin#lists', 'growth#lists', 'staff#cases'],
   'p2026-12-26-voice': ['staff#alerts', 'cardholder#app'],

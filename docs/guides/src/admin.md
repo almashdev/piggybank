@@ -83,6 +83,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 
 ## Staff alerts {#staff-alerts}
 1. Open **Staff alerts**. For each kind of event choose which role hears by email, push or Telegram, and the quiet hours. Press **Save**.
+2. How long a person may wait for an answer is in **Settings**, under reminders: 60 minutes until the urgent alert to the team, 4 hours until the email to you.
 
 ## The Telegram bot and groups {#telegram}
 1. Open **Telegram bot**. **Set it now** writes the commands and the profile to Telegram; it also happens by itself after an update.
@@ -133,8 +134,9 @@ For a super admin: open **Team**.
 
 ## Health and owner steps {#health}
 1. Open **Health and owner steps**. Owner steps still open are listed; press **Mark done** when one is done, **Undo** if not.
-2. Jobs that failed are listed first. Each one tries again by itself.
-3. Bug reports have their own page: press **Open bug reports**. In the phone app you open a report there too, see its pictures and set its status.
+2. Jobs that failed are listed first, with the reason the provider gave. Each one tries again by itself. **Last had work** says when a job last did something: a job that runs well and never has work may be cut off.
+3. The job **page watch** opens our main pages every hour. It fails when a page carries a script that is not ours or a security header changed. Look at it the same day: such a script can read what people type.
+4. Bug reports have their own page: press **Open bug reports**. In the phone app you open a report there too, see its pictures and set its status.
 
 ## Self-healing {#self-healing}
 > blurb: What the site fixed by itself, and what needs you.

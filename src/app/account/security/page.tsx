@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const [s, sess, sp, n, keys] = await Promise.all([hGet<S>(h, 'security'), hGet<Sess[]>(h, 'sessions_list'), searchParams, ro ? null : proofNeed(h), ro ? [] : call<PasskeyRow[]>('ch_passkeys', { p_sid: h.sid })]);
   return (<>
     <h1>Security</h1>
-    {sp.recovered && <p className="alert" role="status">You signed in with a recovery code. Your old PIN, password and passkeys are removed: set a new PIN below. Money actions wait until {at(s.money_out_hold_until)}. Connect your new Telegram account in <Link href="/account/settings">Settings</Link>, then make new codes.</p>}
+    {sp.recovered && <p className="alert is-info" role="status">You signed in with a recovery code. Your old PIN, password and passkeys are removed: set a new PIN below. Money actions wait until {at(s.money_out_hold_until)}. Connect your new Telegram account in <Link href="/account/settings">Settings</Link>, then make new codes.</p>}
     {s.email_change && <div className="card" role="status"><p><strong>Your email address changes on {at(s.email_change.at)}</strong> to <span className="mono">{s.email_change.to}</span>. Money actions wait until then.</p>
       {!ro && <ActionForm action={cardAct} submit="Keep my old address" className="inline" small><Hidden op="email_change_cancel" /></ActionForm>}</div>}
     <p className="muted">Last sign-in {at(s.last_sign_in_at) || 'now'}. PiggyBank will never ask for your PIN, CVV or Telegram code, and support never messages you first.</p>

@@ -29,7 +29,7 @@ export async function Queue({ base, status, id, week, approver }: { base: string
   const now = rows.filter((r) => weekOf(r.at) === at), can = (v: V) => approver && WAITING.includes(v.status) && !v.mine_approved && !v.lint.errors.length;
   return (<>
     {nav}
-    {!approver && <p className="alert">You can read and edit the queue. Admins and social approvers approve the posts.</p>}
+    {!approver && <p className="alert is-info">You can read and edit the queue. Admins and social approvers approve the posts.</p>}
     {!at && <p className="empty">{status === 'open' ? 'No posts waiting for approval.' : 'Nothing here.'}</p>}
     {at && <>
       <div className="weeknav">{i > 0 && <Link className="btn btn--sm" href={href({ week: weeks[i - 1]! })}>Earlier week</Link>}<h2>Week of {dayOf(at)}</h2>{i < weeks.length - 1 && <Link className="btn btn--sm" href={href({ week: weeks[i + 1]! })}>Later week</Link>}<span className="hint">{now.length} of {rows.length} posts</span></div>

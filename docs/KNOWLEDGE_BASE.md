@@ -83,6 +83,8 @@ Role agents (migrations 0066 and 0085, REQ-050): one agent for each staff role (
 
 Later in December (migrations 0087 to 0093): guides and academy (0087, 0092), invoices without a buyer email (0088), the list of missing facts and five search pages (0089), money rules after the third review (0090), rules for agents, sign-in, erasure and shared phones (0091), the widget, the Dynamic Island card and alerts that open their page (0093, `src/server/glance-view.ts`, `docs/notifications/map.json`). Kit 0.71.1: a person picks what the widget shows and a chip counts what waits elsewhere (guides: 0096). The real app on Simulators, signed in as every person: workflow `apps-native-look` (docs/apps/README.md).
 
+December 26 (0120, REQ-090): who waits for an answer is `app._agent_waits`, and `app.waiting_sweep` raises the alerts and the Admins' email. A new automatic message to a person asks `app._person_only` first. A new email that names a time limit goes on the list in `src/server/mail-limits.ts`. A job that sends returns how many went and calls `allFailed`. `src/server/page-faults.ts` holds what a page may carry: a new outside script must be added there.
+
 Holiday greetings (migration 0108, REQ-088, off): `app.greeting_open`, `greeting_next` and `greeting_queue` run as the job `greetings`; who may get one is `app._greeting_people` and `app._greeting_may`, why nothing goes is `app._greeting_off`. A gift of points is a `promo` lot with a `gift_key`, once a person and holiday.
 
 ## Open

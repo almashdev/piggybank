@@ -15,17 +15,17 @@ export function senders(): Record<'ses' | 'fake', MailSender | undefined> {
 /** Every category goes through SES (marketing and the rest), so there is one sender reputation to keep. */
 export const providerOrder = (): Array<'ses'> => ['ses'];
 
-/** Send one mail through the first provider that accepts it. An error of kind "email" stops the chain. */
-export async function sendMail(m: SesMail): Promise<{ ok: true; provider: string; id: string } | { ok: false; error: string }> {
+/** Send one mail through the first provider that accepts it. An error of kind "email" stops the chain: that one email is at fault (`own`), not the sending. */
+export async function sendMail(m: SesMail): Promise<{ ok: true; provider: string; id: string } | { ok: false; error: string; own: boolean }> {
   const s = senders();
   const list = s.fake ? [['fake', s.fake] as const] : providerOrder().flatMap((n) => (s[n] ? [[n, s[n]!] as const] : []));
-  if (!list.length) return { ok: false, error: 'no email provider is configured' };
-  let last = '';
+  if (!list.length) return { ok: false, error: 'no email provider is configured', own: false };
+  let last = '', own = false;
   for (const [name, sender] of list) {
     const r = await sender.send(m);
     if ('id' in r) return { ok: true, provider: name, id: r.id };
     last = `${name}: ${r.error}`;
-    if (r.kind === 'email') break;
+    if (r.kind === 'email') { own = true; break; }
   }
-  return { ok: false, error: last };
+  return { ok: false, error: last, own };
 }

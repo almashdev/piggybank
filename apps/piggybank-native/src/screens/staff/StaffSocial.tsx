@@ -32,7 +32,7 @@ export function StaffSocial({ view: first, id, msg, month }: { view?: string; st
   if (id) return <PostCard id={id} />;
   if (msg) return <MessageCard id={msg} />;
   const tabs = <Tabs value={view} options={VIEWS} onChange={setView} />;
-  if (view === 'new') return <Screen><Head title="Social" purpose="The monthly calendar, approval per post and per channel, publishing to X, Telegram, Instagram, Facebook, Threads and TikTok, and results. Nothing posts without an approval of its exact text." />{tabs}<NewPost /></Screen>;
+  if (view === 'new') return <Screen><Head title="Social" purpose="The posting calendar. Nothing posts without an approval of its exact text." />{tabs}<NewPost /></Screen>;
   if (view === 'report') return <Report tabs={tabs} />;
   if (view === 'plan') return <Plan tabs={tabs} first={month} />;
   if (view === 'channels') return <Channels tabs={tabs} />;
@@ -44,7 +44,7 @@ function Queue({ tabs, onNew }: { tabs: React.ReactNode; onNew: () => void }) {
   const [status, setStatus] = useState('open');
   const { push } = useNav();
   return (
-    <StaffList title="Social" purpose="The monthly calendar, approval per post and per channel. Nothing posts without an approval of its exact text." topics={['social']} deps={[status]}
+    <StaffList title="Social" purpose="The posting calendar. Nothing posts without an approval of its exact text." topics={['social']} deps={[status]}
       load={() => door.read<V[]>('staff', 'social_queue', { status })} empty={status === 'open' ? 'No posts waiting for approval.' : 'Nothing here.'}
       filter={{ value: status, options: STATUSES, onChange: setStatus }} actions={[{ id: 'new', label: 'New post' }]} onAction={(a) => { if (a === 'new') onNew(); }} extra={tabs}
       rows={(rows) => rows.map((v) => ({ id: v.id, title: `${v.channel_name} · ${when(v.at)} · ${label(v.status)}`, detail: `${v.title} · ${v.final_text}`, trailing: `${v.chars}/${v.max}`, onPress: () => push('StaffSocial', { id: v.id }) }))} />

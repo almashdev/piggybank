@@ -48,6 +48,8 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 5. When a chat is answered, press **Close chat**. A new message opens it again, or press **Reopen**.
 6. Photos and PDF files people send are in the conversation: open them there. Card numbers people type are hidden before you see the chat.
 7. Spam or abuse in Telegram: press **Block this chat**.
+8. Nobody waits without limit. After an hour without an answer the team gets an urgent alert and the to-do is back on the list. After 4 hours the Admins get an email, and again every day. No answer is needed, for example after "thank you"? Press **Done** on its to-do, and the alerts stop.
+9. When a person wants to hear from people only, open their lead or their account and press **Only a person writes**. Agents, automatic answers, news and reminders leave them alone. Notices about security, cards and payments still go.
 
 > Good to know: While you talk with someone, the automatic answers wait, so the person hears from you only.
 

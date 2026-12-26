@@ -8,20 +8,25 @@
 #                                                    deleted files kept 30 days)
 # Without a bucket the newest three dumps and file copies stay on this server, in $A/backup/local.
 #   config/<stamp>.tar.gz.age                        env/, caddy/, compose/ (14 kept)
+# A second bucket at another company (`pb backup configure-second`) gets a copy of dumps/, config/ and files/ every night after
+# the file backup, with the same layout: an account that is closed or emptied by mistake never takes the only copy along.
 # Settings: $A/backup/walg.env (bucket, keys, wal-g key; written by `pb backup configure`) and
 # $A/backup/age-recipient.txt (the age public key; the private key never touches the server).
 
 B="$A/backup"
 WALG_ENV="$B/walg.env"
 AGE_RECIPIENT="$B/age-recipient.txt"
+SECOND_ENV="$B/second.env"
 RCLONE_IMAGE="${PB_RCLONE_IMAGE:-rclone/rclone:1.68.2}"
 WALG_RUN_IMAGE="${PB_WALG_RUN_IMAGE:-ubuntu:24.04}"
 STAMP_RE='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}Z$'
 
 backup_configured() { [ -s "$WALG_ENV" ] && [ -s "$AGE_RECIPIENT" ]; }
+second_configured() { [ -s "$SECOND_ENV" ]; }
+second_bucket() { env_get "$SECOND_ENV" BUCKET; }
 bucket_name() { local p; p=$(env_get "$WALG_ENV" WALG_S3_PREFIX); p="${p#s3://}"; echo "${p%%/*}"; }
 
-# rcl <rclone args>: rclone in a throwaway container, the bucket as remote `r2:`; settings by environment only, their values
+# rcl <rclone args>: rclone in a throwaway container, the bucket as remote `r2:` and the second one as `s2:`; settings by environment only, their values
 # never on a command line. RCL_VOLUME=<docker volume>:/files[:ro] adds the uploaded files.
 rcl() (
   backup_configured || die "the backup bucket is not configured (pb backup configure)"
@@ -33,6 +38,13 @@ rcl() (
   RCLONE_CONFIG_R2_ACCESS_KEY_ID=$(env_get "$WALG_ENV" AWS_ACCESS_KEY_ID); export RCLONE_CONFIG_R2_ACCESS_KEY_ID
   RCLONE_CONFIG_R2_SECRET_ACCESS_KEY=$(env_get "$WALG_ENV" AWS_SECRET_ACCESS_KEY); export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
   [[ "$RCLONE_CONFIG_R2_ENDPOINT" == *r2.cloudflarestorage.com* ]] && RCLONE_CONFIG_R2_PROVIDER=Cloudflare
+  if second_configured; then
+    local v
+    export RCLONE_CONFIG_S2_TYPE=s3 RCLONE_CONFIG_S2_PROVIDER=Other RCLONE_CONFIG_S2_NO_CHECK_BUCKET=true
+    for v in ENDPOINT REGION ACCESS_KEY_ID SECRET_ACCESS_KEY; do export "RCLONE_CONFIG_S2_$v=$(env_get "$SECOND_ENV" "$v")"; done
+    [[ "$RCLONE_CONFIG_S2_ENDPOINT" == *r2.cloudflarestorage.com* ]] && RCLONE_CONFIG_S2_PROVIDER=Cloudflare
+    for v in TYPE PROVIDER ENDPOINT REGION ACCESS_KEY_ID SECRET_ACCESS_KEY NO_CHECK_BUCKET; do vols+=(-e "RCLONE_CONFIG_S2_$v"); done
+  fi
   docker run --rm -i "${vols[@]}" -e RCLONE_CONFIG_R2_TYPE -e RCLONE_CONFIG_R2_PROVIDER -e RCLONE_CONFIG_R2_ENDPOINT \
     -e RCLONE_CONFIG_R2_REGION -e RCLONE_CONFIG_R2_ACCESS_KEY_ID -e RCLONE_CONFIG_R2_SECRET_ACCESS_KEY \
     -e RCLONE_CONFIG_R2_NO_CHECK_BUCKET "$RCLONE_IMAGE" "$@"
@@ -181,16 +193,18 @@ backup_one() {
   say "$s: dump $stamp done"
 }
 
+# backup_prune [remote:bucket]: old dumps and configs out of the bucket (or the second one)
 backup_prune() {
-  local s stamp now; now=$(date +%s)
+  local s stamp now at="${1:-}"; now=$(date +%s)
   backup_configured || return 0
+  [ -n "$at" ] || at="r2:$(bucket_name)"
   for s in $(reg_slugs); do
-    for stamp in $(rcl lsf --dirs-only "r2:$(bucket_name)/dumps/$s/" 2>/dev/null | tr -d /); do
-      dump_keep "$stamp" "$now" || { rcl purge "r2:$(bucket_name)/dumps/$s/$stamp" -q && say "pruned dumps/$s/$stamp"; }
+    for stamp in $(rcl lsf --dirs-only "$at/dumps/$s/" 2>/dev/null | tr -d /); do
+      dump_keep "$stamp" "$now" || { rcl purge "$at/dumps/$s/$stamp" -q && say "pruned dumps/$s/$stamp"; }
     done
   done
-  for stamp in $(rcl lsf "r2:$(bucket_name)/config/" 2>/dev/null | sort -r | tail -n +15); do
-    rcl deletefile "r2:$(bucket_name)/config/$stamp" -q
+  for stamp in $(rcl lsf "$at/config/" 2>/dev/null | sort -r | tail -n +15); do
+    rcl deletefile "$at/config/$stamp" -q
   done
 }
 
@@ -206,9 +220,17 @@ backup_config() {
 }
 
 # ---------------------------------------------------------------- uploaded files (nightly 08:00 UTC)
+# files_prune <remote path of old/>: replaced and deleted files are kept 30 days
+files_prune() {
+  local d
+  while read -r d; do
+    [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || continue
+    if [ $(( $(date +%s) - $(date -u -d "$d" +%s) )) -gt $(( 30 * 86400 )) ]; then rcl purge "$1/$d" -q < /dev/null; fi
+  done < <(rcl lsf --dirs-only "$1/" 2>/dev/null < /dev/null | tr -d /)
+}
 # pb backup files: every app's volume <slug>-files to the bucket, or a copy on this server when there is no bucket yet
 backup_files() {
-  local s day d stamp fails=0; day=$(date -u +%F)
+  local s day stamp fails=0; day=$(date -u +%F)
   for s in $(reg_slugs); do
     docker volume inspect "$s-files" > /dev/null 2>&1 || continue
     if backup_configured; then
@@ -216,11 +238,7 @@ backup_files() {
         --s3-no-check-bucket --fast-list -q; then
         alert "backup-files-$s" fault "$s: file backup failed"; job_run backup-files "$s" failed '{}'; fails=$((fails + 1)); continue
       fi
-      # old versions: 30 days
-      while read -r d; do
-        [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || continue
-        if [ $(( $(date +%s) - $(date -u -d "$d" +%s) )) -gt $(( 30 * 86400 )) ]; then rcl purge "r2:$(bucket_name)/files/$s/old/$d" -q < /dev/null; fi
-      done < <(rcl lsf --dirs-only "r2:$(bucket_name)/files/$s/old/" 2>/dev/null < /dev/null | tr -d /)
+      files_prune "r2:$(bucket_name)/files/$s/old"
     else
       stamp=$(now_stamp); install -d -m 700 "$B/local/$s-files"
       files_tool "$s" ro tar -C /files -czf "$B/local/$s-files/$stamp.tar.gz" . < /dev/null
@@ -231,8 +249,31 @@ backup_files() {
     date -u +%FT%TZ > "$STATE/files-$s.last"
     job_run backup-files "$s" ok '{}'
   done
+  backup_second || fails=$((fails + 1))
   [ "$fails" = 0 ]
 }
+# pb backup second: the first bucket's dumps, configs and files into the second one. A dump is only ever added here and pruned by its
+# age, so one that vanished from the first bucket stays. Files follow the first bucket (an erased account is erased here too) and keep
+# what was replaced or deleted for 30 days.
+backup_second() {
+  local from to s day; day=$(date -u +%F)
+  backup_configured && second_configured || return 0
+  from="r2:$(bucket_name)"; to="s2:$(second_bucket)"
+  if rcl copy "$from/dumps" "$to/dumps" -q < /dev/null && rcl copy "$from/config" "$to/config" -q < /dev/null; then
+    for s in $(reg_slugs); do
+      docker volume inspect "$s-files" > /dev/null 2>&1 || continue
+      # an empty source is a fault of the first bucket, not a reason to empty this one
+      [ -n "$(rcl lsf "$from/files/$s/current/" 2>/dev/null < /dev/null | head -n 1)" ] || continue
+      rcl sync "$from/files/$s/current" "$to/files/$s/current" --backup-dir "$to/files/$s/old/$day" --fast-list -q < /dev/null || { second_failed; return 1; }
+      files_prune "$to/files/$s/old"
+    done
+    backup_prune "$to" || say "pruning the second bucket failed (the next night tries again)"
+    date -u +%FT%TZ > "$STATE/second.last"
+    job_run backup-second cluster ok '{}'
+    alert backup-second clear "the second copy of the backups works again"
+  else second_failed; return 1; fi
+}
+second_failed() { job_run backup-second cluster failed '{}'; alert backup-second fault "the second copy of the backups failed"; }
 # pb backup restore-files <slug> --yes [--day YYYY-MM-DD] [--local <stamp>]: puts the files back. It adds and replaces, and
 # never deletes a file that is there now. --day brings back the versions replaced or deleted on that day.
 backup_restore_files() {
@@ -400,6 +441,30 @@ backup_configure() {
   say "backups configured: bucket $(bucket_name)"
 }
 
+# The second bucket (once; again to change its key): JSON on stdin with endpoint, region, bucket, access_key_id, secret_access_key.
+backup_configure_second() {
+  local in v endpoint bucket f
+  backup_configured || die "set up the first bucket before the second one (pb backup configure)"
+  in=$(cat); v() { jq -r --arg k "$1" '.[$k] // empty' <<<"$in"; }
+  endpoint=$(v endpoint); [[ "$endpoint" == http* ]] || endpoint="https://$endpoint"; endpoint="${endpoint%/}"; bucket=$(v bucket)
+  [[ "$endpoint" =~ ^http${PB_TEST_HTTP_BUCKET:-s}://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || die "configure-second: endpoint must be https://host"
+  [[ "$bucket" =~ ^[a-z0-9][a-z0-9.-]+$ ]] || die "configure-second: bucket"
+  [ -n "$(v access_key_id)" ] && [ -n "$(v secret_access_key)" ] || die "configure-second: access_key_id and secret_access_key"
+  [ "$endpoint/$bucket" != "$(env_get "$WALG_ENV" AWS_ENDPOINT)/$(bucket_name)" ] || die "configure-second: this is the first bucket; the second copy belongs with another company"
+  f=$(mktemp "$B/second.env.XXXXXX")
+  {
+    echo "# the second bucket (pb backup configure-second). Secret."
+    echo "ENDPOINT='$endpoint'"; echo "REGION='$(v region | sed 's/^$/auto/')'"; echo "BUCKET='$bucket'"
+    echo "ACCESS_KEY_ID='$(v access_key_id)'"; echo "SECRET_ACCESS_KEY='$(v secret_access_key)'"
+  } > "$f"
+  chmod 600 "$f"
+  # tried before it is kept: a wrong key never replaces one that works
+  ( SECOND_ENV="$f"; rcl lsd "s2:$bucket" > /dev/null ) || { rm -f "$f"; die "the second bucket did not answer with these settings"; }
+  mv "$f" "$SECOND_ENV"
+  backup_second
+  say "second copy configured: bucket $bucket"
+}
+
 backup_report() {
   local used free
   used=$(rcl size "r2:$(bucket_name)" --json | jq .bytes)
@@ -492,6 +557,8 @@ cmd_backup() {
       [ "$st" = ok ] || { alert "backup-restore-test-$s" fault "$s: restore test failed"; return 1; } ;;
     restore) backup_restore "$@" ;;
     configure) backup_configure ;;
+    configure-second) backup_configure_second ;;
+    second) second_configured || die "no second bucket (pb backup configure-second)"; backup_second ;;
     files) backup_files ;;
     restore-files) backup_restore_files "$@" ;;
     config) backup_config ;;
@@ -500,6 +567,6 @@ cmd_backup() {
     pitr-test) backup_pitr_test "$@" ;;
     report) backup_report ;;
     keep) local now; now=$(date -u -d "${2:-now}" +%s); for st in $1; do if dump_keep "$st" "$now"; then echo "keep $st"; else echo "drop $st"; fi; done ;;
-    *) die "usage: pb backup run|restore-test|restore|configure|files|restore-files|config|wal-push|base|pitr-test|report" ;;
+    *) die "usage: pb backup run|restore-test|restore|configure|configure-second|second|files|restore-files|config|wal-push|base|pitr-test|report" ;;
   esac
 }

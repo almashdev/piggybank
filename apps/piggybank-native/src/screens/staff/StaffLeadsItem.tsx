@@ -4,6 +4,7 @@ import { space } from '../../ui/theme';
 import { door } from '../../session';
 import { leadName, when } from '../../staff';
 import { Bubble, DoForm, Page, Section, Status, Tap, useGo } from './kit';
+import { PersonOnly } from './PersonOnly';
 import type { Lead } from './StaffLeads';
 
 interface Detail { lead: Lead; notes: Array<{ at: string; body: string; by: string | null }>; signals: Array<{ at: string; kind: string; path: string; label: string }> }
@@ -25,6 +26,7 @@ export function StaffLeadsItem({ id }: { id: string }) {
             {l.message ? <Bubble body={l.message} meta="Their message" /> : null}
             {!l.owner_id ? <Tap title="Claim this lead" name="lead_claim" set={{ id }} done="Yours." onDone={reload} /> : <Tap title="Release" name="lead_release" set={{ id }} done="Released." onDone={reload} />}
             <DoForm name="lead_set_status" set={{ id }} fields={[{ name: 'status', label: 'Status', kind: 'select', initial: l.status, options: ['new', 'contacted', 'qualified', 'won', 'lost', 'spam'].map((s) => [s, s] as [string, string]) }]} submit="Set status" done="Saved." reset={false} onDone={reload} />
+            <PersonOnly kind="lead" id={id} on={!!l.person_only} onDone={reload} />
           </Section>
           <Section title="Notes">
             <DoForm name="lead_note" set={{ id }} fields={[{ name: 'body', label: 'Note', kind: 'long', required: true, max: 2000 }]} submit="Add note" done="Added." onDone={reload} />

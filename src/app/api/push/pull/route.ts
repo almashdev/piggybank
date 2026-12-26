@@ -8,6 +8,6 @@ export const dynamic = 'force-dynamic';
 export async function POST(req: Request) {
   const b = ((await readJson(req)) ?? {}) as { endpoint?: unknown };
   if (typeof b.endpoint !== 'string' || b.endpoint.length > 1000 || !b.endpoint.startsWith('https://')) return Response.json({ notices: [] }, { headers: { 'cache-control': 'no-store' } });
-  const notices = await call<Array<{ title: string; body: string | null; url: string }>>('push_pull', { p_hash: sha256hex(b.endpoint) }).catch(() => []);
+  const notices = await call<Array<{ title: string; body: string | null; url: string; quiet: boolean }>>('push_pull', { p_hash: sha256hex(b.endpoint) }).catch(() => []);
   return Response.json({ notices }, { headers: { 'cache-control': 'no-store' } });
 }

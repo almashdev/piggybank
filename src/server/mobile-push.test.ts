@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fcmMessage } from '@almash/kit/push';
-import { categoryOf, withButtons } from './mobile-push.ts';
+import { categoryOf, hushed, withButtons } from './mobile-push.ts';
 import { rateKey, STORE_LINKS } from './mobile-limits.ts';
 
 const due = { token: 'tok', platform: 'ios', payload: { title: '$48.00 at Cafe', body: 'Open PiggyBank to read it.', url: '/account/transactions', tag: 'transactions' } };
@@ -20,6 +20,11 @@ test('an alert is never without words: Android keeps the drawn alert, and the da
   const m = withButtons(built(), 'payment', 'android', true).message!;
   assert.equal(m.notification, undefined);
   assert.ok(m.data!.title && m.data!.body && m.data!.category === 'payment');
+});
+test('an alert that can wait makes no sound on either phone; every other alert is untouched', () => {
+  const m = hushed(built(), true).message!, note = m.android!.notification as Record<string, unknown>, aps = m.apns!.payload!.aps!;
+  assert.deepEqual([note.channel_id, 'default_sound' in note, m.android!.priority, 'sound' in aps, aps['interruption-level'], m.notification!.title], ['quiet', false, 'NORMAL', false, 'passive', '$48.00 at Cafe']);
+  assert.deepEqual(hushed(built(), false), built());
 });
 test('two signed-in phones on one address do not share an allowance; sign-in tries do', () => {
   assert.notEqual(rateKey('POST /account/read', 'a', 'ip').key, rateKey('POST /account/read', 'b', 'ip').key);

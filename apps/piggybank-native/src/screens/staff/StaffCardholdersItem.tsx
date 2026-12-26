@@ -5,9 +5,10 @@ import { useAuth } from '../../auth';
 import { declineWord } from '../../admin-form';
 import { label, pts, when, usd } from '../../staff';
 import { Bubble, DoForm, Page, Section, Status, Tap, useGo } from './kit';
+import { PersonOnly } from './PersonOnly';
 import { DataCheckBlock, type CheckIssue } from './DataCheckBlock';
 
-interface D { cardholder: { id: string; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; delete_due_at?: string | null; erased_at?: string | null; blockers?: string[] | null; terms_accepted: string | null }; lead_id: string | null; data_checks?: CheckIssue[];
+interface D { cardholder: { id: string; person_only?: boolean; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; delete_due_at?: string | null; erased_at?: string | null; blockers?: string[] | null; terms_accepted: string | null }; lead_id: string | null; data_checks?: CheckIssue[];
   messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; by: string | null }> }
 interface H { id: string; tier: string; tier_source: string; paid_until: string | null; balance_cents: number; pending_cents: number; points_available: number; points_pending: number; points_hold: string | null; restricted_case: string | null; spend_90d_cents: number;
   cards: Array<{ id: string; kind: string; label: string; status: string; frozen_by: string | null; spent_today: number }>;
@@ -37,6 +38,7 @@ export function StaffCardholdersItem({ id }: { id: string }) {
           {c.erased_at ? <Note kind="ok">{`This account was deleted on ${when(c.erased_at)}. Only its money records are left.`}</Note> : c.delete_due_at ? <Note kind="warn">{`Everything personal is erased on ${when(c.delete_due_at)}, by itself.${c.blockers?.length ? ` It waits for: ${c.blockers.join(' ')}` : ' Nothing is in the way.'}`}</Note> : null}
           {d.messages.map((m) => <Bubble key={m.id} out={m.direction === 'out'} body={m.body} meta={`${m.direction === 'in' ? 'Cardholder' : m.by ?? 'Team'} · ${when(m.at)}`} />)}
           {c.status === 'active' ? <Section title="Reply"><DoForm via="act" name="cardholder_reply" set={{ id }} fields={[{ name: 'body', label: 'Reply', kind: 'long', required: true, max: 4000 }]} submit="Send reply" done="Sent." onDone={reload} /></Section> : null}
+          {!c.erased_at ? <Section title="Who writes to them"><PersonOnly kind="cardholder" id={id} on={!!c.person_only} onDone={reload} /></Section> : null}
           {h ? <Section title="Card account">
             <P>{`${label(h.tier)} (${label(h.tier_source).toLowerCase()}${h.paid_until ? `, paid until ${when(h.paid_until)}` : ''}) · balance ${usd(h.balance_cents)} · pending ${usd(h.pending_cents)} · points ${pts(h.points_available)} (+${pts(h.points_pending)} pending) · 90-day spend ${usd(h.spend_90d_cents)}`}</P>
             {h.restricted_case ? <><Note kind="warn">Restricted by a case.</Note><Button title="Open the case" kind="quiet" onPress={() => go(`/staff/cases?id=${h.restricted_case}`)} /></> : null}

@@ -13,7 +13,7 @@ interface Tg { chat: { chat_id: string; username: string | null; first_name: str
 interface Web { chat: { id: string; status: string; ai: boolean; path: string | null; created_at: string; lead_id: string | null }; messages: Array<{ id: number; at: string; sender: 'visitor' | 'staff' | 'ai' | 'system'; body: string; by: string | null }> }
 interface Hold { cardholder: { id: string; email: string | null; status: string }; messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; by: string | null; photos?: string[] }> }
 interface Soc { id: string; channel_name: string; kind: string; author: string; body: string; at: string; why: string | null; status: string; reply_text: string | null; auto: boolean; by: string | null; replied_at: string | null; due_at: string | null; error: string | null }
-export interface Person { lead: Lead | null; holder: { id: string; name: string; status: string; tier: string; balance_cents: number; joined: string; cards: number; cases: Array<{ id: string; number: string; type: string; status: string }> } | null }
+export interface Person { lead: Lead | null; holder: { id: string; name: string; person_only: boolean; status: string; tier: string; balance_cents: number; joined: string; cards: number; cases: Array<{ id: string; number: string; type: string; status: string }> } | null }
 const WHO = { visitor: 'Visitor', staff: 'Team', ai: 'Assistant (automatic)', system: 'Shown to the visitor' };
 const Bubble = ({ out, body, small, children }: { out: boolean; body: string; small: string; children?: ReactNode }) => <p className={`bubble${out ? ' bubble--out' : ''}`}>{body}{children}<small>{small}</small></p>;
 /** Photos a cardholder sent to support, and photos or files sent to the bot: opened from the message itself. */
@@ -67,6 +67,7 @@ export function PersonPane({ p }: { p: Person | null }) {
   if (!p?.lead && !p?.holder) return <p className="hint">Nothing is known about this person yet. They become a lead when they leave an email or start the bot.</p>;
   const l = p.lead, h = p.holder;
   return (<>
+    {(h?.person_only || l?.person_only) && <p className="tags"><Badge status="only a person writes" /></p>}
     {h && <section><h3>Cardholder</h3><p><Link href={`/staff/cardholders/${h.id}`}>{h.name}</Link></p>
       <dl className="pairs"><div><dt>Tier</dt><dd>{label(h.tier)}</dd></div><div><dt>Balance</dt><dd>{usd(h.balance_cents)}</dd></div><div><dt>Cards</dt><dd>{h.cards}</dd></div><div><dt>Status</dt><dd>{label(h.status)}</dd></div></dl>
       {h.cases.length > 0 && <ul className="plain">{h.cases.map((k) => <li key={k.id}><Link href={`/staff/cases?id=${k.id}`}>{k.number}</Link> {label(k.type)}, {label(k.status).toLowerCase()}</li>)}</ul>}</section>}

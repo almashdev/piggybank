@@ -8,9 +8,10 @@ import { getSession, isAdmin, read } from '@/lib/server/session';
 import { settle } from '@/lib/settle';
 import { viewAsStartAction } from '@/server/actions/view-as';
 import { CardActions, CardCards, CardCases, CardMoney, CardSummary, cardHolder } from '@/features/card/staff';
+import { PersonOnly } from '@/features/portal/PersonOnly';
 import { StaffDataCheck } from '@/features/portal/DataChecks';
 
-interface D { cardholder: { id: string; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; delete_due_at: string | null; erased_at: string | null; blockers: string[] | null; terms_accepted: string | null; close_blocks: string[] }; lead_id: string | null; data_checks?: unknown;
+interface D { cardholder: { id: string; person_only: boolean; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; delete_due_at: string | null; erased_at: string | null; blockers: string[] | null; terms_accepted: string | null; close_blocks: string[] }; lead_id: string | null; data_checks?: unknown;
   messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; by: string | null; photos?: string[] }> }
 const TABS: Array<[string, string]> = [['', 'Summary'], ['money', 'Money'], ['cards', 'Cards'], ['cases', 'Cases'], ['notes', 'Notes'], ['actions', 'Account actions']];
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
@@ -22,7 +23,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const c = d.cardholder, path = `/staff/cardholders/${id}`, admin = !!me && isAdmin(me), name = holderName({ email: c.email, telegram: h?.telegram ?? null, erased_at: c.erased_at });
   return (<>
     <Head title={name} purpose="One cardholder: the account at a glance, then money, cards, cases and notes." topics={['support', 'cases']}>
-      <p className="tags"><Badge status={c.erased_at ? 'deleted' : c.status} />{h && !c.erased_at && <Badge status={h.tier} />}</p>
+      <p className="tags"><Badge status={c.erased_at ? 'deleted' : c.status} />{h && !c.erased_at && <Badge status={h.tier} />}{c.person_only && <Badge status="only a person writes" />}</p>
       <p className="hint">Joined {when(c.created_at)} · last sign-in {when(c.last_sign_in_at) || 'never'} · terms {c.terms_accepted ?? 'not accepted'}{d.lead_id ? <> · <Link href={`/staff/leads/${d.lead_id}`}>their lead</Link></> : null}</p>
       {c.erased_at && <p className="ok-note">This account was deleted on {when(c.erased_at)}. Only its money records are left.</p>}
       {c.delete_due_at && !c.erased_at && <div className="alert" role="status"><p>{c.status === 'closed' ? 'Closed.' : `Deletion asked ${when(c.deletion_requested_at)}.`} The cards end and everything personal is erased on {when(c.delete_due_at)}, by itself.</p>
@@ -35,7 +36,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <section className="panel"><h2>Support messages</h2>
         {!d.messages.length && <p className="hint">No messages yet. Your first message starts the thread.</p>}
         <div className="desk__log" role="log" aria-label="Messages">{d.messages.map((m) => <p key={m.id} className={`bubble${m.direction === 'out' ? ' bubble--out' : ''}`}>{m.body}<Photos ids={m.photos} /><small>{m.direction === 'in' ? 'Cardholder' : m.by ?? 'Team'} · {when(m.at)}</small></p>)}</div>
-        {c.status === 'active' && <Composer name="cardholder_reply" set={{ id }} path={path} draft={`support-${id}`} max={4000} submit="Send reply" replies={replies} vars={{ name: first(null) }} note="Saved here and sent by email." />}</section></>}
+        {c.status === 'active' && <Composer name="cardholder_reply" set={{ id }} path={path} draft={`support-${id}`} max={4000} submit="Send reply" replies={replies} vars={{ name: first(null) }} note="Saved here and sent by email." />}
+        {!c.erased_at && <PersonOnly kind="cardholder" id={id} on={c.person_only} path={path} />}</section></>}
     {tab === 'money' && h && <CardMoney h={h} admin={admin} path={path} />}
     {tab === 'cards' && h && <CardCards h={h} />}
     {tab === 'cases' && h && <CardCases h={h} />}

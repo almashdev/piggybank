@@ -1,0 +1,12 @@
+# 0120: waiting people, late messages, and jobs that say what failed (REQ-090)
+
+- **Nobody waits without limit.** `app.waiting_sweep` runs every five minutes over Telegram, the website chat, support messages and contact forms. After `remind_waiting_minutes` (60) the to-do is on the list again and the team gets an urgent alert, once for each wait. After `remind_support_hours` (4) the Admins get one email for everybody who waits, and again every day. A colleague who presses **Done** on the to-do says no answer is needed. The old alert knew support messages only, went out once, and gave up after 14 days.
+- **Too late is not sent.** An email that names a time limit carries it (`src/server/mail-limits.ts`, column `good_until`) and is dropped when it is over. A phone or browser alert older than six hours is dropped, as a Telegram notice already was.
+- **Only a person writes to them:** a switch on a lead and on a cardholder, one mark for both. The agents, automatic answers, campaigns, greetings, broadcasts, review asks and optional notices obey it. Security, card and payment notices still go, and so does the news that a colleague answered.
+- **Alerts that can wait** (points, news, a monthly statement: `notice_kind.can_wait`) arrive without a sound at any hour, because nobody tells us their time zone. Android has a channel of its own for them.
+- **Jobs:** email, Telegram and browser alerts fail with the provider's own words when a batch had something to send and nothing went. Health shows when each job last had work. A fault that comes and goes is one alert an hour.
+- **Page watch:** every hour five pages are opened through the front door. A script that is not ours, or a security header that is gone or changed, fails the job. The signed-in pay page cannot be opened from outside; it has the same layout, proxy and headers.
+- **Second copy of the backups:** `pb backup configure-second`, at another company, every night. Runbook: docs/runbooks/restore.md. Go-live step F2.
+- **Seen at seven phone widths** (320 to 767), every public, cardholder, Support, Growth and Admin page: Activity linked Support to pages only an Admin may open (site and app); the badge "website chat" took the look of the visitor chat panel and lay over the page as a bar; plain information was shown in red; Social and Growth desk had long intros.
+
+After a rollback the older image still works: every new column has a default, and the new argument of `job_record` is optional.

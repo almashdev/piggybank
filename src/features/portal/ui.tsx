@@ -49,7 +49,8 @@ export function Head({ title, purpose, more, topics, children }: { title: string
 }
 export const when = (iso: unknown): string => (typeof iso === 'string' ? whenUtc(iso) : '');
 /** `status` is also the word a list is filtered by (the tools read that prop). */
-export const Badge = ({ status: s }: { status: string | null | undefined }) => (s ? <span className={`badge badge--${s}`}>{s.replace(/_/g, ' ')}</span> : null);
+/** One class per badge: a space in a status ("website chat") would pull in the class of something else. */
+export const Badge = ({ status: s }: { status: string | null | undefined }) => (s ? <span className={`badge badge--${s.replace(/ /g, '-')}`}>{s.replace(/_/g, ' ')}</span> : null);
 /** How long someone has waited: "12 min", "3 h", "2 days". */
 export const waited = (iso: string | null | undefined): string => { if (!iso) return ''; const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} days`; };
 

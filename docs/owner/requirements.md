@@ -442,3 +442,12 @@ How to use this file:
 - Owner: "Make sure [another brand] is offering every single page, then use the same rules for the other [...] builds."
 - Rule: a page that answers says index and is in one sitemap file; nothing is held back for few facts, a small place or a far one. Out: what is switched off, private pages, synonyms (one redirect) and places where the card is not offered. This replaces the gate parts of REQ-070 and REQ-071; the 5 billion cap stays.
 - Done when: random addresses from every kind of sitemap file on the live site answer 200, say index and name themselves.
+
+### REQ-090 The changes of December 26, and the investigations behind them
+- Status: in progress (built; open: the portal pages in seven phone widths and beside the app, and the look on Simulators)
+- Proof: db/migrations/0120_waiting_and_late_messages.sql, src/server/page-watch.ts, src/server/mail-limits.ts, src/server/send-outcome.ts, infra/lib/backup.sh (backup_second)
+- Test: db/tests/99_zzz_waiting_and_late.sql, src/server/page-faults.test.ts, src/server/mail-limits.test.ts, src/server/mobile-push.test.ts, infra/tests/server.test.sh
+- Asked: Dec 26 2026
+- Owner: "don't just do the edits, do the work that you did that helped you find those edits as well."
+- Rule: a person who waits for an answer is never forgotten; an email or alert is not sent once its time is over; a person can be marked "only a person writes to them"; a job says what failed and when it last did something; what can wait makes no sound; a page with a script that is not ours raises an alert; the backups are with two companies.
+- Done when: merged with the suite green, and every page of the site and the app was looked at in every width and on every device.

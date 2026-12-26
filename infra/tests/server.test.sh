@@ -172,6 +172,16 @@ BACKUP_AGE_IDENTITY="$(cat "$W/identity")" BACKUP_S3_ENDPOINT="$S3" BACKUP_S3_RE
   bash "$ROOT/infra/backup/offsite-restore-test.sh"; ok "the offsite restore test passes without the server"
 "$PB" backup pitr-test | tee "$W/pitr.txt"; jq -se 'map(select(.db == "piggybank"))[0].rows > 0' "$W/pitr.txt" > /dev/null || fail "point in time: no rows"; ok "base backup plus WAL replays to the end"
 "$PB" backup report > /dev/null; ok "pb backup report"
+second() { printf '{"endpoint":"%s","region":"us-east-1","bucket":"%s","access_key_id":"%s","secret_access_key":"testsecret123"}' "$S3" "$1" "$2"; }
+mkdir -p "$W/s3/pb-test-two"; second pb-test testkey123 > "$W/same.json"; second pb-test-two wrongkey > "$W/wrong.json"
+refuses 'this is the first bucket' "$PB" backup configure-second < "$W/same.json"
+second pb-test-two testkey123 | "$PB" backup configure-second
+refuses 'did not answer' "$PB" backup configure-second < "$W/wrong.json"
+two="$W/s3/pb-test-two"; [ -f "$two/dumps/piggybank/$kept/dump.age" ] && [ -n "$(ls "$two/config")" ] && [ "$(cat "$two/files/piggybank/current/evidence/a.txt")" = two ] || fail "the second bucket has no full copy: $(find "$two" -type f | head)"
+rm -r "$W/s3/pb-test/dumps/piggybank"; "$PB" backup second
+[ -f "$two/dumps/piggybank/$kept/dump.age" ] || fail "a dump that is gone from the first bucket left the second one too"
+BACKUP_AGE_IDENTITY="$(cat "$W/identity")" BACKUP_S3_ENDPOINT="$S3" BACKUP_S3_REGION=us-east-1 BACKUP_S3_BUCKET=pb-test-two BACKUP_S3_ACCESS_KEY_ID=testkey123 BACKUP_S3_SECRET_ACCESS_KEY=testsecret123 \
+  bash "$ROOT/infra/backup/offsite-restore-test.sh"; ok "the second copy is complete, outlives the first, and restores without the server"
 
 echo "== daily jobs"
 "$PB" health > "$W/health.txt" || true
