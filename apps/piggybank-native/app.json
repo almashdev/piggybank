@@ -512,7 +512,7 @@
       "expo-system-ui",
       "./plugins/withAlertLook",
       "expo-quick-actions",
-      "@almash/kit/native-app/bar-plugin",
+      "./film-bar-plugin.cjs",
       "@maplibre/maplibre-react-native"
     ],
     "extra": {
