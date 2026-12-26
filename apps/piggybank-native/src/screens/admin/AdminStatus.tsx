@@ -13,7 +13,7 @@ export function AdminStatus() {
         { key: 'title', label: 'Title (public)', required: true }, { key: 'body', label: 'First update (public)', kind: 'long', required: true }];
       return [
         { id: 'intro', node: <Section title="Status page" hint="What the public status page shows. Checks run every minute and open or close incidents by themselves; write updates here (or /a_incident in the bot)."><Button title="Open the public page" kind="quiet" onPress={() => go('/status')} /></Section> },
-        ...s.components.map((c) => ({ id: `c-${c.key}`, find: c.name, node: <Row title={c.name} detail={`${c.status === 'unknown' ? 'Not checked yet' : label(c.status)}, 90 days: ${c.uptime_90d === null ? 'no checks yet' : `${c.uptime_90d}%`}`} /> })),
+        ...s.components.map((c) => ({ id: `c-${c.key}`, find: c.name, node: <Row title={c.name} detail={`${c.status === 'unknown' ? (c.uptime_90d === null ? 'Not checked yet' : 'No recent check') : label(c.status)}, 90 days: ${c.uptime_90d === null ? 'no checks yet' : `${c.uptime_90d}%`}`} /> })),
         { id: 'open-h', node: <Section title="Open incidents" hint={s.open.length ? undefined : 'No open incidents.'} /> },
         ...s.open.map((i) => ({ id: `i-${i.id}`, find: `${i.title} ${i.component}`, node: (
           <Section title={i.title} hint={`${label(i.component)}, ${i.impact}, ${label(i.status)}${i.auto ? ', opened by the checks' : ''}, ${when(i.started_at)}`}>
