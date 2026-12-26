@@ -126,6 +126,12 @@ jobs:
     with: { check_result: '${{ needs.check.result }}' }
     secrets: inherit
 
+  # The line "Requested by" plus a name in the description becomes "Requested by the owner".
+  words:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    permissions: { pull-requests: write }
+    uses: ./.github/workflows/pr-words.yml
+
   deploy:
     needs: [check, server, native]
     if: >-
