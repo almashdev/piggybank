@@ -147,6 +147,13 @@ async function proofs(shape) {
     const at = spot(d.tree(), 'Signature box'); d.swipe(at.x - 60, at.y - 45, at.x - 60, at.y + 45); await sleep(1000); d.swipe(at.x - 100, at.y, at.x + 100, at.y); await sleep(1500); await look(`${n}-signature`);
     const t = d.tree(), now = spot(t, 'Signature box'); if (!now || Math.abs(now.y - at.y) > 3 || !/Signature drawn/.test(words(t))) throw new Error('the page moved or went away under a stroke');
   }, { twice: true });
+  // the parts that were on the website only (REQ-092), as an Admin
+  await d.step(`${n}: where leads come from`, async () => { await ask('/person?who=owner'); await d.launch(); await d.open('staff/leads', 5000); await press('Dashboard', {}, 4000); await look(`${n}-lead-dashboard`); }, { twice: true });
+  await d.step(`${n}: several posts to approve`, async () => { await d.open('admin/social', 5000); const t = spot(d.tree(), (words(d.tree()).match(/Approve several, \d+ are ready/) ?? [''])[0]); if (!t) throw new Error('no post waits'); d.tapAt(t.x, t.y); await sleep(2500); await press('Select all', {}, 1500); await look(`${n}-approve-several`); }, { twice: true });
+  await d.step(`${n}: an account read only`, async () => {
+    await d.launch(); await d.open(people.support.pages.find((p) => p.startsWith('staff/cardholders/')), 6000); await press('Account actions', {}, 2500); await bring('View account (read only)'); await press('View account (read only)', {}, 6000); await look(`${n}-view-card`);
+    await press('More', { tab: true }, 2500); await look(`${n}-view-more`); await press('Leave', {}, 4000); await look(`${n}-view-left`);
+  }, { twice: true });
   await ask('/person?who=cardholder');
   if (kind !== 'iphone') return;
   await d.step(`${n}: a photo is sent and kept`, async () => {

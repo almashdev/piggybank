@@ -9,3 +9,7 @@ if (!text.includes(now)) {
   if (!text.includes(was)) throw new Error('expo-quick-actions changed: check whether scripts/patch-native.mjs is still needed.');
   writeFileSync(file, text.replace(was, now));
 }
+// Film branch only: the hard edge under the iPhone's bar, before it is in a kit version.
+const bar = new URL('../node_modules/@almash/kit/dist/native-app/rn/system-bar.ios.js', import.meta.url), look = readFileSync(bar, 'utf8');
+if (!look.includes("top: 'automatic'")) throw new Error('the bar changed');
+writeFileSync(bar, look.replace("top: 'automatic'", "top: 'hard'"));
