@@ -6,6 +6,8 @@
 //   GET /person[?who=admin]     chooses the person (or says who it is), with what the app keeps in its Keychain
 //   GET /hand                   what a tester types: a fresh sign-in link of the cardholder, and a team member's words and code
 //   GET /topup                  a top-up of the cardholder that is confirming now, for the card on the Lock Screen
+//   GET /signal?on=0|1          the site goes away, as for a phone without a signal, or comes back
+//   GET /stored                 how many photos of the cardholder the site has kept
 //   GET /errors                 what the app reported as broken, and what the server logged
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
@@ -32,11 +34,12 @@ psql('postgres', '-c', `alter database ${DB} set timezone to 'UTC'`); psql('post
 psql(DB, '-f', resolve(arg('dump')));
 
 const web = `http://127.0.0.1:${PORT}`;
-const server = spawn(process.execPath, ['server.js'], { cwd: site, stdio: 'inherit', env: { ...process.env, ...settings, PORT, HOSTNAME: '127.0.0.1', APP_URL: web, DATABASE_URL: `${pg.replace(/\/\/[^@]*@/, '//pb_server@')}/${DB}`, PB_FAKE_TELEGRAM_LOG: join(tmpdir(), `pb-look-telegram-${process.pid}.jsonl`) } });
+let server, away = false;
+const up = () => { server = spawn(process.execPath, ['server.js'], { cwd: site, stdio: 'inherit', env: { ...process.env, ...settings, PORT, HOSTNAME: '127.0.0.1', APP_URL: web, DATABASE_URL: `${pg.replace(/\/\/[^@]*@/, '//pb_server@')}/${DB}`, PB_FAKE_TELEGRAM_LOG: join(tmpdir(), `pb-look-telegram-${process.pid}.jsonl`) } }); server.on('exit', (code) => { if (away) return; console.error(`the site stopped (${code})`); process.exit(1); }); };
+const ready = async () => { for (let i = 0; ; i++) { if (await fetch(`${web}/healthz`).then((r) => r.ok, () => false)) return; if (i > 120) { console.error('the site did not start'); process.exit(1); } await new Promise((r) => setTimeout(r, 500)); } };
 const stop = () => { try { server.kill(); } catch { /* gone */ } };
 process.on('exit', stop); for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(0));
-server.on('exit', (code) => { console.error(`the site stopped (${code})`); process.exit(1); });
-for (let i = 0; ; i++) { if (await fetch(`${web}/healthz`).then((r) => r.ok, () => false)) break; if (i > 120) { console.error('the site did not start'); process.exit(1); } await new Promise((r) => setTimeout(r, 500)); }
+up(); await ready();
 const since = sql('select now()');
 
 let now = 'visitor', times = 0;
@@ -55,10 +58,16 @@ const answer = {
     return { link: `account/verify?t=${t}`, team: { email: hand.team.email, password: hand.team.password, code: hand.team.codes.shift() } };
   },
   '/topup': () => ({ ok: sql(`insert into pb.fund_deposit (cardholder_id, asset_id, tx_hash, amount, confirmations, status) select id, 'usdt-trc20', 'look${randomBytes(12).toString('hex')}', 100, 8, 'confirming' from pb.cardholder where email = '${hand.cardholder}' returning 1`) }),
+  '/signal': async (q) => {
+    if (q.get('on') === '0' && !away) { away = true; const gone = new Promise((r) => server.once('exit', r)); server.kill(); await gone; }
+    else if (q.get('on') === '1' && away) { away = false; up(); await ready(); }
+    return { on: !away };
+  },
+  '/stored': () => ({ photos: Number(sql(`select count(*) from pb.support_photo p join pb.cardholder c on c.id = p.cardholder_id where c.email = '${hand.cardholder}'`)) }),
   '/errors': () => JSON.parse(sql(`select coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'path', path, 'message', message)), '[]') from pb.site_error where at >= '${since}'`))
 };
-createServer((req, res) => {
+createServer(async (req, res) => {
   const u = new URL(req.url, web); let out = null;
-  try { out = answer[u.pathname]?.(u.searchParams) ?? null; } catch (e) { res.writeHead(500).end(String(e.message)); return; }
+  try { out = (await answer[u.pathname]?.(u.searchParams)) ?? null; } catch (e) { res.writeHead(500).end(String(e.message)); return; }
   res.writeHead(out ? 200 : 404, { 'content-type': 'application/json' }).end(JSON.stringify(out));
 }).listen(PEOPLE, '127.0.0.1', () => console.log(`ready: the site on ${web}, the people on http://127.0.0.1:${PEOPLE}`));

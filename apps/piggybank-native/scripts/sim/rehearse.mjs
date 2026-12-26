@@ -17,6 +17,7 @@ const kind = arg('kind') ?? 'iphone', dist = arg('dist'), DEVICE = { iphone: 'iP
 const SHAPES = { iphone: [402, 874, 62, 0, 34, 0], ipad: [1032, 1376, 24, 0, 20, 0], folded: [466, 678, 0, 84, 34, 0], wide: [951, 669, 0, 84, 34, 0], tall: [669, 951, 82, 0, 34, 0] };
 const exe = process.env.PB_CHROMIUM, b = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--no-sandbox', '--disable-web-security'] });
 const cx = await b.newContext({ hasTouch: true, colorScheme: 'dark', reducedMotion: 'reduce' }), page = await cx.newPage(), cdp = await cx.newCDPSession(page);
+page.on('filechooser', (f) => f.setFiles(join(import.meta.dirname, '../../assets/icon.png')));
 await page.route((u) => u.hostname !== '127.0.0.1', (r) => r.abort());   // nothing leaves this machine
 let turned = false, open = false;
 async function shape(name) { const [width, height, top, right, bottom, left] = SHAPES[name]; await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, right, bottom, left } }); await page.setViewportSize({ width, height }); }
@@ -63,7 +64,7 @@ async function answer([cmd, ...a]) {
     if (what === 'openurl') return void await page.evaluate((u) => globalThis.__tap(u), p[1].replace('piggybank://', '/'));
     if (what === 'io' && p[1] === 'screenshot') return void await page.screenshot({ path: p[2] });
     if (what === 'spawn' && p[1] === 'launchctl') return 'UIKitApplication:cards.piggybank.app';
-    if (['boot', 'bootstatus', 'install', 'spawn', 'status_bar', 'ui', 'terminate'].includes(what)) return '';
+    if (['boot', 'bootstatus', 'install', 'spawn', 'status_bar', 'ui', 'terminate', 'addmedia'].includes(what)) return '';
   }
   throw new Error(`no stand-in for ${cmd} ${a.join(' ')}`);
 }

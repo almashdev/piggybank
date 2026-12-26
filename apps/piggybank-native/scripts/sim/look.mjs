@@ -3,16 +3,18 @@
 // picture of each and a video per person (.github/workflows/apps-native-look.yml). stack.mjs must be up on this Mac:
 //   node look.mjs --kind duo|iphone|ipad --app <App.app> --people http://127.0.0.1:3133 --out <folder> [--only cardholder,admin]
 // `by-hand` is one more person: a tester who types and signs in, as a cardholder with the emailed link and as the team with a
-// password and a code. The run fails when the app stopped, a page shows an error, a press found nothing or a picture is
+// password and a code. `proofs` is the cardholder once more, for what a picture alone does not prove: a photo sent through a form and
+// kept by the site, the lowest field and the chat above the keyboard, and pages opened again without a signal. The run fails when the app stopped, a page shows an error, a press found nothing or a picture is
 // missing; result.json says which. What it could not press it still opens by its link, so one fault never costs the other pictures.
 import { start, sleep, why, KINDS } from './device.mjs';
-import { drag, spot, tabSpot, trouble } from './screen.mjs';
+import { join } from 'node:path';
+import { drag, keysTop, spot, tabSpot, trouble, words } from './screen.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
 const kind = arg('kind'), app = arg('app'), out = arg('out'), from = arg('people'), only = (arg('only') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 if (!KINDS.includes(kind) || !app || !out || !from) { console.error('usage: see the top of this file'); process.exit(2); }
 const ask = async (path) => { const r = await fetch(`${from}${path}`); if (!r.ok) throw new Error(`the demo stack said ${r.status} to ${path}`); return r.json(); };
-const people = await ask('/people'), names = [...Object.keys(people), 'by-hand'], who = names.filter((n) => !only.length || only.includes(n));
+const people = await ask('/people'), names = [...Object.keys(people), 'by-hand', 'proofs'], who = names.filter((n) => !only.length || only.includes(n));
 if (only.some((n) => !names.includes(n))) { console.error(`--only knows: ${names.join(', ')}`); process.exit(2); }
 const d = await start({ kind, app, out });
 
@@ -94,13 +96,60 @@ async function byHand(shape) {
     if (!blind && !spot(d.tree(), 'Today', { tab: true })) throw new Error('the Team portal did not open');
   }, { twice: true });
 }
-const walk = (w, shape) => (w === 'by-hand' ? byHand(shape) : tour(w, shape));
+/** Moves the page with a finger until this stands in its upper three quarters. */
+async function bring(want, how = {}) {
+  for (let i = 0; i < 12; i++) { const t = d.tree(), at = spot(t, want, how), h = t[0].frame.height; if (at && at.y > h * 0.15 && at.y < h * 0.75) return; d.swipe(...drag(t)); await sleep(1500); }
+  throw new Error(`"${want}" did not come up`);
+}
+/** Types in a field low on a page, and looks whether it stands above the keyboard. */
+async function low(name, field) {
+  await bring(field, { field: true }); await write(field, 'Made up words'); await sleep(1500); await look(name);
+  const t = d.tree(), at = spot(t, field, { field: true }), keys = keysTop(t);
+  if (!keys) d.note(`${name}: the keyboard is not in what the screen tells, so its place is judged from the picture`);
+  else if (!at || at.y >= keys) throw new Error(`"${field}" is under the keyboard`);
+}
+/** Waits for a page without a signal to say what it should, and never what it should not. */
+async function without(name, says, never) {
+  let t = ''; for (let i = 0; i < 10; i++) { t = words(d.tree()); if (says.test(t)) break; await sleep(3000); }
+  await d.picture(name);
+  if (!says.test(t)) throw new Error(`the page does not say ${says}`);
+  if (never.test(t)) throw new Error('the page shows what no phone may keep');
+}
+/** What a picture alone does not prove. The photo and the signal once, on the iPhone. */
+async function proofs(shape) {
+  const n = `proofs-${shape}`;
+  await ask('/person?who=cardholder'); await begin(people.cardholder.tabs[0]);
+  if (blind) { d.note(`${n}: not done, it needs a reader of the screen`); return; }
+  await d.step(`${n}: the chat above the keyboard`, async () => { await d.open('account/support', 5000); await low(`${n}-chat-typed`, 'Your message'); }, { twice: true });
+  await d.step(`${n}: the lowest field above the keyboard`, async () => { await d.launch(); await d.open('account/support', 5000); await low(`${n}-lowest-field-typed`, 'What do they show? (optional)'); }, { twice: true });
+  if (kind !== 'iphone') return;
+  await d.step(`${n}: a photo is sent and kept`, async () => {
+    d.photo(join(import.meta.dirname, '../../assets/icon.png')); const { photos } = await ask('/stored'), kept = async (tries) => { for (let i = 0; i < tries; i++) { if ((await ask('/stored')).photos > photos) return true; await sleep(3000); } return false; };
+    await d.launch(); await d.open('account/support', 5000); await bring('Choose photos'); await press('Choose photos', {}, 5000); await d.picture(`${n}-photo-picker`);
+    if (!(await kept(1))) {
+      // the picker is the phone's own window. Where the screen does not tell what is in it, its first photo and its button are pressed by their place
+      const t = d.tree(), { width, height } = t[0].frame, one = spot(t, 'Photo') ?? { x: width * 0.17, y: height * 0.42 };
+      d.tapAt(Math.round(one.x), Math.round(one.y)); await sleep(2000); await d.picture(`${n}-photo-chosen`);
+      const s = d.tree(), add = spot(s, 'Add') ?? spot(s, 'Done') ?? { x: width * 0.91, y: height * 0.115 }; d.tapAt(Math.round(add.x), Math.round(add.y));
+      if (!(await kept(12))) { await d.picture(`${n}-photo-not-sent`); throw new Error('the site did not keep the photo'); }
+    }
+    await d.launch(); await d.open('account/support', 6000); await bring('Open the photo'); await look(`${n}-photo-kept`);
+  }, { twice: true });
+  const card = people.cardholder.pages.find((p) => p.endsWith('/reveal')), secret = /\d{4}[ -]?\d{4}[ -]?\d{4}/;
+  // the last two are never kept: they say that there is no connection, and nothing of the person
+  const again = [['fees', 'fees', /Weak or no signal\. This page is from/, /This page did not open/], ['account/cards', 'cards', /This is the copy from/, secret],
+    [card, 'card-details-not-kept', /No connection/, secret], ['account/security', 'security-not-kept', /No connection/, /@example\.test|copy from/]];
+  await d.step(`${n}: the signal goes`, async () => { for (const [p] of again) await d.open(p, 5000); await ask('/signal?on=0'); await d.launch(); });   // started anew, so what it shows comes from the phone's own copy
+  for (const [p, name, says, never] of again) await d.step(`${n}: ${name} without a signal`, async () => { await d.open(p, 3000); await without(`${n}-no-signal-${name}`, says, never); });
+  await d.step(`${n}: the signal comes back`, () => ask('/signal?on=1'));
+}
+const walk = (w, shape) => (w === 'by-hand' ? byHand(shape) : w === 'proofs' ? proofs(shape) : tour(w, shape));
 
 for (const w of who) {
   if (kind !== 'duo') { await d.step(w, () => d.film(`${w}-video`, () => walk(w, 'tall'))); continue; }
   await d.step(`${w} folded`, async () => { await d.fold('close'); await walk(w, 'folded'); });
   await d.step(`${w} opened with the last page up`, async () => { await d.fold('open', '--duration', 1); await look(`${w}-opened-same-page`); });
-  if (w !== 'by-hand') await d.step(`${w}: the first page while the phone folds and opens`, async () => {
+  if (people[w]) await d.step(`${w}: the first page while the phone folds and opens`, async () => {
     await begin(people[w].tabs[0]); await d.fold('close', '--duration', 1); await look(`${w}-start-folds`); await d.fold('open', '--duration', 1); await look(`${w}-start-opens`);
   });
   await d.step(`${w} open`, () => d.film(`${w}-video`, async () => { await d.fold('rotate', 'landscape'); await walk(w, 'open'); await d.fold('rotate', 'portrait'); await look(`${w}-turned-same-page`); await d.fold('rotate', 'landscape'); }));

@@ -108,6 +108,8 @@ export async function start({ kind, app, out }) {
         say(`once more from the start: ${why(e)}`); await sleep(20_000);
       }
     },
+    /** A picture in the phone's Photos, for a form that asks for one. */
+    photo: (file) => sim('addmedia', id, file),
     /** What is on the screen, as VoiceOver would read it. */
     tree: () => JSON.parse(axe('describe-ui')),
     tapAt: (x, y) => (kind === 'duo' ? duo('tap', x, y) : axe('tap', '-x', x, '-y', y)),
@@ -127,6 +129,8 @@ export async function start({ kind, app, out }) {
   sim('install', id, app);
   // without this the first link shows "Open in PiggyBank?" over every picture
   spawnSync('xcrun', ['simctl', 'spawn', id, 'defaults', 'write', 'com.apple.launchservices.schemeapproval', `com.apple.CoreSimulator.CoreSimulatorBridge-->${SCHEME}`, BUNDLE]);
+  // AXe types as a keyboard on the desk does, and iOS then hides its own: it must stay, to see what stands above it
+  spawnSync('xcrun', ['simctl', 'spawn', id, 'defaults', 'write', 'com.apple.keyboard.preferences', 'AutomaticMinimizationEnabled', '-bool', 'false']);
   sim('status_bar', id, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100');
   return d;
 }

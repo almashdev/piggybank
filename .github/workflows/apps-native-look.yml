@@ -11,7 +11,7 @@ on:
     inputs:
       devices: { description: Which devices, type: choice, options: [all, iphone and ipad, duo, widgets], default: all }
       mac: { description: The Mac for iPhone and iPad, type: choice, options: [macos-26, macos-26-intel], default: macos-26 }
-      only: { description: 'People with commas, empty for all: visitor,partner,cardholder,business,investor,owner,admin,support,growth,by-hand', type: string, default: '' }
+      only: { description: 'People with commas, empty for all: visitor,partner,cardholder,business,investor,owner,admin,support,growth,by-hand,proofs', type: string, default: '' }
 permissions: { contents: read }
 jobs:
   # the site, its database and its made-up people are made once, on Linux, with the same seed as the smoke test
