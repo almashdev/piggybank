@@ -11,6 +11,7 @@ import { ConsentCard } from './Chrome';
 import { Footer } from './Footer';
 import { Aside, useNav } from '../../nav';
 import { sitePath } from '../../links';
+import { SavedLine, useSavedReload } from '@almash/kit/native-app/saved-files';
 import { onBackOnline, useAskAgain } from '../../online';
 import { beacon, pub, useConsent, useOpen, useTelegram } from './store';
 
@@ -50,6 +51,7 @@ export function PageScreen({ path: start }: { path: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
   const [fails, setFails] = useState(0);
+  const [copy, setCopy] = useState<number | null>(null);
   const [q, setQ] = useState(''); const [find, setFind] = useState(false);
   const load = useCallback(async () => {
     const mine = ++turn.current;
@@ -59,14 +61,15 @@ export function PageScreen({ path: start }: { path: string }) {
     setBusy(false); const lost = !r.ok && r.code === 'offline'; setFails((n) => (lost ? n + 1 : 0));
     if (r.ok && r.data?.status) {
       const to = r.data.status === 'redirect' ? r.data.redirect : undefined;
-      if (to && to !== path) { if (sitePath(to) === null) open(to); else setPath(sitePath(to)!); return; }
-      had.current = true; last.set(path, r.data); setPage(r.data); setError(null);
+      if (to && to !== path) { if (sitePath(to) === null) open(to); else { setCopy(null); setPath(sitePath(to)!); } return; }
+      had.current = true; last.set(path, r.data); setPage(r.data); setCopy(r.savedAt ?? null); setError(null);
     } else { const e = r.ok ? 'Something went wrong. Try again.' : r.error; setError(had.current ? `${e} Showing the last copy.` : e); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
   useEffect(() => { void Promise.resolve().then(load); void beacon('page_view', path); return () => { turn.current++; }; }, [load, path]);
   useEffect(() => onBackOnline(() => { void load(); }), [load]);
   useAskAgain(fails, load);
+  useSavedReload(copy !== null, load);
   // the cookie question stands once: in two halves the left one asks it
   const ask = asked === null && !(aside && two);
   // the bar at the top says the page's short name: the last word of the trail
@@ -87,7 +90,7 @@ export function PageScreen({ path: start }: { path: string }) {
     <PullActionsList data={rows} keyExtractor={(r: Row) => r.id} onRefresh={load} actions={ACTIONS} onAction={onAction} hasSearch onSearch={() => setFind(true)}
       contentContainerStyle={{ padding: space.l, gap: space.l }}
       bar={false}
-      header={!ask && !find && !error ? null : <View style={{ gap: space.m, paddingBottom: rows.length ? 0 : space.m }}>{ask ? <ConsentCard /> : null}{find ? <Field label="Find on this page" value={q} onChangeText={setQ} autoFocus autoCapitalize="none" returnKeyType="search" /> : null}{error ? <><Note kind="bad">{error}</Note><Button title="Try again" kind="quiet" busy={busy} onPress={load} /></> : null}</View>}
+      header={!ask && !find && !error && !copy ? null : <View style={{ gap: space.m, paddingBottom: rows.length ? 0 : space.m }}>{copy ? <SavedLine at={copy} /> : null}{ask ? <ConsentCard /> : null}{find ? <Field label="Find on this page" value={q} onChangeText={setQ} autoFocus autoCapitalize="none" returnKeyType="search" /> : null}{error ? <><Note kind="bad">{error}</Note><Button title="Try again" kind="quiet" busy={busy} onPress={load} /></> : null}</View>}
       ListEmptyComponent={<Empty title="Nothing matches" body="Clear the search to see the whole page." />}
       renderItem={({ item }: { item: Row }) => item.kind === 'crumbs' ? <Crumbs trail={item.crumbs!} /> : item.kind === 'footer' ? (page.status === 'not_found' ? <><NotFoundView path={path} /><Footer path={path} bot={false} /></> : <Footer path={path} bot={!page.blocks.some((b) => b.t === 'cta' && b.kind === 'telegram')} />) : <Reveal i={item.i}><BlockView b={item.block!} acts={item.acts} path={path} /></Reveal>} />
   );

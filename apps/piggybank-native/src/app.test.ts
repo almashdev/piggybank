@@ -126,7 +126,7 @@ test('the parts that caused faults stay out of the code', () => {
 test('the phone build is set up for the stores (audit 10, 18, 24, 40)', () => {
   const e = JSON.parse(read('app.json')).expo, eas = JSON.parse(read('eas.json'));
   assert.equal(e.userInterfaceStyle, 'dark'); assert.ok(e.plugins.includes('expo-system-ui'));
-  for (const p of ['SYSTEM_ALERT_WINDOW', 'WRITE_EXTERNAL_STORAGE', 'READ_EXTERNAL_STORAGE', 'RECORD_AUDIO']) assert.ok(e.android.blockedPermissions.includes(`android.permission.${p}`), p);
+  for (const p of ['SYSTEM_ALERT_WINDOW', 'WRITE_EXTERNAL_STORAGE', 'READ_EXTERNAL_STORAGE']) assert.ok(e.android.blockedPermissions.includes(`android.permission.${p}`), p);
   assert.ok(e.ios.associatedDomains.includes('webcredentials:piggybank.cards')); assert.ok(e.ios.privacyManifests.NSPrivacyAccessedAPITypes.length >= 4);
   assert.equal(e.extra.flags.tier_buy_ios, false); assert.equal(e.extra.flags.game_ios, false);
   assert.equal(eas.build.production.autoIncrement, true); assert.ok(!JSON.stringify(eas).includes('"channel"'));

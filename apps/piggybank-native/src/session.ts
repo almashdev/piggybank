@@ -6,6 +6,8 @@ import * as Application from 'expo-application';
 import { createClient } from '@almash/kit/native-app/api-core';
 import { createApi } from './api';
 import * as Crypto from 'expo-crypto';
+import { startSaved } from '@almash/kit/native-app/saved-files';
+import { KEEP } from './kept';
 import { timed, withHeader } from './net';
 import { demo } from './demo';
 
@@ -60,6 +62,10 @@ const client = (who: Who | null, token: () => Promise<string | null>) => createC
 
 export const api = createApi(apiBase, build, getToken, timed(raw, () => tell('customer')));
 export const http = client('customer', getToken);
+/** The public pages kept for a moment without a signal (src/kept.ts). They belong to nobody: the sign-in goes on under the copy. */
+export const pages = sample ? null : startSaved({ base: apiBase, keep: KEEP, version: Constants.expoConfig?.version ?? '0' });
+const open = timed(raw), bearer = async () => { const t = await getToken(); return t ? `Bearer ${t}` : null; };
+export const pageHttp = pages ? createClient(apiBase, build, 'x-pb-build', async () => null, pages.wrap(withHeader(open as unknown as Parameters<typeof withHeader>[0], 'authorization', bearer) as unknown as typeof open)) : http;
 export const staffHttp = client('staff', getStaffToken);
 export const investorApi = client('investor', getInvestorToken);
 /** The widget's calls: the sign-in it just read, and an ended one is not told to the person from here. */

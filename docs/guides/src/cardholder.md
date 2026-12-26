@@ -105,6 +105,8 @@ sort: 12
 4. Choose what it shows. On an iPhone, hold the widget, press Edit Widget and pick **Top-ups**, **New cards**, **Cases** or **Concierge** under Show. Automatic puts what needs you first. The small label in the corner counts what waits for you somewhere else.
 5. Follow a top-up. On an iPhone, a top-up you sent shows on the Lock Screen and in the Dynamic Island while the network confirms it, until it is on your card.
 6. Use the quick menu. Hold the app icon to freeze your cards, top up, see your last payments or write to support.
+7. No signal? The public pages, your home, cards, payments, top-ups and updates you opened in the last seven days still open, and say from when they are. They are sealed on this phone and go when you sign out.
+8. Press **Speak instead of typing** under a long box, such as a message to support. Read the words before you send, and leave out card numbers, codes and PINs.
 
 > Good to know: The widget and the Lock Screen card never show your balance, an amount or your name.
 

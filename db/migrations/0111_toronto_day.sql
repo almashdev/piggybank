@@ -1,4 +1,4 @@
--- 0110 (REQ-112): a day is a Toronto day on Today, Visitors, the live map and the 30 day report. They counted from midnight UTC, so
+-- 0111 (REQ-112): a day is a Toronto day on Today, Visitors, the live map and the 30 day report. They counted from midnight UTC, so
 -- from 19:00 in Toronto (20:00 in summer) "today" was empty again, and Today and the map gave two numbers for the same visitors.
 -- Usage, status and invoices keep their UTC days: those are ledgers, not something a person reads as "today".
 -- Test: db/tests/98_live_map.sql.
@@ -40,4 +40,4 @@ select pg_temp.patch_fn('app._d_reports(uuid, jsonb)'::regprocedure, $o$c.create
 select pg_temp.patch_fn('app._d_reports(uuid, jsonb)'::regprocedure, $o$generate_series((current_date - 29)::timestamp, current_date::timestamp,$o$,
   $n$generate_series(((now() at time zone 'America/Toronto')::date - 29)::timestamp, (now() at time zone 'America/Toronto')::date::timestamp,$n$);
 
-update app.schema_marker set version = 110, applied_at = now();
+update app.schema_marker set version = 111, applied_at = now();

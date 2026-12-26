@@ -1,13 +1,15 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { PullActionsList } from '../../ui/PullActions';
-import { Badge, Button, Card, Empty, Field, H2, Note, P, Reveal, Row, Screen, Sheet, Skeleton, askFirst, success } from '../../ui/ui';
+import { Badge, Button, Card, Empty, Field, H2, Note, P, Reveal, Row, Said, Screen, Sheet, Skeleton, askFirst, success } from '../../ui/ui';
 import { DateField, PickField } from '../../ui/pickers';
 import { space } from '../../ui/theme';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import { useBarSearch } from '@almash/kit/native-app/bar';
 import { useUnderBar } from '../../bar';
+import { FormVoice } from '@almash/kit/native-app/voice-slot';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
+import { spoken } from '../../voice';
 import { door, type Tier } from '../../session';
 import { Saved, useLoad } from '../../load';
 import { buildParams, initial, label as words, type FieldDef, type Values } from '../../admin-form';
@@ -68,7 +70,6 @@ function useRun() {
   }, []);
   return { busy, note, run, clear: () => setNote(null) };
 }
-const Said = ({ n }: { n: { ok: boolean; text: string } | null }) => (n ? <Note kind={n.ok ? 'ok' : 'bad'}>{n.text}</Note> : null);
 const ask = (text: string, yes: string): Promise<boolean> => askFirst({ title: yes, body: text, yes });
 
 /** One tap that makes a door write (or a custom call), after a confirmation when it changes something that is hard to undo. */
@@ -77,7 +78,7 @@ export function Act({ title, tier = 'admin', name, p = {}, done = 'Saved.', conf
   return (
     <View style={{ gap: space.xs }}>
       <Button title={title} kind={kind} busy={busy} onPress={async () => { if (confirm && !(await ask(confirm, title))) return; await run(call ?? (() => door.do(tier, name!, p)), done, onDone); }} />
-      <Said n={note} />
+      {note ? <Said ok={note.ok}>{note.text}</Said> : null}
     </View>
   );
 }
@@ -109,10 +110,11 @@ export function Form({ fields, tier = 'admin', name, set, submit, done = 'Saved.
   };
   return (
     <View style={{ gap: space.m }}>
+      <FormVoice fields={spoken(fields, (f) => f.key)} values={v} onFill={(got) => setV((o) => ({ ...o, ...got }))} />
       {fields.map((f) => <Input key={f.key} f={f} value={v[f.key] ?? ''} onChange={(x) => setV((o) => ({ ...o, [f.key]: x }))} />)}
       {children}
       <Button title={submit} busy={busy} onPress={go} />
-      <Said n={note} />
+      {note ? <Said ok={note.ok}>{note.text}</Said> : null}
     </View>
   );
 }

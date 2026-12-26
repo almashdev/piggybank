@@ -17,10 +17,11 @@ Type these in Play Console, App content, Data safety.
 | Photos | Yes | Yes | App functionality (dispute evidence you pick) |
 | Files and docs | Yes | Yes | App functionality (dispute evidence you pick) |
 | Other in-app messages | Yes | Yes | Customer support |
+| Voice or sound recordings | Yes, processed ephemerally | Yes | App functionality (only when a signed-in person presses Speak instead of typing or Fill by voice; Cloudflare's speech service turns the clip into words and it is not kept) |
 | App interactions | Yes | Yes | Analytics, only after Accept |
 | Device or other IDs | Yes | Yes | Alerts, analytics only after Accept |
 
-Not collected: location, contacts, calendar, SMS, call log, audio, health, web history, installed apps, crash logs, full card numbers.
+Not collected: location, contacts, calendar, SMS, call log, health, web history, installed apps, crash logs, full card numbers.
 
 ## Other Play answers
 
