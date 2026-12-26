@@ -7,6 +7,12 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Support and Growth: a form a visitor started and did not send is now a lead, and its page says so. Reach out once and offer to finish it with them.',
       'Admins: Agents lists what each agent changed, with Undo.'
     ] },
+  { release: 'p2026-12-26-voice', date: '2026-12-26', summary: 'Speak instead of typing in the phone app.',
+    items: [
+      'Phone app, after the next app update: Speak instead of typing stands under every long box, and Fill by voice on a form with four fields or more. Read the words before you save.',
+      'The buttons show once the speech key is on the server. Secrets, codes and wallet addresses are always typed.',
+      'Anybody can read the public pages they opened in the last seven days when there is no signal.'
+    ] },
   { release: 'p2026-12-26-greetings', date: '2026-12-26', summary: 'A short greeting by email on every holiday.',
     items: [
       'Admins: Campaigns has Holiday greetings. It is off until you switch it on, and it needs the postal address in Settings.',
@@ -106,6 +112,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
   'p2026-12-26-follow-up': ['admin#agents', 'staff#leads'],
+  'p2026-12-26-voice': ['staff#alerts', 'cardholder#app'],
   'p2026-12-26-greetings': ['admin#campaigns', 'growth#campaigns'],
   'p2026-12-25-bar': ['staff#visitors', 'staff#alerts', 'growth#visitors', 'admin#health'],
   'p2026-12-25-todos': ['staff#getting-started', 'staff#alerts'],

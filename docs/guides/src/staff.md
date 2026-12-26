@@ -106,6 +106,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 1. Open **Alerts** and press **Mark all as seen** when you have read them. Alerts about the same person stand on one card, the oldest line first. An alert also goes away once you open it or its page, on every device you use. When one of the team opens a conversation, its alert goes away for everybody until the person writes again.
 2. Something broken? Press **Report a bug** on the page it is about. Say what happened, add up to 6 pictures at once, and press **Send report**. The pictures are sent while you carry on. In the phone app it stands behind the three dots of the bar at the top. **Bug reports** shows where each one stands, with its pictures.
 3. On your phone, add the PiggyBank widget to the Home Screen: people who wait for an answer, your to-dos and new leads. Admins see approvals too. On an iPhone, hold the widget and press Edit Widget to put **To do** or **New leads** first, or **Approvals** if you are an Admin. Hold the app icon for a short menu. After 30 quiet minutes the widget asks you to sign in again.
+4. In the phone app, press **Speak instead of typing** under a long box, or **Fill by voice** on a form with four fields or more. Read the words before you save. Secrets, codes and wallet addresses are always typed. Team pages need a signal: they are never kept on the phone.
 
 > Good to know: A phone with both sign-ins shows your own card on the widget, not the team's work.
 

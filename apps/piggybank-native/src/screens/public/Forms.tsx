@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Button, Card, Field, Note } from '../../ui/ui';
+import { Button, Card, Field, Note, Said } from '../../ui/ui';
 import { space, type, useTheme } from '../../ui/theme';
 import { Icon } from '../../icons';
 import { pub, visitorId } from './store';
 import { useUnsentForm } from '@almash/kit/leads/app';
 import { unsent } from './unsent';
+import { FormVoice } from '@almash/kit/native-app/voice-slot';
+import type { VoiceField } from '@almash/kit/src/dictation/spoken.ts';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
 // The site's forms (LeadForm, ApplyForm), same fields and words. They keep what was typed, list what is missing beside the
@@ -44,12 +46,13 @@ export function LeadForm({ form, path, withMessage }: { form: string; path: stri
       {isAppleRelay(email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
       {withMessage ? <><Field label="Name (optional)" value={name} onChangeText={setName} onBlur={keep.left} autoComplete="given-name" maxLength={120} /><Field label="Your question" value={message} onChangeText={setMessage} multiline maxLength={2000} style={{ minHeight: 96 }} /></> : null}
       <Check on={news} set={setNews} label="Also send me PiggyBank news by email. Optional." />
-      {f.msg ? <Note kind={f.msg.kind === 'ok' ? 'ok' : 'bad'}>{f.msg.text}</Note> : null}
+      {f.msg ? <Said ok={f.msg.kind === 'ok'}>{f.msg.text}</Said> : null}
       <Button title="Send" onPress={submit} busy={f.busy} />
     </Card>
   );
 }
 
+const VOICE: VoiceField[] = [{ id: 'name', label: 'Name', kind: 'text' }, { id: 'email', label: 'Email', kind: 'email' }, { id: 'telegram', label: 'Telegram name', kind: 'text' }, { id: 'note', label: 'Why this role', kind: 'long' }];
 /** The application form of a role. */
 export function ApplyForm({ slug }: { slug: string }) {
   const [v, setV] = useState({ name: '', email: '', telegram: '', link: '', note: '' });
@@ -62,13 +65,14 @@ export function ApplyForm({ slug }: { slug: string }) {
   };
   return (
     <Card>
+      <FormVoice fields={VOICE} values={v} onFill={(got) => setV((o) => ({ ...o, ...got }))} />
       <Field label="Name" value={v.name} onChangeText={set('name')} autoComplete="name" maxLength={120} />
       <Field label="Email" value={v.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
       {isAppleRelay(v.email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
       <Field label="Telegram name (optional)" value={v.telegram} onChangeText={set('telegram')} autoCapitalize="none" maxLength={64} />
       <Field label="Link to your work or profile (optional)" value={v.link} onChangeText={set('link')} keyboardType="url" autoCapitalize="none" maxLength={300} />
       <Field label="Why this role" value={v.note} onChangeText={set('note')} multiline maxLength={3000} style={{ minHeight: 120 }} />
-      {f.msg ? <Note kind={f.msg.kind === 'ok' ? 'ok' : 'bad'}>{f.msg.text}</Note> : null}
+      {f.msg ? <Said ok={f.msg.kind === 'ok'}>{f.msg.text}</Said> : null}
       <Button title="Send my application" onPress={submit} busy={f.busy} />
     </Card>
   );
