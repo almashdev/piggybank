@@ -12,7 +12,7 @@ const KINDS: Array<[string, string]> = [['approve', 'A card payment (our rules d
 export default async function Page() {
   const [sim, o] = await Promise.all([simulator(), read<{ holders_list: Array<{ id: string; name: string }> }>('admin', 'card_overview', {})]);
   return (<>
-    <Head title="Issuer simulator" purpose="Sends every event the card platform must handle, as signed webhooks through the real route, to one cardholder. Test issuer only; every run is in the audit log." />
+    <Head title="Issuer simulator" purpose="Sends every card event to one cardholder, as signed webhooks. Test issuer only." more="The events go through the real route, and every run is in the audit log." />
     {!sim ? <p className="alert">The simulator is off: it works only with the test issuer on staging or a developer machine, and never in production.</p> : <section className="panel">
       <ActionForm action={simulateAction} submit="Send">
         <label className="label" htmlFor="holder">Cardholder</label><select className="input" id="holder" name="holder" required>{o.holders_list.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select>

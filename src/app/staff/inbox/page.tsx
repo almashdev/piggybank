@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const wait = rows.filter((r) => r.since && !(at && r.channel === at.channel && r.ref === at.ref)), nxt = (here >= 0 ? rows.slice(here + 1).find((r) => r.since) : undefined) ?? wait[0];
   const admin = !!me && isAdmin(me), social = rows.some((r) => r.channel === 'social') || admin;
   return (<div className={`inbox${at ? ' has-open' : ''}`}>
-    <Head title="Inbox" purpose="Every conversation in one place: Telegram, website chat, support, cases and social. The longest wait is first." topics={['inbox', 'chat', 'support', 'cases', 'social']} />
+    <Head title="Inbox" purpose="Telegram, website chat, support, cases and social. The longest wait is first." topics={['inbox', 'chat', 'support', 'cases', 'social']} />
     <div className="inbox__filters">
       <nav className="tabs" aria-label="Show">{SHOW.map(([k, l]) => <Link key={k} href={inboxHref({ show: k, channel })} aria-current={k === show ? 'page' : undefined}>{l}</Link>)}</nav>
       <nav className="tabs tabs--small" aria-label="Channel"><Link href={inboxHref({ show })} aria-current={channel ? undefined : 'page'}>Every channel</Link>{Object.entries(CHANNELS).filter(([k]) => k !== 'social' || social).map(([k, l]) => <Link key={k} href={inboxHref({ show, channel: k })} aria-current={k === channel ? 'page' : undefined}>{l}</Link>)}</nav>
@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       <section className="desk__list" aria-label="Conversations" data-guide="inbox-list">
         {!rows.length && <p className="empty">{show === 'waiting' ? 'Nobody is waiting. Every message is answered.' : show === 'mine' ? 'You have no conversations yet. A chat becomes yours when you answer it.' : 'No conversations yet.'}</p>}
         <ul>{rows.map((r) => <li key={r.channel + r.ref} data-row><Link href={inboxHref({ show, channel, open: `${r.channel}:${r.ref}` })} aria-current={at && r.channel === at.channel && r.ref === at.ref ? 'true' : undefined}>
-          <span className="desk__who" data-layout-ok>{r.who}</span><span className="desk__time">{r.due && !future(r.due) ? <Badge s="late" /> : r.since ? waited(r.since) : when(r.last_at)}</span>
+          <span className="desk__who" data-layout-ok>{r.who}</span><span className="desk__time">{r.due && !future(r.due) ? <Badge status="late" /> : r.since ? waited(r.since) : when(r.last_at)}</span>
           <span className="desk__line" data-layout-ok>{r.line ?? 'No text'}</span><span className="desk__meta">{CHANNELS[r.channel]}{r.since ? '' : ' · answered'}{r.owner ? ` · ${r.owner}` : ''}</span></Link></li>)}</ul>
       </section>
       <section className="desk__thread" aria-label="Conversation">

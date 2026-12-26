@@ -10,7 +10,7 @@ export interface Case { id: string; number: string; holder: string; type: string
 export function CaseCard({ k, admin, path, replies, next, heading = true, name }: { k: Case; admin: boolean; path: string; replies: SavedReply[]; next?: string; heading?: boolean; name?: string }) {
   return (<article className="panel case">
     {heading && <h2><Link href={`/staff/cases?id=${k.id}`}>{k.number}</Link> · {label(k.type)}</h2>}
-    <p className="tags"><Badge s={k.priority.toUpperCase()} /><Badge s={k.status} />{k.late && <Badge s="late" />}</p>
+    <p className="tags"><Badge status={k.priority.toUpperCase()} /><Badge status={k.status} />{k.late && <Badge status="late" />}</p>
     <p className="hint">{label(k.reason)} · opened {when(k.created_at)} · first reply {k.first_reply_at ? `sent ${when(k.first_reply_at)}` : `due ${when(k.first_reply_due)}`} · decision due {when(k.decision_due)}{k.assignee ? ` · ${k.assignee}` : ''} · <Link href={`/staff/cardholders/${k.holder}`}>open the cardholder</Link></p>
     <dl className="pairs"><div><dt>Restricted</dt><dd>{k.restricted}</dd></div><div><dt>We need</dt><dd>{k.needs}</dd></div></dl>
     <div role="log" aria-label={`Messages on ${k.number}`}>{k.messages.map((m, i) => <p key={i} className={`bubble${m.author === 'user' ? '' : ' bubble--out'}`}>{m.body}<small>{m.author === 'user' ? 'Cardholder' : m.staff ?? 'System'} · {when(m.at)}</small></p>)}</div>

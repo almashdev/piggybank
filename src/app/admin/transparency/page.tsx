@@ -17,7 +17,7 @@ export default async function Page() {
   const last = new Date(); last.setUTCDate(0);
   const field = (id: string, label: string, name: string, value: string, hint?: string) => <div className="field"><label className="label" htmlFor={id}>{label}</label><input className="input" id={id} name={name} type="number" min={0} step="0.01" inputMode="decimal" defaultValue={value} required />{hint && <p className="hint">{hint}</p>}</div>;
   return (<>
-    <Head title="Transparency" purpose="The monthly balance statement, the changes of terms still ahead, and who gets status updates."><p><Link href="/transparency">Open the public page</Link></p></Head>
+    <Head title="Transparency" purpose="The monthly balance statement, changes of terms ahead, and who gets status updates."><p><Link href="/transparency">Open the public page</Link></p></Head>
     <div className="tiles--pairs"><Tiles items={[{ k: 'Published', v: d.attestations.length }, { k: 'Changes ahead', v: d.coming.length }, { k: 'Status emails', v: d.subscribers }, { k: 'Telegram channel', v: d.channel ? `@${d.channel}` : 'Not set', warn: !d.channel }]} /></div>
     {!d.channel && <p className="hint">To post incidents to a public channel, make the bot an admin of it and set TELEGRAM_CHANNEL_ID on the server. The public page names the channel only when that works.</p>}
     <section className="panel"><h2>Publish a month</h2>

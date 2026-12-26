@@ -8,7 +8,7 @@ interface S { components: Array<{ key: string; name: string; status: string; upt
 export default async function Page() {
   const s = await read<S>('staff', 'card_status');
   return (<>
-    <Head title="Status page" purpose="What the public status page shows. Checks run every minute and open or close incidents by themselves; write updates here (or /a_incident in the bot)." topics={['status']}><p><Link href="/status">Open the public page</Link></p></Head>
+    <Head title="Status page" purpose="What the public status page shows. Write updates here." more="Checks run every minute and open or close incidents by themselves. /a_incident in the bot writes an update too." topics={['status']}><p><Link href="/status">Open the public page</Link></p></Head>
     <Table rows={s.components} rowKey={(c) => c.key} empty="No components." cols={[{ label: 'Component', cell: (c) => c.name }, { label: 'Now', cell: (c) => (c.status === 'unknown' ? 'Not checked yet' : label(c.status)) }, { label: '90 days', cell: (c) => (c.uptime_90d === null ? 'no checks yet' : `${c.uptime_90d}%`) }]} />
     <section className="panel"><h2>Open incidents</h2>
       {!s.open.length && <p className="empty">No open incidents.</p>}

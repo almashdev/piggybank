@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Do, Head, Table, Tabs, Tiles, when } from '@/features/portal/ui';
+import { Cards, Do, Head, Table, Tabs, Tiles, when } from '@/features/portal/ui';
 import { getSession, read } from '@/lib/server/session';
 import { label, usd } from '@/features/card/format';
 import { Queue } from './Queue';
@@ -111,12 +111,12 @@ async function ReportView() {
   return (<>
     <Tiles items={[{ k: 'Published this month', v: r.published }, { k: 'Sign-ups from posts', v: r.signups }, { k: 'First top-ups from posts', v: r.topups }, { k: 'X spend', v: usd(r.x_spend_cents ?? 0) }, { k: 'X cost per sign-up', v: r.cost_per_signup_cents === null ? 'none yet' : usd(r.cost_per_signup_cents) }]} />
     <section className="panel"><h2>Sign-ups per post</h2><p className="hint">Each post link carries its own tag. A sign-up counts for the post whose link the person first came from; a first top-up counts when that person tops up.</p>
-      <Table rows={r.posts} rowKey={(p) => p.id} empty="No published posts this month yet." cols={[{ label: 'Post', cell: (p) => (p.url ? <a href={p.url} rel="noopener noreferrer" target="_blank">{p.title}</a> : p.title) }, { label: 'Channel', cell: (p) => label(p.channel) },
+      <Table list={{ tools: false }} rows={r.posts} rowKey={(p) => p.id} empty="No published posts this month yet." cols={[{ label: 'Post', cell: (p) => (p.url ? <a href={p.url} rel="noopener noreferrer" target="_blank">{p.title}</a> : p.title) }, { label: 'Channel', cell: (p) => label(p.channel) },
         { label: 'Day', cell: (p) => when(p.at) }, { label: 'Sign-ups', cell: (p) => p.signups }, { label: 'First top-ups', cell: (p) => p.topups }]} /></section>
-    <section className="panel"><h2>By channel</h2><Table rows={r.by_channel} rowKey={(c) => c.channel} empty="No published posts this month yet." cols={[{ label: 'Channel', cell: (c) => label(c.channel) }, { label: 'Posts', cell: (c) => c.posts },
+    <section className="panel"><h2>By channel</h2><Table list={{ tools: false }} rows={r.by_channel} rowKey={(c) => c.channel} empty="No published posts this month yet." cols={[{ label: 'Channel', cell: (c) => label(c.channel) }, { label: 'Posts', cell: (c) => c.posts },
       { label: 'Seen', cell: (c) => c.impressions }, { label: 'Engaged', cell: (c) => c.engagements }, { label: 'Sign-ups', cell: (c) => c.signups }, { label: 'Peak hour', cell: (c) => (c.best_hour === null ? '' : `${c.best_hour}:00`) }, { label: 'Leading format', cell: (c) => label(c.best_format ?? '') }]} /></section>
-    <section className="panel"><h2>By pillar</h2><Table rows={r.by_pillar} rowKey={(p) => p.pillar} empty="No results yet." cols={[{ label: 'Pillar', cell: (p) => label(p.pillar) }, { label: 'Posts', cell: (p) => p.posts }, { label: 'Engaged', cell: (p) => p.engagements }, { label: 'Sign-ups', cell: (p) => p.signups }]} /></section>
-    <section className="panel"><h2>Top 5 posts</h2><Table rows={r.top} rowKey={(t) => t.title + t.channel} empty="No results yet." cols={[{ label: 'Post', cell: (t) => (t.url ? <a href={t.url} rel="noopener noreferrer" target="_blank">{t.title}</a> : t.title) }, { label: 'Channel', cell: (t) => label(t.channel) }, { label: 'Engaged', cell: (t) => t.engagements }, { label: 'Sign-ups', cell: (t) => t.signups }]} />
+    <section className="panel"><h2>By pillar</h2><Table list={{ tools: false }} rows={r.by_pillar} rowKey={(p) => p.pillar} empty="No results yet." cols={[{ label: 'Pillar', cell: (p) => label(p.pillar) }, { label: 'Posts', cell: (p) => p.posts }, { label: 'Engaged', cell: (p) => p.engagements }, { label: 'Sign-ups', cell: (p) => p.signups }]} /></section>
+    <section className="panel"><h2>Top 5 posts</h2><Table list={{ tools: false }} rows={r.top} rowKey={(t) => t.title + t.channel} empty="No results yet." cols={[{ label: 'Post', cell: (t) => (t.url ? <a href={t.url} rel="noopener noreferrer" target="_blank">{t.title}</a> : t.title) }, { label: 'Channel', cell: (t) => label(t.channel) }, { label: 'Engaged', cell: (t) => t.engagements }, { label: 'Sign-ups', cell: (t) => t.signups }]} />
       {r.drop.length > 0 && <p className="hint">What to drop: {r.drop.map((d) => `${d.title} (${label(d.channel)})`).join(', ')}.</p>}</section>
     {r.calendar && <section className="panel"><h2>Why next month&apos;s calendar looks this way</h2><p>{r.calendar.why}</p><p className="hint">Mix: {Object.entries(r.calendar.mix).map(([k, v]) => `${label(k)} ${v}%`).join(' · ')}</p></section>}
   </>);
@@ -132,7 +132,7 @@ async function AnswersView({ approver, base, desk }: { approver: boolean; base: 
       <Do name="social_inbox_reply" path={path} set={{ id: m.id }} submit="Send reply" done="Sent." inline={false}><label className="label" htmlFor={`r-${m.id}`}>Reply</label><textarea className="input" id={`r-${m.id}`} name="body" required maxLength={1000} /></Do>
       <Do name="social_inbox_close" path={path} set={{ id: m.id }} submit="Close, no reply needed" done="Closed." /></article>)}<h2>Automatic answers</h2></>}
     {!rows.length && <p className="empty">No automatic answers yet.</p>}
-    {rows.map((m) => <article key={m.id} className="panel"><h2>{m.author}</h2><p className="hint">{m.channel_name} · {m.kind === 'dm' ? 'direct message' : 'comment'} · {when(m.at)}</p>
-      <p className="bubble">{m.body}</p>{m.reply_text && <p className="bubble bubble--out">{m.reply_text}<small>AI reply{m.replied_at ? ` · ${when(m.replied_at)}` : ' · waiting to be sent'}{m.error ? ` · ${m.error}` : ''}</small></p>}</article>)}
+    <Cards id="social-answers">{rows.map((m) => <article key={m.id} className="panel"><h2>{m.author}</h2><p className="hint">{m.channel_name} · {m.kind === 'dm' ? 'direct message' : 'comment'} · {when(m.at)}</p>
+      <p className="bubble">{m.body}</p>{m.reply_text && <p className="bubble bubble--out">{m.reply_text}<small>AI reply{m.replied_at ? ` · ${when(m.replied_at)}` : ' · waiting to be sent'}{m.error ? ` · ${m.error}` : ''}</small></p>}</article>)}</Cards>
   </>);
 }

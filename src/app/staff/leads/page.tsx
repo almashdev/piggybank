@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
   // hot leads: the highest interest first (it cools with time), otherwise the newest first
   if (status === 'hot') rows.sort((a, b) => b.score - a.score || b.created_at.localeCompare(a.created_at));
   return (<>
-    <Head title="Leads" purpose="Everyone who started the bot or left an email. Interest comes from what they did on the site and cools down with time. Claim a lead to own it." topics={['leads']} />
+    <Head title="Leads" purpose="Everyone who started the bot or left an email. Claim a lead to own it." more="Interest comes from what they did on the site and cools down with time." topics={['leads']} />
     {tabs}
     <DataList def={leads} rows={rows} base="/staff/leads" sp={q} tab={['status']} exportable={admin} empty={status === 'hot' ? 'No hot leads right now. A lead turns hot when it clicks the bot, reads the fees and comes back within a few days.' : 'No leads here yet. They appear when someone starts the bot or sends a form.'}
       bulk={[{ act: 'lead_claim', label: 'Claim {n}' }, { act: 'lead_set_status', label: 'Contacted', with: { status: 'contacted' } }, { act: 'lead_set_status', label: 'Lost', with: { status: 'lost' }, ask: 'Mark {n} leads as lost?' }, { act: 'lead_set_status', label: 'Spam', with: { status: 'spam' }, ask: 'Mark {n} leads as spam?' }]} />

@@ -16,7 +16,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const l = d.lead, path = `/staff/leads/${id}`;
   return (<>
     <Head title={who(l)} purpose="One lead: who they are, what they did on the site, and your notes." topics={['leads']}>
-      <p className="tags"><Badge s={l.status} /><Badge s={l.level} /></p>
+      <p className="tags"><Badge status={l.status} /><Badge status={l.level} /></p>
       {l.why && <p>{l.why}{l.last_signal_at ? `, ${waited(l.last_signal_at)} ago` : ''}. <span className="hint">Interest {l.score}, it cools down with time.</span></p>}
       <p className="hint">From {l.source} · {when(l.created_at)}{l.owner ? ` · owner ${l.owner}` : ' · no owner'}</p>
     </Head>

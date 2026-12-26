@@ -1,4 +1,4 @@
-import { Badge, Do, Head, Table, when } from '@/features/portal/ui';
+import { Badge, Do, Head, Rows, Table, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
 
 interface M { tax_rules: Array<{ region: string; label: string; rate_pct: string; included: boolean; active: boolean }>; businesses: Array<{ id: string; name: string; tax_region: string | null }>;
@@ -8,12 +8,12 @@ const P = '/admin/money';
 export default async function Page() {
   const m = await read<M>('admin', 'money');
   return (<>
-    <Head title="Tax, codes and invoices" purpose="Tax rules by region, promo codes and every invoice issued. No rate ships with the site: each rule and code is entered here. Ask your accountant which rule applies before adding one." topics={['concierge']} />
+    <Head title="Tax, codes and invoices" purpose="Tax rules by region, promo codes and every invoice issued." more="No rate ships with the site: each rule and code is entered here. Ask your accountant which rule applies before adding one." topics={['concierge']} />
     <section className="panel"><h2>Tax rules</h2><p className="hint">A rule applies to quotes of businesses set to its region. Added on top of the price, or marked as already included in it.</p>
       <Do tier="admin" name="tax_save" path={P} submit="Save rule"><label className="fl"><span>Region code</span><input className="input" name="region" placeholder="Region, like GB or CA-ON" required pattern="[A-Za-z]{2}(-[A-Za-z0-9]{1,3})?" /></label>
         <label className="fl"><span>Name on the invoice</span><input className="input" name="label" required maxLength={40} /></label><label className="fl"><span>Rate in percent</span><input className="input" name="n:rate_pct" type="number" step="0.001" min="0" max="50" required /></label>
         <label className="fl"><span>Added or included</span><select className="input" name="b:included"><option value="false">Added on top</option><option value="true">Included in the price</option></select></label></Do>
-      <ul>{m.tax_rules.map((t) => <li key={t.region} className="row">{t.region}: {t.label} {Number(t.rate_pct)}% {t.included ? 'included' : 'added'} <Badge s={t.active ? 'active' : 'off'} /><Do tier="admin" name="tax_save" path={P} set={{ region: t.region, remove: true }} submit="Remove" confirm="New orders from this region are charged without this rule." /></li>)}</ul>
+      <Rows id="tax-rules">{m.tax_rules.map((t) => <li key={t.region} className="row">{t.region}: {t.label} {Number(t.rate_pct)}% {t.included ? 'included' : 'added'} <Badge status={t.active ? 'active' : 'off'} /><Do tier="admin" name="tax_save" path={P} set={{ region: t.region, remove: true }} submit="Remove" confirm="New orders from this region are charged without this rule." /></li>)}</Rows>
       <h3>Region of each business</h3>
       {m.businesses.map((b) => <Do key={b.id} tier="admin" name="business_tax_set" path={P} set={{ id: b.id }} submit="Save"><label className="label" htmlFor={`tr-${b.id}`}>{b.name}</label><input className="input" id={`tr-${b.id}`} name="tax_region" defaultValue={b.tax_region ?? ''} placeholder="none" /></Do>)}</section>
     <section className="panel"><h2>Promo codes</h2><p className="hint">A cardholder adds a code to a request before the business sends its price. The percent comes off that price. Up to 90 percent.</p>
