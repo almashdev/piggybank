@@ -236,7 +236,7 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 1. A list with 8 rows or more has tools above it. Type in **Find in this list** to keep only the rows with those words.
 2. Pick a value in a filter, such as Status. The number beside each value says how many rows have it. **Show all** clears the filters; they stay on this device until you do.
 3. Change the order with the last box: **Newest first**, **Oldest first**, **A to Z** or **Usual order**. The site remembers it for you, on every device.
-4. A long list opens with 50 rows. Press the line at the foot, such as Show 20 more, for the rest.
+4. A long list opens with 50 rows. Press the line at the foot, such as Show 20 more, for the rest. In a long drop-down list, on the site and in the app, type part of the name to find a choice.
 5. To do, Leads and Cardholders have search, filters, sorting and pages of their own. **Save this view** keeps a filter for you, and **Export CSV** downloads the rows you filtered. Every export is in the audit log.
 6. **Good to know** under the title of a page holds its rules.
 
