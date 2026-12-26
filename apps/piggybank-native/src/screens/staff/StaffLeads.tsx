@@ -4,7 +4,8 @@ import { label, leadName, when } from '../../staff';
 import { useNav } from '../../nav';
 import { StaffList } from './kit';
 
-export interface Lead { id: string; created_at: string; name: string | null; email: string | null; telegram_username: string | null; has_telegram: boolean; message: string | null; source: string; form: string | null; path: string | null; visitor: string | null; status: string; owner_id: string | null; owner: string | null; score: number; level: string; is_test: boolean }
+export interface Lead {
+  person_only?: boolean; id: string; created_at: string; name: string | null; email: string | null; telegram_username: string | null; has_telegram: boolean; message: string | null; source: string; form: string | null; path: string | null; visitor: string | null; status: string; owner_id: string | null; owner: string | null; score: number; level: string; is_test: boolean }
 
 export function StaffLeads({ status: first }: { status?: string }) {
   const [status, setStatus] = useState(first ?? 'open');

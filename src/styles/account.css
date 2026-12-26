@@ -16,7 +16,7 @@
 .acct .card { padding: 20px; }
 .acct .card > :last-child, .acct .panel > :last-child, .acct .alert > :last-child { margin-bottom: 0; }
 .acct .hint + .alert { margin-top: var(--s-3); }
-.acct .alert { margin: 0 0 var(--s-4); } .acct .alert.is-info { border-color: var(--line-strong); background: var(--ink-3); color: var(--text); } .acct .alert a { color: inherit; font-weight: 650; }
+.acct .alert { margin: 0 0 var(--s-4); } .acct .alert a { color: inherit; font-weight: 650; }
 .acct .stack .btn { justify-self: start; }
 .acct .stack > :nth-child(1 of :not(input[type="hidden"])) { margin-top: 0; }
 .acct .cardface + :is(.btn, .row, .ask, form, p), .acct .panel > .cols + * { margin-top: 16px; } .acct form.stage { padding: 20px; }

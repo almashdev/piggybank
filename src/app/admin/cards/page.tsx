@@ -37,7 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
 async function Overview({ q }: { q: string }) {
   const o = await read<O>('admin', 'card_overview', { q }), faults = o.referrals_due + o.deposits_held + o.issuer_failed + o.events_failed + (o.shipments_open ?? 0);
   return (<>
-    {o.issuer_mode !== 'live' && <p className="alert">Issuer mode is {o.issuer_mode}. {o.issuer_mode === 'fake' ? 'Everything is test data from the test issuer.' : 'Card features are off.'} The live issuer connection starts once its API is shared.</p>}
+    {o.issuer_mode !== 'live' && <p className="alert is-info">Issuer mode is {o.issuer_mode}. {o.issuer_mode === 'fake' ? 'Everything is test data from the test issuer.' : 'Card features are off.'} The live issuer connection starts once its API is shared.</p>}
     <Tiles items={[{ k: 'Cardholders', v: o.holders }, { k: 'Balances', v: usd(o.balances_cents) }, { k: 'Late cases', v: o.cases_late, href: '/staff/cases?status=late', warn: o.cases_late > 0 }, { k: 'Waiting for a second Admin', v: o.approvals_open, href: '/admin/cards?view=approvals', warn: o.approvals_open > 0 }]} />
     <details className="fold" open={faults > 0}><summary>More numbers</summary>
     {/* density-allow: the other figures of the card program, one press away */}

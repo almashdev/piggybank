@@ -48,6 +48,8 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 5. When a chat is answered, press **Close chat**. A new message opens it again, or press **Reopen**.
 6. Photos and PDF files people send are in the conversation: open them there. Card numbers people type are hidden before you see the chat.
 7. Spam or abuse in Telegram: press **Block this chat**.
+8. Nobody waits without limit. After an hour without an answer the team gets an urgent alert and the to-do is back on the list. After 4 hours the Admins get an email, and again every day. No answer is needed, for example after "thank you"? Press **Done** on its to-do, and the alerts stop.
+9. When a person wants to hear from people only, open their lead or their account and press **Only a person writes**. Agents, automatic answers, news and reminders leave them alone. Notices about security, cards and payments still go.
 
 > Good to know: While you talk with someone, the automatic answers wait, so the person hears from you only.
 
@@ -87,7 +89,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 1. Open **Cardholders** and open the account. **Summary** says what waits, the balance, the tier and the last events.
 2. **Money** lists top-ups, payments and the balance history. **Cards** shows each card and its state. **Cases** lists cases and disputes.
 3. **Notes** is for the team only. The person never sees them.
-4. Answer the messages in the **Inbox**.
+4. Answer the messages in the **Inbox**. The line beside the reply box says where the answer goes: by email, or by Telegram when no email reaches the person. When neither does, they see it only in their account.
 5. An Admin finds the account actions under **Account actions**. Each one says what will happen before it asks you to confirm.
 6. A person who deletes the account does it alone: the account closes after 30 days and everything personal is erased. You get a to-do only when money or an open case is in the way.
 
@@ -116,7 +118,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 1. A list with 8 rows or more has tools above it. Type in **Find in this list** to keep only the rows with those words.
 2. Pick a value in a filter, such as Status. The number beside each value says how many rows have it. **Show all** clears the filters; they stay on this device until you do.
 3. Change the order with the last box: **Newest first**, **Oldest first**, **A to Z** or **Usual order**. The site remembers it for you, on every device.
-4. A long list opens with 50 rows. Press the line at the foot, such as Show 20 more, for the rest.
+4. A long list opens with 50 rows. Press the line at the foot, such as Show 20 more, for the rest. In a long drop-down list, on the site and in the app, type part of the name to find a choice.
 
 > Good to know: When the line above a list says that only the first rows are loaded, older ones exist. To do, Leads and Cardholders have their own search, and there you can save a view.
 

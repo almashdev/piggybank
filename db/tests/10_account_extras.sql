@@ -121,7 +121,12 @@ update pb.concierge_request set expires_at = now() + interval '10 minutes' where
 select test.eq('a quote about to run out is reminded once', (select string_agg(x ->> 'to', ',') from jsonb_array_elements(app.reminders_due()) x where x ->> 'code' = 'concierge_quote_reminder'), 'dan@example.test');
 select test.eq('the daily summary went to every active team member once', (select count(*) from pb.reminder where kind = 'staff_digest'), (select count(*) from pb.staff where status = 'active'));
 update pb.support_message set at = now() - interval '5 hours' where body = 'Dan again.';
-select app.reminders_due();
+-- a test account wakes nobody, a real one does (0120)
+select app.waiting_sweep();
+select test.eq('a test account that waits raises none', (select count(*) from pb.alert where code = 'support_waiting'), 0::bigint);
+update pb.cardholder set is_test = false where email = 'dan@example.test';
+select app.waiting_sweep();
+update pb.cardholder set is_test = true where email = 'dan@example.test';
 select test.eq('a support message that waited raises one urgent alert', (select count(*) from pb.alert where code = 'support_waiting' and tier = 'urgent'), 1::bigint);
 update pb.setting set value = 'false' where key = 'reminders_on';
 delete from pb.reminder;

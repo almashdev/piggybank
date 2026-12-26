@@ -22,7 +22,7 @@ export async function SocialPage({ base, admin, view: asked, status, id, month, 
   const [who, me] = await Promise.all([read<{ social?: boolean }>('staff', 'whoami'), getSession()]), approver = who.social ?? false, growth = me?.role === 'growth', view = asked === 'inbox' ? 'answers' : asked;   // the old address of the messages
   const tabs: Array<[string, string]> = [['queue', 'Approval queue'], ['plan', 'Monthly plan'], ['new', 'New post'], ['channels', 'Channels'], ['answers', 'AI answers'], ['report', 'Results'], ...(admin ? [['paid', 'Paid requests'] as [string, string]] : [])];
   return (<>
-    <Head title="Social" purpose="The monthly calendar, approval per post and per channel, publishing to X, Telegram, Instagram, Facebook, Threads and TikTok, paid requests and results. Nothing posts without an approval of its exact text." topics={['social']} />
+    <Head title="Social" purpose="The posting calendar. Nothing posts without an approval of its exact text." topics={['social']} />
     <Tabs base={base} name="view" value={view} options={tabs} />
     {view === 'queue' && <Queue base={base} status={status} id={id} week={week} approver={approver} />}
     {view === 'plan' && <PlanView base={base} month={month} approver={approver} />}
@@ -46,7 +46,7 @@ async function PlanView({ base, month, approver }: { base: string; month?: strin
     : <Do name="social_plan_decide" path={path} set={hidden} submit={label} quiet={quiet} done="Saved." inline={!children}>{children}</Do>);
   return (<>
     <section className="panel"><h2>Calendar</h2><p className="hint">{PLAN_INTRO}</p>
-      {!approver && <p className="alert">You can read the plan here. Admins and social approvers approve, edit and set posts aside.</p>}
+      {!approver && <p className="alert is-info">You can read the plan here. Admins and social approvers approve, edit and set posts aside.</p>}
       {approver && <Do name="social_generate" path={`${base}?view=plan`} submit="Make next month's calendar" done="Made. The posts wait for review below." />}</section>
     <SocialPlanView plan={{ ...plan, rows: plan.rows.map((r) => ({ ...r, channel: r.channel === 'telegram' ? 'Telegram' : r.channel })) }} origin={SITE.origin} monthHref={(m) => `${base}?view=plan&month=${m}`} Form={Form} />
   </>);

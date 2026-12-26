@@ -13,7 +13,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
       <div className="wrap page split split--top">
         <div>
           <h1>Talk to us</h1>
-          {sp.bot === 'soon' && <p className="alert" role="status">The Telegram bot link is being set up. Leave your email here and we will write to you.</p>}
+          {sp.bot === 'soon' && <p className="alert is-info" role="status">The Telegram bot link is being set up. Leave your email here and we will write to you.</p>}
           <p className="lead">The Telegram bot is the fastest way. Your message lands in our team inbox and our team replies in the same chat. Simple questions may get an automated answer first, and you can ask for a person at any time.</p>
           <TelegramButton from={path} />
           {s.support_email && <p className="after">Email: <a href={`mailto:${s.support_email}`}>{s.support_email}</a></p>}

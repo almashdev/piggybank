@@ -1,3 +1,4 @@
+import { replyNote, type Reach } from './reply-note';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { read } from '@/lib/server/session';
@@ -11,9 +12,9 @@ import { Badge, Do, when } from './ui';
 
 interface Tg { chat: { chat_id: string; username: string | null; first_name: string | null; status: string; lead_id: string | null }; messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; auto: boolean; send_status: string | null; error: string | null; by: string | null; files?: Array<{ id: string; name: string; type: string }> | null }> }
 interface Web { chat: { id: string; status: string; ai: boolean; path: string | null; created_at: string; lead_id: string | null }; messages: Array<{ id: number; at: string; sender: 'visitor' | 'staff' | 'ai' | 'system'; body: string; by: string | null }> }
-interface Hold { cardholder: { id: string; email: string | null; status: string }; messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; by: string | null; photos?: string[] }> }
+interface Hold { cardholder: { id: string; email: string | null; status: string; reach?: Reach }; messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; by: string | null; photos?: string[] }> }
 interface Soc { id: string; channel_name: string; kind: string; author: string; body: string; at: string; why: string | null; status: string; reply_text: string | null; auto: boolean; by: string | null; replied_at: string | null; due_at: string | null; error: string | null }
-export interface Person { lead: Lead | null; holder: { id: string; name: string; status: string; tier: string; balance_cents: number; joined: string; cards: number; cases: Array<{ id: string; number: string; type: string; status: string }> } | null }
+export interface Person { lead: Lead | null; holder: { id: string; name: string; person_only: boolean; status: string; tier: string; balance_cents: number; joined: string; cards: number; cases: Array<{ id: string; number: string; type: string; status: string }> } | null }
 const WHO = { visitor: 'Visitor', staff: 'Team', ai: 'Assistant (automatic)', system: 'Shown to the visitor' };
 const Bubble = ({ out, body, small, children }: { out: boolean; body: string; small: string; children?: ReactNode }) => <p className={`bubble${out ? ' bubble--out' : ''}`}>{body}{children}<small>{small}</small></p>;
 /** Photos a cardholder sent to support, and photos or files sent to the bot: opened from the message itself. */
@@ -48,7 +49,7 @@ export async function Thread({ channel, id, path, admin, replies, next, person }
     if (!t) return gone;
     return (<><header className="desk__head"><h2>{person?.holder?.name ?? t.cardholder.email ?? 'Cardholder'}</h2><p className="tags"><Badge status="support" /></p></header>
       <div className="desk__log" role="log" aria-label="Messages">{t.messages.map((m) => <Bubble key={m.id} out={m.direction === 'out'} body={m.body} small={`${m.direction === 'in' ? 'Cardholder' : m.by ?? 'Team'} · ${when(m.at)}`}><Photos ids={m.photos} /></Bubble>)}</div>
-      {t.cardholder.status === 'active' ? <Composer {...box} name="cardholder_reply" set={{ id }} max={4000} submit="Send reply" note="Saved here and sent by email." /> : <p className="hint">This account is closed.</p>}</>);
+      {t.cardholder.status === 'active' ? <Composer {...box} name="cardholder_reply" set={{ id }} max={4000} submit="Send reply" note={replyNote(t.cardholder.reach)} /> : <p className="hint">This account is closed.</p>}</>);
   }
   if (channel === 'case') {
     const k = (await read<Case[]>('staff', 'card_cases', { id, status: '' }))[0];
@@ -67,6 +68,7 @@ export function PersonPane({ p }: { p: Person | null }) {
   if (!p?.lead && !p?.holder) return <p className="hint">Nothing is known about this person yet. They become a lead when they leave an email or start the bot.</p>;
   const l = p.lead, h = p.holder;
   return (<>
+    {(h?.person_only || l?.person_only) && <p className="tags"><Badge status="only a person writes" /></p>}
     {h && <section><h3>Cardholder</h3><p><Link href={`/staff/cardholders/${h.id}`}>{h.name}</Link></p>
       <dl className="pairs"><div><dt>Tier</dt><dd>{label(h.tier)}</dd></div><div><dt>Balance</dt><dd>{usd(h.balance_cents)}</dd></div><div><dt>Cards</dt><dd>{h.cards}</dd></div><div><dt>Status</dt><dd>{label(h.status)}</dd></div></dl>
       {h.cases.length > 0 && <ul className="plain">{h.cases.map((k) => <li key={k.id}><Link href={`/staff/cases?id=${k.id}`}>{k.number}</Link> {label(k.type)}, {label(k.status).toLowerCase()}</li>)}</ul>}</section>}

@@ -7,6 +7,8 @@
 | Uploaded files | Every night | The bucket: private, but NOT encrypted with our own key. Changed and deleted versions are kept by day | 30 days |
 | Settings and keys of the server | Every night and with every deploy | The bucket, encrypted | The newest 14 |
 
+A second bucket at another company gets a copy of the first, third and fourth line every night (`pb backup configure-second`). A closed account or a deleted bucket never takes the only copy along. Changes by the minute (WAL) are only in the first one.
+
 Without a bucket the newest three dumps and three file copies stay on the server, unencrypted and readable by root only, and `pb` warns each time. That is not a backup: a lost server takes them along.
 
 ## Look
@@ -36,6 +38,10 @@ Files added since stay where they are.
 ## To one moment in time
 
 `pb backup pitr-test` replays the newest base copy and every change after it in a scratch server and prints the row counts. Use `pb backup pitr-test --keep --target '2026-12-24 14:05:00+00'` to look inside and copy out what was lost.
+
+## The first bucket is gone
+
+`pb backup configure` with the settings of the second bucket, and with the two saved keys (`walg_key`, `age_recipient`): the layout is the same, so every command on this page works. Then make a new second bucket.
 
 ## Proof
 

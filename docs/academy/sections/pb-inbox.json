@@ -16,6 +16,9 @@
       "scenes": [
         {
           "caption": "Pick a saved reply or write your own, read it, then send. Send and next opens the next person who waits. Close chat when it is done; Block this chat for spam. The automatic answers wait while you talk with someone."
+        },
+        {
+          "caption": "Nobody waits without limit: after an hour the team gets an urgent alert, after 4 hours the Admins get an email, every day again. No answer needed? Press Done on the to-do. A person who wants to hear from people only: press Only a person writes on their lead or account."
         }
       ]
     },
@@ -190,6 +193,16 @@
       "answer": 0,
       "explain": "Ctrl and K does the same.",
       "joke": 2
+    },
+    {
+      "prompt": "Someone writes only \"thank you\". How do you stop the waiting alerts?",
+      "options": [
+        "Press Done on the to-do",
+        "Block the person",
+        "Wait four hours"
+      ],
+      "answer": 0,
+      "explain": "Done says no answer is needed. A new message starts a new wait."
     }
   ]
 }

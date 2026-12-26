@@ -339,6 +339,12 @@ cmd_health() {
     if [ -f "$f" ]; then age=$(( ( $(date +%s) - $(date -d "$(cat "$f")" +%s) ) / 3600 )); else age=999; fi
     if [ "$age" -lt 26 ]; then okay "files $s ${age}h"; else fault "files-$s" "newest file backup of $s is ${age}h old"; fi
   done
+  # the second copy, at another company
+  if second_configured; then
+    f="$STATE/second.last"
+    if [ -f "$f" ]; then age=$(( ( $(date +%s) - $(date -d "$(cat "$f")" +%s) ) / 3600 )); else age=999; fi
+    if [ "$age" -lt 26 ]; then okay "second copy ${age}h"; else fault second-copy "the second copy of the backups is ${age}h old"; fi
+  elif [ -s "$WALG_ENV" ]; then okay "no second copy of the backups yet (pb backup configure-second)"; fi
   # certificates: over 14 days left on every host Caddy serves
   local host end left port; port=$(env_get "$A/compose/edge/.env" HTTPS_PORT)
   for host in $(caddy_hosts); do

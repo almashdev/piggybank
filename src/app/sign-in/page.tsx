@@ -14,7 +14,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
     <main className="auth stack">
       <h1>Team sign-in</h1>
       <p className="muted">For the PiggyBank team. Cardholders use the Telegram bot.</p>
-      {sp.ended && <p className="alert">Your session ended. Sign in again.</p>}
+      {sp.ended && <p className="alert is-info">Your session ended. Sign in again.</p>}
       <SignInForm next={next} />
     </main>
   );

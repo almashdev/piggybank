@@ -27,6 +27,8 @@ import { appLink, isAccountLink } from '@/features/card/links';
 import { purgeBotFiles, syncBotProfile } from './bot';
 import { makeSignedCopies } from './esign';
 import { statusChannel, statusProbe } from './status-checks';
+import { watchPages } from './page-watch';
+import { allFailed, didWork, type Outcome } from './send-outcome';
 import { channelHealth, publishDue, pullInbox, pullMetrics, refreshTokens, socialTick } from './social';
 
 // The minute tick: the Node server runs it from its own timer (src/instrumentation.ts); /api/tick runs it on demand. Each
@@ -39,23 +41,29 @@ export async function sendTelegramQueue(limit = 20): Promise<number> {
   const tg = telegram(), origin = env.origin();
   // a page of the account opens inside Telegram, signed in; that needs https and a private chat
   const link = (text: string, path: string, chat: number) => (isAccountLink(path) && chat > 0 && origin.startsWith('https://') ? { text, app: appLink(origin, path) } : { text, url: `${origin}${path}` });
+  const out: Outcome[] = [];
   for (const m of due) {
     // link buttons carry a path on this site; callback buttons carry a single-use nonce made by the database
     const buttons = m.buttons?.map((row) => row.map((b) => (b.url ? link(b.text, b.url, m.chat_id) : { text: b.text, data: b.data ?? '' })));
     const r = await tg.sendMessage(m.chat_id, m.body, { ...(buttons?.length ? { buttons } : {}), ...(m.edit ? { editMessageId: m.edit } : {}), ...(m.reply_to ? { replyTo: m.reply_to } : {}) });
     await call('tg_outbox_done', { p_id: m.id, p_ok: r.ok, p_tg_message_id: r.messageId ?? null, p_error: r.error ?? null });
+    out.push({ ok: r.ok, error: r.error, own: /^(blocked|refused):|chat not found|deactivated/i.test(r.error ?? '') });
   }
-  return due.length;
+  allFailed('Telegram', out);
+  return out.filter((r) => r.ok).length;
 }
 
 async function sendEmailQueue(): Promise<number> {
   const due = await call<Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; from_address: string | null; from_name: string | null }>>('email_due', { p_limit: 20 });
+  const out: Outcome[] = [];
   for (const m of due) {
     const r = await sendMail({ from: licenseeFrom(m.from_name, m.from_address) ?? env.emailFrom(), to: m.to_address, subject: m.subject, html: m.html, text: m.body_text,
       headers: m.category === 'marketing' ? unsubscribeHeaders(unsubUrl(m.to_address)) : undefined });
     await call('email_done', { p_id: m.id, p_ok: r.ok, p_provider: r.ok && r.provider !== 'fake' ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
+    out.push(r);
   }
-  return due.length;
+  allFailed('Email', out);
+  return out.filter((r) => r.ok).length;
 }
 
 /** Staff alerts by email (the to-do, the push and the bot message are made by the database with it). */
@@ -126,11 +134,14 @@ async function sendPush(): Promise<number> {
   const sender = push();
   if (!sender) return 0;
   const due = await call<Array<{ id: number; endpoint: string }>>('push_due', { p_limit: 50 });
+  const out: Outcome[] = [];
   for (const n of due) {
     const r = await sender.send(n.endpoint);
     await call('push_done', { p_id: n.id, p_ok: r.ok, p_gone: r.gone === true });
+    out.push({ ok: r.ok, error: r.error, own: r.gone === true });
   }
-  return due.length;
+  allFailed('Browser alerts', out);
+  return out.filter((r) => r.ok).length;
 }
 /** Phone alerts of the native app: up to 50 due alerts each through Firebase, the outcomes recorded (a removed app forgets its phone). Without the Firebase key the queue waits. */
 async function sendNativePush(): Promise<number> {
@@ -227,6 +238,8 @@ const JOBS: Job[] = [
   { name: 'social_tokens', every: 1440, run: refreshTokens },
   { name: 'digests', every: 60, run: sendDigests },
   { name: 'reminders', every: 5, run: sendReminders },
+  { name: 'waiting', every: 5, run: () => call('waiting_sweep') },   // people who wait for an answer (0120)
+  { name: 'page_watch', every: 60, run: watchPages },
   { name: 'email_changes', every: 5, run: finishEmailChanges },
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'usage', every: 5, run: () => call('job_usage') },
@@ -272,12 +285,12 @@ export async function runTick(now = new Date(), all = false): Promise<Array<{ na
     // the jobs of every N minutes each have a minute of their own, so they do not all start together
     if (!all && (minute - spreadOf(j.name, j.every, 'piggybank')) % j.every !== 0) continue;
     const t = Date.now();
-    let ok = true, error: string | undefined;
-    try { await j.run(now, all); } catch (e) { ok = false; error = (e as Error).message.slice(0, 300); }
+    let ok = true, error: string | undefined, did: number | null = null;
+    try { did = didWork(await j.run(now, all)); } catch (e) { ok = false; error = (e as Error).message.slice(0, 300); }
     const ms = Date.now() - t;
     out.push({ name: j.name, ok, ms, error });
     try {
-      const r = await call<{ alert: string | null }>('job_record', { p_job: j.name, p_ok: ok, p_ms: ms, p_error: error ?? null });
+      const r = await call<{ alert: string | null }>('job_record', { p_job: j.name, p_ok: ok, p_ms: ms, p_error: error ?? null, p_did: did });
       const stamp = now.toISOString().slice(0, 13);
       if (r.alert === 'failed') await queueAdmins(j.name === 'health' ? 'staff_site_alert' : 'staff_job_failed', { job: j.name, error, note: error }, `job:${j.name}:${stamp}`);
       if (r.alert === 'recovered' && j.name === 'health') await queueAdmins('staff_site_recovered', {}, `ok:${j.name}:${stamp}`);

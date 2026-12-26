@@ -5,9 +5,15 @@ import { useAuth } from '../../auth';
 import { declineWord } from '../../admin-form';
 import { label, pts, when, usd } from '../../staff';
 import { Bubble, DoForm, Page, Section, Status, Tap, useGo } from './kit';
+import { PersonOnly } from './PersonOnly';
 import { DataCheckBlock, type CheckIssue } from './DataCheckBlock';
 
-interface D { cardholder: { id: string; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; delete_due_at?: string | null; erased_at?: string | null; blockers?: string[] | null; terms_accepted: string | null }; lead_id: string | null; data_checks?: CheckIssue[];
+// where a reply arrives: the same words as the site (src/features/portal/reply-note.ts)
+const REACH = {
+  email: 'Your reply is saved here and sent by email.', telegram: 'Your reply is saved here and sent by Telegram: no email reaches this person.',
+  off: 'Your reply is saved in their account only: they switched these messages off.', none: 'Your reply is saved in their account only: no email or Telegram reaches this person.'
+} as const;
+interface D { cardholder: { id: string; person_only?: boolean; reach?: keyof typeof REACH; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; delete_due_at?: string | null; erased_at?: string | null; blockers?: string[] | null; terms_accepted: string | null }; lead_id: string | null; data_checks?: CheckIssue[];
   messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; by: string | null }> }
 interface H { id: string; tier: string; tier_source: string; paid_until: string | null; balance_cents: number; pending_cents: number; points_available: number; points_pending: number; points_hold: string | null; restricted_case: string | null; spend_90d_cents: number;
   cards: Array<{ id: string; kind: string; label: string; status: string; frozen_by: string | null; spent_today: number }>;
@@ -31,12 +37,13 @@ export function StaffCardholdersItem({ id }: { id: string }) {
         const c = d.cardholder;
         return (<>
           <H1>{c.email ?? 'Telegram cardholder'}</H1>
-          <P quiet>{`Status ${label(c.status).toLowerCase()} · joined ${when(c.created_at)} · last sign-in ${when(c.last_sign_in_at) || 'never'} · terms ${c.terms_accepted ?? 'not accepted'}. Your reply is saved here and emailed in the PiggyBank theme.`}</P>
+          <P quiet>{`Status ${label(c.status).toLowerCase()} · joined ${when(c.created_at)} · last sign-in ${when(c.last_sign_in_at) || 'never'} · terms ${c.terms_accepted ?? 'not accepted'}. ${REACH[c.reach ?? 'email']}`}</P>
           <DataCheckBlock issues={d.data_checks} subject="cardholder" id={id} onDone={reload} />
           {d.lead_id ? <Button title="Open their lead" kind="quiet" onPress={() => go(`/staff/leads/${d.lead_id}`)} /> : null}
           {c.erased_at ? <Note kind="ok">{`This account was deleted on ${when(c.erased_at)}. Only its money records are left.`}</Note> : c.delete_due_at ? <Note kind="warn">{`Everything personal is erased on ${when(c.delete_due_at)}, by itself.${c.blockers?.length ? ` It waits for: ${c.blockers.join(' ')}` : ' Nothing is in the way.'}`}</Note> : null}
           {d.messages.map((m) => <Bubble key={m.id} out={m.direction === 'out'} body={m.body} meta={`${m.direction === 'in' ? 'Cardholder' : m.by ?? 'Team'} · ${when(m.at)}`} />)}
           {c.status === 'active' ? <Section title="Reply"><DoForm via="act" name="cardholder_reply" set={{ id }} fields={[{ name: 'body', label: 'Reply', kind: 'long', required: true, max: 4000 }]} submit="Send reply" done="Sent." onDone={reload} /></Section> : null}
+          {!c.erased_at ? <Section title="Who writes to them"><PersonOnly kind="cardholder" id={id} on={!!c.person_only} onDone={reload} /></Section> : null}
           {h ? <Section title="Card account">
             <P>{`${label(h.tier)} (${label(h.tier_source).toLowerCase()}${h.paid_until ? `, paid until ${when(h.paid_until)}` : ''}) · balance ${usd(h.balance_cents)} · pending ${usd(h.pending_cents)} · points ${pts(h.points_available)} (+${pts(h.points_pending)} pending) · 90-day spend ${usd(h.spend_90d_cents)}`}</P>
             {h.restricted_case ? <><Note kind="warn">Restricted by a case.</Note><Button title="Open the case" kind="quiet" onPress={() => go(`/staff/cases?id=${h.restricted_case}`)} /></> : null}

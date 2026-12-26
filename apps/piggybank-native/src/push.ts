@@ -14,6 +14,8 @@ export async function prepareAlerts(): Promise<void> {
   Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: true }) });
   // the server names this channel in every message (channel_id): without it Android files the alert under "Miscellaneous"
   if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('alerts', { name: 'Card and account alerts', description: 'Payments, top-ups, replies and security', importance: Notifications.AndroidImportance.HIGH, lightColor: '#FF4FA3', lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE });
+  // alerts that can wait (points, news): in the list, without a sound, at any hour (src/server/mobile-push.ts hushed)
+  if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('quiet', { name: 'News and points', description: 'They arrive without a sound', importance: Notifications.AndroidImportance.LOW, lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE });
   for (const c of CATEGORIES) await Notifications.setNotificationCategoryAsync(c.id, c.actions.map((a) => ({ identifier: a.id, buttonTitle: a.title, options: { opensAppToForeground: a.opens, isDestructive: a.danger, isAuthenticationRequired: false } })));
 }
 async function fcmToken(): Promise<string> {

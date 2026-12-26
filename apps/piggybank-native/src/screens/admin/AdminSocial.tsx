@@ -29,7 +29,7 @@ const VIEWS: Array<[string, string]> = [['queue', 'Approval queue'], ['plan', 'M
 const left = (m: number) => (m < 0 ? `overdue by ${Math.abs(m) >= 60 ? `${Math.floor(Math.abs(m) / 60)} h ${Math.abs(m) % 60} min` : `${Math.abs(m)} min`}` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min left` : `${m} min left`);
 type Fl = { title: string; options: Array<[string, string]>; value: string; onChange: (v: string) => void };
 const head = (hint: string): Block => ({ id: 'intro', node: <Section title="Social" hint={hint} /> });
-const PURPOSE = 'The monthly calendar, approval per post and per channel, publishing to X, Telegram, Instagram, Facebook, Threads and TikTok, paid requests and results. Nothing posts without an approval of its exact text.';
+const PURPOSE = 'The posting calendar. Nothing posts without an approval of its exact text.';
 
 export function AdminSocial() {
   const [view, setView] = useState('queue'), [status, setStatus] = useState('open'), [inbox, setInbox] = useState('open');

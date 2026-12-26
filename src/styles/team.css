@@ -32,7 +32,7 @@
 @media (max-width: 59.99rem) { .portal { grid-template-rows: auto 1fr; } }
 /* the kit's search and bug report controls, in this frame */
 .menu__tools .btn { white-space: nowrap; overflow-wrap: normal; } .menu__tools .btn svg { width: 1.125rem; height: 1.125rem; flex: none; } .portal dialog.aksr { --soft: var(--ink-3); --brand: var(--pink); --muted: var(--text-2); }
-@media (min-width: 60rem) { .side__top { flex-direction: column; align-items: stretch; gap: var(--s-3); } .side__top .aksr-btn { width: 100%; justify-content: flex-start; padding: 0 var(--s-3); border-radius: 10px; } .side__top .aksr-btn__kbd { margin-left: auto; } }
+@media (min-width: 60rem) { .side__top { flex-direction: column; align-items: stretch; gap: var(--s-3); } .side__top .aksr-btn { width: 100%; justify-content: flex-start; padding: 0 var(--s-3); border-radius: 10px; } .side__top .aksr-btn__label, .side__top .aksr-btn__kbd { display: inline; } .side__top .aksr-btn__kbd { margin-left: auto; } }
 
 /* ---- words and small groups */
 .main h2 { font-size: 1.375rem; } .main :is(h2, .panel, .scroll) + h2 { margin-top: var(--s-6); } .main p.hint { margin-bottom: var(--s-3); } .main .tbl p.hint, .main .panel > p.hint:last-child { margin-bottom: 0; }

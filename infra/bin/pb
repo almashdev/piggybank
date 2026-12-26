@@ -19,7 +19,7 @@
 #   pb backup restore-test <slug> [--keep] [--file F --manifest M]
 #   pb backup restore <slug> <stamp> --identity <file> | --local [--yes]
 #   pb backup restore-files <slug> --yes [--day YYYY-MM-DD] [--local <stamp>]
-#   pb backup configure | files | config | wal-push | base | pitr-test | report
+#   pb backup configure | configure-second | second | files | config | wal-push | base | pitr-test | report
 #   pb deploy <slug> <image.tar.zst> [--bundle <dir>]  (spec 8.2)
 #   pb rollback <slug>
 #   pb report                                memory, CPU, disk, connections, top queries (spec 1.5)

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
+import { fit } from '@almash/kit/select/match';
 import { HIT, radius, space, type, useTheme } from './theme';
 import { Button, Field, Pressy, Row, Sheet } from './ui';
 import { Icon } from '../icons';
@@ -15,14 +16,14 @@ export function PickField({ label: name, value, options, onChange, placeholder =
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const cur = options.find(([v]) => v === value), now = cur ? said(cur) : placeholder;
-  const shown = q ? options.filter(([v, l]) => `${v} ${l}`.toLowerCase().includes(q.toLowerCase())) : options;
+  const shown = fit(options, q, ([v, l]) => (v === l ? said([v, l]) : `${l} ${v}`));
   const close = () => { setOpen(false); setQ(''); };
   return (
     <View style={{ gap: space.xs }}>
       <Text style={{ fontSize: type.small, fontWeight: '600', color: c.text2 }}>{name}</Text>
       <Box label={`${name}: ${now}`} text={now} onPress={() => setOpen(true)} />
       <Sheet open={open} onClose={close} title={name}>
-        {options.length > 12 ? <Field label="Search" value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" /> : null}
+        {options.length > 5 ? <Field label="Search" value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" /> : null}
         <FlatList scrollEnabled={false} data={shown} keyExtractor={([v]) => v || 'none'} initialNumToRender={40} renderItem={({ item: [v, l] }) => <Row title={said([v, l])} trailing={v === value ? 'Chosen' : undefined} onPress={() => { onChange(v); close(); }} />} />
       </Sheet>
     </View>

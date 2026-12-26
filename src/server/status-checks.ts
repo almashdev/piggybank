@@ -19,7 +19,7 @@ export const emailOk = (e: Facts['email']): boolean => e.late === 0 && !(e.faile
 
 const timed = async (fn: () => Promise<boolean>): Promise<Check> => { const t = Date.now(); try { return { ok: await fn(), ms: Date.now() - t }; } catch { return { ok: false, ms: Date.now() - t }; } };
 /** This server's own address: the public one in production, so the check goes through the front door like a visitor. */
-const self = (): string => (env.fake() || !env.origin().startsWith('https://') ? `http://127.0.0.1:${process.env.PORT ?? 3000}` : env.origin());
+export const self = (): string => (env.fake() || !env.origin().startsWith('https://') ? `http://127.0.0.1:${process.env.PORT ?? 3000}` : env.origin());
 
 /** `now`: the top-up networks are checked every five minutes, everything else every minute. */
 export async function statusProbe(now = new Date(), all = false): Promise<number> {
