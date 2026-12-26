@@ -68,3 +68,5 @@ export function filterBlocks(blocks: Block[], q: string): Block[] {
   }
   return out;
 }
+/** The least width of each column of a table: its longest word at this size (the first column is bold), and the room at both sides. */
+export const columnWidths = (rows: string[][], size: number, pad: number): number[] => (rows[0] ?? []).map((_, j) => Math.ceil(Math.max(0, ...rows.flatMap((r) => (r[j] ?? '').split(/\s+/).map((x) => x.length))) * size * (j ? 0.55 : 0.6)) + pad * 2);

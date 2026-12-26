@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Text, View, useWindowDimensions } from 'react-native';
 import { HIT, motion, radius, space, type, useTheme } from '../../ui/theme';
 import { Card, H2, P, Pressy } from '../../ui/ui';
-import type { BoardSection, BoardStat } from '../../blocks';
+import { columnWidths, type BoardSection, type BoardStat } from '../../blocks';
 import { Icon } from '../../icons';
 import { Inline } from './Inline';
 import { useOpen } from './store';
@@ -77,8 +77,9 @@ export function Table({ head, rows }: { head: string[]; rows: string[][] }) {
   const { fontScale } = useWindowDimensions();
   const [w, setW] = useState(0);
   const line = (i: number) => ({ borderTopWidth: i ? 1 : 0, borderColor: c.line });
-  // with large text on a narrow screen the columns get too thin for their words: each row then becomes a short list
-  const list = w > 0 && w / head.length / fontScale < 70;
+  // every column is at least as wide as its longest word. When they do not fit side by side (a narrow screen, large text) each row becomes a short list
+  const need = columnWidths([head, ...rows], type.small * fontScale, space.s);
+  const list = w > 0 && (w / head.length / fontScale < 70 || need.reduce((a, b) => a + b, 0) > w);
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.inner, overflow: 'hidden' }}>
       {list ? rows.map((r, i) => (
@@ -88,7 +89,7 @@ export function Table({ head, rows }: { head: string[]; rows: string[][] }) {
         </View>
       )) : [head, ...rows].map((r, i) => (
         <View key={i} style={{ flexDirection: 'row', backgroundColor: i === 0 ? c.surface : 'transparent', ...line(i) }}>
-          {r.map((cell, j) => <Text key={j} style={{ flex: 1, padding: space.s, color: i === 0 ? c.text2 : c.text, fontSize: type.small, fontWeight: i === 0 || j === 0 ? '700' : '400' }}>{cell}</Text>)}
+          {r.map((cell, j) => <Text key={j} style={{ flexBasis: need[j], flexGrow: 1, flexShrink: 1, padding: space.s, color: i === 0 ? c.text2 : c.text, fontSize: type.small, fontWeight: i === 0 || j === 0 ? '700' : '400' }}>{cell}</Text>)}
         </View>
       ))}
     </View>

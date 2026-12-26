@@ -8,6 +8,10 @@ export const when = (iso: unknown): string => {
 };
 export const day = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: T, month: 'short', day: 'numeric', year: 'numeric' }) : '');
 export const label = (s: string | null | undefined): string => (s ? s.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : '');
+/** A date with no time ("2026-12-23") as the site writes it. */
+export const dueDay = (d: string): string => day(`${d.slice(0, 10)}T12:00:00Z`);
+/** The start of a message for a list: the server sends at most `max` letters, so a full one was cut and ends at a whole word. */
+export const cutLine = (s: string | null | undefined, max: number): string | undefined => (!s ? undefined : s.length < max ? s : `${s.replace(/\s+\S*$/, '')}...`);
 export const usd = (cents: number | string | null | undefined): string => {
   const c = Number(cents ?? 0);
   return `${c < 0 ? '-' : ''}$${(Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -62,6 +66,7 @@ export function routeFor(url: string | null | undefined): { name: string; params
   const open = seg[1] === 'inbox' && !seg[2] ? /^(telegram|chat|support):([0-9a-f-]{1,40})$/.exec(q.open ?? '') : null;
   if (open) return open[1] === 'telegram' ? { name: 'StaffInboxItem', params: { chat: open[2]! } } : { name: open[1] === 'chat' ? 'StaffChatItem' : 'StaffCardholdersItem', params: { id: open[2]! } };
   if (seg[1] === 'inbox' && q.channel === 'chat') return { name: 'StaffChat', params: {} };
+  if (seg[1] === 'bug-reports' && /^[0-9a-f-]{36}$/.test(q.id ?? '')) return { name: 'StaffBugReport', params: { id: q.id! } };
   const id = seg[2];
   if (id) {
     if (seg[1] === 'leads') return { name: 'StaffLeadsItem', params: { id } };

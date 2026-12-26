@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Card, Field, Note, Pressy, Sheet } from '../../ui/ui';
-import { FIXED_TEXT, radius, space, type, useTheme } from '../../ui/theme';
-import { Icon } from '../../icons';
-import { useAuth } from '../../auth';
+import { radius, space, type, useTheme } from '../../ui/theme';
 import type { ChatMsg } from '../../publicApi';
-import { chatKey, pub, setConsent, useConsent, useOpen, useShell } from './store';
+import { chatKey, pub, setConsent, useConsent, useOpen } from './store';
 
 // What the site wraps round every page: the cookie question (Accept or Decline, asked once), and the chat when the site's chat
-// is on. The question stands in the page, never over it. The chat and the sign-in are buttons in the bar at the top.
+// is on. The question stands in the page, never over it. The chat and the sign-in are buttons in the bar at the top (src/shell.tsx).
 export function ConsentCard() {
   const { c } = useTheme();
   const open = useOpen();
@@ -25,28 +23,12 @@ export function ConsentCard() {
   );
 }
 
-/** The chat while the site's chat is on, and Sign in for a visitor. A signed-in person with the chat off gets no button at all. */
-export const publicRight = { on: () => { const s = useShell(), { customer } = useAuth(); return !!s?.chat_on || !customer; }, Buttons: PublicRight };
-function PublicRight() {
-  const { c } = useTheme();
-  const s = useShell();
-  const { customer, askSignIn } = useAuth();
-  const [chat, setChat] = useState(false);
-  return (
-    <>
-      {s?.chat_on ? <Pressy label="Chat with us" onPress={() => setChat(true)}><View style={{ width: 40, alignItems: 'center' }}><Icon name="chat" size={24} color={c.ink} /></View></Pressy> : null}
-      {customer ? null : <Pressy label="Sign in" onPress={() => askSignIn('customer')}><View style={{ minHeight: 36, paddingHorizontal: space.l, justifyContent: 'center', borderRadius: 999, backgroundColor: c.ink }}><Text maxFontSizeMultiplier={FIXED_TEXT} style={{ color: c.onInk, fontSize: 14, fontWeight: '800' }}>Sign in</Text></View></Pressy>}
-      {chat && s ? <Chat greeting={s.chat_greeting} onClose={() => setChat(false)} /> : null}
-    </>
-  );
-}
-
 const WHO: Record<ChatMsg['sender'], string> = { visitor: 'You', staff: 'PiggyBank team', ai: 'PiggyBank assistant (automatic)', system: 'PiggyBank' };
 function Bubble({ mine, who, text }: { mine?: boolean; who: string; text: string }) {
   const { c } = useTheme();
   return <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '85%', gap: 2, backgroundColor: mine ? c.ink : c.surface, padding: space.m, borderRadius: radius.inner }}><Text style={{ color: mine ? c.onInk : c.text, fontSize: type.body, lineHeight: 22 }}>{text}</Text><Text style={{ color: mine ? c.onInk : c.text2, fontSize: type.small }}>{who}</Text></View>;
 }
-function Chat({ greeting, onClose }: { greeting: string; onClose: () => void }) {
+export function Chat({ greeting, onClose }: { greeting: string; onClose: () => void }) {
   const [msgs, setMsgs] = useState<ChatMsg[]>([]); const [text, setText] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const key = useRef<string | null>(null); const last = useRef(0);
   const merge = (inc: ChatMsg[]) => { if (!inc.length) return; setMsgs((old) => { const seen = new Set(old.map((m) => m.id)); return [...old, ...inc.filter((m) => !seen.has(m.id))]; }); last.current = Math.max(last.current, ...inc.map((m) => m.id)); };

@@ -1,4 +1,5 @@
 import { Row } from '../../ui/ui';
+import { networkName } from '../../account';
 import { when, type FieldDef } from '../../admin-form';
 import { useAuth } from '../../auth';
 import { Form, Page, Section, Status, rd } from './kit';
@@ -22,8 +23,8 @@ export function AdminConcierge() {
           <Form fields={[{ key: 'origins', label: 'Allowed origins (space between)', init: b.allowed_origins.join(' ') }]} name="business_save" set={{ id: b.id }} submit="Save origins" reset={false} onDone={reload} />
         </Section>) })),
       { id: 'addr', node: <Section title="Receiving addresses" hint="Typed by the super admin only. This site never holds a key or a seed phrase.">
-        {a.addresses.map((x) => <Row key={x.token + x.network} title={`${x.token} on ${x.network}`} detail={x.address} />)}
+        {a.addresses.map((x) => <Row key={x.token + x.network} title={`${x.token} on ${networkName(x.network)}`} detail={x.address} />)}
         {staff?.role === 'super_admin' ? <Form fields={addr} tier="super" name="pay_address_set" submit="Save address" onDone={reload} /> : null}</Section> },
       ...a.requests.map((r) => ({ id: `r-${r.id}`, find: `${r.offer} ${r.business} ${r.who ?? ''}`, node: <Row title={`${r.offer}, ${r.business}`} detail={`${when(r.created_at)}, from ${r.who ?? ''}${r.pay_amount ? `, to pay ${Number(r.pay_amount).toFixed(6)} ${r.token} on ${r.network}` : ''}`} trailing={r.status} /> })),
-      ...a.payments.map((p) => ({ id: `p-${p.id}`, find: `${p.txid} ${p.token}`, node: <Row title={`${p.amount} ${p.token} on ${p.network}`} detail={`${when(p.at)}, ${p.txid}, ${p.confirmations} confirmations`} trailing={p.status} /> }))]} />;
+      ...a.payments.map((p) => ({ id: `p-${p.id}`, find: `${p.txid} ${p.token}`, node: <Row title={`${p.amount} ${p.token} on ${networkName(p.network)}`} detail={`${when(p.at)}, ${p.txid}, ${p.confirmations} confirmations`} trailing={p.status} /> }))]} />;
 }

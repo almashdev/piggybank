@@ -1,4 +1,4 @@
--- 0107 (REQ-088): the holiday greetings. Money (the points), consent, the postal address, the day's limit.
+-- 0108 (REQ-088): the holiday greetings. Money (the points), consent, the postal address, the day's limit.
 select test.suite('holiday greetings');
 create temp table t_h as select test.mk_staff('HgAdm', 'admin') as adm, test.mk_staff('HgAdm2', 'admin') as adm2, test.mk_staff('HgGro', 'growth') as gro, test.mk_staff('HgSup', 'support') as sup;
 create temp table t_was as select key, value from pb.setting where key in ('postal_address', 'usage_campaign_daily_max', 'usage_email_daily_max', 'greeting_on', 'greeting_points');
@@ -18,6 +18,7 @@ select app._post('hgpost:1', 'adjust', pg_temp.h('g'), 'test', '1', 'Test money'
 insert into pb.staff (email, name, role, password_hash, status) values ('hg-j@example.test', 'HgStaff', 'support', 'scrypt$test', 'active');
 
 -- the switches
+select test.eq('shipped switched off', (select value #>> '{}' from t_was where key = 'greeting_on'), 'false');
 select pg_temp.set('postal_address', '""');
 select test.eq('off until an Admin switches it on', app.greeting_open(pg_temp.at('2030-12-25 12:00')), 'switched off');
 select test.throws('no postal address, no switching on', format($$select app.door(%L, 'admin_do', 'greeting_save', '{"enabled": true, "points": 100}')$$, (select adm from t_h)), 'postal address');

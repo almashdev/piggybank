@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { ActivityIndicator, Alert, Animated, Easing, Image, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type HostInstance, type LayoutChangeEvent, type ScrollViewInstance, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Easing, Image, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type HostInstance, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type TextInputProps } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { NavigationContext, useScrollToTop } from '@react-navigation/native';
+import { ScrollOff, useBarScroll } from '@almash/kit/src/native-app/rn/bar-head.ts';
+import { BarTitle, GlideScroll } from '@almash/kit/src/native-app/rn/bar-title.tsx';
 import { HIT, motion, radius, space, type, useLayout, useTheme } from './theme';
 import { Icon, type IconName } from '../icons';
 import { Cover } from './cover';
@@ -124,10 +126,14 @@ export function Screen({ children, scroll = true, pad = true, talk = false }: { 
   const box = useRef<HostInstance>(null), list = useRef<ScrollViewInstance>(null);
   const kb = useKeyboardPad(box), bottom = useBottomPad();
   const newest = useNewest(list, talk);
-  const inner = { padding: pad ? space.l : 0, paddingBottom: (pad ? space.xl : 0) + bottom, gap: space.m, width: '100%' as const, maxWidth: 760, alignSelf: 'center' as const };
+  // the page starts with the large title, and the bar follows it (src/bar.tsx). Under an iPhone's own bar the system keeps both ends clear
+  const { head, under, onY } = useBarScroll(scroll), still = useRef(new Animated.Value(0)).current;
+  const inner = { padding: pad ? space.l : 0, paddingBottom: (pad ? space.xl : 0) + (under ? 0 : bottom), gap: space.m, width: '100%' as const, maxWidth: 760, alignSelf: 'center' as const };
+  const pane = { automaticallyAdjustKeyboardInsets: true, keyboardDismissMode: 'interactive' as const, style: { flex: 1 }, keyboardShouldPersistTaps: 'handled' as const, scrollEventThrottle: 16, ...newest, onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => { newest.onScroll?.(e); onY(e.nativeEvent.contentOffset.y); } };
+  const body = <ScrollOff.Provider value>{head ? <View style={{ width: '100%', maxWidth: 760, alignSelf: 'center' }}><BarTitle /></View> : null}<View style={inner}>{children}</View></ScrollOff.Provider>;
   return (
     <View ref={box} collapsable={false} style={{ flex: 1, backgroundColor: c.bg, paddingBottom: Platform.OS === 'android' ? kb : 0 }}>
-      {scroll ? <ScrollView ref={list} automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive" style={{ flex: 1 }} contentContainerStyle={inner} keyboardShouldPersistTaps="handled" {...newest}>{children}</ScrollView> : <View style={[{ flex: 1 }, inner]}>{children}</View>}
+      {!scroll ? <View style={[{ flex: 1 }, inner]}>{children}</View> : under ? <GlideScroll {...{ ref: list }} {...pane} contentInsetAdjustmentBehavior="automatic" bounces={false} shift={still}>{body}</GlideScroll> : <ScrollView ref={list} {...pane}>{body}</ScrollView>}
       <ToTop target={list} />
     </View>
   );
@@ -142,7 +148,7 @@ export const soft = (t: ReactNode): ReactNode => (typeof t === 'string' ? t.repl
 export function H1({ children }: { children: ReactNode }) {
   const { c } = useTheme();
   const bar = useContext(HeaderTitle);
-  if (typeof children === 'string' && children === bar) return null;
+  if (typeof children === 'string' && children === bar && children.length <= 18) return null;   // a longer one is cut short in the bar
   return <Text accessibilityRole="header" style={{ fontSize: type.h1, fontWeight: '800', color: c.text }}>{soft(children)}</Text>;
 }
 export function H2({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" style={{ fontSize: type.h2, fontWeight: '700', color: c.text }}>{soft(children)}</Text>; }
@@ -224,7 +230,7 @@ export function Sheet({ open, onClose, title, children, foot, talk }: { open: bo
   usePullHold(open);
   return (
     <Modal visible={open} transparent statusBarTranslucent navigationBarTranslucent animationType="slide" onRequestClose={onClose} supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']}>
-      {open ? <SheetBody onClose={onClose} title={title} foot={foot} talk={talk}>{children}</SheetBody> : null}
+      {open ? <ScrollOff.Provider value><SheetBody onClose={onClose} title={title} foot={foot} talk={talk}>{children}</SheetBody></ScrollOff.Provider> : null}
     </Modal>
   );
 }

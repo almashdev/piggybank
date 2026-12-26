@@ -18721,10 +18721,6 @@
    ]
   }
  },
- "POST /staff/read {\"tier\":\"admin\",\"name\":\"bugs\",\"p\":{}}": {
-  "ok": true,
-  "data": []
- },
  "POST /admin/investors {}": {
   "ok": true,
   "data": {
@@ -21034,5 +21030,302 @@
    "legal_entity": null,
    "tax_included": false
   }
+ },
+ "POST /investor/read {\"slug\":\"forecast\"}": {
+  "ok": true,
+  "data": {
+   "title": "Financial forecast, template",
+   "blocks": [
+    {
+     "t": "text",
+     "lead": true,
+     "text": "The lines and the sums of the forecast. Known prices are filled in. Every other cell says to confirm until a real number is agreed."
+    },
+    {
+     "t": "text",
+     "muted": true,
+     "text": "As of 25 December 2026. \"To confirm\" marks a number nobody has confirmed yet."
+    },
+    {
+     "t": "heading",
+     "level": 2,
+     "text": "Known prices"
+    },
+    {
+     "t": "table",
+     "head": [
+      "Item",
+      "Value"
+     ],
+     "rows": [
+      [
+       "Fee on a top-up",
+       "4 percent"
+      ],
+      [
+       "Truffle",
+       "$99 a year"
+      ],
+      [
+       "Vault",
+       "$799 once, with 12 months"
+      ],
+      [
+       "Physical replacement card",
+       "$15"
+      ],
+      [
+       "Cost of one point when used as balance",
+       "$0.005"
+      ]
+     ]
+    },
+    {
+     "t": "heading",
+     "level": 2,
+     "text": "Numbers to agree"
+    },
+    {
+     "t": "table",
+     "head": [
+      "Input",
+      "Month 1",
+      "Month 12",
+      "Month 24"
+     ],
+     "rows": [
+      [
+       "New cardholders in the month",
+       "to confirm",
+       "to confirm",
+       "to confirm"
+      ],
+      [
+       "Active cardholders",
+       "to confirm",
+       "to confirm",
+       "to confirm"
+      ],
+      [
+       "Average top-up per active cardholder",
+       "to confirm",
+       "to confirm",
+       "to confirm"
+      ],
+      [
+       "Share on Truffle",
+       "to confirm",
+       "to confirm",
+       "to confirm"
+      ],
+      [
+       "Vault cards sold",
+       "to confirm",
+       "to confirm",
+       "to confirm"
+      ],
+      [
+       "Concierge orders",
+       "to confirm",
+       "to confirm",
+       "to confirm"
+      ],
+      [
+       "Average margin on an order",
+       "to confirm",
+       "to confirm",
+       "to confirm"
+      ],
+      [
+       "Licensees",
+       "to confirm",
+       "to confirm",
+       "to confirm"
+      ],
+      [
+       "Monthly licence",
+       "to confirm",
+       "to confirm",
+       "to confirm"
+      ]
+     ]
+    },
+    {
+     "t": "heading",
+     "level": 2,
+     "text": "Income, line by line"
+    },
+    {
+     "t": "table",
+     "head": [
+      "Line",
+      "How it is worked out"
+     ],
+     "rows": [
+      [
+       "Top-up fees",
+       "Active cardholders x average top-up x 4 percent"
+      ],
+      [
+       "Paid tiers",
+       "New Truffle x $99 + Vault sold x $799"
+      ],
+      [
+       "Concierge margin",
+       "Orders x average margin"
+      ],
+      [
+       "Licences",
+       "Licensees x monthly licence"
+      ],
+      [
+       "Interchange share",
+       "Settled spend x the issuer's share (to confirm)"
+      ]
+     ]
+    },
+    {
+     "t": "heading",
+     "level": 2,
+     "text": "Costs, line by line"
+    },
+    {
+     "t": "table",
+     "head": [
+      "Line",
+      "How it is worked out"
+     ],
+     "rows": [
+      [
+       "Points",
+       "Settled spend x points per dollar x $0.005, by tier"
+      ],
+      [
+       "Referral earnings",
+       "Settled spend of referred people x 0.25, 0.40 or 0.60 percent, by tier"
+      ],
+      [
+       "Issuer costs",
+       "Per card, per payment and per month: to confirm"
+      ],
+      [
+       "Checks on deposits",
+       "Deposits x price per check: to confirm"
+      ],
+      [
+       "Servers, email and tools",
+       "to confirm"
+      ],
+      [
+       "People",
+       "to confirm"
+      ],
+      [
+       "Marketing",
+       "to confirm"
+      ]
+     ]
+    },
+    {
+     "t": "heading",
+     "level": 2,
+     "text": "The first test"
+    },
+    {
+     "t": "text",
+     "text": "At the prices above, a Vault cardholder who spends one dollar costs up to 2 cents in points and up to 0.6 cents in referral earnings, against 4 cents of fee on the dollar topped up, before the issuer's costs. The plan holds only if the issuer's cost per dollar is below what is left. That cost is to confirm."
+    }
+   ]
+  }
+ },
+ "POST /staff/read {\"tier\":\"staff\",\"name\":\"alert_opened\",\"p\":{}}": {
+  "ok": true,
+  "data": 0
+ },
+ "POST /staff/read {\"tier\":\"staff\",\"name\":\"live_map\",\"p\":{}}": {
+  "ok": true,
+  "data": {
+   "live_now": 6,
+   "today": 41,
+   "pins": [
+    {
+     "lat": 43.7,
+     "lng": -79.4,
+     "city": "Toronto",
+     "country": "CA",
+     "live": true,
+     "level": "hot",
+     "at": "2026-12-25T06:52:00Z"
+    },
+    {
+     "lat": 49.3,
+     "lng": -123.1,
+     "city": "Vancouver",
+     "country": "CA",
+     "live": true,
+     "level": "cold",
+     "at": "2026-12-25T06:52:00Z"
+    },
+    {
+     "lat": 51.5,
+     "lng": -0.1,
+     "city": "London",
+     "country": "GB",
+     "live": true,
+     "level": "warm",
+     "at": "2026-12-25T06:52:00Z"
+    },
+    {
+     "lat": 6.5,
+     "lng": 3.4,
+     "city": "Lagos",
+     "country": "NG",
+     "live": true,
+     "level": "cold",
+     "at": "2026-12-25T06:52:00Z"
+    },
+    {
+     "lat": 25.2,
+     "lng": 55.3,
+     "city": "Dubai",
+     "country": "AE",
+     "live": true,
+     "level": "warm",
+     "at": "2026-12-25T06:52:00Z"
+    },
+    {
+     "lat": 1.35,
+     "lng": 103.8,
+     "city": "Singapore",
+     "country": "SG",
+     "live": true,
+     "level": "cold",
+     "at": "2026-12-25T06:52:00Z"
+    }
+   ]
+  }
+ },
+ "POST /staff/bug-reports {}": {
+  "ok": true,
+  "data": {
+   "reports": [
+    {
+     "id": "00000000-0000-4000-8000-00000000b061",
+     "number": "BR-1",
+     "status": "new",
+     "severity": "annoying",
+     "page_path": "/staff/leads",
+     "happened": "The filter on Leads does not stay after I open a lead.",
+     "created_at": "2026-12-20T15:04:00+00:00",
+     "fixed_in": null,
+     "screenshot_count": 1,
+     "reporter": null
+    }
+   ]
+  }
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"bugs\",\"p\":{}}": {
+  "ok": true,
+  "data": []
  }
 }

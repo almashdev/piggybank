@@ -1,4 +1,5 @@
 import { Row } from '../../ui/ui';
+import { networkName } from '../../account';
 import { when, type FieldDef } from '../../admin-form';
 import { Act, Form, Page, Section, Status, Tiles, rd } from './kit';
 
@@ -30,7 +31,7 @@ export function AdminSeo() {
       ...(s.missing ?? []).map((m) => ({ id: `m-${m.key}`, find: `${m.title} ${m.subject ?? ''}`, node: <Row title={m.title} detail={`${m.note}${m.subject ? ` Subject: ${m.subject}. Ask for: ${(m.labels ?? []).join(', ')}.` : ''}`} /> })),
       ...s.facts.map((f) => ({ id: `f-${f.id}`, find: `${f.subject} ${f.label} ${f.value}`, node: <Section title={`${f.label}: ${f.value}`} hint={`${f.subject}. ${f.source}, ${f.as_of}`}><Act title="Remove" name="seo_fact_delete" p={{ id: f.id }} confirm="Remove this fact?" onDone={reload} /></Section> })),
       ...s.coins.map((c) => ({ id: `c-${c.slug}`, find: `${c.symbol} ${c.name}`, node: <Section title={`${c.symbol} (${c.name})`} hint="Accepted by the card"><Status s={c.accepted ? 'active' : 'off'} /><Act title={c.accepted ? 'Switch off' : 'Switch on'} name="seo_term_set" p={{ kind: 'coin', slug: c.slug, on: !c.accepted }} onDone={reload} /></Section> })),
-      ...s.pairs.map((x) => ({ id: `p-${x.coin}/${x.network}`, find: `${x.coin} ${x.network}`, node: <Section title={`${x.coin.toUpperCase()} on ${x.network}`} hint="Coin and network route"><Status s={x.accepted ? 'active' : 'off'} /><Act title={x.accepted ? 'Switch off' : 'Switch on'} name="seo_term_set" p={{ kind: 'pair', slug: x.coin, network: x.network, on: !x.accepted }} onDone={reload} /></Section> })),
+      ...s.pairs.map((x) => ({ id: `p-${x.coin}/${x.network}`, find: `${x.coin} ${x.network}`, node: <Section title={`${x.coin.toUpperCase()} on ${networkName(x.network)}`} hint="Coin and network route"><Status s={x.accepted ? 'active' : 'off'} /><Act title={x.accepted ? 'Switch off' : 'Switch on'} name="seo_term_set" p={{ kind: 'pair', slug: x.coin, network: x.network, on: !x.accepted }} onDone={reload} /></Section> })),
       { id: 'wallet-new', node: <Section title="Wallets and other cards" hint="A wallet makes top-up guides for every accepted route. A card makes a comparison page that shows only our own numbers."><Form fields={wallet} name="seo_term_set" set={{ on: true }} submit="Add" onDone={reload} /></Section> },
       ...[...s.wallets.map((w) => ({ ...w, k: 'wallet' })), ...s.cards.map((c) => ({ ...c, k: 'card' }))].map((w) => ({ id: `w-${w.k}-${w.slug}`, find: w.name, node: <Section title={`${w.name} (${w.k})`}><Status s={w.listed ? 'active' : 'off'} /><Act title={w.listed ? 'Switch off' : 'Switch on'} name="seo_term_set" p={{ kind: w.k, slug: w.slug, on: !w.listed }} onDone={reload} /></Section> })),
       { id: 'redirect-new', node: <Section title="Redirects"><Form fields={redirect} name="redirect_set" submit="Save redirect" onDone={reload} /></Section> },

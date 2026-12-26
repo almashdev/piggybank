@@ -4,14 +4,16 @@ import fs from 'node:fs'; import http from 'node:http'; import path from 'node:p
 import { fixtures } from './fixtures.mjs';
 const { chromium } = createRequire(path.join(import.meta.dirname, '../../../../'))('playwright');
 const [mode = 'look', ...rest] = process.argv.slice(2), arg = (n, d) => rest.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d;
-const WORK = process.env.RENDER_DIR, S = JSON.parse(fs.readFileSync(process.env.PB_SESSIONS)), OUT = arg('out', path.join(WORK, 'shots')), only = arg('only', '');
+const WORK = process.env.RENDER_DIR, S = process.env.PB_SESSIONS ? JSON.parse(fs.readFileSync(process.env.PB_SESSIONS)) : { base: '', staff: {} }, OUT = arg('out', path.join(WORK, 'shots')), only = arg('only', '');
 // width, height, text size, and what the phone keeps for itself: top, right, bottom, left. duo: folded, open, open and turned,
 // beside another app.
 const SIZES = { se: [375, 667, 1, [20, 0, 0, 0]], phone: [393, 852, 1, [59, 0, 34, 0]], pro: [402, 874, 1, [62, 0, 34, 0]], max: [440, 956, 1, [62, 0, 34, 0]], large: [393, 852, 1.5, [59, 0, 34, 0]], side: [852, 393, 1, [0, 59, 21, 59]], sidese: [667, 375, 1, [0, 0, 0, 0]],
   duo: [466, 678, 1, [0, 84, 34, 0]], duoopen: [951, 669, 1, [0, 84, 34, 0]], duotall: [669, 951, 1, [82, 0, 34, 0]], duobeside: [469, 669, 1, [0, 0, 34, 0]], duolarge: [466, 678, 1.5, [0, 84, 34, 0]], duoopenlarge: [951, 669, 1.5, [0, 84, 34, 0]], duotalllarge: [669, 951, 1.5, [82, 0, 34, 0]],
   ipad: [1024, 1366, 1, [24, 0, 20, 0]], land: [1366, 1024, 1, [24, 0, 20, 0]], split: [678, 1024, 1, [24, 0, 20, 0]], slide: [507, 1366, 1, [24, 0, 20, 0]], ipadlarge: [1024, 1366, 1.5, [24, 0, 20, 0]], fold: [673, 841, 1, [30, 0, 24, 0]] };
 const DUO = ['duo', 'duoopen', 'duotall', 'duobeside'];
-const F = await fixtures(S), id = F.id;
+// the sample build answers by itself: only that needs no server
+if (!S.base && mode !== 'links') { console.error('PB_SESSIONS names the sample server, see README.md'); process.exit(2); }
+const F = S.base ? await fixtures(S) : { id: {}, partner: {} }, id = F.id;
 
 // the app's own files, and /api passed on to the sample server (one test address, so the rate limit is its own)
 const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.png': 'image/png' }, DIST = path.join(WORK, 'dist');
@@ -19,7 +21,7 @@ const srv = http.createServer(async (q, r) => {
   const p = q.url.split('?')[0];
   if (p.startsWith('/api/')) {
     const body = await new Promise((ok) => { const b = []; q.on('data', (d) => b.push(d)); q.on('end', () => ok(Buffer.concat(b))); });
-    const h = { 'content-type': 'application/json', 'cf-connecting-ip': `192.0.2.${10 + Math.floor(Math.random() * 200)}` }; for (const k of ['authorization', 'x-pb-build', 'x-pb-visitor', 'x-pb-install']) if (q.headers[k]) h[k] = q.headers[k];
+    const h = { 'content-type': q.headers['content-type'] ?? 'application/json', 'cf-connecting-ip': `192.0.2.${10 + Math.floor(Math.random() * 200)}` }; for (const k of ['authorization', 'x-pb-build', 'x-pb-visitor', 'x-pb-install', 'idempotency-key']) if (q.headers[k]) h[k] = q.headers[k];
     try { const a = await fetch(S.base + q.url, { method: q.method, headers: h, body: q.method === 'GET' ? undefined : body }); r.writeHead(a.status, { 'content-type': a.headers.get('content-type') ?? 'application/json' }); r.end(Buffer.from(await a.arrayBuffer())); } catch (e) { r.writeHead(502); r.end(String(e)); }
     return;
   }
@@ -33,7 +35,7 @@ const BASE = `http://127.0.0.1:${srv.address().port}`;
 const P = { About: '/about', Careers: '/careers', CareersItem: `/careers/${id.job}`, Compare: '/compare', CompareItem: '/compare/prepaid-card-vs-piggybank', CompareItemRest: '/compare/networks/usdt/bep20-vs-trc20', Contact: '/contact', Crypto: '/crypto', CryptoItemRest: '/crypto/bitcoin', CryptoListItem: '/crypto-list/b', AlternativesItem: '/alternatives/prepaid-card', AlternativesItemRest: '/alternatives/prepaid-card/for/travel',
   Faq: '/faq', Fees: '/fees', Guide: '/guide', Home: '/', HowItWorks: '/how-it-works', In: '/in', InItem: '/in/canada', LegalItem: '/legal/privacy', NotFound: '/nothing-here', Play: '/play', Reviews: '/reviews', Search: '/search', SitePage: '/tiers', Spend: '/spend', SpendItem: '/spend/usdt', SpendItemItem: '/spend/usdt/bep20', SpendItemItemRest: '/spend/usdt/bep20/at/airlines', Status: '/status', TopUpItemItemFromItem: '/top-up/usdt/bep20/from/metamask', Transparency: '/transparency', Unsubscribe: '/unsubscribe' };
 const params = { ...Object.fromEntries(Object.entries(P).map(([k, v]) => [k, { path: v }])), AccountCardsItemReveal: { id: id.card }, AccountConfirm: { t: 'A'.repeat(43) }, AccountInvoicesItem: { id: id.invoice }, AccountTransactionsItem: { id: id.tx }, UpdatesItem: { id: Number(id.update) },
-  StaffCardholdersItem: { id: id.holder }, StaffChatItem: { id: id.chat }, StaffInboxItem: { chat: id.tg }, StaffLeadsItem: { id: id.lead }, StaffAcademyItem: { slug: F.lesson }, InvestorRead: { slug: 'business-plan' }, PartnersItemItem: { code: F.partner.code, secret: F.partner.secret } };
+  StaffCardholdersItem: { id: id.holder }, StaffChatItem: { id: id.chat }, StaffInboxItem: { chat: id.tg }, StaffLeadsItem: { id: id.lead }, StaffAcademyItem: { slug: F.lesson }, StaffBugReport: { id: id.bug }, InvestorRead: { slug: 'business-plan' }, PartnersItemItem: { code: F.partner.code, secret: F.partner.secret } };
 const HOME = { card: ['/account', 'more'], team: ['/staff', 'more'], admin: ['/admin', 'overview'], investor: ['/investor', 'home'], explore: ['/', 'more'] };
 const portalOf = (n) => (/^(Admin)/.test(n) ? 'admin' : /^Staff(?!SignIn)/.test(n) ? 'team' : /^Investor/.test(n) ? 'investor' : /^(Card$|Account|Settings|Support|Updates)/.test(n) ? 'card' : 'explore');
 // screens that need another person's account: a business owner's, and the buyer of the sample invoice
@@ -81,8 +83,9 @@ const layout = (g, tall) => g.evaluate(({ tall, safe }) => {
     if (!scrollsX(e) && (all.r > W - safe.right + 1 || all.l < safe.left - 1) && all.r <= W + 1) say('under the edge the phone keeps', e, ` ${Math.round(all.l)}..${Math.round(all.r)} of ${safe.left}..${W - safe.right}`);
     if (e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && c.display !== 'inline' && !/ellipsis/.test(c.textOverflow) && c.overflowX !== 'visible') say('cut off', e);
     const opens = e.closest('[role=link],a');   // a shortened line is fine where a tap opens all of it
-    if (!opens && !e.dataset.fits && /ellipsis/.test(c.textOverflow) && e.scrollWidth > e.clientWidth + 2) say('shortened', e);
-    if (!opens && c.webkitLineClamp !== 'none' && Number(c.webkitLineClamp) > 0 && e.scrollHeight > e.clientHeight + 4) say('shortened', e);
+    const whole = text.some((x) => x !== e && x.textContent === e.textContent && x.scrollWidth <= x.clientWidth + 2);   // the bar cuts a long title that the page shows in full
+    if (!opens && !whole && !e.dataset.fits && /ellipsis/.test(c.textOverflow) && e.scrollWidth > e.clientWidth + 2) say('shortened', e);
+    if (!opens && !whole && c.webkitLineClamp !== 'none' && Number(c.webkitLineClamp) > 0 && e.scrollHeight > e.clientHeight + 4) say('shortened', e);
     // a word broken in two: the same word on two lines (an address longer than 24 letters has to break, and so does a link)
     if (c.display !== 'inline' && !e.textContent.startsWith('https://')) for (const n of e.childNodes) if (n.nodeType === 3) for (const m of n.textContent.matchAll(/(?<![A-Za-z0-9$.,'%])[A-Za-z0-9$.,'%]{2,24}(?![A-Za-z0-9$.,'%])/g)) { const q = document.createRange(); q.setStart(n, m.index); q.setEnd(n, m.index + m[0].length); const rr = [...q.getClientRects()].filter((x) => x.width > 1); if (rr.length > 1 && Math.abs(rr[0].top - rr[rr.length - 1].top) > 4) { if (/^[0-9a-f]{12,}$/.test(m[0])) continue; say('word broken', e, ` at "${m[0]}"`); break; } }
     // text cut by a box around it that hides what is outside
@@ -127,13 +130,14 @@ async function every(size, each, extra = {}) {
 }
 
 // The calls that only read, as the app makes them (every other POST changes something).
-const READ = /^\/(staff\/(read|learn\/section)|account\/(read|delete\/state|business|concierge|invoice|referral|settings|support\/(log|file)|confirm\/get)|admin\/(academy|accounting|cards\/simulator|deck|emails|investors)|investor\/(home|updates|read)|partner\/page|auth\/options|public\/(shell|search))$/;
+const READ = /^\/(staff\/(read|learn\/section|bug-reports|file)|account\/(read|delete\/state|business|concierge|invoice|referral|settings|support\/(log|file)|confirm\/get)|admin\/(academy|accounting|cards\/simulator|deck|emails|investors)|investor\/(home|updates|read)|partner\/page|auth\/options|public\/(shell|search))$/;
 
 if (mode === 'look') {
   for (const size of arg('size', ['se', 'phone', 'max', 'large', 'side', ...DUO, 'duolarge', 'duoopenlarge', 'ipad', 'land', 'split', 'slide'].join()).split(',')) {
     fs.mkdirSync(path.join(OUT, size, 'first'), { recursive: true }); console.log(size);
-    await every(size, async (g, portal, name) => {
+    await every(size, async (g, portal, name, _name) => {
       if (name === 'UpdatesItem') await g.waitForTimeout(300);
+      if (_name && !(await g.evaluate(() => [...document.querySelectorAll('[aria-label="Back"]')].some((e) => e.checkVisibility())))) note(`${size} ${name}`, ['a page with no way back']);
       note(`${size} ${name}`, [...await layout(g, false), ...g.errs]);
       await g.screenshot({ path: path.join(OUT, size, 'first', `${name}.png`) });   // what a person sees before scrolling
       await tall(g, size); note(`${size} ${name}`, (await layout(g, true)).filter((x) => !/^(small|cut by|wider)/.test(x)));

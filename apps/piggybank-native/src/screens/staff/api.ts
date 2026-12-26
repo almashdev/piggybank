@@ -4,6 +4,9 @@ import { siteBase, staffHttp as c } from '../../session';
 // the Telegram message or the email, the academy, private files and social post media. Same staff token as the door.
 export { siteBase };
 
+/** A bug report of the team; the second line comes with one report, not with the list. */
+export type Bug = { id: string; number: string; status: 'new' | 'triaged' | 'fixed' | 'wont_fix'; severity: 'blocks_work' | 'annoying' | 'cosmetic'; page_path: string; happened: string; created_at: string; fixed_in: string | null; screenshot_count: number; reporter: { id: string; name: string } | null;
+  expected?: string | null; steps?: string | null; context?: Record<string, unknown>; client_logs?: Array<{ at: string; kind: string; msg: string; status?: number }>; admin_notes?: string | null };
 export type Clause = { id: string; title: string; body: string };
 export const staffApi = {
   clauses: () => c.get<{ clauses: Clause[] }>('/staff/agreement/clauses'),
@@ -16,6 +19,10 @@ export const staffApi = {
   attempt: (slug: string, answers: number[]) => c.post<{ correct: number; total: number; score_bps: number; passed: boolean }>('/staff/learn/attempt', { slug, answers }),
   seen: (lesson: string) => c.post<{ ok: boolean }>('/staff/learn/seen', { lesson }),
   file: (kind: 'evidence' | 'social', id: string) => c.post<{ type: string; name: string; base64: string }>('/staff/file', { kind, id }),
+  bugReports: () => c.post<{ reports: Bug[] }>('/staff/bug-reports', {}),
+  bugReport: (id: string) => c.post<Bug>('/staff/bug-reports', { id }),
+  bugSave: (p: { id: string; status: string; note: string; fixed_in: string }) => c.post<unknown>('/staff/bug-reports/save', p),
+  bugPicture: (id: string, n: number) => c.post<{ type: string; base64: string }>('/staff/file', { kind: 'bug', id, n }),
   mediaRemove: (id: string) => c.post<{ done: string }>('/staff/social/media', { id, remove: true })
 };
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Text, View } from 'react-native';
 import type { Answer } from '@almash/kit/native-app/api-core';
+import type { BarSearch } from '@almash/kit/native-app/bar';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Pressy, Screen, Sheet, Skeleton, success } from '../../ui/ui';
 import { radius, space, type, useTheme } from '../../ui/theme';
@@ -169,7 +170,8 @@ type FilterSpec = { value: string; options: Array<[string, string]>; onChange: (
  * A list page: the site's table as rows, with the pull tray (refresh, search, Filter, New), a skeleton, the empty line and
  * the error. `topics` refreshes it when the site's live version moves, like the site's Live component.
  */
-export function StaffList<T>({ title, purpose, load, rows, empty, topics, filter, add, extra, deps = [], onAction, actions = [] }: {
+export function StaffList<T>({ title, purpose, load, rows, empty, topics, filter, add, extra, deps = [], onAction, actions = [], find }: {
+  /** a search of the server in place of the list's own */ find?: BarSearch;
   title: string; purpose: string; load: () => Promise<Answer<T>>; rows: (d: T) => ListRow[]; empty: string; topics?: string[]; filter?: FilterSpec;
   add?: { title: string; fields: FormField[]; name: string; set?: Record<string, unknown>; submit: string; done: string };
   extra?: ReactNode; deps?: unknown[]; actions?: PullAction[]; onAction?: (id: string) => void;
@@ -181,7 +183,7 @@ export function StaffList<T>({ title, purpose, load, rows, empty, topics, filter
   const tray: PullAction[] = [...(add ? [{ id: 'new', label: 'New' }] : []), ...actions];
   return (
     <>
-      <ListScreen load={load} rows={rows} empty={{ title: empty }} deps={[...deps, tick]} actions={tray}
+      <ListScreen find={find} load={load} rows={rows} empty={{ title: empty }} deps={[...deps, tick]} actions={tray}
         onAction={(id) => { if (id === 'new') setSheet('new'); else onAction?.(id); }}
         header={<View style={{ gap: space.m }}><Head title={title} purpose={purpose} />{filter ? <Tabs value={filter.value} options={filter.options} onChange={filter.onChange} /> : null}{extra}</View>} />
       {add ? <Sheet open={sheet === 'new'} onClose={() => setSheet(null)} title={add.title}><DoForm name={add.name} set={add.set} fields={add.fields} submit={add.submit} done={add.done} onDone={() => { bump(); setSheet(null); }} /></Sheet> : null}

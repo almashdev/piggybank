@@ -76,8 +76,8 @@
       "kind": "chapter",
       "title": "Visitors",
       "blurb": "",
-      "body_md": "1. Open **Visitors**. The map shows who is on the site now, today and in the last 7 days. We keep no address and no name.\n2. Under it, choose the days under **Countries** to count visitors and how many opened the bot.\n3. A country that grows is a reason to look at the pages people from there read.",
-      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Visitors</b>. The map shows who is on the site now, today and in the last 7 days. We keep no address and no name.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Under it, choose the days under <b class=\"gd-ui\">Countries</b> to count visitors and how many opened the bot.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">A country that grows is a reason to look at the pages people from there read.</div></li></ol></div>"
+      "body_md": "1. Open **Visitors**. The map shows who is on the site now, today and in the last 7 days. A new visitor shows within a few seconds. We keep no address and no name.\n2. Under it, choose the days under **Countries** to count visitors and how many opened the bot.\n3. A country that grows is a reason to look at the pages people from there read.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Visitors</b>. The map shows who is on the site now, today and in the last 7 days. A new visitor shows within a few seconds. We keep no address and no name.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Under it, choose the days under <b class=\"gd-ui\">Countries</b> to count visitors and how many opened the bot.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">A country that grows is a reason to look at the pages people from there read.</div></li></ol></div>"
     },
     {
       "slug": "agent",

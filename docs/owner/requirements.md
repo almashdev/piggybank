@@ -410,7 +410,7 @@ How to use this file:
 ### REQ-084 Phone app: fixed, native and ready for the stores
 - Status: in progress (merged with PR 79, both phone builds compile; open: the look on real Simulators)
 - Proof: apps/piggybank-native (parity.json lists every page and its screen), src/server/mobile*.ts
-- Test: apps/piggybank-native/src/*.test.ts, src/server/mobile-account.test.ts, the render checks (apps/piggybank-native/scripts/render) at phone, iPad and every iPhone Duo size, kit native-parity-check, native-words-check and native-app-check
+- Test: apps/piggybank-native/src/*.test.ts, src/server/mobile-account.test.ts, the render checks (apps/piggybank-native/scripts/render) at phone, iPad and every iPhone Duo size, .github/workflows/app-opens.yml (the app starts and every screen opens, on every pull request that changes it), kit native-parity-check, native-words-check and native-app-check
 - Asked: Dec 24 2026
 - Owner: "There's a lot of stuff that still looks like it's buggy and has text overlapping. I want very thorough testing of every single business's builds, apps, websites, everything."
 - Rule: every link, tab, alert, sheet and sign-in works; safe areas and keyboard are respected; it works offline; every website page has its screen; the store folder is complete up to the accounts.
@@ -426,8 +426,8 @@ How to use this file:
 - Done when: seen on the iPhone, iPhone Duo and iPad Simulators.
 
 ### REQ-088 A greeting on every holiday, with a small gift (platform REQ-132)
-- Status: in progress (built and off; open: the kit tag kit-v0.83.0, then an Admin switches it on once the brand is live and its postal address is set)
-- Proof: db/migrations/0107_holiday_greetings.sql, src/server/mail.ts queueGreeting, src/server/jobs.ts sendGreetings, src/features/growth/greetings.tsx, the Holiday greetings of the phone app (apps/piggybank-native/src/screens/admin/AdminCampaigns.tsx)
+- Status: in progress (built and off; open: the promotion rules for readers in the UK, the EU and Australia, as no country is stored; then an Admin switches it on once the brand is live and its postal address is set)
+- Proof: db/migrations/0108_holiday_greetings.sql, src/server/mail.ts queueGreeting, src/server/jobs.ts sendGreetings, src/features/growth/greetings.tsx, the Holiday greetings of the phone app (apps/piggybank-native/src/screens/admin/AdminCampaigns.tsx)
 - Test: db/tests/99_holiday_greetings.sql, emails/check.mjs
 - Asked: Dec 25 2026
 - Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." / "Implement that across all businesses and for all holidays."

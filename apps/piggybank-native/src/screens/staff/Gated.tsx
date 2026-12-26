@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { door } from '../../session';
 import { TabStack } from '../../nav';
 import { Screen, Skeleton } from '../../ui/ui';
 import { staffApi } from './api';
 import { setBadges } from '../../badges';
+import { ButtonsCtx, type Buttons } from '../../bar';
 import { alertCue } from './sound';
 import { useLive } from './kit';
 import { StaffAcademy } from './StaffAcademy';
@@ -38,8 +39,11 @@ export function Gated({ children }: { children: ReactNode }) {
   useEffect(() => { void alerts(); }, [alerts]);
   useLive(['alerts'], alerts);
   const Agree = useCallback(() => <StaffAgreement onSigned={check} />, [check]);
+  // while the gate is closed the bar leads nowhere past it: the guide and a bug report stay
+  const all = useContext(ButtonsCtx);
+  const gate = useCallback<Buttons>((at, push) => ({ ...all(at, push), todo: null, alerts: null, search: null }), [all]);
   if (state === 'loading') return <Screen><Skeleton lines={5} /></Screen>;
-  if (state === 'agreement') return <TabStack root={Agree} title="Staff agreement" />;
-  if (state === 'academy') return <TabStack root={StaffAcademy} title="Academy" />;
+  if (state === 'agreement') return <ButtonsCtx.Provider value={gate}><TabStack place="gate" root={Agree} title="Staff agreement" /></ButtonsCtx.Provider>;
+  if (state === 'academy') return <ButtonsCtx.Provider value={gate}><TabStack place="gate" root={StaffAcademy} title="Academy" /></ButtonsCtx.Provider>;
   return <>{children}</>;
 }

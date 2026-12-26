@@ -1,15 +1,22 @@
 import { door } from '../../session';
+import { SEVERITY, STATUS } from '../../bugs';
 import { when } from '../../staff';
+import { useNav } from '../../nav';
+import { staffApi, type Bug } from './api';
 import { StaffList } from './kit';
 
-interface B { id: string; at: string; path: string | null; what: string; status: 'open' | 'fixed' | 'closed' }
-const STATUS = { open: 'Open', fixed: 'Fixed', closed: 'Closed' } as const;
+interface Old { id: string; at: string; path: string | null; what: string; status: 'open' | 'fixed' | 'closed' }
+const OLD = { open: 'Open', fixed: 'Fixed', closed: 'Closed' } as const;
 
-// The reports you sent and whether an admin has fixed each one. New opens the report form.
+// The bug reports: everyone sees the ones they sent, an Admin every one (the database decides). Tap one for its pictures and answer.
 export function StaffBugReports() {
+  const { push } = useNav();
   return (
-    <StaffList title="My bug reports" purpose="The reports you sent and whether an admin has fixed each one." topics={['todos']} load={() => door.read<B[]>('staff', 'bugs_mine')} empty="You have not reported anything."
-      add={{ title: 'Report a new bug', name: 'bug_report', submit: 'Send report', done: 'Thanks. An admin has it.', fields: [{ name: 'path', label: 'Page address (optional)', max: 300 }, { name: 'what', label: 'What happened', kind: 'long', required: true, min: 3, max: 2000 }] }}
-      rows={(rows) => rows.map((b) => ({ id: b.id, title: b.what, detail: `${b.path ?? ''} · sent ${when(b.at)}`, trailing: STATUS[b.status] }))} />
+    <StaffList title="Bug reports" purpose="The reports that were sent, newest first, and where each one stands." topics={['todos']} empty="No bug reports yet."
+      load={async () => { const [now, old] = await Promise.all([staffApi.bugReports(), door.read<Old[]>('staff', 'bugs_mine')]); return now.ok ? { ok: true as const, data: { now: now.data.reports, old: old.ok ? old.data ?? [] : [] } } : now; }}
+      actions={[{ id: 'report', label: 'Report a bug' }]} onAction={() => push('StaffBug')}
+      rows={(d: { now: Bug[]; old: Old[] }) => [
+        ...d.now.map((b) => ({ id: b.id, title: `${b.number}: ${b.happened}`, detail: [SEVERITY[b.severity], b.reporter?.name, b.page_path, when(b.created_at)].filter(Boolean).join(' · '), trailing: STATUS[b.status], onPress: () => push('StaffBugReport', { id: b.id }) })),
+        ...d.old.map((b) => ({ id: b.id, group: 'Earlier reports', title: b.what, detail: `${b.path ?? ''} · sent ${when(b.at)}`, trailing: OLD[b.status] }))]} />
   );
 }

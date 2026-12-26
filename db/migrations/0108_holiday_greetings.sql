@@ -1,15 +1,16 @@
--- 0107 (REQ-088): a greeting on every holiday, with a small gift of points.
--- From the kit's holiday-greetings.sql.tmpl (kit 0.83.0), written for this database: tables in pb, the outbox behind app.email_queue,
+-- 0108 (REQ-088): a greeting on every holiday, with a small gift of points.
+-- From the kit's holiday-greetings.sql.tmpl (kit 0.85.0), written for this database: tables in pb, the outbox behind app.email_queue,
 -- consent in pb.lead and pb.consent, switches in pb.setting, reads and saves through the door. The holidays, their words and days are the kit's.
 --   * On the day, 10:00 to 18:00 Toronto, one email a person and holiday, never late. A day of remembrance has the words only.
 --   * To cardholders who ticked the news box, whose newest answer is still yes, and who never unsubscribed, bounced or complained. Not to a
 --     test account, a person of the team, an account being closed or restricted, one below zero, or one with an open case or dispute.
 --   * Nothing goes while greeting_on is off (it is), while the postal address is empty, or while campaign emails are set to 0.
+--     Off for now: the promotion rules for readers in the UK, the EU and Australia are an open question, and no country is stored to leave them out.
 --   * Greetings use at most half of the day's emails, and never on a day a campaign goes: one news email a day.
 --   * No promo code: pb.promo_code holds a percent, but no limit in dollars and no limit of one use for each person.
 --   * The points go in pb.points_lot (source promo) once a person and holiday, and only to someone who used the card in the time points stay.
 --     Tiers and the life of points follow card payments, so a gift changes neither. The number waits for a second Admin like other money settings.
--- Test: db/tests/107_greetings.sql.
+-- Test: db/tests/99_holiday_greetings.sql.
 
 -- from the kit's patch-fn.sql.tmpl: stops the migration when the text to change is not found
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -311,4 +312,4 @@ revoke all on function app._greeting_may(citext), app._greeting_people(citext), 
   from public, anon, authenticated, service_role;
 grant execute on function app.greeting_open(timestamptz), app.greeting_next(int, timestamptz), app.greeting_queue(uuid, text, text, text, text, text, timestamptz) to service_role;
 
-update app.schema_marker set version = 107, applied_at = now();
+update app.schema_marker set version = 108, applied_at = now();

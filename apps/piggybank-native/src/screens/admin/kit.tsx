@@ -5,6 +5,8 @@ import { Badge, Button, Card, Empty, Field, H2, Note, P, Reveal, Row, Screen, Sh
 import { DateField, PickField } from '../../ui/pickers';
 import { space, type, useTheme } from '../../ui/theme';
 import type { Answer } from '@almash/kit/native-app/api-core';
+import { useBarSearch } from '@almash/kit/native-app/bar';
+import { useUnderBar } from '../../bar';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import { door, type Tier } from '../../session';
 import { Saved, useLoad } from '../../load';
@@ -26,12 +28,14 @@ export function Page<T>({ load, deps, blocks, empty, create, filter, intro }: { 
   const [find, setFind] = useState(false);
   const [sheet, setSheet] = useState<null | 'new' | 'filter'>(null);
   const actions: PullAction[] = [...(create ? [{ id: 'new', label: create.title }] : []), ...(filter ? [{ id: 'filter', label: 'Filter' }] : [])];
+  const inBar = useUnderBar();
+  useBarSearch(inBar ? { placeholder: 'Search this page', value: q, onChange: setQ } : null);
   if (data === null && busy) return <Screen><Skeleton lines={7} /></Screen>;
   const all = data ? blocks(data, reload) : [];
   const shown = q ? all.filter((b) => b.find === undefined || b.find.toLowerCase().includes(q.toLowerCase())) : all;
   return (
     <>
-      <PullActionsList data={shown} keyExtractor={(b: Block) => b.id} onRefresh={reload} actions={actions} onAction={(id) => setSheet(id === 'new' ? 'new' : 'filter')} hasSearch onSearch={() => setFind(true)}
+      <PullActionsList data={shown} keyExtractor={(b: Block) => b.id} onRefresh={reload} actions={actions} onAction={(id) => setSheet(id === 'new' ? 'new' : 'filter')} hasSearch={!inBar} onSearch={() => setFind(true)}
         contentContainerStyle={{ padding: space.l, gap: space.m }}
         header={<View style={{ gap: space.m }}>{intro}{filter ? <P quiet>{`${filter.title}: ${filter.options.find(([v]) => v === filter.value)?.[1] ?? filter.value}`}</P> : null}
           {find ? <Field label="Search" value={q} onChangeText={setQ} autoFocus returnKeyType="search" autoCapitalize="none" /> : null}<Saved at={at} error={error} reload={reload} /></View>}
