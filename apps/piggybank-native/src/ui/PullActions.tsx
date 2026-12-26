@@ -1,8 +1,9 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Animated, FlatList, PanResponder, Platform, StyleSheet, Text, View, type FlatListProps, type HostInstance, type LayoutChangeEvent, type ScrollViewProps } from 'react-native';
+import { Animated, FlatList, PanResponder, Platform, StyleSheet, Text, View, useWindowDimensions, type FlatListProps, type HostInstance, type LayoutChangeEvent, type ScrollViewProps } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { defaultPull, onRelease, pullPhase, resist, trayIndex, type PullAction, type PullPhase } from '@almash/kit/native-app/pull-actions';
 import { useBarActs, type BarAct } from '@almash/kit/native-app/bar';
+import { pageTitle } from '@almash/kit/native-app/layout';
 import { BarTop, ScrollOff, useBarScroll } from '@almash/kit/src/native-app/rn/bar-head.ts';
 import { BarTitle, GlideScroll } from '@almash/kit/src/native-app/rn/bar-title.tsx';
 import { pullHeld } from './hold';
@@ -73,6 +74,8 @@ export function PullActionsList<T>({ actions = [], onAction, onRefresh, hasSearc
   // moved by a pull as a whole, a list under the iPhone's bar would lose its place there: its content moves inside it
   const glide = useCallback((q: ScrollViewProps) => <GlideScroll {...q} shift={y} />, [y]);
   const pad = (StyleSheet.flatten(list.contentContainerStyle) as { padding?: number } | undefined)?.padding ?? 0, row = bar && !head;
+  // on an iPad a tab's page says its name itself, over its column; elsewhere under the system's bar the bar does, and an empty line here would cut the first text
+  const column = pageTitle(useWindowDimensions()), title = head && (!under || (head.tab && column));
   return (
     <View ref={box} collapsable={false} style={{ flex: 1, backgroundColor: c.bg, paddingBottom: Platform.OS === 'android' ? kb : 0 }} onLayout={(e: LayoutChangeEvent) => { width.current = e.nativeEvent.layout.width; box.current?.measureInWindow((x) => { left.current = x || 0; }); }} {...pan.panHandlers}>
       {phase === 'tray' ? (
@@ -86,7 +89,7 @@ export function PullActionsList<T>({ actions = [], onAction, onRefresh, hasSearc
       ) : phase === 'refresh' ? <Text style={{ position: 'absolute', top: space.s + (under ? barTop : 0), alignSelf: 'center', color: c.text2, fontSize: type.small }}>Release to refresh</Text> : null}
       <Animated.View style={{ flex: 1, transform: under ? undefined : [{ translateY: y }] }}>
         <ScrollOff.Provider value><FlatList<T> ref={ref} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" {...list} contentContainerStyle={[{ width: '100%', maxWidth: 860, alignSelf: 'center' }, list.contentContainerStyle, { paddingBottom: space.xl + (under ? 0 : bottom) }]}
-          ListHeaderComponent={!row && !header && (!head || under) ? undefined : <View style={{ gap: space.m }}>{head && !under ? <View style={{ marginHorizontal: -pad, marginTop: -pad }}><BarTitle /></View> : null}{row ? <ActionBar actions={actions} onAction={onAction} onRefresh={onRefresh} onSearch={hasSearch ? onSearch : undefined} /> : null}{header}</View>} onScroll={(e) => { top.current = onY(e.nativeEvent.contentOffset.y) <= (head ? 1 : 0); }} scrollEventThrottle={16}
+          ListHeaderComponent={!row && !header && !title ? undefined : <View style={{ gap: space.m }}>{title ? <View style={{ marginHorizontal: -pad, marginTop: -pad }}><BarTitle /></View> : null}{row ? <ActionBar actions={actions} onAction={onAction} onRefresh={onRefresh} onSearch={hasSearch ? onSearch : undefined} /> : null}{header}</View>} onScroll={(e) => { top.current = onY(e.nativeEvent.contentOffset.y) <= (head ? 1 : 0); }} scrollEventThrottle={16}
           {...(under ? { bounces: false, contentInsetAdjustmentBehavior: 'automatic' as const, renderScrollComponent: glide } : {})} /></ScrollOff.Provider>
       </Animated.View>
       {listRef ? null : <ToTop target={own} />}

@@ -1,6 +1,7 @@
 import '@/styles/access.css';
 import '@/styles/account.css';
 import Link from 'next/link';
+import { KeepPlace } from '@almash/kit/src/ui/keep-place.ts';
 import { ToastHost } from '@/components/toast';
 import { BottomBar, SideMenu } from '@/features/account/AccountMenu';
 import { MotionChoice } from '@/features/account/motion';
@@ -28,7 +29,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
         {h?.view_as && <form action={viewAsExitAction} className="alert" role="status" data-testid="view-as"><p><strong>Read-only view.</strong> You are looking at the account of {h.email} as a team member. Nothing can be changed here and card data is hidden.</p>
           <button className="btn btn--sm" type="submit">Leave this view</button></form>}
         {children}
-      </main>
+      </main><KeepPlace />
     </div>
     {open && <BottomBar unread={unread} />}
   </div>);
