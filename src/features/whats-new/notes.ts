@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-follow-up', date: '2026-12-26', summary: 'A form left unfinished is a lead, and you can undo what an agent changed.',
+    items: [
+      'Support and Growth: a form a visitor started and did not send is now a lead, and its page says so. Reach out once and offer to finish it with them.',
+      'Admins: Agents lists what each agent changed, with Undo.'
+    ] },
   { release: 'p2026-12-25-bar', date: '2026-12-25', summary: 'A faster live map, pictures in bug reports and a clearer bar in the phone app.',
     items: [
       'Visitors: a new visitor shows on the map within a few seconds, on the website and in the phone app.',

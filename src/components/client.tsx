@@ -1,5 +1,6 @@
 'use client';
 import { useActionState, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { captureSent } from '@almash/kit/leads/capture';
 import { KeepForm, forgetKept } from '@almash/kit/forms/keep';
 import { usePathname, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -38,7 +39,7 @@ export function ActionForm({ action, children, submit, className = 'stack', smal
   }, null);
   const mounted = useMounted();
   const [, run] = mounted ? live : plain, st = live[0] ?? plain[0], pending = plain[2] || live[2];
-  useLayoutEffect(() => { if (keep && st?.ok) forgetKept(keep); }, [keep, st]);
+  useLayoutEffect(() => { if (keep && st?.ok) { forgetKept(keep); if (keep.startsWith('lead-')) captureSent(keep.slice(5)); } }, [keep, st]);
   const [missing, setMissing] = useState<string[]>([]);
   const code = st?.code === 'pin' ? undefined : st?.code; // "pin" is for the form (show the field), never a word on the page
   // React empties a form when its action ends; after a refusal the person gets back what they typed

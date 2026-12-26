@@ -13,6 +13,7 @@ export function createPublicApi(c: Client) {
     search: (q: string) => c.get<{ q: string; hits: SearchHit[]; limited: boolean }>(`/public/search?q=${encodeURIComponent(q)}`),
     key: () => c.post<{ key: string }>('/public/key', {}),
     lead: (b: { form: string; email: string; name?: string; message?: string; consent_marketing: boolean; path: string; vid: string | null }) => c.post<{ message: string }>('/public/lead', b),
+    typed: (b: Record<string, unknown>) => c.post<Record<string, never>>('/public/typed', b),
     apply: (b: { slug: string; name: string; email: string; telegram?: string; link?: string; note: string }) => c.post<{ message: string }>('/public/apply', b),
     play: (b: { email: string; consent_marketing: boolean; vid: string | null }) => c.post<{ again: boolean; prize: string; code: string; message: string }>('/public/play', b),
     telegram: (from: string, vid: string | null) => c.post<{ url: string | null }>('/public/telegram', { from, vid }),

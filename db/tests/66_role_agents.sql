@@ -708,3 +708,18 @@ select test.eq('no preview changed anything', (select string_agg(status, ',' ord
 
 select test.eq('after every call no agent has a session that works', (select count(*) from pb.session s join app.agent_role r on r.staff_id = s.staff_id where s.revoked_at is null), 0::bigint);
 update app.agent_role set enabled = false;
+
+-- ---- REQ-112: every change made above that has an undo is put back, or says why not
+create temp table undone (tool text, said text);
+do $$
+declare d jsonb; v text; v_adm uuid := (select id from pb.staff where role in ('admin', 'super_admin') and id not in (select staff_id from app.agent_role) limit 1);
+begin
+  for d in select x from jsonb_array_elements(app._agent_did(5000)) x loop
+    begin perform app.agent_desk_do(v_adm, 'undo', jsonb_build_object('id', d ->> 'id')); v := 'undone';
+    exception when sqlstate 'P0001' then v := sqlerrm; end;
+    insert into undone values (d ->> 'tool', case when v <> 'undone' and rtrim(v, '.') is distinct from d ->> 'why' then 'not as listed: ' || v else v end);
+  end loop;
+end $$;
+select test.eq('the list says before the press what an undo does', (select string_agg(tool || ' ' || said, ', ') from undone where said like 'not as listed%'), null);
+select test.ok('and changes of the agents are put back', (select count(*) from undone where said = 'undone') > 0);
+\copy undone to '/tmp/db/undo-piggybank-66.txt'

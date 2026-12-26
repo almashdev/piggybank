@@ -6,7 +6,7 @@ import { requireStaff, write } from '@/lib/server/session';
 
 // The Agents page (migration 0066): ask an agent, cancel or run again, and for an Admin the switch and the extra instructions. The door
 // checks the session and the role; its refusal comes back in words.
-const DONE: Record<string, string> = { ask: 'Asked. The agent starts within a few minutes.', cancel: 'Cancelled.', retry: 'It runs again.', switch: 'Saved.', note: 'Saved.' };
+const DONE: Record<string, string> = { ask: 'Asked. The agent starts within a few minutes.', cancel: 'Cancelled.', retry: 'It runs again.', undo: 'Put back.', switch: 'Saved.', note: 'Saved.' };
 async function run(base: '/staff/agents' | '/admin/agents', f: FormData): Promise<never> {
   await requireStaff(base);
   const a = deskAction(f);

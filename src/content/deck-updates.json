@@ -140,6 +140,16 @@
     ]
   },
   {
+    "id": "2026-12-26",
+    "title": "December 26, 2026: sales follow-up and undo for agents",
+    "date": "2026-12-26",
+    "summary": "Fewer interested people are lost: unfinished forms become leads, and the team can undo what an agent changed.",
+    "points": [
+      "Unfinished forms: a visitor who types a contact in a form and leaves is a lead after ten minutes. A person reaches out once. Nothing is sent by itself.",
+      "Agents: an Admin sees every change an agent made and can undo it. All agents stay off until an Admin switches them on."
+    ]
+  },
+  {
     "id": "2026-12-25",
     "title": "Guides, training and investor pages",
     "date": "2026-12-25",

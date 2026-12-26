@@ -7,5 +7,5 @@ import { CookieBar } from '@almash/kit/ui/cookie-bar';
 export function CookieNotice() {
   return <CookieBar text="We count visits with our own first-party cookie. No ad trackers, nothing shared."
     decided={() => /(?:^|; )pb_c=/.test(document.cookie)} privacyHref="/legal/cookies" okLabel="OK" essentialLabel="Decline" reopenEvent="pb:cookies-open"
-    onChoice={(c) => { void fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ choice: c === 'all' ? 'yes' : 'no' }) }); }} />;
+    onChoice={(c) => { void fetch('/api/consent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ choice: c === 'all' ? 'yes' : 'no' }) }).then(() => window.dispatchEvent(new Event('pb:cookie-choice'))); }} />;
 }

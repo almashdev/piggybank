@@ -73,7 +73,8 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 4. Several at once: tick the rows, then choose the action in the bar that appears.
 5. Filters and sorting are kept in the address. Press **Save this view** to keep a filter you use often.
 6. To write to a person who left an email, use the email box on the lead: type a subject and a message and send. It goes out in our own look, signed with your first name, and stays on the lead.
-7. Everything one person does stands on one card under **Alerts**: a visit, a chat and a form are one card, not three.
+7. A lead can also come from a form that was not finished: the person typed their contact in a form and left without sending it. It comes ten minutes later, and nothing is sent to them by itself. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.
+8. Everything one person does stands on one card under **Alerts**: a visit, a chat and a form are one card, not three.
 
 ### Where leads come from (Admins)
 1. Open **Leads** and press **Dashboard**. Choose today, 7, 30 or 90 days, or all time.
