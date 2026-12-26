@@ -7,7 +7,7 @@ export interface LlmInput { system: string; knowledge: ReadonlyArray<{ q: string
 export interface LlmReply { text: string | null; model: string; tokensIn: number; tokensOut: number }
 export interface Llm { reply(i: LlmInput): Promise<LlmReply> }
 
-const words = (s: string) => new Set((s.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []).filter((w) => !STOP.has(w)));
+export const words = (s: string) => new Set((s.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []).filter((w) => !STOP.has(w)));
 const STOP = new Set(['the', 'and', 'for', 'you', 'your', 'with', 'what', 'how', 'can', 'does', 'this', 'that', 'are', 'have', 'from', 'about', 'card', 'piggybank']);
 /** The best matching answer for a question, or null when nothing matches well enough (then a person answers). */
 export function bestAnswer(knowledge: LlmInput['knowledge'], question: string): string | null {
