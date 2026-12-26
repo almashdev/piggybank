@@ -12,7 +12,7 @@
     "test": "node --test --experimental-strip-types --no-warnings src/*.test.ts"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.99.5",
+    "@almash/kit": "github:almashdev/almash#kit-v0.99.10",
     "@expo/ui": "~58.1.2",
     "@maplibre/maplibre-react-native": "^11.5.2",
     "@noble/ciphers": "2.0.1",

@@ -1,4 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react';
+import { useSavedFields } from '@almash/kit/native-app/useSavedFields';
 import { View } from 'react-native';
 import { PullActionsList } from '../../ui/PullActions';
 import { Badge, Button, Card, Empty, Field, H2, Note, P, Reveal, Row, Said, Screen, Sheet, Skeleton, askFirst, success } from '../../ui/ui';
@@ -100,6 +101,7 @@ export function Input({ f, value, onChange }: { f: FieldDef; value: string; onCh
  *  database refuses, and says the database's reason in plain words. */
 export function Form({ fields, tier = 'admin', name, set, submit, done = 'Saved.', confirm, call, reset = true, onDone, children }: { fields: FieldDef[]; tier?: Tier; name?: string; set?: Record<string, unknown>; submit: string; done?: string; confirm?: string; call?: (p: Record<string, unknown>) => Promise<Answer<unknown>>; reset?: boolean; onDone?: (d: unknown) => void; children?: ReactNode }) {
   const [v, setV] = useState<Values>(() => initial(fields));
+  useSavedFields(initial(fields), setV);
   const { busy, note, run } = useRun();
   const go = async () => {
     const b = buildParams(fields, v, set);

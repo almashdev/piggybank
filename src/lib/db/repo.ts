@@ -6,8 +6,8 @@ const NAME = /^[a-z][a-z0-9_]{1,62}$/;
 const ARG = /^[a-z][a-z0-9_]{0,62}$/;
 export type Args = Record<string, unknown>;
 export class DbError extends Error {
-  code: string;
-  constructor(message: string, code: string) { super(message); this.code = code; }
+  code: string; routine?: string;
+  constructor(message: string, code: string, routine?: string) { super(message); this.code = code; this.routine = routine; }
 }
 
 type Sql = { unsafe: (q: string, a: never[]) => Promise<Array<Record<string, unknown>>> };
@@ -47,8 +47,8 @@ export async function call<T = unknown>(fn: string, args: Args = {}): Promise<T>
     const rows = await db.unsafe(`select app.${fn}(${list}) as r`, keys.map((k) => args[k]) as never[]);
     return rows[0]?.r as T;
   } catch (e) {
-    const x = e as { message?: string; code?: string };
-    throw new DbError(x.message ?? 'database error', x.code ?? '');
+    const x = e as { message?: string; code?: string; routine?: string };
+    throw new DbError(x.message ?? 'database error', x.code ?? '', x.routine);
   }
 }
 
@@ -56,7 +56,8 @@ export async function call<T = unknown>(fn: string, args: Args = {}): Promise<T>
 export function dbMessage(e: unknown): string {
   const m = (e as { message?: string })?.message ?? '', code = (e as { code?: string })?.code ?? '';
   if (code === '25006') return 'This is a read-only view. Nothing was changed.';
-  if (code === '23505') return 'That already exists.';
+  // exec_stmt_raise: one of our own functions raised it, so its words are for people
+  if (code === '23505') return m && (e as { routine?: string })?.routine === 'exec_stmt_raise' ? m : 'That already exists.';
   if (code === '23514' || code === '22P02' || code === '23502') return 'A value is missing or not in the allowed form.';
   if (code === '23503') return 'That refers to something that does not exist.';
   if (['42501', '22023', 'P0001', 'P0002', '42883'].includes(code) && m) return m;

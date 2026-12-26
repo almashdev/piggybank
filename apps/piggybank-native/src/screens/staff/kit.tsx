@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useSavedFields } from '@almash/kit/native-app/useSavedFields';
 import { AppState, Text, View } from 'react-native';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import type { BarSearch } from '@almash/kit/native-app/bar';
@@ -104,6 +105,7 @@ export function DoForm({ tier = 'staff', name, via, set = {}, fields = [], submi
 }) {
   const init = () => Object.fromEntries(fields.map((f) => [f.name, f.initial ?? (f.kind === 'bool' ? 'false' : f.kind === 'select' ? (f.options?.[0]?.[0] ?? '') : '')]));
   const [v, setV] = useState<Record<string, string>>(init);
+  useSavedFields(init(), setV);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
   const run = async () => {
