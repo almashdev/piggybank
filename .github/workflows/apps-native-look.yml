@@ -33,7 +33,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - run: npx next build
+      - run: npm run build   # with the files of the live map
       - name: The sample site with its people
         env: { PB_SMOKE_HOLD: '${{ runner.temp }}/hold.json', PG: '${{ job.services.postgres.id }}' }
         run: |

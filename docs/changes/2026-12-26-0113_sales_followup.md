@@ -1,4 +1,4 @@
-# 0112: a form left unfinished is a lead (REQ-112)
+# 0113: a form left unfinished is a lead (REQ-112)
 
 - **Unfinished forms.** A person who types an email address or a phone number in one of our forms and leaves is a lead after ten minutes, with one To do for Sales. Kit `sql/leads.sql.tmpl` and `leads` (0.93.1). The contact is kept for 90 days at most, nothing is kept after "Decline" on the cookie notice, and the form sent later becomes the one open lead.
 - Nobody and nothing writes to such a lead by itself: no email, no text, no agent. A person reaches out once. The privacy policy says what is kept and for how long.
