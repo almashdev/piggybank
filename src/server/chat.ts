@@ -10,6 +10,7 @@ import { faqAll } from '@/features/site/faq';
 import { siteData } from './site-data';
 import { planReply, safeReply, SYSTEM } from '@/features/chat/guardrails';
 import { ownFacts, visitorId } from './public';
+import { siteSays } from './site-ai';
 
 // The website chat. The browser keeps a random key in an httpOnly cookie; the database knows only its hash, so a chat
 // can be read by the browser that started it and by the team, nobody else.
@@ -33,8 +34,8 @@ export async function chatReadWith(key: string | null, after = 0): Promise<{ sta
   if (!key) return { status: 'none', messages: [] };
   return (await call<{ status: string; messages: ChatMsg[] } | null>('chat_read', { p_key_hash: sha256hex(key), p_after: after })) ?? { status: 'none', messages: [] };
 }
-/** Store a visitor's message. When AI replies are on and this chat is still the AI's, the model answers from the
- *  published questions and facts only; anything it cannot or may not answer goes to a person at once. */
+/** Store a visitor's message. When AI replies are on and this chat is still the AI's, plain code and then the website's AI
+ *  answer from the published questions and facts only; anything they cannot or may not answer goes to an agent or a person. */
 export async function chatSend(body: string, path: string): Promise<void> {
   return chatSendWith((await chatKey(true))!, await visitorId(), body, path);
 }
@@ -48,8 +49,9 @@ export async function chatSendWith(key: string, vid: string | null, body: string
       const facts = await ownFacts();
       const reply = await fakeLlm.reply({ system: SYSTEM, knowledge: [...faqAll(await siteData()).map((f) => ({ q: f.question, a: f.answer })), ...facts.map((f) => ({ q: f.label, a: `${f.label}: ${f.value}` }))],
         turns: r.history.map((m) => ({ role: m.sender === 'visitor' ? 'user' as const : 'assistant' as const, content: m.body })) });
-      return safeReply(reply.text);
-    } catch { return null; }   // nothing in the FAQ matches: a person answers (REQ-086, no model)
+      // nothing in the FAQ matches: the website's AI on the same facts, then an agent or a person (REQ-142)
+      return safeReply(reply.text) ?? safeReply((await siteSays(body, true))?.reply);
+    } catch { return null; }
   });
   await call('chat_ai_reply', { p_chat: r.chat_id, p_body: plan.body, p_handoff: plan.handoff });
 }
