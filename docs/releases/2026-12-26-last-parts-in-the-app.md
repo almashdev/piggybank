@@ -9,4 +9,4 @@ Investor update: The team no longer needs a computer for any daily job: what onl
 - The view ends by itself after the time set in Settings, or when the Admin leaves, and each use is in the audit log.
 - A tab with the same name in two parts of the app no longer keeps the page of the other part.
 
-Change record: `docs/changes/2026-12-26-0130_learn_content.md` (REQ-092).
+Change record: `docs/changes/2026-12-26-0131_learn_content.md` (REQ-092).
