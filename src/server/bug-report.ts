@@ -13,6 +13,7 @@ export const bugReportRoute = (staff: () => Promise<Reporter | null>) => createB
   staff, origin: env.origin(), portals: ['staff'], schema: SCHEMA_MARKER, rpc: call,
   room: (who) => call<boolean>('rate_check', { p_key: `bug-shot:${who.id}`, p_limit: 60, p_window: '1 hour' }),
   put: (path, bytes, mime) => fileStore().put(path, bytes, mime),
+  drop: (path) => fileStore().delete(path),
   create: async (who, report) => {
     try {
       const r = await call<{ number: string }>('staff_call', { p_sid: who.sid, p_fn: 'bug_report_create', p: { ...report, portal: 'staff' } });

@@ -18721,10 +18721,6 @@
    ]
   }
  },
- "POST /staff/read {\"tier\":\"admin\",\"name\":\"bugs\",\"p\":{}}": {
-  "ok": true,
-  "data": []
- },
  "POST /admin/investors {}": {
   "ok": true,
   "data": {
@@ -21308,5 +21304,28 @@
     }
    ]
   }
+ },
+ "POST /staff/bug-reports {}": {
+  "ok": true,
+  "data": {
+   "reports": [
+    {
+     "id": "00000000-0000-4000-8000-00000000b061",
+     "number": "BR-1",
+     "status": "new",
+     "severity": "annoying",
+     "page_path": "/staff/leads",
+     "happened": "The filter on Leads does not stay after I open a lead.",
+     "created_at": "2026-12-20T15:04:00+00:00",
+     "fixed_in": null,
+     "screenshot_count": 1,
+     "reporter": null
+    }
+   ]
+  }
+ },
+ "POST /staff/read {\"tier\":\"admin\",\"name\":\"bugs\",\"p\":{}}": {
+  "ok": true,
+  "data": []
  }
 }
