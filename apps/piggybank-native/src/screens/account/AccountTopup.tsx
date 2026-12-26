@@ -10,6 +10,7 @@ import { PickField } from '../../ui/pickers';
 import { canBuyTier } from '../../flags';
 import { afterFee, all, at, future, grossFor, label, left, usd, type Asset, type Dep, type Funding, type Quote, type Tier } from '../../account';
 import { Bar, Choice, CopyLine, Hint, Kv, Page, Qr, Safety, Section, Steps, useNow, useRun } from './parts';
+import { Acts } from '../../ui/readonly';
 
 // Top up with crypto in three steps: the coin and its network, the amount with the fee worked out as you type, then the exact
 // amount and address to send to, with the network's confirmations counted live. The rate is locked for 15 minutes and comes
@@ -85,12 +86,12 @@ function Body({ f, tier, reload, purpose: want, number }: { f: Funding; tier?: T
         : open ? <Reveal><Card><Steps names={STEPS} at={2} /><H2>Your quote</H2><QuoteBox q={open} /><Hint>Nothing is sent yet. Confirm to see the address.</Hint>
           <Button title={`Confirm, ${usd(open.net_cents)} to card`} busy={busy} onPress={() => run(() => acct.quoteConfirm(open.id), 'Confirmed. The address is below.')} />
           <Button title="Change the coin or the amount" kind="quiet" busy={busy} onPress={() => run(() => acct.act('quote_cancel', { id: open.id }), 'Choose again.')} />{note}</Card></Reveal>
-        : <Ask f={f} purpose={purpose} number={number} tier={buy ? tier : undefined} reload={reload} />}
+        : <Acts><Ask f={f} purpose={purpose} number={number} tier={buy ? tier : undefined} reload={reload} /></Acts>}
       <Section title="Your top-ups">
         {past.map((d) => <Row key={d.id} title={d.net_cents ? usd(d.net_cents) : `${d.amount} ${d.symbol}`} lead={<Dot icon="coin" />} detail={`${d.amount} ${d.symbol} on ${d.network} · ${at(d.at)}${d.fee_cents ? ` · fee ${usd(d.fee_cents)}` : ''}`} state={label(d.status)} tone={d.status === 'credited' ? 'ok' : undefined} />)}
         {past.length ? null : <Empty title="No top-ups yet" body="Pick a coin above: you see the exact amount that lands on your card before you send." />}
       </Section>
-      <Wrong reload={reload} />
+      <Acts><Wrong reload={reload} /></Acts>
       <Safety />
     </>
   );

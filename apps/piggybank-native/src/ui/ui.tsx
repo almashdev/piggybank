@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ActivityIndicator, Alert, Animated, Easing, Image, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type HostInstance, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type TextInputProps } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { initialWindowMetrics } from 'react-native-safe-area-context';
 import { NavigationContext, useScrollToTop } from '@react-navigation/native';
 import { ScrollOff, useBarScroll } from '@almash/kit/src/native-app/rn/bar-head.ts';
 import { BarTitle, GlideScroll } from '@almash/kit/src/native-app/rn/bar-title.tsx';
@@ -9,6 +10,7 @@ import { voice } from '@almash/kit/native-app/voice-slot';
 import { HIT, motion, radius, space, type, useLayout, useTheme } from './theme';
 import { Icon, type IconName } from '../icons';
 import { Cover } from './cover';
+import { useReadOnly } from './readonly';
 import { usePullHold } from './hold';
 
 // The app's component set: every screen uses these and nothing else. It began as a copy of the kit's native-app/rn/ui.tsx and
@@ -75,13 +77,15 @@ export type Confirm = { title: string; body?: string; yes: string };
 /** Ask before something that is hard to undo. */
 export const askFirst = (q: Confirm): Promise<boolean> => new Promise((res) => Alert.alert(q.title, q.body, [{ text: 'Cancel', style: 'cancel', onPress: () => res(false) }, { text: q.yes, style: 'destructive', onPress: () => res(true) }], { onDismiss: () => res(false) }));
 
-export function Button({ title, onPress, kind = 'primary', busy = false, disabled = false, icon, confirm }: { title: string; onPress: () => void | Promise<unknown>; kind?: 'primary' | 'accent' | 'quiet'; busy?: boolean; disabled?: boolean; icon?: IconName; confirm?: Confirm }) {
+export function Button({ title, onPress, kind = 'primary', busy, disabled = false, icon, confirm, reads = false }: { title: string; onPress: () => void | Promise<unknown>; kind?: 'primary' | 'accent' | 'quiet'; busy?: boolean; disabled?: boolean; icon?: IconName; confirm?: Confirm; /** it only fetches something: it stays in a read-only view, where a button that works (`busy`) is not drawn */ reads?: boolean }) {
   const { c } = useTheme();
+  const off = useReadOnly() && busy !== undefined && !reads;
   const bg = kind === 'primary' ? c.ink : kind === 'accent' ? c.accent : 'transparent';
   const fg = kind === 'quiet' ? c.ink : c.onInk;
   const go = async () => { if (confirm && !(await askFirst(confirm))) return; await onPress(); };
+  if (off) return null;
   return (
-    <Pressy onPress={go} disabled={disabled || busy} label={busy ? `${title}, working` : title} style={{ maxWidth: '100%' }}>
+    <Pressy onPress={go} disabled={disabled || !!busy} label={busy ? `${title}, working` : title} style={{ maxWidth: '100%' }}>
       <View style={[s.btn, { backgroundColor: bg, borderColor: kind === 'quiet' ? c.line : bg, opacity: disabled ? 0.5 : 1 }]}>
         {busy ? <ActivityIndicator color={fg} /> : <>{icon ? <Icon name={icon} size={18} color={fg} /> : null}<Text style={[s.btnText, { color: fg }]}>{title}</Text></>}
       </View>
@@ -93,6 +97,7 @@ export function Field(p: TextInputProps & { label: string; error?: string }) {
   const Speak = voice.parts?.Speak;
   const { c } = useTheme();
   const [on, setOn] = useState(false);
+  if (useReadOnly() && p.returnKeyType !== 'search') return null;
   return (
     <View style={{ gap: space.xs }}>
       <Text style={[s.label, { color: c.text2 }]}>{p.label}</Text>
@@ -248,7 +253,9 @@ function SheetBody({ onClose, title, children, foot, talk = false }: { onClose: 
   const box = useRef<HostInstance>(null), list = useRef<ScrollViewInstance>(null);
   const kb = useKeyboardPad(box);
   const newest = useNewest(list, talk);
-  const panel = tabs !== 'bar', end = kb || panel ? 0 : edges.bottom;
+  // the strip of a read-only view takes the phone's lower edge for itself; a sheet covers the strip
+  const low = useReadOnly() ? initialWindowMetrics?.insets.bottom ?? 0 : edges.bottom;
+  const panel = tabs !== 'bar', end = kb || panel ? 0 : low;
   const around = panel ? { paddingLeft: half ? width / 2 : edges.left + space.l, paddingRight: edges.right + (half ? 0 : space.l), paddingTop: edges.top, paddingBottom: kb || edges.bottom } : { paddingBottom: kb };
   const side = panel ? null : { paddingLeft: edges.left, paddingRight: edges.right };   // the sheet reaches the sides, its words do not
   return (

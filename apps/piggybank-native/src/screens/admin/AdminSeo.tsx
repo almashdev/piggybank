@@ -1,4 +1,6 @@
 import { rewriteReasonText } from '@almash/kit/src/seo/gsc-sync.ts';
+import { Linking } from 'react-native';
+import { siteBase } from '../../session';
 import { Button, P, Row } from '../../ui/ui';
 import { niceDate } from '../../dates';
 import { useGo } from '../staff/kit';
@@ -55,7 +57,7 @@ export function AdminSeo({ subject, label }: { subject?: string; label?: string 
             <Status s="active" />
             <Row title={g.link.property ?? 'Property not picked yet'} detail={`As ${g.link.account_email ?? 'a Google account'}. ${g.link.clicks.toLocaleString('en-CA')} clicks, ${g.link.impressions.toLocaleString('en-CA')} shown, click rate ${pct(g.link.ctr) || '0%'}, average position ${pos(g.link.position) || 'none'}.${g.link.last_sync_at ? ` Last read ${when(g.link.last_sync_at)}, for ${g.link.window_start} to ${g.link.window_end}.` : ' Not read yet: the first read happens within an hour.'}${g.link.sitemap_at ? ` Sitemap sent ${when(g.link.sitemap_at)}.` : ''}`} />
             {g.link.last_error ? <Row title={g.link.last_error} /> : null}
-            <Act title="Disconnect Google" name="gsc_disconnect" done="Google is disconnected." confirm="Disconnect Google Search Console?" onDone={reload} /></> : g.link.last_error ? <Row title={g.link.last_error} /> : null}
+            <Act title="Disconnect Google" name="gsc_disconnect" done="Google is disconnected." confirm="Disconnect Google Search Console?" onDone={reload} /></> : <>{g.link.last_error ? <Row title={g.link.last_error} /> : null}<Button title="Connect on the website" kind="quiet" onPress={() => Linking.openURL(`${siteBase}/admin/seo`)} /></>}
         </Section>) },
       ...(g.link.status === 'connected' ? [
         { id: 'cov', node: <Section title="Index coverage">{Object.keys(g.coverage).length === 0 ? <Row title="No page inspected yet. A few pages are inspected each day." /> : <Row title={Object.entries(g.coverage).map(([b, n]) => `${n} ${BUCKET[b] ?? b}`).join(', ')} />}</Section> },

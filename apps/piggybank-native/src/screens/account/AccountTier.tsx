@@ -6,6 +6,7 @@ import { canBuyTier } from '../../flags';
 import { day, future, needsPin, pct, perDollar, pinOk, usd, type Tier, type TierRow } from '../../account';
 import { PickField } from '../../ui/pickers';
 import { Bar, CardFace, Hint, Kv, Page, PinField, Section, useRun } from './parts';
+import { Acts, useReadOnly } from '../../ui/readonly';
 
 // Your tier and every tier: points, referral share, limits, perks, how to get it, and buying a paid tier from your balance.
 export function AccountTier() {
@@ -45,14 +46,14 @@ function Row2({ t, d, cur, reload }: { t: TierRow; d: Tier; cur: TierRow; reload
       {t.rank > cur.rank && t.qualify_cents > 0 ? <Bar value={d.spend_90d_cents} max={t.qualify_cents} text={`${usd(d.spend_90d_cents)} of ${usd(t.qualify_cents)}`} /> : null}
       {t.key === 'vault' ? <Hint>{d.vault_left > 0 ? `${d.vault_left} of 100 numbered cards are left.` : 'All 100 numbered cards are taken.'}</Hint> : null}
       {t.key === 'vault' && t.rank > cur.rank && d.vault_left === 0 ? <>{d.waitlist > 0 ? <P>{`You are number ${d.waitlist} on the waitlist. We tell you when a number is free.`}</P> : <P>We tell you when a number is free.</P>}<Button title={d.waitlist > 0 ? 'Leave the waitlist' : 'Join the waitlist'} kind={d.waitlist > 0 ? 'quiet' : 'primary'} busy={busy} onPress={() => run(() => acct.act('vault_wait', { on: d.waitlist === 0 }))} />{note}</> : null}
-      {buy ? <>
+      {buy ? <Acts>
         {t.key === 'vault' ? <><PickField label="Your number" value={num} options={[['', 'The next free one'], ...d.vault_free.map((n) => [String(n), `No. ${String(n).padStart(3, '0')}`] as [string, string])]} onChange={setNum} /></> : null}
         {needsPin(t.price_cents ?? 0) ? <PinField value={pin} onChange={setPin} label="PIN" /> : null}
         <Hint>{`Balance ${usd(d.balance_cents)}.`}</Hint>
         <Button title={`Buy ${t.name} for ${usd(t.price_cents)}`} busy={busy} confirm={{ title: `Buy ${t.name} for ${usd(t.price_cents)}?`, body: `It comes off your card balance of ${usd(d.balance_cents)} at once.`, yes: 'Buy' }} onPress={() => run(() => acct.act('tier_buy', { tier: t.key, ...(num ? { number: Number(num) } : {}), ...(pin ? { pin } : {}) }).finally(() => setPin('')))} />
         <Button title="Pay with crypto instead" kind="quiet" onPress={() => nav.push('AccountTopup', { purpose: `tier_${t.key}`, ...(t.key === 'vault' && num ? { number: num } : {}) })} />
         <Hint>{`The ${d.fee_bps / 100}% funding fee applies and is shown first.`}</Hint>
-        {note}</> : null}
+        {note}</Acts> : null}
     </Card>
   );
 }
@@ -61,6 +62,7 @@ function Renew({ d, cur, reload }: { d: Tier; cur: TierRow; reload: () => Promis
   const [pin, setPin] = useState('');
   const { busy, run, note } = useRun(reload);
   const price = cur.price_cents ?? 0, ask = needsPin(price);
+  if (useReadOnly()) return null;
   return (
     <Card>
       <H2>{`Renew ${cur.name}`}</H2>

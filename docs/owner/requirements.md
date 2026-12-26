@@ -460,3 +460,12 @@ How to use this file:
 - Owner: "You need to bring every single website and app to 100% completion so that it can show up on newspapers [...] It should be the best version of itself, not just an MVP." and "I want very thorough testing of every single business's builds, apps, websites, everything."
 - Rule: every page is opened on the website and in the app side by side at phone width, and what one offers the other offers too, in the same words. A button that can never work for a person is not shown to that person.
 - Done when: every page of every role was compared, every kind of button was pressed once by each role, the faults are fixed, and the new screens were seen on an iPhone, an iPad and an iPhone Duo.
+
+### REQ-092 The last website-only parts, in the app
+- Status: in progress
+- Proof: apps/piggybank-native/src/view.ts, apps/piggybank-native/src/ui/pick.tsx, apps/piggybank-native/src/screens/staff/LeadDashboard.tsx, src/server/mobile-staff.ts
+- Test: apps/piggybank-native/src/view.test.ts, tests/lint/smoke.mjs
+- Asked: Dec 24 2026
+- Owner: "You need to bring every single website and app to 100% completion [...] It should be the best version of itself, not just an MVP."
+- Rule: the app has what REQ-091 found on the website only: the Leads dashboard for Admins, one action on several rows (leads, to-dos, posts to approve), a cardholder's account read only for an Admin, and the other files of a post. A read-only view changes nothing: the database makes its session read only, the server refuses each write, and the app shows no button that would change something. Its answers are never kept on the phone.
+- Done when: each part was used in the app against a test copy of the site, by each role that has it, and seen on an iPhone, an iPad and an iPhone Duo.

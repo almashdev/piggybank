@@ -11,6 +11,7 @@ import { shareFile } from '../../share';
 import { num, typed } from '../../shared/sums';
 import { useOpen } from '../public/store';
 import { Choice, Hint, Page, Section, useRun } from './parts';
+import { Acts } from '../../ui/readonly';
 
 // Business (partner businesses only), in the site's order: who waits for a price, sales by month, earlier requests, invoices, offers.
 type Req = Business['home']['requests'][number];
@@ -39,7 +40,7 @@ function Body({ d, reload }: { d: Business; reload: () => Promise<void> }) {
       <Section title="Invoices">{invoices.length === 0 ? <Hint>An invoice is issued when an order is paid.</Hint> : invoices.map((i) => <Invoice key={i.id} i={i} pdf={!!d.sales} />)}</Section>
       <Section title="Your offers">
         {h.offers.map((o) => <OfferCard key={o.id} o={o} reload={reload} />)}
-        <NewOffer businesses={h.businesses} reload={reload} />
+        <Acts><NewOffer businesses={h.businesses} reload={reload} /></Acts>
       </Section>
       <Hint>{`Embed your offers: an iframe to /widget/${h.businesses[0]!.slug} works on the sites PiggyBank listed for you.`}</Hint>
     </>
@@ -66,9 +67,9 @@ function Waiting({ r, routes, reload, told }: { r: Req; routes: string[]; reload
       {r.promo_code ? <Hint>{`Promo code ${r.promo_code} is on this request: its discount comes off the price you enter.`}</Hint> : null}
       {routes.length ? <>
         <Field label="Your price" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" maxLength={12} />
-        <PickField label="Paid in" value={route} options={routes.map((k) => [k, routeName(k)] as [string, string])} onChange={setRoute} />
+        <Acts><PickField label="Paid in" value={route} options={routes.map((k) => [k, routeName(k)] as [string, string])} onChange={setRoute} /></Acts>
         <Button title={n > 0 ? `Send quote for ${num(n)} ${route.split('/')[0]}` : 'Send quote'} busy={x.busy} onPress={send} />
-        <Fold title="Decline">{(close) => <><P>The cardholder is told that you cannot take this request.</P><Button title="Yes, decline" busy={x.busy} onPress={async () => { if (await x.run(() => acct.businessAct({ action: 'decline', request: r.id }))) told('Declined.'); close(); }} /></>}</Fold>
+        <Acts><Fold title="Decline">{(close) => <><P>The cardholder is told that you cannot take this request.</P><Button title="Yes, decline" busy={x.busy} onPress={async () => { if (await x.run(() => acct.businessAct({ action: 'decline', request: r.id }))) told('Declined.'); close(); }} /></>}</Fold></Acts>
       </> : <Hint>No receiving address is set yet, so a quote cannot be sent. PiggyBank sets it.</Hint>}
       {x.note}
     </Card>
@@ -82,7 +83,7 @@ function Invoice({ i, pdf }: { i: Business['invoices'][number]; pdf: boolean }) 
       <H2>{i.number}</H2>
       <Hint>{`${longDay(i.issued_at)} · ${i.buyer ?? 'A cardholder'} · ${i.description}`}</Hint>
       <Text style={{ color: c.text, fontSize: type.h3, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{`${Number(i.total).toFixed(2)} ${i.token}`}</Text>
-      {pdf ? <Button title="Download PDF" kind="quiet" busy={busy} onPress={get} /> : null}
+      {pdf ? <Button title="Download PDF" reads kind="quiet" busy={busy} onPress={get} /> : null}
       {err ? <Said ok={false}>{err}</Said> : null}
     </Card>
   );
@@ -96,7 +97,7 @@ function OfferCard({ o, reload }: { o: Offer; reload: () => Promise<void> }) {
   return (
     <Card>
       <H2>{`${o.title}${o.active ? '' : ' (hidden)'}`}</H2><P>{o.summary}</P>
-      <Fold title="Edit this offer">{(close) => <><OfferFields {...v} set={(k, t) => setV((s) => ({ ...s, [k]: t }))} /><Button title="Save offer" busy={e.busy} onPress={async () => { const m = missing(v); if (m) return e.setMsg({ kind: 'bad', text: m }); if (await e.run(() => acct.businessAct({ action: 'offer', id: o.id, title: v.title.trim(), summary: v.summary.trim() }))) close(); }} />{e.note}</>}</Fold>
+      <Acts><Fold title="Edit this offer">{(close) => <><OfferFields {...v} set={(k, t) => setV((s) => ({ ...s, [k]: t }))} /><Button title="Save offer" busy={e.busy} onPress={async () => { const m = missing(v); if (m) return e.setMsg({ kind: 'bad', text: m }); if (await e.run(() => acct.businessAct({ action: 'offer', id: o.id, title: v.title.trim(), summary: v.summary.trim() }))) close(); }} />{e.note}</>}</Fold></Acts>
       <Button title={o.active ? 'Hide offer' : 'Show offer'} kind="quiet" busy={x.busy} onPress={() => x.run(() => acct.businessAct({ action: 'offer', id: o.id, active: !o.active }))} />
       {x.note}
     </Card>

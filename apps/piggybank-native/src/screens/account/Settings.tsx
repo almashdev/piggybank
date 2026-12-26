@@ -16,17 +16,17 @@ import { useLoad } from '../../load';
 import { NOTICE } from '../../words';
 import { space, useTheme } from '../../ui/theme';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
+import { Acts, useReadOnly } from '../../ui/readonly';
 
 const CHANNEL = { email: 'Email', push: 'Alert', telegram: 'Telegram' } as const;
 type Msg = { kind: 'ok' | 'bad'; text: string } | null;
 export function Settings() {
   return (
     <Screen>
-      <AlertsBox />
-      <LockBox />
+      <Acts><AlertsBox /><LockBox /></Acts>
       <TopicsBox />
       <SignInBox />
-      <DataBox />
+      <Acts><DataBox /></Acts>
     </Screen>
   );
 }
@@ -74,6 +74,7 @@ function LockBox() {
   return <Card><SwitchLine title="Unlock with Face ID or fingerprint" on={on} set={async (v) => { const bad = await setBiometric(v); setErr(bad ?? ''); if (!bad) setOn(v); }} />{err ? <Note kind="bad">{err}</Note> : null}</Card>;
 }
 function TopicsBox() {
+  const ro = useReadOnly();
   const { c } = useTheme();
   const { data, error, busy: asking, reload } = useLoad(() => api.notifications());
   const [edit, setEdit] = useState<NotifyPrefs | null>(null);
@@ -88,7 +89,7 @@ function TopicsBox() {
   };
   const hour = (v: string) => (v === '' ? null : Number(v));
   return (
-    <Card>
+    <View pointerEvents={ro ? 'none' : 'auto'}><Card>
       <H2>Notifications</H2>
       <Hint>{p.topics.find((t) => t.locked_note)?.locked_note ?? 'Security, price and payment notices always come at once.'}</Hint>
       {p.topics.map((t) => (
@@ -105,7 +106,7 @@ function TopicsBox() {
       <HourField label="Quiet until" value={p.quiet_to === null ? '' : String(p.quiet_to)} onChange={(v) => setEdit({ ...p, quiet_to: hour(v) })} none="No quiet hours" />
       <Button title="Save notifications" onPress={save} busy={busy} />
       {note}
-    </Card>
+    </Card></View>
   );
 }
 
@@ -135,7 +136,7 @@ function SignInForms({ st, load }: { st: SignInSettings; load: () => Promise<voi
         <Field label={st.email ? 'New email address' : 'Your email address'} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
         {isAppleRelay(email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
         {emProof.field}
-        <Hint>We send a link to the new address. After you confirm it, the change waits a day and your old address can stop it. Money actions wait too. Your cards stay on this account.</Hint>
+        <Acts><Hint>We send a link to the new address. After you confirm it, the change waits a day and your old address can stop it. Money actions wait too. Your cards stay on this account.</Hint></Acts>
         <Button title="Send the confirmation link" busy={em.busy} disabled={!email.trim() || !emProof.ready} onPress={() => em.run(() => acct.settingsAct({ action: 'email', email: email.trim(), ...emProof.send }).finally(emProof.clear))} />
         {em.note}
       </Card>
@@ -157,7 +158,7 @@ function SignInForms({ st, load }: { st: SignInSettings; load: () => Promise<voi
           {st.telegram ? <><Note kind="ok">Telegram is connected. You can sign in through the bot.</Note>{!st.email ? <Hint>Add an email address first if you want to disconnect it. Telegram is your only way to sign in now.</Hint> : <>{tgProof.field}<Button title="Disconnect Telegram" kind="quiet" busy={tg.busy} disabled={!tgProof.ready} confirm={{ title: 'Disconnect Telegram?', body: 'The bot stops answering about this card.', yes: 'Disconnect' }} onPress={() => tg.run(() => acct.settingsAct({ action: 'tg_unlink', ...tgProof.send }).finally(tgProof.clear))} /></>}</>
             : <><Hint>Connect your Telegram account to sign in through our bot. The bot opens: press Start there, then come back.</Hint>
               {tgProof.field}
-              <Button title="Connect Telegram" disabled={!tgProof.ready} onPress={linkBot} /></>}
+              <Acts><Button title="Connect Telegram" disabled={!tgProof.ready} onPress={linkBot} /></Acts></>}
           {tg.note}
         </Card>
       ) : null}

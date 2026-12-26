@@ -109,7 +109,7 @@ export function Shell({ portals, pid, choose, target }: { portals: PortalDef[]; 
     const go = () => {
       const main = navRef.isReady() ? navRef.getRootState()?.routes.find((r) => r.name === 'Main') : undefined;
       const names = (main?.state as { routeNames?: string[] } | undefined)?.routeNames ?? [];
-      if (portal.id === target.portal && names.includes(target.tab)) openIn(target.tab, target.name, target.params ?? {}, two);
+      if (portal.id === target.portal && names.includes(`${portal.id}:${target.tab}`)) openIn(`${portal.id}:${target.tab}`, target.name, target.params ?? {}, two);
       else if (tries++ < 60) timer = setTimeout(go, 50);
     };
     go();
@@ -126,7 +126,7 @@ export function Shell({ portals, pid, choose, target }: { portals: PortalDef[]; 
     <ButtonsCtx.Provider value={buttons}>
     <Wrap key={portal.id}>
       <Tabs.Navigator tabBar={bar} backBehavior="firstRoute" screenOptions={{ headerShown: false, lazy: true, sceneStyle: { paddingLeft: free, backgroundColor: colors.bg } }}>
-        {portal.tabs.map((t) => <Tabs.Screen key={t.id} name={t.id} options={{ title: t.label }}>{() => <TabStack id={t.id} place={`${portal.id}:${t.id}`} root={t.root} title={t.title ?? t.label} beside={t.beside} />}</Tabs.Screen>)}
+        {portal.tabs.map((t) => <Tabs.Screen key={t.id} name={`${portal.id}:${t.id}`} options={{ title: t.label }}>{() => <TabStack place={`${portal.id}:${t.id}`} root={t.root} title={t.title ?? t.label} beside={t.beside} />}</Tabs.Screen>)}
       </Tabs.Navigator>
     </Wrap>
     {chat}

@@ -66,8 +66,10 @@ async function edges(g, [top, right, bottom, left]) { g.cdp ??= await g.context(
 async function fold(g, size) { const [w, h, , safe] = SIZES[size]; await edges(g, safe); await g.setViewportSize({ width: w, height: h }); await g.waitForTimeout(450); }
 const go = async (g, url) => { await g.evaluate((u) => globalThis.__tap(u), url); await g.waitForTimeout(500); };
 const quiet = async (g, most = 6000) => { await g.waitForTimeout(250); await g.waitForFunction(() => !document.querySelector('[aria-label="Loading"]:not([aria-hidden=true] *)') , null, { timeout: most }).catch(() => {}); await g.waitForTimeout(250); };
-const page = async (g, portal, name, p = params[name]) => { await g.evaluate(({ tab, name, p, safe }) => { const a = globalThis.__app; a.open(tab, name, p ?? {}, a.frame(innerWidth, innerHeight, safe).two); }, { tab: HOME[portal][1], name, p, safe: g.safe }); await quiet(g); };
-const tab = async (g, t) => { await g.evaluate((t) => globalThis.__app.nav.navigate('Main', { screen: t }), t); await quiet(g); };
+// a tab is named by its portal and itself (shell.tsx)
+const tabName = (g, t) => g.evaluate((t) => globalThis.__app.nav.getRootState().routes.find((r) => r.name === 'Main')?.state?.routeNames?.find((n) => n.endsWith(`:${t}`)) ?? t, t);
+const page = async (g, portal, name, p = params[name]) => { await g.evaluate(({ tab, name, p, safe }) => { const a = globalThis.__app; a.open(tab, name, p ?? {}, a.frame(innerWidth, innerHeight, safe).two); }, { tab: await tabName(g, HOME[portal][1]), name, p, safe: g.safe }); await quiet(g); };
+const tab = async (g, t) => { await g.evaluate((t) => globalThis.__app.nav.navigate('Main', { screen: t }), await tabName(g, t)); await quiet(g); };
 
 // the layout check, run in the page: only what a person can see on the top screen counts
 const layout = (g, tall) => g.evaluate(({ tall, safe }) => {
@@ -233,6 +235,7 @@ if (mode === 'record') {
   for (const portal of ['card', 'explore', 'team', 'admin', 'investor']) {
     const g = await open('phone', portal, { route }); for (const t of ROOTS[portal]) await tab(g, t);
     for (const n of NAMES.filter((x) => portalOf(x) === portal && !WHO[x])) await page(g, portal, n);
+    if (portal === 'team') { await tab(g, 'leads'); await g.getByText('Dashboard', { exact: true }).last().click(); await quiet(g); }   // an answer behind a tab of its own
     await g.context().close();
   }
   for (const [n, who] of Object.entries(WHO)) { const g = await open('phone', 'card', { route, who }); await page(g, 'card', n); await g.context().close(); }

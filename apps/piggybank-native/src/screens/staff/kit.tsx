@@ -8,7 +8,8 @@ import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Row, Said, Screen, Sheet, Skeleton, success } from '../../ui/ui';
 import { radius, space, type, useTheme } from '../../ui/theme';
 import { door, type Tier } from '../../session';
-import { ListScreen, Saved, useFocused, useLoad, type ListRow } from '../../load';
+import { PickMany, type BulkChoice } from '../../ui/pick';
+import { ListScreen, rowHas, Saved, useFocused, useLoad, type ListRow } from '../../load';
 import { Chip } from '../../ui/PullActions';
 import { DateField, PickField } from '../../ui/pickers';
 import { fillReply, firstName, formValues, hasGap, label, routeFor, type Fld } from '../../staff';
@@ -174,7 +175,8 @@ type More = FilterSpec & { title: string };
  * A list page: the site's table as rows, with the pull tray (refresh, search, Filter, New), a skeleton, the empty line and
  * the error. `topics` refreshes it when the site's live version moves, like the site's Live component.
  */
-export function StaffList<T>({ title, purpose, load, rows, empty, topics, filter, more, add, extra, deps = [], onAction, actions = [], find }: {
+export function StaffList<T>({ title, purpose, load, rows, empty, topics, filter, more, add, extra, deps = [], onAction, actions = [], find, pick }: {
+  /** one action on several rows of the list as it is filtered now */ pick?: { title: string; choices: BulkChoice[] };
   /** a search of the server in place of the list's own */ find?: BarSearch;
   title: string; purpose: string; load: () => Promise<Answer<T>>; rows: (d: T) => ListRow[]; empty: string; topics?: string[]; filter?: FilterSpec;
   /** more filters and the order, each behind a button (three or more behind one): two rows of buttons read as one */ more?: More | More[];
@@ -184,15 +186,18 @@ export function StaffList<T>({ title, purpose, load, rows, empty, topics, filter
   const [tick, setTick] = useState(0);
   const [sheet, setSheet] = useState<string | null>(null);
   const bump = useCallback(() => setTick((n) => n + 1), []);
+  const [got, setGot] = useState<T | null>(null), [typed, setTyped] = useState('');
+  const ask = async () => { const r = await load(); if (r.ok) setGot(r.data); return r; };
   useLive(topics ?? [], useCallback(() => { if (topics?.length) bump(); }, [topics, bump]));
   const mores = more ? [more].flat() : [], picked = mores.filter((m) => m.value !== m.options[0]?.[0]).map((m) => m.options.find(([v]) => v === m.value)?.[1]).join(', ');
-  const tray: PullAction[] = [...(add ? [{ id: 'new', label: 'New' }] : []), ...actions];
+  const tray: PullAction[] = [...(add ? [{ id: 'new', label: 'New' }] : []), ...actions, ...(pick ? [{ id: 'pick', label: 'Select several' }] : [])];
   return (
     <>
-      <ListScreen find={find} load={load} rows={rows} empty={{ title: empty }} deps={[...deps, tick]} actions={tray}
-        onAction={(id) => { if (id === 'new' && add) setSheet('new'); else onAction?.(id); }}
+      <ListScreen find={find} onSearch={setTyped} load={pick ? ask : load} rows={rows} empty={{ title: empty }} deps={[...deps, tick]} actions={tray}
+        onAction={(id) => { if (id === 'new' && add) setSheet('new'); else if (id === 'pick') setSheet('pick'); else onAction?.(id); }}
         header={<View style={{ gap: space.m }}><Head title={title} purpose={purpose} />{filter ? <Tabs value={filter.value} options={filter.options} onChange={filter.onChange} /> : null}{extra}{mores.length > 2 ? <View style={{ flexDirection: 'row' }}><Chip icon="filter" label={`Filter and order${picked ? `: ${picked}` : ''}`} onPress={() => setSheet('all')} /></View> : mores.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{mores.map((m) => <Chip key={m.title} icon="filter" label={`${m.title}: ${m.options.find(([v]) => v === m.value)?.[1] ?? m.value}`} onPress={() => setSheet(m.title)} />)}</View> : null}</View>} />
       {mores.length > 2 ? <Sheet open={sheet === 'all'} onClose={() => setSheet(null)} title="Filter and order">{mores.map((m) => <PickField key={m.title} label={m.title} value={m.value} options={m.options} onChange={m.onChange} />)}<Button title="Show the list" onPress={() => setSheet(null)} /></Sheet> : mores.map((m) => <Sheet key={m.title} open={sheet === m.title} onClose={() => setSheet(null)} title={m.title}>{m.options.map(([v, l]) => <Row key={v} title={l} trailing={v === m.value ? 'Chosen' : undefined} onPress={() => { m.onChange(v); setSheet(null); }} />)}</Sheet>)}
+      {pick ? <PickMany open={sheet === 'pick'} onClose={() => setSheet(null)} title={pick.title} choices={pick.choices} onDone={bump} rows={got ? rows(got).filter((r) => rowHas(r, typed)).map((r) => ({ id: String(r.id), title: r.title, detail: r.detail })) : []} /> : null}
       {add ? <Sheet open={sheet === 'new'} onClose={() => setSheet(null)} title={add.title}><DoForm name={add.name} set={add.set} fields={add.fields} submit={add.submit} done={add.done} onDone={() => { bump(); setSheet(null); }} /></Sheet> : null}
     </>
   );

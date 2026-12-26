@@ -12,7 +12,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 
 1. Sign in. You land on **Today**: one list of everything that waits for a person, in the order to do it. Late work is first, then money, then hot leads, then the longest wait.
 2. Each row has its action: **Reply**, **Claim**, **Done** or **Open**. Work from the top.
-3. Open **To do** for your own tasks. Press **Done** when one is finished or **Tomorrow** to move it. Tick several rows to finish them together. The same fault makes one To do, and it opens again if the fault comes back.
+3. Open **To do** for your own tasks. Press **Done** when one is finished or **Tomorrow** to move it. Tick several rows to finish them together: in the app, press the three dots and **Select several**. The same fault makes one To do, and it opens again if the fault comes back.
 4. Read this guide, then pass your path in the **Academy**.
 5. In the phone app **Today** is the same list, with the counts behind **Numbers**. Times are Toronto time, on the website and in the app.
 
@@ -73,7 +73,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 1. Open **Leads**. **Hot** shows the people most likely to act now, with the reason, for example that they opened the bot page twice today. Interest cools down by itself when nothing happens.
 2. Open the lead and press **Claim this lead**. If you cannot work it, press **Release**.
 3. Write what happened and press **Add note**. Set the status and press **Set status**.
-4. Several at once: tick the rows, then choose the action in the bar that appears.
+4. Several at once: tick the rows, then choose the action in the bar that appears. In the app, press the three dots and **Select several**.
 5. Filters and sorting are kept in the address. Press **Save this view** to keep a filter you use often.
 6. To write to a person who left an email, use the email box on the lead: type a subject and a message and send. It goes out in our own look, signed with your first name, and stays on the lead.
 7. A lead can also come from a form that was not finished: the person typed their contact in a form and left without sending it. It comes ten minutes later, and nothing is sent to them by itself. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.
@@ -95,7 +95,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 6. A person who deletes the account does it alone: the account closes after 30 days and everything personal is erased. You get a to-do only when money or an open case is in the way.
 
 ## See the account as the person sees it {#account-view}
-1. An Admin opens the account, then **Account actions**, and presses **View account (read only)**.
+1. An Admin opens the account, then **Account actions**, and presses **View account (read only)**. In the app a line at the bottom says whose account it is, and **Leave** goes back to the team pages.
 2. You see the pages of the person. Nothing can be changed and card data is hidden. The view ends by itself, and each one is in the audit log.
 3. Press **Leave this view** to go back.
 
@@ -186,7 +186,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 
 ## Social posts {#social}
 1. Open **Social**. The queue is a week calendar. Open a post to see exactly what each channel will show.
-2. If you are a social approver, press **Approve this text** or **Ask for changes**. To approve several, tick them in the calendar and use the bar that appears. A post that needs a fix or a file cannot be ticked.
+2. If you are a social approver, press **Approve this text** or **Ask for changes**. To approve several, tick them in the calendar and use the bar that appears; in the app, press **Approve several**, read each text and tick it. A post that needs a fix or a file cannot be ticked.
 3. Image and video posts need their file first: open **Add the file** on the post and choose it. It is sent while you carry on, and the bottom of the screen shows files on their way.
 4. **Monthly plan** holds the posts of next month for every channel, written ahead on the 20th. Read them, change the words, or ask for a new version. An approver approves them; then they move to the queue.
 5. Comments and direct messages that need a person are in the **Inbox**. Never promise a refund or discuss a balance in public: ask the person to write to the bot.

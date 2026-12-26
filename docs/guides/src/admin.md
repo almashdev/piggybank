@@ -208,7 +208,7 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 7. Results shows each channel's numbers, the top 5 posts, **Sign-ups per post** and why next month's mix moved. Every post link is tagged, so a sign-up and a first top-up count for the post whose link the person first came from.
 8. An image or video post stays blocked until its file is added: open **Add the file** on the post and choose a JPEG, PNG or MP4. It is sent while you carry on. For a carousel, open **Add more files** and choose the others at once, in the order they show. The size and length limits are in Settings. The file is private; each platform gets a link that stops working within the hour. A new file sends an approved post back to review. **Remove the file** blocks the post again.
 9. Comments and direct messages that need a person are in the **Inbox**, with the time left to reply. Basic questions get a ready answer that says it is an AI reply; read those under **AI answers**. A message about someone's own balance, card or account is never answered by AI. Switch the automatic answers off in Settings if you ever need to.
-10. To approve a week in one go, tick the posts in the calendar and use the bar that appears. Every post is still approved for its exact text.
+10. To approve a week in one go, tick the posts in the calendar and use the bar that appears. In the app, press **Approve several**. Every post is still approved for its exact text.
 
 ## Issuer simulator {#simulator}
 1. Open **Cards**, then Issuer simulator. It works only with the test issuer, on staging or a developer machine, never in production.

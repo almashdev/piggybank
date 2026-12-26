@@ -105,14 +105,14 @@ export function openIn(tab: string, name: string | undefined, p: Params, two: bo
 }
 
 /** A tab: its own native stack over its first screen. On a wide window a row opens in the right half, beside the list. */
-export function TabStack({ id, place, root, title, beside }: { id?: string; /** its name in the bar's map */ place: string; root: ComponentType<any>; title: string; beside?: Beside }) {
+export function TabStack({ place, root, title, beside }: { /** its name: portal and tab. Two portals can both have a "More", and each keeps its own pages. */ place: string; root: ComponentType<any>; title: string; beside?: Beside }) {
   const tab = useContext(NavigationContext);
   const [open, set] = useState<Open[]>([]);
   useEffect(() => {
-    const take = () => { if (!ask || ask.tab !== id) return; const { name, p } = ask; ask = null; if (!name) { set((o) => (o.length ? [] : o)); return; } set((o) => (o.length === 1 && same(o[0], name, p) ? o : [opened(name, p)])); };
+    const take = () => { if (!ask || ask.tab !== place) return; const { name, p } = ask; ask = null; if (!name) { set((o) => (o.length ? [] : o)); return; } set((o) => (o.length === 1 && same(o[0], name, p) ? o : [opened(name, p)])); };
     take(); askers.add(take);
     return () => { askers.delete(take); };
-  }, [id]);
+  }, [place]);
   // the open tab tapped again goes back to its first screen, as a stack does
   useEffect(() => tab?.addListener('tabPress' as never, (() => { if (tab.isFocused()) set((o) => (o.length ? [] : o)); }) as never), [tab]);
   const panes = useMemo<Panes>(() => ({ place, root, title, beside, open, set }), [place, root, title, beside, open]);

@@ -10,7 +10,9 @@ export type Auth = {
   askSignIn: (kind: 'customer' | 'staff') => void;
   signedIn: (token: string) => Promise<void>; staffIn: (me: StaffMe) => void;
   go: (p: Place) => void;
+  /** Opens one cardholder's account, read only, over the whole app (an Admin); the answer is the refusal in words. */
+  viewAccount: (id: string, name: string) => Promise<string | null>; leaveView: () => Promise<void>;
 };
 const nothing = async () => {};
-export const AuthCtx = createContext<Auth>({ staff: null, customer: false, test: false, signOutCustomer: nothing, signOutStaff: nothing, askSignIn: () => {}, signedIn: nothing, staffIn: () => {}, go: () => {} });
+export const AuthCtx = createContext<Auth>({ staff: null, customer: false, test: false, signOutCustomer: nothing, signOutStaff: nothing, askSignIn: () => {}, signedIn: nothing, staffIn: () => {}, go: () => {}, viewAccount: async () => null, leaveView: nothing });
 export const useAuth = () => useContext(AuthCtx);

@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
-import { Image } from 'react-native';
+import { Image, View } from 'react-native';
+import { space } from '../../ui/theme';
 import { Button, Note, P, Row } from '../../ui/ui';
 import { adminApi } from '../../admin-api';
 import { label, partOf, usd, when, type FieldDef } from '../../admin-form';
 import { Act, Form, Page, Section, Status, Tiles, rd, type Block } from './kit';
 import { Tabs } from '../staff/kit';
 import { PostFile } from '../staff/PostFile';
+import { MoreFiles } from '../staff/files';
+import { ApproveMany, canApprove } from '../staff/ApproveMany';
 import { uploads } from '../../uploads';
 import { ACTION_WORDS, SOCIAL_EMPTY, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 
@@ -58,6 +61,7 @@ function Media({ v, rules, reload }: { v: V; rules: Rules; reload: () => void })
     {['publishing', 'published'].includes(v.status) ? null : <>
       <PostFile postId={v.post} title={v.media ? 'Replace the file from the library' : 'Add a file from the library'} kinds={kinds} camera="Take a picture" mb={Math.max(rules.image_mb, rules.video_mb)} onDone={reload} />
       {v.media ? <Act title="Remove the file" call={() => { uploads.clear(`social:${v.post}`); return adminApi.post('/admin/social/media-clear', { id: v.post }); }} done="File removed." confirm="Remove the file from this post?" onDone={reload} /> : null}</>}
+    {v.media ? <MoreFiles postId={v.post} title={v.title} files={v.more ?? []} open={!['publishing', 'published'].includes(v.status)} camera="Take another picture" mb={Math.max(rules.image_mb, rules.video_mb)} onDone={reload} /> : null}
   </>;
 }
 
@@ -105,12 +109,11 @@ function Queue({ filter, views, status, only }: { filter: Fl; views: Fl; status:
     create={{ title: 'New post', render: (close) => <><P quiet>{NEW_HINT}</P><PostForm onDone={close} /></> }}
     blocks={({ q, r }, reload) => [
       head(PURPOSE),
-      { id: 'status', node: <Tabs name="Status" value={status} options={STATUSES} onChange={filter.onChange} /> },
+      { id: 'status', node: <View style={{ gap: space.m }}><Tabs name="Status" value={status} options={STATUSES} onChange={filter.onChange} /><Several posts={q.filter(canApprove)} reload={reload} /></View> },
       ...q.map((v) => ({ id: v.id, find: `${v.title} ${v.channel_name} ${v.final_text}`, node: (
         <Section title={`${v.channel_name}, ${when(v.at)}, ${label(v.status)}`} hint={`${v.title}, ${label(v.pillar)}, ${label(v.format)}${v.kind === 'paid' ? ', paid' : ''}${v.second_needed ? ', needs a second approval (owner or compliance)' : ''}`}>
           <P>{v.final_text}</P>
           {(v.thread ?? []).map((t, i) => <P key={`t${i}`}>{`Post ${i + 2} of ${v.thread!.length + 1}: ${t}`}</P>)}
-          {v.more?.length ? <P quiet>{`${v.more.length + 1} files on this post. Add or take off the others on the website.`}</P> : null}
           <P quiet>{`${v.chars} of ${v.max} characters${v.disclaimers.length ? `. Disclaimers: ${v.disclaimers.map(label).join(', ')}` : ''}`}</P>
           {v.media_brief ? <P quiet>{`Media brief: ${v.media_brief}`}</P> : null}
           {v.format === 'image' || v.format === 'video' || v.media ? <Media v={v} rules={r} reload={reload} /> : null}
@@ -128,6 +131,11 @@ function Queue({ filter, views, status, only }: { filter: Fl; views: Fl; status:
             <Form fields={[{ key: 'url', label: 'Link of the live post', kind: 'url', required: true }]} tier="staff" name="social_manual_done" set={{ id: v.id }} submit="Mark as posted" done="Marked posted." onDone={reload} /></> : null}
           {v.url ? <Button title="Open the live post" kind="quiet" onPress={() => Linking.openURL(v.url!)} /> : null}
         </Section>) }))]} />;
+}
+
+function Several({ posts, reload }: { posts: V[]; reload: () => void }) {
+  const [open, setOpen] = useState(false);
+  return <>{posts.length > 1 ? <Button title={`Approve several, ${posts.length} are ready`} kind="quiet" onPress={() => setOpen(true)} /> : null}<ApproveMany open={open} onClose={() => setOpen(false)} posts={posts} onDone={reload} /></>;
 }
 
 function Channels({ filter }: { filter: Fl }) {

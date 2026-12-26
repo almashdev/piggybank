@@ -8,6 +8,7 @@ import { useNav } from '../../nav';
 import { REQUEST_WORD } from '../../words';
 import { CATS, STABLE, all, askDetails, at, label, needsPin, networkName, pinOk, pointsFor, pointsValue, pts, today, usd, type Concierge, type Home, type Offer, type Req, type Rewards } from '../../account';
 import { Choice, CopyLine, Hint, Kv, Page, PinField, Section, useRun } from './parts';
+import { Acts, useReadOnly } from '../../ui/readonly';
 
 // Concierge: offers from partner businesses, a request with its kind, dates and budget, the quotes (paid from the balance, with
 // points, or in crypto: send exactly this amount to this address), promo codes, the invoice once paid, and a review. The amount is the match key, so it is shown whole.
@@ -26,6 +27,7 @@ function Body({ d, purse, reload }: { d: Concierge; purse: Purse; reload: () => 
   );
 }
 function OfferCard({ o, reload }: { o: Offer; reload: () => Promise<void> }) {
+  const ro = useReadOnly();
   const [open, setOpen] = useState(false);
   const none = { category: '', budget: '', from: '', to: '', note: '' };
   const [v, setV] = useState(none);
@@ -34,7 +36,7 @@ function OfferCard({ o, reload }: { o: Offer; reload: () => Promise<void> }) {
   const send = () => x.run(() => acct.act('concierge_request', { offer: o.id, ...Object.fromEntries(Object.entries(v).filter(([, t]) => t.trim()).map(([k, t]) => [k, t.trim()])) }), 'Request sent. The business will answer with a price.');
   return (
     <Card><H2>{o.title}</H2><Hint>{o.business}</Hint><P>{o.summary}</P>
-      {!open ? <Button title="Ask for this offer" onPress={() => { x.setMsg(null); setOpen(true); }} /> : <>
+      {ro ? null : !open ? <Button title="Ask for this offer" onPress={() => { x.setMsg(null); setOpen(true); }} /> : <>
         <PickField label="Kind of service" value={v.category} options={[['', 'Not sure'], ...CATS]} onChange={set('category')} />
         <DateField label="From (optional)" value={v.from} min={today()} onChange={set('from')} />
         <DateField label="To (optional)" value={v.to} min={v.from || today()} onChange={set('to')} />
@@ -68,6 +70,7 @@ function Pay({ r, purse: { points: p, home }, reload }: { r: Req; purse: Purse; 
   );
 }
 function Request({ r, d, purse, reload }: { r: Req; d: Concierge; purse: Purse; reload: () => Promise<void> }) {
+  const ro = useReadOnly();
   const nav = useNav();
   const { c } = useTheme();
   const stable = STABLE.includes(r.token ?? ''), more = askDetails(r);
@@ -91,8 +94,8 @@ function Request({ r, d, purse, reload }: { r: Req; d: Concierge; purse: Purse; 
       {r.status === 'quoted' ? <>
         <Text style={{ color: c.text, fontSize: size.display, fontWeight: '800' }}>{`${Number(r.amount).toFixed(2)} ${r.token}`}</Text>
         <Hint>{`This price is held until ${at(r.expires_at)}.`}</Hint>
-        {r.confirmations !== null ? <Note kind="ok">{`We see your transfer: ${r.confirmations} confirmations so far.`}</Note> : stable ? <Pay r={r} purse={purse} reload={reload} /> : null}
-        {stable && !crypto ? <Button title="Pay in crypto instead" kind="quiet" onPress={() => setCrypto(true)} /> : null}
+        {r.confirmations !== null ? <Note kind="ok">{`We see your transfer: ${r.confirmations} confirmations so far.`}</Note> : stable ? <Acts><Pay r={r} purse={purse} reload={reload} /></Acts> : null}
+        {!ro && stable && !crypto ? <Button title="Pay in crypto instead" kind="quiet" onPress={() => setCrypto(true)} /> : null}
         {crypto ? <><Kv rows={[
           ...(r.price && (Number(r.discount) > 0 || r.tax_label) ? [['Price', `${Number(r.price).toFixed(2)} ${r.token}${Number(r.discount) > 0 ? `\nDiscount ${r.promo_code ?? ''}: -${Number(r.discount).toFixed(2)}` : ''}${r.tax_label ? `\n${r.tax_label} ${Number(r.tax_rate)}%${r.tax_included ? ' (included)' : ''}: ${Number(r.tax_amount).toFixed(2)}` : ''}`] as [string, string]] : []),
           ['Send exactly', `${Number(r.pay_amount).toFixed(6)} ${r.token}\nThe exact amount is how we match your payment. Do not round it.`], ['Network', `${networkName(r.network)}\nOnly ${r.token} on ${networkName(r.network)}. Another network does not arrive.`],
@@ -102,12 +105,12 @@ function Request({ r, d, purse, reload }: { r: Req; d: Concierge; purse: Purse; 
       {r.status === 'paid' ? <>
         <Note kind="ok">{`Paid. The business has your order.${r.paid_from && r.paid_from !== 'crypto' ? ` ${[r.paid_cents ? `${usd(r.paid_cents)} from your balance` : '', r.paid_points ? `${pts(r.paid_points)} points` : ''].filter(Boolean).join(' and ')}.` : ''}`}</Note>
         {r.invoice_id ? <Button title="Open the invoice" kind="quiet" onPress={() => nav.push('AccountInvoicesItem', { id: r.invoice_id })} /> : null}
-        {d.reviews_on ? (r.reviewed ? <Hint>Thank you for your review.</Hint> : <>
+        {d.reviews_on ? (r.reviewed ? <Hint>Thank you for your review.</Hint> : <Acts>
           <Button title="Write a review" kind="quiet" onPress={() => setRev(!rev)} />
           {rev ? <><P>Stars</P><Choice value={rating} options={['5', '4', '3', '2', '1'].map((s) => [s, s] as [string, string])} onChange={setRating} />
             <Field label="How did it go? In your own words." value={text} onChangeText={setText} multiline maxLength={2000} style={{ minHeight: 90, textAlignVertical: 'top' }} />
-            <Button title="Send review" busy={x.busy} onPress={() => act({ action: 'review', rating: Number(rating), body: text })} /></> : null}</>) : null}</> : null}
-      {['paid', 'expired', 'cancelled', 'declined'].includes(r.status) && d.offers.some((o) => o.id === r.offer_id) ? (!again ? <Button title="Order it again" kind="quiet" onPress={() => setAgain({ from: '', to: '' })} /> : <>
+            <Button title="Send review" busy={x.busy} onPress={() => act({ action: 'review', rating: Number(rating), body: text })} /></> : null}</Acts>) : null}</> : null}
+      {['paid', 'expired', 'cancelled', 'declined'].includes(r.status) && d.offers.some((o) => o.id === r.offer_id) ? (ro ? null : !again ? <Button title="Order it again" kind="quiet" onPress={() => setAgain({ from: '', to: '' })} /> : <>
         <DateField label="From (optional)" value={again.from} min={today()} onChange={(from) => setAgain({ ...again, from })} /><DateField label="To (optional)" value={again.to} min={again.from || today()} onChange={(to) => setAgain({ ...again, to })} />
         <Hint>Your note and budget are sent again.</Hint>
         <Button title="Ask for a new price" busy={x.busy} onPress={() => x.run(() => acct.act('concierge_request', { again: r.id, ...(again.from ? { from: again.from } : {}), ...(again.to ? { to: again.to } : {}) }).finally(() => setAgain(null)), 'Request sent. The business will answer with a price.')} /></>) : null}

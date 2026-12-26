@@ -10,6 +10,7 @@ import { useAuth } from '../../auth';
 import { byDay, checkLines, day, future, left, made, pts, txState, usd, type CardJson, type DataChecks, type Home, type TxJson } from '../../account';
 import { Bar, CardFace, Hint, Page, Safety, Section, firm, useNow, useRun } from './parts';
 import type { Me } from '../../api';
+import { Acts, useReadOnly } from '../../ui/readonly';
 
 // The account home: the card first, the balance under it, four actions, then the latest payments by day. Card numbers, CVV and
 // PINs never reach the app: the site only returns what the issuer shows, masked.
@@ -30,6 +31,7 @@ export { CardScreen as Card };
 function Terms({ onDone }: { onDone: () => void }) {
   const { go } = useAuth();
   const { busy, run, note } = useRun(async () => onDone());
+  if (useReadOnly()) return <Screen><P>This cardholder has not accepted the current terms yet, so their account pages are closed.</P></Screen>;
   return (
     <Screen>
       <P>Read the cardholder terms, then accept them to open your account. Your first virtual card is made right after.</P>
@@ -93,13 +95,13 @@ function Body({ d, reload }: { d: Home; reload: () => Promise<void> }) {
         <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: c.text, fontSize: 40, fontWeight: '800' }}>{usd(d.balance_cents)}</Text>
         <Text style={{ color: c.text2, fontSize: type.small, textAlign: 'center' }}>{`Pending ${usd(d.pending_cents)}`}</Text>
       </View>
-      <View style={{ flexDirection: 'row', gap: space.s }}>
+      <Acts><View style={{ flexDirection: 'row', gap: space.s }}>
         <Round icon="plus" label="Top up" tone={c.ink} onPress={() => nav.push('AccountTopup')} />
         {k?.status === 'frozen' ? <Round icon="snow" label="Unfreeze" onPress={() => nav.push('AccountCards', { focus: k.id })} />
           : <Round icon="snow" label="Freeze" busy={busy || k?.status !== 'active'} onPress={() => { if (k) { firm(); void run(() => acct.act('card_freeze', { card: k.id })); } }} />}
         <Round icon="eye" label="Details" busy={!k || !made(k.status)} onPress={() => { if (k) nav.push('AccountCardsItemReveal', { id: k.id }); }} />
         <Round icon="sliders" label="Limits" busy={!k || !made(k.status)} onPress={() => { if (k) nav.push('AccountCards', { focus: k.id, open: 'limits' }); }} />
-      </View>
+      </View></Acts>
       {cards.length > 1 && cards.some((x) => x.status === 'active') ? <Button title="Freeze all cards" kind="quiet" icon="snow" busy={busy} onPress={() => { firm(); return run(() => acct.act('card_freeze')); }} /> : null}
       {note}
       <FirstSteps d={d} />

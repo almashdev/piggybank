@@ -28,6 +28,7 @@ export function StaffTodos({ show: first }: { show?: string }) {
         more={open ? [{ title: 'Due', value: due, options: DUE, onChange: setDue }, { title: 'Order', value: order, options: ORDER.map(([k, l]) => [k, l] as [string, string]), onChange: setOrder }] : undefined}
         extra={late > 0 ? <Note kind="warn">{late === 1 ? '1 to-do is late.' : `${late} to-dos are late.`}</Note> : null}
         add={{ title: 'Add a to-do', name: 'todo_add', submit: 'Add', done: 'Added.', fields: [{ name: 'title', label: 'What needs doing', required: true, max: 200 }, { name: 'due', kind: 'date', label: 'Due date (optional)' }] }}
+        pick={open ? { title: 'Select to-dos', choices: [{ act: 'todo_done', label: 'Mark {n} done' }, { act: 'todo_snooze', label: 'Tomorrow' }] } : undefined}
         rows={(rows) => rows.filter((t) => !open || dueIs(t, due)).sort(open ? by : (a, b) => (b.done_at ?? '').localeCompare(a.done_at ?? ''))
           .map((t) => ({ id: t.id, title: t.title, detail: [label(t.source), dueWords(t), `added ${when(t.created_at)}`].filter(Boolean).join(' · '), ...(isLate(t) ? { state: 'Late', tone: 'bad' as const } : {}), trailing: t.done_at ? when(t.done_at) : undefined, onPress: () => setPick(t) }))} />
       <Sheet open={!!pick} onClose={close} title={pick?.title ?? ''}>

@@ -6,6 +6,7 @@ import { useTheme } from '../../ui/theme';
 import { useNav } from '../../nav';
 import { acct } from '../../account-api';
 import { all, at, future, pinOk, type ProofNeed, type Security, type Sess } from '../../account';
+import { Acts, useReadOnly } from '../../ui/readonly';
 import { CopyButton, Hint, Page, PinField, Safety, Section, useProof, useRun } from './parts';
 
 // Security: the spending PIN, recovery codes (shown once), low balance alert, sessions, and who viewed card details.
@@ -19,6 +20,7 @@ function Codes({ codes, done }: { codes: string[]; done: () => void }) {
   return <Card><View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>{codes.map((k) => <Text key={k} selectable style={{ minWidth: '50%', color: c.text, fontFamily: 'Courier', fontSize: 16 }}>{k}</Text>)}</View><CopyButton text={codes.join('\n')} title="Copy all codes" /><Button title="I saved them" onPress={done} /></Card>;
 }
 function Body({ s, sessions, need, reload }: { s: Security; sessions: Sess[]; need: ProofNeed; reload: () => Promise<void> }) {
+  const ro = useReadOnly();
   const nav = useNav();
   // the first PIN and the first recovery codes ask for the password where there is one; with a PIN they ask for the PIN
   const first = s.pin_set ? null : need === 'password' ? need : null;
@@ -41,10 +43,10 @@ function Body({ s, sessions, need, reload }: { s: Security; sessions: Sess[]; ne
         <Hint>{`Your PIN is asked for to see card details, to unfreeze, to raise a limit and for money actions above $500. You type it only here, never in a chat.${future(s.pin_locked_until) ? ` It is locked until ${at(s.pin_locked_until)} after wrong tries.` : ''}`}</Hint>
         {s.pin_set ? <PinField value={oldPin} onChange={setOld} label="Current PIN" /> : proof.field}
         <PinField value={newPin} onChange={setNew} label="New 6-digit PIN" />
-        <Hint>Not all the same digit, not in a row and not a repeat.</Hint>
+        <Acts><Hint>Not all the same digit, not in a row and not a repeat.</Hint></Acts>
         <Button title={s.pin_set ? 'Change PIN' : 'Set PIN'} busy={pin.busy} disabled={!pinOk(newPin) || (s.pin_set && !pinOk(oldPin)) || !proof.ready} onPress={() => pin.run(() => acct.act('pin_set', { ...(s.pin_set ? { pin: oldPin } : proof.send), new_pin: newPin }).finally(() => { setOld(''); setNew(''); proof.clear(); }))} />
         {pin.note}
-        {s.pin_set ? <Button title="Forgot your PIN?" kind="quiet" onPress={() => nav.push('AccountPinReset')} /> : null}
+        {s.pin_set ? <Acts><Button title="Forgot your PIN?" kind="quiet" onPress={() => nav.push('AccountPinReset')} /></Acts> : null}
       </Section>
       <Section title="Recovery codes">
         <Hint>{`If you lose your Telegram account or your email, one recovery code signs you in; money actions then wait 48 hours. Keep the codes together with your account name: ${s.code_name}. ${s.recovery_left} codes left.`}</Hint>
@@ -54,11 +56,12 @@ function Body({ s, sessions, need, reload }: { s: Security; sessions: Sess[]; ne
         {codes ? <Codes codes={codes} done={() => setCodes(null)} /> : null}
       </Section>
       <Section title="Low balance alert">
+        {ro ? <Hint>{s.low_balance_usd > 0 ? `An alert comes when the balance is under $${s.low_balance_usd}.` : 'It is off.'}</Hint> : null}
         <Field label="Tell me when my balance is under (USD, 0 for off)" value={low} onChangeText={setLow} keyboardType="decimal-pad" />
         <Button title="Save" busy={lb.busy} onPress={() => lb.run(() => acct.act('low_balance', { usd: low }))} />
         {lb.note}
       </Section>
-      <Section title="Passkeys"><Hint>Add or remove a passkey on the website: open piggybank.cards, then Security in your account.</Hint></Section>
+      <Acts><Section title="Passkeys"><Hint>Add or remove a passkey on the website: open piggybank.cards, then Security in your account.</Hint></Section></Acts>
       <Section title="Where you are signed in">
         {sessions.map((x) => <Card key={x.id}><H2>{x.current ? `${x.device} (this phone)` : x.device}</H2><Hint>{`${x.place ? `${x.place}. ` : ''}Signed in ${at(x.created_at)}, last seen ${at(x.last_seen_at)}`}</Hint>
           {x.current ? null : <Button title="Sign out" kind="quiet" busy={ses.busy} onPress={() => ses.run(() => acct.act('session_end', { id: x.id }))} />}</Card>)}

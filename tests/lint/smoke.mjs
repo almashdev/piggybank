@@ -855,6 +855,16 @@ try {
   ok('it sits under a key the server built, with its type and size recorded', /^social\/[0-9]{4}\/[0-9]{2}\/[0-9a-f-]{36}\.png$/.test(mkey) && sql(`select media_type || ':' || media_bytes from pb.social_post where id = '${mpost.post}'`) === `image:${pngBytes.length}`);
   const prev = await get(`/staff/social/media/${mpost.post}`);
   ok('the team can open it, and only the team', prev.status === 200 && /image\/png/.test(prev.headers.get('content-type') ?? '') && (await fetch(`${BASE}/staff/social/media/${mpost.post}`, { redirect: 'manual' })).status !== 200);
+  { // more files of one post, from the phone app
+    const onApp = async (path, body) => { const r = await get(`/api/m/v1/staff/${path}`, { method: 'POST', body: JSON.stringify(body), headers: { origin: BASE, cookie: '', 'content-type': 'application/json', 'x-pb-build': '99', 'idempotency-key': randomUUID(), authorization: `Bearer ${jar.get('pb_staff_dev')}` } }); let d = {}; try { d = JSON.parse(r.body); } catch {} return { status: r.status, ...d }; };
+    const files = () => sql(`select count(*) from pb.social_media where post_id = '${mpost.post}'`);
+    const add = await onApp('social/media', { id: mpost.post, more: '1', base64: pngBytes.toString('base64') });
+    ok('the app adds one more file to a post and the first one stays', add.ok && files() === '1' && sql(`select media_key from pb.social_post where id = '${mpost.post}'`) === mkey, JSON.stringify(add).slice(0, 200));
+    const mid = sql(`select id from pb.social_media where post_id = '${mpost.post}'`), seen = await onApp('file', { kind: 'more', id: mid });
+    ok('the app opens that file', seen.ok && Buffer.from(seen.data.base64, 'base64').equals(pngBytes), JSON.stringify(seen).slice(0, 120));
+    const drop = await onApp('social/media', { id: mid, more: '1', remove: true });
+    ok('and takes it off again, the first one stays', drop.ok && files() === '0' && sql(`select media_key from pb.social_post where id = '${mpost.post}'`) === mkey, JSON.stringify(drop).slice(0, 200));
+  }
   soc = await get(`/admin/social?view=queue&id=${mv}`);
   ok('the queue shows the file and no longer blocks', soc.body.includes(`/staff/social/media/${mpost.post}`) && !soc.body.includes('Add the image before approving'));
   await submit(`/admin/social?view=queue&id=${mv}`, soc.body, (x) => x.includes('value="social_decide"') && x.includes('value="approve"'), {});
@@ -1206,6 +1216,21 @@ try {
   ok('sign-in settings cannot be changed in view as', (await get('/account/settings')).body.includes('cannot be changed in a read-only view'));
   x = await submit('/account', (await get('/account')).body, (f) => f.includes('Leave this view'), {});
   ok('leaving the view goes back to the staff page and ends it', x.status === 303 && (x.headers.get('location') ?? '').endsWith(`/staff/cardholders/${amyId}`) && ((await get('/account')).headers.get('location') ?? '').includes('/account/sign-in') && sql(`select count(*) from pb.audit_log where action = 'view_as_start'`) === '1');
+  { // the same view in the phone app: a session of its own that reads the account and changes nothing
+    const onApp = async (path, token, body) => { const r = await get(`/api/m/v1/${path}`, { ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}), headers: { origin: BASE, cookie: '', 'content-type': 'application/json', 'x-pb-build': '99', authorization: `Bearer ${token}` } }); let d = {}; try { d = JSON.parse(r.body); } catch {} return { status: r.status, ...d }; };
+    const mine = jar.get('pb_staff_dev'), start = await onApp('staff/view-as', mine, { id: amyId }), va = start.data?.token ?? '';
+    const home = await onApp('home', va), cards = await onApp('account/read', va, { op: 'cards', p: {} });
+    ok('an Admin opens the read-only view in the app', start.ok && home.ok && cards.ok, JSON.stringify([start.status, home.status, cards]).slice(0, 300));
+    const wrote = () => sql(`select (select count(*) from pb.support_message) || ':' || (select count(*) from pb.concierge_request)`), was = wrote();
+    const tries = [['support', { body: 'written in a view' }], ['account/act', { op: 'pause_set', p: { days: 3 } }], ['account/statement', { month: '2026-01', format: 'csv' }], ['notifications', { frequency: 'daily', prefs: {} }], ['push', { token: 'ExponentPushToken[view]', platform: 'ios' }]];
+    const no = []; for (const [path, body] of tries) no.push([path, await onApp(path, va, body)]);
+    ok('every change in that view is refused', no.every(([, r]) => r.status === 403 && /read-only view/.test(r.error ?? '')) && wrote() === was, JSON.stringify(no).slice(0, 500));
+    ok('a cardholder cannot open a view', (await onApp('staff/view-as', jar.get('pb_acct_dev') || 'x', { id: amyId })).status === 401);
+    sql(`update pb.staff set role = 'support' where email = 'owner@example.test'`);
+    const sup = await onApp('staff/view-as', mine, { id: amyId });
+    sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
+    ok('Support cannot open a view', !sup.ok && !sup.data?.token, JSON.stringify(sup).slice(0, 200));
+  }
   // reminders: a request that waited goes to the business admin once; the daily summary goes to the team
   sql(`update pb.setting set value = '0' where key = 'digest_hour_utc'; insert into pb.todo (title) values ('Smoke to-do');
        insert into pb.concierge_request (cardholder_id, offer_id, business_id, note, created_at) select c.id, o.id, o.business_id, 'waiting long', now() - interval '6 hours' from pb.cardholder c, pb.offer o where c.email = 'ben2@example.test' and o.title = 'Smoke offer'`);

@@ -7,7 +7,8 @@ import { useNav } from '../../nav';
 import { clip, dayAt, dayOf, weekOf } from '../../desk';
 import { label, left, usd, when } from '../../staff';
 import { Bubble, DoForm, Head, Page, ReplyForm, Section, StaffList, Status, Tabs, Tap, Tiles, useGo } from './kit';
-import { FileLink, MediaPicker } from './files';
+import { FileLink, MediaPicker, MoreFiles } from './files';
+import { ApproveMany, canApprove } from './ApproveMany';
 import { PersonFold, useDesk, type From } from './desk';
 import { ACTION_WORDS, SOCIAL_EMPTY, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 
@@ -17,7 +18,7 @@ import { ACTION_WORDS, SOCIAL_EMPTY, STATE_WORDS, channelName, dayName, formatNa
 interface Finding { code: string; msg: string }
 interface V { id: string; post: string; title: string; pillar: string; format: string; kind: string; channel: string; channel_name: string; caption: string; hashtags: string; alt_text: string | null;
   final_text: string; hash: string; chars: number; max: number; lint: { errors: Finding[]; warnings: Finding[] }; disclaimers: string[]; second_needed: boolean; status: string; at: string; media_brief: string | null;
-  media: { type: 'image' | 'video'; bytes: number; secs: number | null } | null; signups: number; url: string | null; mine_approved: boolean; approve_why?: string | null; thread?: string[]; more?: Array<{ id: string }>;
+  media: { type: 'image' | 'video'; bytes: number; secs: number | null } | null; signups: number; url: string | null; mine_approved: boolean; approve_why?: string | null; thread?: string[]; more?: Array<{ id: string; type: 'image' | 'video' }>;
   approvals: Array<{ by: string; decision: string; second: boolean; note: string | null; at: string; current: boolean }> }
 interface Msg { id: string; channel: string; channel_name: string; kind: 'comment' | 'dm'; author: string; body: string; at: string; route: 'auto' | 'staff'; why: string; status: string; reply_text: string | null; auto: boolean;
   by: string | null; replied_at: string | null; due_at: string | null; mins_left: number | null; error: string | null }
@@ -59,19 +60,22 @@ function Queue({ tabs, approver, status: first, week: at0, onNew }: { tabs: Reac
   const [week, setWeek] = useState(at0 ?? '');
   const [all, setAll] = useState<string[]>([]);
   const { push } = useNav();
+  const [ready, setReady] = useState<V[]>([]), [picking, setPicking] = useState(false), [tick, setTick] = useState(0);
   const weekly = (xs: string[]) => { const w = [...new Set(xs)].sort(); return { w, at: w.includes(week) ? week : w[0] ?? '' }; };
   const { w, at } = weekly(all), i = w.indexOf(at);
-  return (
-    <StaffList title="Social" purpose={PURPOSE} topics={['social']} deps={[status]}
-      load={async () => { const r = await door.read<V[]>('staff', 'social_queue', { status }); if (r.ok) setAll(r.data.map((v) => weekOf(v.at))); return r; }} empty={status === 'open' ? 'No posts waiting for approval.' : 'Nothing here.'}
-      more={{ title: 'Status', value: status, options: STATUSES, onChange: setStatus }} actions={[{ id: 'new', label: 'New post' }]} onAction={(a) => { if (a === 'new') onNew(); }}
+  const here = ready.filter((v) => weekOf(v.at) === at);
+  return (<>
+    <ApproveMany open={picking} onClose={() => setPicking(false)} posts={here} onDone={() => setTick((n) => n + 1)} />
+    <StaffList title="Social" purpose={PURPOSE} topics={['social']} deps={[status, tick]}
+      load={async () => { const r = await door.read<V[]>('staff', 'social_queue', { status }); if (r.ok) setReady(r.data.filter(canApprove)); if (r.ok) setAll(r.data.map((v) => weekOf(v.at))); return r; }} empty={status === 'open' ? 'No posts waiting for approval.' : 'Nothing here.'}
+      more={{ title: 'Status', value: status, options: STATUSES, onChange: setStatus }} actions={[{ id: 'new', label: 'New post' }, ...(approver && here.length ? [{ id: 'pick', label: 'Approve several' }] : [])]} onAction={(a) => { if (a === 'new') onNew(); else if (a === 'pick') setPicking(true); }}
       extra={<>{tabs}
         {approver === false ? <P quiet>You can read and edit the queue. Admins and social approvers approve the posts.</P> : null}
         {at ? <><H2>{`Week of ${dayOf(at)}`}</H2><P quiet>{`${all.filter((x) => x === at).length} of ${all.length} posts`}</P></> : null}
         {i > 0 ? <Button title="Earlier week" kind="quiet" onPress={() => setWeek(w[i - 1]!)} /> : null}{i >= 0 && i < w.length - 1 ? <Button title="Later week" kind="quiet" onPress={() => setWeek(w[i + 1]!)} /> : null}</>}
       rows={(rows) => { const here = weekly(rows.map((v) => weekOf(v.at))).at; return rows.filter((v) => weekOf(v.at) === here).sort((a, b) => a.at.localeCompare(b.at)).map((v) => ({ id: v.id, group: dayOf(dayAt(v.at), true), title: `${v.channel_name} · ${when(v.at)}`,
         detail: `${v.title} · ${clip(v.final_text.replace(/\s+/g, ' '), 120)}${v.second_needed ? '\nNeeds two approvals' : ''}${v.lint.errors.length && !['publishing', 'published'].includes(v.status) ? '\nFix first' : ''}`, lines: 5, trailing: label(v.status), onPress: () => push('StaffSocial', { id: v.id }) })); }} />
-  );
+  </>);
 }
 
 function PostCard({ id, approver }: { id: string; approver: boolean | null }) {
@@ -92,8 +96,8 @@ function PostCard({ id, approver }: { id: string; approver: boolean | null }) {
           {v.format === 'image' || v.format === 'video' || v.media ? <Section title={v.format === 'video' ? 'Video' : v.format === 'image' ? 'Image' : 'Image or video'}>
             {v.media ? <><P quiet>{`${label(v.media.type)}, ${(v.media.bytes / 1048576).toFixed(1)} MB${v.media.secs ? `, ${v.media.secs} seconds` : ''}.`}</P><FileLink kind="social" id={v.post} title={v.media.type === 'video' ? 'Open or save the video' : 'View the image'} /></>
               : ['publishing', 'published'].includes(v.status) ? <P quiet>No file was kept with this post.</P> : <Note kind="bad">{`No file yet. This post stays blocked until the ${v.format === 'video' ? 'video' : 'image'} is added.`}</Note>}
-            {v.more?.length ? <P quiet>{`A carousel of ${v.more.length + 1} files. The website shows the others and adds or removes them.`}</P> : null}
             {open ? <MediaPicker postId={v.post} hasFile={!!v.media} onDone={reload} /> : null}
+            {v.media ? <MoreFiles postId={v.post} title={v.title} files={v.more ?? []} open={open} onDone={reload} /> : null}
           </Section> : null}
           {v.status === 'published' ? <P quiet>{`Sign-ups from this post: ${v.signups}`}</P> : null}
           {['publishing', 'published'].includes(v.status) ? null : v.lint.errors.map((e, i) => <Note key={`e${i}`} kind="bad">{e.msg}</Note>)}

@@ -34,7 +34,7 @@ const openTotp = (b64: string, staffId: string) => open(env.keyEnc(), Buffer.fro
 const token = (sid: string) => signSid(env.cookieSecret(), sid);
 
 /** The private files the app can ask for, and the read of the database that checks each one. */
-const STAFF_FILES: Partial<Record<string, string>> = { evidence: 'card_evidence_file', social: 'social_media_file', photo: 'support_photo', sent: 'inbox_file' };
+const STAFF_FILES: Partial<Record<string, string>> = { evidence: 'card_evidence_file', social: 'social_media_file', photo: 'support_photo', sent: 'inbox_file', more: 'social_media_more' };
 
 async function sess(req: Request, needSecond = true): Promise<Session> {
   const m = /^Bearer ([\x21-\x7e]{36,200})$/.exec(req.headers.get('authorization') ?? '');
@@ -118,6 +118,14 @@ export const staffRoutes: Ext = async (req, path, body) => {
       if (route === 'POST /read' && name === 'growth' && obj(body.p).view === 'campaigns') return { ...obj(out), ahead: holidaysBetween(torontoToday(), 90).map((h) => ({ name: h.name, on: h.on })), care: CARE_DAYS };
       return out;
     }
+    // View an account (Admin): the person's own pages, read only. The database makes that session read only, ends it by itself and
+    // writes down who looked; the app leaves it with the door's view_as_exit.
+    case 'POST /view-as': {
+      const s = await sess(req), id = str(body.id, 40);
+      if (!/^[0-9a-f-]{36}$/.test(id)) throw bad('That cardholder was not found.');
+      const r = await call<{ sid: string }>('door', { p_sid: s.sid, p_call: 'admin_do', p_name: 'view_as_start', p: { id } });
+      return { token: signSid(env.cookieSecret(), r.sid) };
+    }
     // My passkeys: the list, and taking one off within ten minutes of a second step (POST /second-factor again). The database checks that.
     case 'POST /passkeys': return call('staff_passkeys', { p_sid: (await sess(req)).sid });
     case 'POST /passkeys/remove': return call('staff_passkey_remove', { p_sid: (await sess(req)).sid, p_id: str(body.id, 1400) });
@@ -200,7 +208,7 @@ export const staffRoutes: Ext = async (req, path, body) => {
       }
       const name = Object.hasOwn(STAFF_FILES, kind) ? STAFF_FILES[kind] : undefined;
       if (!name || !/^[0-9a-f-]{36}$/.test(id)) throw bad('That file was not found.');
-      const r = await call<{ key: string; label?: string; title?: string } | null>('door', { p_sid: s.sid, p_call: 'staff_read', p_name: name, p: { id } });
+      const r = await call<{ key: string; label?: string; title?: string } | null>('door', { p_sid: s.sid, p_call: 'staff_read', p_name: name, p: kind === 'more' ? { media: id } : { id } });
       const f = r ? await fileStore().get(r.key) : null;
       if (!r || !f) throw new ApiRefusal('not_found', 'That file was not found.', 404);
       return { type: f.contentType, name: `${r.label ?? r.title ?? 'file'}.${r.key.split('.').pop()}`, base64: Buffer.from(f.body).toString('base64') };
@@ -211,15 +219,16 @@ export const staffRoutes: Ext = async (req, path, body) => {
       const id = str(body.id, 40);
       if (!/^[0-9a-f-]{36}$/.test(id)) throw bad('Choose a file to upload.');
       const door = <T,>(name: string, p: Record<string, unknown>, kind: 'read' | 'do') => call<T>('door', { p_sid: s.sid, p_call: `staff_${kind}`, p_name: name, p });
+      const more = body.more === '1';   // another file of the same post: added after the first one, or taken off by its own id
       if (body.remove === true) {
-        const r = await door<{ old_key: string | null }>('social_media_clear', { id }, 'do');
+        const r = await door<{ old_key: string | null }>(more ? 'social_media_drop' : 'social_media_clear', more ? { media: id } : { id }, 'do');
         if (r.old_key) await fileStore().delete(r.old_key).catch(() => undefined);
         return { done: 'File removed.' };
       }
       const rules = await door<MediaRules>('social_media_rules', {}, 'read');
       const bytes = await sentFile(body, body.base64);
       if (!bytes.length) throw bad('Choose a file to upload.');
-      return { done: savedSay(await once(`staff:${s.staff_id}`, 'social-media', req, () => saveSocialFile((kind, name, p = {}) => door(name, p, kind), rules, id, bytes))) };
+      return { done: savedSay(await once(`staff:${s.staff_id}`, 'social-media', req, () => saveSocialFile((kind, name, p = {}) => door(name, p, kind), rules, id, bytes, more))) };
     }
     default: throw new ApiRefusal('not_found', 'That does not exist.', 404);
   }

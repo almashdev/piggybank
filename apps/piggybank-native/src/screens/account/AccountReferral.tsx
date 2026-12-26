@@ -4,6 +4,7 @@ import { Button, Card, Empty, Field, Note, P, Row } from '../../ui/ui';
 import { acct } from '../../account-api';
 import { day, label, pct, usd, type Board, type Refer } from '../../account';
 import { Choice, CopyLine, Hint, Kv, Page, Section, useRun } from './parts';
+import { Acts } from '../../ui/readonly';
 
 // Refer a friend: your link, what you earned, your friends (aliases only), the monthly leaderboard and payouts.
 const PIGS = ['🐷', '🐽', '🐖', '🐗', '🌸', '⭐', '💎', '🍀'];
@@ -28,8 +29,8 @@ function Body({ d, b, link, reload }: { d: Refer; b: Board; link: string; reload
         <Hint>{`The top referrers this month by friends who became active. Only people who opted in, under a name they chose; earnings shown as a range. ${b.prizes}`}</Hint>
         {b.rows.length ? b.rows.map((r) => <Row key={r.rank + r.name} title={`${PIGS[r.avatar % PIGS.length]} ${r.rank}. ${r.name}${r.me ? ' (you)' : ''}`} detail={`${r.active} active · ${r.earned}`} />) : <Empty title="Nobody is on the board yet this month" body="Opt in below and invite a friend." />}
         <Field label="Display name (3 to 20 letters or numbers)" value={name} onChangeText={setName} maxLength={20} autoComplete="nickname" />
-        <Choice value={on ? 'on' : 'off'} options={[['on', 'Show me on the leaderboard'], ['off', 'Hide me']]} onChange={(v) => setOn(v === 'on')} />
-        <Hint>Hide yourself at any time. Never your Telegram name or email.</Hint>
+        <Acts><Choice value={on ? 'on' : 'off'} options={[['on', 'Show me on the leaderboard'], ['off', 'Hide me']]} onChange={(v) => setOn(v === 'on')} />
+        <Hint>Hide yourself at any time. Never your Telegram name or email.</Hint></Acts>
         <Button title="Save" busy={busy} onPress={() => run(() => acct.act('leaderboard_set', { name, on }))} />
         {note}
       </Section>

@@ -6,6 +6,7 @@ import { acct } from '../../account-api';
 import { useNav } from '../../nav';
 import { day, label, usd, type Physical } from '../../account';
 import { CardFace, Choice, Hint, Kv, Page, PinField, Section, Steps, useRun } from './parts';
+import { Acts } from '../../ui/readonly';
 
 // Order a physical card: the address goes to the server over TLS and is sealed there; the team opens it only to ship the
 // card, and it is deleted 90 days after delivery.
@@ -34,7 +35,7 @@ function Body({ d, reload }: { d: Physical; reload: () => Promise<void> }) {
           <Button title="Open cards" kind="quiet" onPress={nav.pop} />
         </Section>
       ) : (
-        <Section title="Where should we send it?">
+        <Acts><Section title="Where should we send it?">
           <Field label="Name on the parcel" value={f.name} onChangeText={set('name')} autoComplete="name" maxLength={80} />
           <Field label="Street address" value={f.line1} onChangeText={set('line1')} autoComplete="address-line1" maxLength={120} />
           <Field label="Apartment, suite (optional)" value={f.line2} onChangeText={set('line2')} autoComplete="address-line2" maxLength={120} />
@@ -51,7 +52,7 @@ function Body({ d, reload }: { d: Physical; reload: () => Promise<void> }) {
           <Hint>We seal your address as soon as you send it. The team opens it only to ship the card, and it is deleted 90 days after delivery.</Hint>
           <Button title={d.fee_cents === 0 ? 'Order my card' : `Order for ${usd(d.fee_cents)}`} busy={busy} onPress={() => run(() => acct.physicalOrder({ ...f, ...(d.tier === 'vault' && !d.vault_number && num ? { number: num } : {}), ...(pin ? { pin } : {}) }).finally(() => setPin('')))} />
           {note}
-        </Section>
+        </Section></Acts>
       )}
     </>
   );

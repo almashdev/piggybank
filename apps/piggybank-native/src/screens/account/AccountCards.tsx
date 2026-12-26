@@ -10,6 +10,7 @@ import { DateField, PickField } from '../../ui/pickers';
 import { CardFace, Choice, Hint, Page, PinField, Safety, Section, SwitchLine, useRun } from './parts';
 import { cardWord } from '../../words';
 import { LockForm, WillItWork } from './CardTools';
+import { Acts, useReadOnly } from '../../ui/readonly';
 
 // Cards: freeze and unfreeze, activate, limits, where the card works, blocked shops and kinds of shop, the lock to one shop, name
 // and colour, lost card, end a card, "will it work", a new card, the holiday pause. The PIN goes only to the server, which asks the database to check it.
@@ -17,6 +18,7 @@ export function AccountCards({ focus, open }: { focus?: string; open?: 'limits' 
   return <Page title="Cards" keep="cards" load={() => acct.cards()}>{(d, reload) => <Body d={d} reload={reload} focus={focus} open={open} />}</Page>;
 }
 function Body({ d, reload, focus, open }: { d: Cards; reload: () => Promise<void>; focus?: string; open?: 'limits' }) {
+  const ro = useReadOnly();
   const nav = useNav();
   const live = d.cards.filter((c) => c.status !== 'terminated');
   const virtuals = live.filter((c) => c.kind !== 'physical').length;
@@ -33,12 +35,12 @@ function Body({ d, reload, focus, open }: { d: Cards; reload: () => Promise<void
       {d.pause_until && !d.restricted ? <Card><P>Your cards are paused until {day(d.pause_until)}. They wake up on their own then. Subscriptions you allowed keep working.</P><Button title="Choose the subscriptions" kind="quiet" onPress={() => nav.push('AccountSubscriptions')} /><PinField value={pin} onChange={setPin} label="PIN (needed to end the pause)" /><Button title="End the pause now" busy={busy} disabled={!pinOk(pin)} onPress={() => run(() => acct.act('pause_end', { pin }))} /></Card> : null}
       {!live.length ? <Hint>No cards yet. Your first virtual card is made as soon as you accept the terms.</Hint> : null}
       {[...live].sort((a, b) => (a.id === focus ? -1 : b.id === focus ? 1 : 0)).map((c) => <One key={c.id} c={c} d={d} reload={reload} first={c.id === focus ? open : undefined} />)}
-      {usable.some((c) => c.status === 'active') ? <Section title="Will it work?"><Hint>Check a price before you pay. Nothing is charged.</Hint><WillItWork cards={usable} categories={d.categories} /></Section> : null}
-      <Section title="Physical card">
+      {!ro && usable.some((c) => c.status === 'active') ? <Section title="Will it work?"><Hint>Check a price before you pay. Nothing is charged.</Hint><WillItWork cards={usable} categories={d.categories} /></Section> : null}
+      <Acts><Section title="Physical card">
         <Hint>Your tier's numberless card, sent to you.</Hint>
         <Button title="Order a physical card" kind="quiet" onPress={() => nav.push('AccountCardsPhysical')} />
-      </Section>
-      {d.pause_until || d.restricted ? null : <Section title="New card">
+      </Section></Acts>
+      {ro || d.pause_until || d.restricted ? null : <Section title="New card">
         <Hint>{`${d.tier.name} includes ${d.tier.virtual_max} virtual cards. You have ${virtuals}.${d.tier.disposable ? ' Single-use cards end on their own after their first payment.' : ' Single-use cards come with Truffle and Vault.'}`}</Hint>
         {d.tier.disposable ? <Choice value={kind} options={[['virtual', 'Virtual'], ['disposable', 'Single-use']]} onChange={setKind} /> : null}
         <Field label="Name" value={nick} onChangeText={setNick} maxLength={30} placeholder="Online shopping" />
@@ -48,7 +50,7 @@ function Body({ d, reload, focus, open }: { d: Cards; reload: () => Promise<void
           <DateField label="Works until (optional)" value={lock.until} min={today()} onChange={(until) => setLock({ ...lock, until })} /></> : null}
         <Button title="Make the card" busy={busy} onPress={() => run(() => acct.act('card_new', { kind, nickname: nick, ...(kind === 'virtual' && lock.on ? { lock: true, monthly_usd: lock.monthly_usd, until: lock.until } : {}) }))} />
       </Section>}
-      {!d.pause_until && live.length ? (
+      {!ro && !d.pause_until && live.length ? (
         <Section title="Holiday pause">
           <Hint>Pause every card for 1 to 90 days. They wake up on their own, and subscriptions you allow keep working.</Hint>
           <Field label="Days" value={days} onChangeText={setDays} keyboardType="number-pad" maxLength={2} />
@@ -62,6 +64,7 @@ function Body({ d, reload, focus, open }: { d: Cards; reload: () => Promise<void
 }
 type Tool = 'limits' | 'where' | 'blocks' | 'lock' | 'name' | 'lost' | 'end';
 function One({ c, d, reload, first }: { c: CardJson; d: Cards; reload: () => Promise<void>; first?: 'limits' }) {
+  const ro = useReadOnly();
   const nav = useNav();
   const [pin, setPin] = useState('');
   const [limits, setLimits] = useState({ per_tx_usd: String(c.per_tx_usd ?? ''), daily_usd: String(c.daily_usd ?? ''), monthly_usd: String(c.monthly_usd ?? '') });
@@ -89,11 +92,11 @@ function One({ c, d, reload, first }: { c: CardJson; d: Cards; reload: () => Pro
       <Hint>Spent today {usd(c.spent_today)} · this month {usd(c.spent_month)}</Hint>
       {c.status === 'active' ? <Button title="Freeze" kind="quiet" busy={busy} onPress={() => run(() => acct.act('card_freeze', { card: c.id }))} /> : null}
       {c.status === 'frozen' && ['user', 'lost'].includes(c.frozen_by ?? '') ? <><PinField value={pin} onChange={setPin} label="PIN (needed to unfreeze)" /><Button title="Unfreeze" busy={busy} disabled={!pinOk(pin)} onPress={() => pinRun(() => acct.act('card_unfreeze', { card: c.id, pin }))} /></> : null}
-      {!wait ? <Button title="Show card details" onPress={() => nav.push('AccountCardsItemReveal', { id: c.id })} /> : null}
-      {arrived ? <View style={{ gap: space.s }}><P>Is it in your hand?</P>
+      {!wait && !ro ? <Button title="Show card details" onPress={() => nav.push('AccountCardsItemReveal', { id: c.id })} /> : null}
+      {arrived && !ro ? <View style={{ gap: space.s }}><P>Is it in your hand?</P>
         <SwitchLine title="I hold the card" detail="Only activate it once it has arrived." on={held} set={setHeld} /><PinField value={pin} onChange={setPin} />
         <Button title="Activate my card" busy={busy} disabled={!held || !pinOk(pin)} onPress={() => pinRun(() => acct.act('card_activate', { card: c.id, have_it: true, pin }))} /></View> : null}
-      {wait ? <Hint>{c.kind !== 'physical' ? 'Your card is being made. This takes a few seconds.' : `${arrived ? 'Your card is on its way.' : 'We are making your card. You activate it here once it arrives.'}${ship?.tracking ? ` Tracking: ${ship.tracking}` : ''}`}</Hint> : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+      {wait ? <Hint>{c.kind !== 'physical' ? 'Your card is being made. This takes a few seconds.' : `${arrived ? 'Your card is on its way.' : 'We are making your card. You activate it here once it arrives.'}${ship?.tracking ? ` Tracking: ${ship.tracking}` : ''}`}</Hint> : ro ? null : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         <Button title="Limits" kind="quiet" onPress={() => show('limits')} />
         <Button title="Where it works" kind="quiet" onPress={() => show('where')} />
         <Button title={blocked ? `Blocked shops (${blocked})` : 'Blocked shops'} kind="quiet" onPress={() => show('blocks')} />

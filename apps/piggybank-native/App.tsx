@@ -17,7 +17,8 @@ import type { Meta } from './src/api';
 import { acct } from './src/account-api';
 import { clearBadges, setBadges } from './src/badges';
 import { androidTaps, iosTaps } from './src/taps';
-import { forget, sweep } from './src/offline';
+import { forget, sweep, turnCopies } from './src/offline';
+import { setViewing, viewing } from './src/view';
 import { covered, onAppState, type Away } from './src/lock';
 import { placeOf, type Place } from './src/links';
 import { endAlerts, prepareAlerts, refreshAlerts, registerStaffAlerts, removeStaffAlerts } from './src/push';
@@ -35,6 +36,7 @@ import { StaffSignIn } from './src/screens/StaffSignIn';
 import { investorSignedIn, useInvestorToken } from './src/screens/investor/state';
 import { publicPortal } from './src/portals/public';
 import { accountPortal } from './src/portals/account';
+import { viewPortal } from './src/screens/account/ViewFrame';
 import { growthPlace } from './src/growthRole';
 import { growthPortal, staffPortal } from './src/portals/staff';
 import { adminPortal } from './src/portals/admin';
@@ -56,6 +58,7 @@ function Main() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [pid, setPid] = useState('explore');
   const [target, setTarget] = useState<Target | null>(null);
+  const [view, setView] = useState<string | null>(null);   // the cardholder whose account a team member looks at
   const [say, setSay] = useState<{ title: string; text: string } | null>(null);
   const [locked, setLocked] = useState(false);
   const [front, setFront] = useState(true);
@@ -63,20 +66,35 @@ function Main() {
   const now = useRef({ customer, staff, ready: false, locked: false });
   useEffect(() => { now.current = { customer, staff, ready: state === 'ready', locked }; }, [customer, staff, state, locked]);
 
+  // the view ends here at once, and on the server (which ends it by itself after its minutes)
+  const endView = useCallback((tell = true): string | null => {
+    const v = viewing();
+    if (!v) return null;
+    setViewing(null); turnCopies(); setView(null); setPid('team');
+    if (tell) void door.do('staff', 'view_as_exit').catch(() => null);
+    return v.id;
+  }, []);
   const signedOut = useCallback(async (server: boolean) => {
+    endView();   // first: what follows is about the person's own card account
     if (server) { await dropFiles('card'); await endAlerts(!!now.current.staff); }
     await setToken(null); await forget(); clearBadges('card');
     setCustomer(false); setPid((p) => (p === 'card' ? 'explore' : p));
-  }, []);
+  }, [endView]);
   const staffOut = useCallback(async (server: boolean) => {
+    endView(server);
     if (server) { await dropFiles('team'); await removeStaffAlerts().catch(() => {}); await door.signOut().catch(() => null); }
     await setStaffToken(null); clearBadges('team'); setStaff(null); setPid((p) => (p === 'team' || p === 'admin' ? (now.current.customer ? 'card' : 'explore') : p));
-  }, []);
+  }, [endView]);
   const askSignIn = useCallback((kind: 'customer' | 'staff') => { if (navRef.isReady()) navRef.navigate(kind === 'staff' ? 'StaffSignIn' : 'SignIn'); }, []);
 
   const go = useCallback(async (p: Place): Promise<void> => {
     if (!now.current.ready || now.current.locked || !navRef.isReady()) { held.current = p; return; }
     const open = (t: Omit<Target, 'n'>) => { if (navRef.canGoBack() && ['SignIn', 'StaffSignIn'].includes(navRef.getCurrentRoute()?.name ?? '')) navRef.goBack(); setPid(t.portal); setTarget((o) => ({ ...t, n: (o?.n ?? 0) + 1 })); };
+    if (viewing()) {   // the pages of the person looked at stay among themselves
+      if (p.k === 'go' && p.portal === 'card') open({ portal: 'card', tab: p.tab, name: p.name, params: p.params });
+      else setSay({ title: 'Leave this view first', text: 'You are looking at a cardholder\'s account. Press Leave at the bottom, then open that page.' });
+      return;
+    }
     if (p.k === 'verify') {
       const r = await api.exchange(p.t);
       if (r.ok) await signedIn(r.data.token); else { setSay({ title: 'That link did not sign you in', text: r.error }); if (!now.current.customer) askSignIn('customer'); }
@@ -103,6 +121,14 @@ function Main() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askSignIn, signedOut]);
+  const viewAccount = useCallback(async (id: string, name: string) => {
+    const r = await door.viewAs(id);
+    if (!r.ok) return r.error;
+    turnCopies(); setViewing({ id, name, token: r.data.token }); setView(id); clearBadges('card');
+    setPid('card'); setTarget((o) => ({ portal: 'card', tab: 'card', n: (o?.n ?? 0) + 1 }));
+    return null;
+  }, []);
+  const leaveView = useCallback(async () => { const id = endView(); if (id) void go({ k: 'go', portal: 'team', tab: 'more', name: 'StaffCardholdersItem', params: { id, tab: 'actions' } }); }, [endView, go]);
   const signedIn = useCallback(async (token: string) => {
     if (now.current.customer) await forget();   // another account on the same phone never sees the last one's copy
     await setToken(token);
@@ -155,13 +181,14 @@ function Main() {
   // the server says a session is over: offer the sign-in at once, on every page
   useEffect(() => {
     onEnded((who) => {
-      if (who === 'customer' && now.current.customer) { now.current = { ...now.current, customer: false }; void signedOut(false).then(() => { askSignIn('customer'); setSay({ title: 'Sign in again', text: 'Your session on this phone has ended.' }); }); }
+      if (who === 'customer' && viewing()) { const id = endView(false); setSay({ title: 'The view has ended', text: 'A read-only view lasts a short time. Open it again from the cardholder\'s page.' }); if (id) void go({ k: 'go', portal: 'team', tab: 'more', name: 'StaffCardholdersItem', params: { id, tab: 'actions' } }); }
+      else if (who === 'customer' && now.current.customer) { now.current = { ...now.current, customer: false }; void signedOut(false).then(() => { askSignIn('customer'); setSay({ title: 'Sign in again', text: 'Your session on this phone has ended.' }); }); }
       else if (who === 'staff' && now.current.staff) void door.me().then((m) => { if (!m.ok && m.code === 'auth' && now.current.staff) { now.current = { ...now.current, staff: null }; void staffOut(false).then(() => askSignIn('staff')); } });
       else if (who === 'investor') void investorSignedIn(null);
     });
-  }, [askSignIn, signedOut, staffOut]);
+  }, [askSignIn, signedOut, staffOut, endView, go]);
   // links, tapped alerts and the menu on the icon; the one that started the app counts once
-  const openUrl = useCallback((u: string | null) => { const p = placeOf(u); if (now.current.staff) alertOpened(u); if (p) void go(p); }, [go]);
+  const openUrl = useCallback((u: string | null) => { const p = placeOf(u); if (now.current.staff) alertOpened(u); if (p) { endView(); void go(p); } }, [go, endView]);
   useEffect(() => {
     Linking.getInitialURL().then(openUrl).catch(() => {});
     const s = Linking.addEventListener('url', (e) => openUrl(e.url));
@@ -190,17 +217,17 @@ function Main() {
   useEffect(() => {
     if (locked || !front) return;
     const ask = () => {
-      if (customer) void api.updates().then((r) => { if (r.ok) setBadges({ 'card.updates': r.data?.unread ?? 0 }); });
+      if (customer && !view) void api.updates().then((r) => { if (r.ok) setBadges({ 'card.updates': r.data?.unread ?? 0 }); });
       if (staffId && staff?.role !== 'growth') void door.read<{ unanswered?: number; leads_unowned?: number; alerts_unseen?: number }>('staff', 'dashboard').then((r) => { if (r.ok) setBadges({ 'team.inbox': r.data?.unanswered ?? 0, 'team.leads': r.data?.leads_unowned ?? 0, 'team.today': r.data?.alerts_unseen ?? 0 }); });
     };
     ask();
     const t = setInterval(() => { ask(); void glance.run(true); }, 60_000);
     return () => clearInterval(t);
-  }, [customer, staffId, staff?.role, locked, front]);
+  }, [customer, view, staffId, staff?.role, locked, front]);
 
   const isAdmin = staff?.role === 'admin' || staff?.role === 'super_admin';
-  const portals = useMemo<PortalDef[]>(() => [...(customer ? [accountPortal] : []), ...(staff ? [staff.role === 'growth' ? growthPortal : staffPortal] : []), ...(isAdmin ? [adminPortal] : []), ...(investor || pid === 'investor' ? [investorPortal] : []), publicPortal], [customer, staff, isAdmin, investor, pid]);
-  const auth = useMemo<Auth>(() => ({ staff, customer, test: !!meta?.test, signOutCustomer: () => signedOut(true), signOutStaff: () => staffOut(true), askSignIn, signedIn, staffIn, go: (p) => { void go(p); } }), [staff, customer, meta, signedOut, staffOut, askSignIn, signedIn, staffIn, go]);
+  const portals = useMemo<PortalDef[]>(() => (view ? [viewPortal] : [...(customer ? [accountPortal] : []), ...(staff ? [staff.role === 'growth' ? growthPortal : staffPortal] : []), ...(isAdmin ? [adminPortal] : []), ...(investor || pid === 'investor' ? [investorPortal] : []), publicPortal]), [view, customer, staff, isAdmin, investor, pid]);
+  const auth = useMemo<Auth>(() => ({ staff, customer: customer || !!view, test: !!meta?.test, signOutCustomer: () => signedOut(true), signOutStaff: () => staffOut(true), askSignIn, signedIn, staffIn, go: (p) => { void go(p); }, viewAccount, leaveView }), [viewAccount, leaveView, view, staff, customer, meta, signedOut, staffOut, askSignIn, signedIn, staffIn, go]);
   const cover = useMemo(() => ({ on: !front && (customer || !!staff || !!investor), locked, unlock: () => { void doUnlock(); }, out: async () => { await setBiometric(false); await signedOut(true); if (now.current.staff) await staffOut(true); await investorSignedIn(null); setLocked(false); } }), [front, customer, staff, investor, locked, doUnlock, signedOut, staffOut]);
 
   if (state === 'loading') return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><Screen><Skeleton lines={5} /></Screen></SafeAreaView>;
