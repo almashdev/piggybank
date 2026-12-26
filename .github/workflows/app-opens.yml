@@ -1,0 +1,26 @@
+name: app-opens
+# The phone app's sample build in a browser: it starts and every screen opens by its link, with no server and no secret. The types
+# and the unit tests of the app once passed while it stopped at its first screen, so a change of the app is started before it merges.
+on:
+  pull_request:
+    paths: ['apps/piggybank-native/**', '.github/workflows/app-opens.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: 'app-opens-${{ github.ref }}', cancel-in-progress: true }
+jobs:
+  open:
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/piggybank-native
+      - run: npx playwright install --with-deps chromium
+      - name: The sample build
+        run: PB_DEMO=1 apps/piggybank-native/scripts/render/build.sh "$RUNNER_TEMP/app"
+      - name: Every screen opens, on a phone and on the open iPhone Duo
+        run: RENDER_DIR="$RUNNER_TEMP/app" node apps/piggybank-native/scripts/render/run.mjs links

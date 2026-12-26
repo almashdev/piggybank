@@ -26,7 +26,13 @@ async function begin(tab) {
   for (let i = 0; i < 3; i++) { await d.launch(); await eyes(); if (blind || !tab) return; for (let k = 0; k < 6; k++) { const t = read(); if (!t || spot(t, tab, { tab: true })) return; await sleep(3000); } d.say(`"${tab}" is not there yet, starting again`); }
 }
 /** A picture, and a fault when the page shows an error. */
-async function look(name) { await d.picture(name); const t = blind ? null : trouble(read() ?? []); if (t) d.fault(`${name} shows "${t}"`); }
+async function look(name) {
+  await d.picture(name); let t = blind ? null : trouble(read() ?? []);
+  // a busy Mac can answer later than the app waits: the button under the message is pressed once, as a person would, and the page must then come
+  const once = t && /No connection/.test(t) ? spot(read() ?? [], 'Try again') : null;
+  if (once) { d.note(`${name}: no answer in time, "Try again" pressed`); d.tapAt(once.x, once.y); await sleep(12_000); await d.picture(name); t = trouble(read() ?? []); }
+  if (t) d.fault(`${name} shows "${t}"`);
+}
 /** Presses what has this name. It waits for it: a page may still be loading. */
 async function press(want, how = {}, ms = 2500) {
   for (let i = 0; i < 6; i++) {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MONTHS, all, askDetails, canAllowOnce, createAccount, needsPin, pointsFor, pointsValue, spendChange, statementChoices, evidenceCheck, fromBase64, future, label, screenFor, left, pct, pinOk, pts, share, usd } from './account.ts';
+import { MONTHS, all, askDetails, canAllowOnce, createAccount, needsPin, pointsFor, pointsValue, spendChange, statementChoices, evidenceCheck, fromBase64, future, label, networkName, screenFor, left, pct, pinOk, pts, share, usd } from './account.ts';
 
 test('money and points read like the site', () => {
   assert.equal(usd(123456), '$1,234.56');
@@ -101,3 +101,4 @@ test('a request reads in one line, and a month beside the one before', () => {
   assert.equal(spendChange(1500, 1000), '$5.00 more than the month before');
   assert.equal(spendChange(0, 0), '');
 });
+test('a network is written as on the site', () => { assert.deepEqual(['trc20', 'solana', 'ton', null].map(networkName), ['TRC20', 'Solana', 'TON', '']); });

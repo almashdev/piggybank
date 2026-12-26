@@ -8,6 +8,10 @@ export const when = (iso: unknown): string => {
 };
 export const day = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: T, month: 'short', day: 'numeric', year: 'numeric' }) : '');
 export const label = (s: string | null | undefined): string => (s ? s.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : '');
+/** A date with no time ("2026-12-23") as the site writes it. */
+export const dueDay = (d: string): string => day(`${d.slice(0, 10)}T12:00:00Z`);
+/** The start of a message for a list: the server sends at most `max` letters, so a full one was cut and ends at a whole word. */
+export const cutLine = (s: string | null | undefined, max: number): string | undefined => (!s ? undefined : s.length < max ? s : `${s.replace(/\s+\S*$/, '')}...`);
 export const usd = (cents: number | string | null | undefined): string => {
   const c = Number(cents ?? 0);
   return `${c < 0 ? '-' : ''}$${(Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

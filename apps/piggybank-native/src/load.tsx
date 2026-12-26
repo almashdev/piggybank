@@ -7,7 +7,7 @@ import { PullActionsList } from './ui/PullActions';
 import { Button, Empty, Field, Note, Row, Screen, Skeleton } from './ui/ui';
 import { space, type, useTheme } from './ui/theme';
 import { copyEra, recall, remember } from './offline';
-import { onBackOnline } from './online';
+import { onBackOnline, useAskAgain } from './online';
 import { savedAt } from './account';
 
 /** False while another tab or a screen on top hides this one, so it does not ask the server for nothing. */
@@ -31,6 +31,7 @@ export function useLoad<T>(fn: () => Promise<Answer<T>>, deps: unknown[] = [], k
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
+  const [fails, setFails] = useState(0);
   const [at, setAt] = useState<{ iso: string; copy: boolean } | null>(null);
   const turn = useRef(0), alive = useRef(true), done = useRef(0), failed = useRef(false);
   const nav = useContext(NavigationContext);
@@ -43,13 +44,14 @@ export function useLoad<T>(fn: () => Promise<Answer<T>>, deps: unknown[] = [], k
     let r: Answer<T>;
     try { r = await fn(); } catch { r = { ok: false, code: 'refused', error: 'Something went wrong. Try again.' }; }
     if (!alive.current || mine !== turn.current) return;
-    failed.current = !r.ok;
+    failed.current = !r.ok; const lost = !r.ok && r.code === 'offline'; setFails((n) => (lost ? n + 1 : 0));
     if (r.ok) { done.current = Date.now(); setData(r.data); setError(null); setAt({ iso: new Date().toISOString(), copy: false }); if (keep) void remember(keep, r.data, era); } else { setError(r.error); setAt((a) => (a ? { ...a, copy: true } : a)); }
     setBusy(false);
   }, [...deps, keep]);
   useEffect(() => { void Promise.resolve().then(reload); }, [reload]);
   useEffect(() => onBackOnline(() => { if (failed.current) void reload(); }), [reload]);
-  useEffect(() => nav?.addListener('focus', () => { if (done.current && Date.now() - done.current > 1500) void reload(); }), [nav, reload]);
+  useAskAgain(fails, reload);
+  useEffect(() => nav?.addListener('focus', () => { if (failed.current || (done.current && Date.now() - done.current > 1500)) void reload(); }), [nav, reload]);
   return { data, error, busy, reload, at };
 }
 
