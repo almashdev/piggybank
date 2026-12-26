@@ -72,7 +72,7 @@ cpSync(`${ROOT}public`, `${ROOT}.next/standalone/public`, { recursive: true });
 const OFFLINE = process.env.PB_OFFLINE_TURNSTILE === '1' ? ['--import', `${ROOT}tests/lint/offline-turnstile.mjs`] : [];
 // the made-up server's own settings, thrown away with it (PB_SMOKE_HOLD writes them down, so that a copy of it can run elsewhere)
 const SETTINGS = { NODE_ENV: 'production', PORT, HOSTNAME: '127.0.0.1',
-  APP_URL: BASE, DATABASE_URL: DB_APP, DATA_BACKEND: 'postgres', PB_FAKE_INTEGRATIONS: '1', PB_DEV_INSECURE_COOKIE: '1', SEARCH_SCOPE: 'full',
+  APP_URL: BASE, DATABASE_URL: DB_APP, DATA_BACKEND: 'postgres', PB_FAKE_INTEGRATIONS: '1', PB_DEV_INSECURE_COOKIE: '1',
   PB_COOKIE_SECRET: COOKIE_SECRET, PB_IP_SALT: randomBytes(32).toString('base64'), PB_KEY_ENC: randomBytes(32).toString('base64'),
   TELEGRAM_WEBHOOK_SECRET: WEBHOOK_SECRET, PB_FAKE_TELEGRAM_LOG: TG_LOG, TICK_SECRET, ISSUER_WEBHOOK_SECRET: ISSUER_SECRET,
   // Cloudflare's published Turnstile test keys: they pass only the dummy token below, so the forms run with the bot check on, as in production
@@ -165,6 +165,10 @@ try {
     ok('a wrong order, an unknown category or an unknown place answers 404', (await get('/spend/usdt/trc20/in/canada/for/travel')).status === 404 && (await get('/spend/usdt/trc20/at/nope')).status === 404 && (await get('/spend/usdt/trc20/in/atlantis')).status === 404);
     { const pm = (await get('/sitemaps/places-1.xml')).body, cut = await get('/in/canada-alberta-alberta-park-industrial'); ok('a place outside the grid is redirected to its province and not listed', pm.includes('/in/canada-alberta-acadia</loc>') && cut.status === 308 && new URL(cut.headers.get('location') ?? '', BASE).pathname === '/in/canada-alberta' && !pm.includes('/in/canada-alberta-alberta-park-industrial</loc>')); }
     const o = await new Promise((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/sitemap-check.mjs', BASE, '--per-kind=5']); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    const bot = { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' } }, shut = [];
+    for (const f of [...(await get('/sitemap.xml')).body.matchAll(/\/sitemaps\/([a-z-]+)-1\.xml</g)]) { const u = /<loc>([^<]+)<\/loc>/.exec((await get(`/sitemaps/${f[1]}-1.xml`)).body)[1].replace(BASE, ''), r = await get(u, bot); if (r.status !== 200) shut.push(`${u} ${r.status}`); }
+    ok('a search engine opens a page of every kind of sitemap file', shut.length === 0, shut.join(', '));
+    { const old = await get('/sitemaps/places.xml'); ok('the former places file leads to its new name', old.status === 308 && old.headers.get('location')?.endsWith('/sitemaps/places-1.xml'), `${old.status} ${old.headers.get('location')}`); }
     ok('random sitemap addresses all answer, say index and name themselves', o.code === 0, o.out.slice(-2500)); }
   ok('programmatic pages are cacheable at the edge', (full.headers.get('cache-control') ?? '').includes('s-maxage=86400'));
 

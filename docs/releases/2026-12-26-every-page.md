@@ -11,4 +11,4 @@ Investor update: More people can find the card: every coin and place page is now
 
 Guide: none, no step of anybody changed.
 What's new: none, nobody signed in has something new to do.
-Change record: `docs/changes/2026-12-26-0117_every_page_offered.md` (REQ-089, REQ-112).
+Change records: `docs/changes/2026-12-26-0117_every_page_offered.md` and `docs/changes/2026-12-26-every-page-follow-up.md` (REQ-089, REQ-112).

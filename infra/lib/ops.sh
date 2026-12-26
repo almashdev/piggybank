@@ -95,7 +95,6 @@ app_env() {
   env_set "$f" PB_STAGE "$(reg_stage "$s")"
   env_set "$f" DATA_BACKEND postgres
   env_set "$f" TICK on
-  [ -n "$(env_get "$f" SEARCH_SCOPE)" ] || env_set "$f" SEARCH_SCOPE core
   for k in PB_COOKIE_SECRET PB_IP_SALT PB_KEY_ENC; do [ -n "$(env_get "$f" "$k")" ] || env_set "$f" "$k" "$(openssl rand -base64 32)"; done
   for k in TICK_SECRET TELEGRAM_WEBHOOK_SECRET FILE_LINK_SECRET; do ensure_secret "$f" "$k" 32; done
   # the test issuer signs its webhooks with this one (staging and local only)

@@ -61,6 +61,7 @@ test('two pages of one coin share little text; a coin with no network names none
 });
 test('every coin has a title of its own, and one coin has one in every place', () => {
   const at = placeCtx(placeBySlug('canada-ontario-toronto')!), hub = { reason: null, feature: null }, long = { reason: REASONS.find((r) => r.slug === 'pay-for-software')!, feature: FEATURES[3]! };
-  for (const m of [hub, long]) for (const place of [null, at]) { const t = allCoins().map((c) => cryptoTitle(c, m, place)); assert.ok(t.every((x) => x.length >= 20 && x.length <= 60)); assert.ok(t.length - new Set(t).size <= 20, String(t.length - new Set(t).size)); }
-  const c = coinBySlug('uniswap')!, all = gridPlaces().map((p) => cryptoTitle(c, hub, placeCtx(p))); assert.ok(all.every((x) => x.length >= 20 && x.length <= 60)); assert.ok(all.length - new Set(all).size <= 5, String(all.length - new Set(all).size));
+  for (const m of [hub, long]) for (const place of [null, at]) { const t = allCoins().map((c) => cryptoTitle(c, m, place)); assert.ok(t.every((x) => x.length >= 20 && (place !== null || x.length <= 60))); assert.ok(t.length - new Set(t).size <= (place ? 0 : 20), String(t.length - new Set(t).size)); }
+  const c = coinBySlug('uniswap')!, places = gridPlaces().map((p) => placeCtx(p));
+  for (const m of [hub, long]) for (const say of [cryptoTitle, cryptoDescription]) { const all = places.map((p) => say(c, m, p)); assert.ok(all.every((x) => x.length >= 20)); assert.equal(new Set(all).size, all.length, say.name); } // a long place name may run over 60
 });
