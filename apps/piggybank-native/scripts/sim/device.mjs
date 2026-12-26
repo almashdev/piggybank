@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { innerScreen } from './screen.mjs';
 
 export const BUNDLE = 'cards.piggybank.app', SCHEME = 'piggybank', KINDS = ['duo', 'iphone', 'ipad'];
+const NO_HAND = /could not establish simulator input/;   // nothing was sent
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const why = (e) => String(e.stderr || e.message).trim().slice(0, 300);
 const sh = (cmd, args, o = {}) => execFileSync(cmd, args, { encoding: 'utf8', timeout: 180_000, maxBuffer: 64e6, stdio: ['ignore', 'pipe', 'pipe'], ...o });
@@ -38,15 +39,20 @@ export async function start({ kind, app, out }) {
   /** AXe refuses an input on a busy Mac and says that nothing was sent: then, and only then, it is safe to send it again. After an input
    *  that was cut off it refuses every later one until the file it names is deleted: one late tap once cost a person's whole visit. */
   const axe = (...a) => {
-    for (let i = 0; ; i++) try { return sh('axe', [...a.map(String), '--udid', id], { timeout: 60_000 }); } catch (e) {
+    for (let i = 0; ; i++) try { return sh('axe', [...a.map(String), '--udid', id], { timeout: 60_000, killSignal: 'SIGKILL' }); } catch (e) {
+      // one that hangs keeps the screen for itself, and every later one "could not establish simulator input" (iPad, 26 Dec: a whole walk)
+      spawnSync('pkill', ['-9', '-x', 'axe']);
       const m = why(e), lock = /nothing was sent.* delete (\/\S+\.quarantine\.json)/s.exec(m)?.[1];
-      if (i === 8 || !(lock || /No input was sent/.test(m))) throw e;
+      if (i === 8 || !(lock || /No input was sent/.test(m) || (i < 2 && NO_HAND.test(m)))) throw e;
       if (lock) { say('taps were blocked after one that was cut off, allowed again'); rmSync(lock, { force: true }); }
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000 * (i + 1));
     }
   };
   const running = () => (spawnSync('xcrun', ['simctl', 'spawn', id, 'launchctl', 'list'], { encoding: 'utf8', timeout: 60_000 }).stdout ?? '').includes(BUNDLE);
   const launch = async () => { sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(9000); };
+  const bar = () => sim('status_bar', id, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100');
+  const boot = () => { sim('boot', id); sh('xcrun', ['simctl', 'bootstatus', id, '-b'], { timeout: 900_000 }); };
+  const restart = async () => { sim('shutdown', id); boot(); await sleep(20_000); bar(); await launch(); };
   let hangs = 0;
   /** Two seconds of what the app's threads do, and the busiest calls of its first thread in the log. */
   const stuck = () => {
@@ -104,6 +110,7 @@ export async function start({ kind, app, out }) {
     step: async (name, run, { twice = false } = {}) => {
       say(`== ${name}`);
       for (let i = 0; ; i++) try { return await run(); } catch (e) {
+        if (!i && NO_HAND.test(why(e))) { say('no finger on this Simulator: it starts again'); await restart(); continue; }
         if (!twice || i || !/input was|Input stopped/i.test(why(e))) { fault(`${name}: ${why(e)}`); return; }
         say(`once more from the start: ${why(e)}`); await sleep(20_000);
       }
@@ -122,13 +129,12 @@ export async function start({ kind, app, out }) {
     finish() { writeFileSync(join(out, 'result.json'), JSON.stringify(result, null, 1)); say(`${result.pictures.length} pictures, ${result.faults.length} faults`); process.exit(result.faults.length ? 1 : 0); }
   };
   say(`device ${id}`);
-  sim('boot', id);
-  sh('xcrun', ['simctl', 'bootstatus', id, '-b'], { timeout: 900_000 });
+  boot();
   // a Simulator's first start keeps a small Mac busy for minutes, and an app opened then looks stuck
   for (let i = 0; i < 40 && Number(sh('sysctl', ['-n', 'vm.loadavg']).match(/[\d.]+/)[0]) > 20; i++) await sleep(15_000);
   sim('install', id, app);
   // without this the first link shows "Open in PiggyBank?" over every picture
   spawnSync('xcrun', ['simctl', 'spawn', id, 'defaults', 'write', 'com.apple.launchservices.schemeapproval', `com.apple.CoreSimulator.CoreSimulatorBridge-->${SCHEME}`, BUNDLE]);
-  sim('status_bar', id, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100');
+  bar();
   return d;
 }
