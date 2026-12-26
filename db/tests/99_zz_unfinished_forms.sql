@@ -107,6 +107,14 @@ begin
   perform app._agent_undo(test.id('staff:uf_adm'), k::text);
   perform test.eq('the undo brings back its state, its day and its To do', (select status || ' ' || (follow_up_at = now() + interval '1 day') || ' ' || (select count(*) from pb.todo where dedupe = 'lead_again:' || l and done_at is null) from pb.lead where id = l), 'new true 1');
   perform test.ok('and says so on the lead', (select string_agg(body, ' ') from pb.lead_note where lead_id = l) like '%Undid what the agent changed%');
+  -- a Telegram chat is kept by its own number, not an id: its To do opens again too
+  insert into pb.tg_chat (chat_id, first_name, status) values (77001122, 'Tele', 'open'); perform app._todo('Answer Tele', '/staff/inbox/77001122', 'inbox', 'tg:77001122');
+  select * into t from app.agent_tool where tool = 'close_telegram';
+  v_before := app._agent_cols(t.undo, app._agent_record(t.undo, '{"chat_id": "77001122"}'));
+  update pb.tg_chat set status = 'closed' where chat_id = 77001122; perform app._todo_close('tg:77001122');
+  insert into app.agent_call (item_id, tool, args, hash, state, before, after) values (e, 'close_telegram', '{"chat_id": "77001122"}', 'x', 'done', v_before, app._agent_cols(t.undo, app._agent_record(t.undo, '{"chat_id": "77001122"}'))) returning id into k;
+  perform app._agent_undo(test.id('staff:uf_adm'), k::text);
+  perform test.eq('a chat with a number: open again, with its To do', (select c.status || ' ' || (select count(*) from pb.todo where dedupe = 'tg:77001122' and done_at is null and done_by is null) from pb.tg_chat c where c.chat_id = 77001122), 'open 1');
   delete from app.agent_item where id = e;
   delete from pb.lead where email like '%@halfway.example.test' and source = 'unfinished_form'; delete from pb.lead_capture;
 end $$;

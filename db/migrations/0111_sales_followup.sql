@@ -155,7 +155,7 @@ declare c pb.lead_capture; r record; v uuid; n_new integer := 0; n_todo integer 
 begin
   perform pg_advisory_xact_lock(hashtextextended('app.lead_follow', 0));
   -- 1. typed, left alone for ten minutes and not sent: a lead, unless the person wrote another way (a late save after "sent" counts)
-  for c in select * from pb.lead_capture where sent_at is null and lead_id is null and typed_at < p_now - interval '10 minutes' order by typed_at limit 200 loop
+  for c in select * from pb.lead_capture where sent_at is null and lead_id is null and typed_at < p_now - interval '10 minutes' order by typed_at limit 200 for update skip locked loop
     begin   -- one row the rules refuse never stops the others
       if app.lead_quiet(c.email, c.phone) or app.lead_sent_since(c.email, c.phone, c.created_at - interval '10 minutes') then update pb.lead_capture set sent_at = p_now where id = c.id; continue; end if;
       v := app.lead_open(c);
