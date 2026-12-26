@@ -10,7 +10,7 @@
     "dev": "next dev --port 3109",
     "build": "almash-live-map-assets public && next build",
     "start": "next start --port 3109",
-    "lint": "eslint --max-warnings=0 . && almash-component-rules",
+    "lint": "eslint --max-warnings=0 . && almash-component-rules && node node_modules/@almash/kit/bin/density-rules.mjs",
     "typecheck": "tsc --noEmit",
     "test:unit": "node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' 'emails/*.test.mjs' 'scripts/*.test.mjs'",
     "test:db": "bash scripts/test-db.sh",

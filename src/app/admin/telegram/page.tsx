@@ -16,10 +16,11 @@ export default async function Page() {
       <p className="hint">{s.profile_at ? `Last set ${when(s.profile_at)}.` : 'Not set yet.'}</p>
       <ActionForm action={setUpBotAction} submit="Set it now"><input type="hidden" name="go" value="1" /></ActionForm></section>
     <section className="panel tg-groups"><h2>Groups</h2>
-      <p>Add the bot to a Telegram group and it can greet new members and hold back links and floods. It stays only in groups where an Admin of this team with a connected Telegram account added it{s.linked ? '.' : ', and yours is not connected yet.'} Make it a group admin with the rights to delete messages and restrict members. Messages in a group are never stored.</p>
+      <p>Add the bot to a Telegram group and it can greet new members and hold back links and floods. Messages in a group are never stored.</p>
+      <p>It stays only in groups where an Admin of this team with a connected Telegram account added it{s.linked ? '.' : ', and yours is not connected yet.'} Make it a group admin with the rights to delete messages and restrict members.</p>
       {!s.groups.length && <p className="empty">No groups yet.</p>}
       {s.groups.map((g) => <Do key={g.chat_id} tier="admin" name="tg_group_set" path="/admin/telegram" set={{ chat_id: g.chat_id }} submit="Save" done="Saved." inline={false}>
-        <h3 className="tg-group">{g.title || 'Group'} <Badge s={g.active ? (g.guard_on ? 'on' : 'off') : 'left'} /></h3>
+        <h3 className="tg-group">{g.title || 'Group'} <Badge status={g.active ? (g.guard_on ? 'on' : 'off') : 'left'} /></h3>
         <p className="hint">Added {when(g.at)}{g.by ? ` by ${g.by}` : ''}</p>
         <div className="tg-fields">
           <div><label className="label" htmlFor={`g-${g.chat_id}`}>Guard</label><select className="input" id={`g-${g.chat_id}`} name="guard_on" defaultValue={String(g.guard_on)}><option value="false">Off</option><option value="true">On</option></select></div>

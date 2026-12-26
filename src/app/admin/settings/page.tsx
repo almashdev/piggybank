@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ g
   const words = q.toLowerCase().split(/\s+/).filter(Boolean), found = q ? rows.filter((r) => words.every((w) => `${r.label} ${r.key} ${r.key.replace(/_/g, ' ')} ${r.grp}`.toLowerCase().includes(w))) : rows.filter((r) => r.grp === group);
   const key = q ? `q:${q}` : group;
   return (<>
-    <Head title="Settings" purpose="Wording, switches and limits. Change what you need, then save once. Every change is in the audit log. A setting that moves money or guards it waits for a second Admin first (Cards, Approvals)." topics={['settings']} />
+    <Head title="Settings" purpose="Wording, switches and limits. Change what you need, then save once." more="Every change is in the audit log. A setting that moves money or guards it waits for a second Admin first (Cards, Approvals)." topics={['settings']} />
     <form action="/admin/settings" method="get" role="search" className="dl__bar"><label className="dl__q"><span className="label">Search settings</span><input className="input" type="search" name="q" defaultValue={q} maxLength={80} /></label><button className="btn btn--sm" type="submit">Search</button>{q && <Link className="btn btn--sm" href="/admin/settings">Clear</Link>}</form>
     <div className="setpage">
       {!q && <form action="/admin/settings" method="get" className="setpick"><label className="label" htmlFor="sg">Group</label><select className="input" id="sg" name="group" defaultValue={group} key={group}>{groups.map((g) => <option key={g} value={g}>{title(g)}</option>)}{EXTRA.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><button className="btn btn--sm" type="submit">Open group</button></form>}

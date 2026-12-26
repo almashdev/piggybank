@@ -9,7 +9,7 @@ const hour = (h: number) => `${String(h).padStart(2, '0')}:00`;
 export default async function Page() {
   const n = await read<N>('staff', 'notify_prefs');
   return (<>
-    <Head title="My notifications" purpose="Choose how alerts reach you. Quiet hours silence push alerts; the alert is still in your list. Sign-in codes and security notices always arrive." />
+    <Head title="My notifications" purpose="Choose how alerts reach you." more="Quiet hours silence push alerts; the alert is still in your list. Sign-in codes and security notices always arrive." />
     <Do name="notify_prefs_set" path="/staff/notifications" submit="Save" done="Saved." inline={false}>
       <label className="field"><span>Push alerts</span><select className="input" name="b:push_on" defaultValue={String(n.push_on)}><option value="true">On</option><option value="false">Off</option></select></label>
       <label className="field"><span>Daily summary email</span><select className="input" name="b:email_on" defaultValue={String(n.email_on)}><option value="true">On</option><option value="false">Off</option></select></label>

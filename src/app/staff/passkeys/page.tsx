@@ -11,7 +11,7 @@ export default async function Page() {
   const s = await requireStaff('/staff/passkeys');
   const d = await call<{ keys: PasskeyRow[]; fresh: boolean }>('staff_passkeys', { p_sid: s.sid });
   return (<>
-    <Head title="My passkeys" purpose="After your password, a passkey can stand in for the code of your authenticator app. Your finger, face or device PIN unlocks it." />
+    <Head title="My passkeys" purpose="After your password, your finger, face or device PIN can stand in for the code." more="A passkey takes the place of the code of your authenticator app." />
     {d.fresh ? <div className="panel"><StaffPasskeyAdd /></div>
       : <div className="panel stack"><p>To add or remove a passkey, confirm your second step again.</p><p><Link className="btn btn--sm btn--primary" href="/sign-in/second-factor?step_up=1&next=/staff/passkeys">Confirm it is me</Link></p></div>}
     <Table rows={d.keys} rowKey={(k) => k.id} empty="No passkeys yet." cols={[{ label: 'Passkey', cell: (k) => k.name }, { label: 'Added', cell: (k) => when(k.created_at) }, { label: 'Last used', cell: (k) => when(k.last_used_at) || 'Not yet' },

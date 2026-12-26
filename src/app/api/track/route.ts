@@ -2,7 +2,7 @@ import { pageField } from '@almash/kit/track';
 import { cookies } from 'next/headers';
 import { call } from '@/lib/db/repo';
 import { isBot, deviceOf, MAX_BEACON_BYTES } from '@almash/kit/src/track/shared.ts';
-import { clientErrorKind } from '@almash/kit/src/client-error/index.ts';
+import { clientErrorKind, withPart } from '@almash/kit/src/client-error/index.ts';
 import { maskPersonal } from '@almash/kit/src/db/friendly.ts';
 import { isAppReport } from '@/lib/client-error/app-report';
 import { env } from '@/lib/server/env';
@@ -27,9 +27,10 @@ export async function POST(req: Request) {
     // message without addresses or numbers, and at most 10 an hour from one address (the database counts, by the salted hash).
     if (b.kind === 'client_error') {
       const message = typeof (b as { message?: unknown }).message === 'string' ? (b as { message: string }).message : '';
+      const stack = typeof (b as { stack?: unknown }).stack === 'string' ? (b as { stack: string }).stack : null;
       const path = pageField(b.path, 500)!;
-      if (path.length <= 300 && /^\/[A-Za-z0-9._~%/@+=,:;!$&*()-]*$/.test(path) && clientErrorKind({ message, filename: typeof (b as { filename?: unknown }).filename === 'string' ? (b as { filename: string }).filename : null, origin: env.origin() }) === 'crash')
-        await call('site_error_log', { p: { kind: 'crash', path, message: maskPersonal(message).slice(0, 300), ip_key: await ipHash() } });
+      if (path.length <= 300 && /^\/[A-Za-z0-9._~%/@+=,:;!$&*()-]*$/.test(path) && clientErrorKind({ message, stack, filename: typeof (b as { filename?: unknown }).filename === 'string' ? (b as { filename: string }).filename : null, origin: env.origin() }) === 'crash')
+        await call('site_error_log', { p: { kind: 'crash', path, message: withPart(maskPersonal(message).slice(0, 300), stack, env.origin()), ip_key: await ipHash() } });
       return done;
     }
     const declined = (await cookies()).get('pb_c')?.value === 'no';

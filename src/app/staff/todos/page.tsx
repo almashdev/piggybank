@@ -9,7 +9,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
   const rows = (await read<Todo[]>('staff', 'todos', { show })).sort(show === 'open' ? todoOrder : (a, b) => (b.done_at ?? '').localeCompare(a.done_at ?? ''));
   const late = rows.filter(isLate).length, today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
   return (<>
-    <Head title="To do" purpose="Things that need a person. The site adds them and closes them when the work is done. Late ones are first, then by due date." topics={['todos']} />
+    <Head title="To do" purpose="Things that need a person: late ones first, then by due date." more="The site adds them and closes them when the work is done." topics={['todos']} />
     <Tabs base="/staff/todos" name="show" value={show} options={[['open', 'Open'], ['done', 'Done']]} />
     {late > 0 && <p className="alert">{late === 1 ? '1 to-do is late.' : `${late} to-dos are late.`}</p>}
     {show === 'open' && <div className="panel"><h2>Add a to-do</h2><Do name="todo_add" path="/staff/todos" submit="Add" done="Added." inline={false}><div className="pair"><div><label className="label" htmlFor="td-t">What needs doing</label><input className="input" id="td-t" name="title" required maxLength={200} data-guide="todo-title" /></div><div><label className="label" htmlFor="td-d">Due date (optional)</label><input className="input" id="td-d" name="due" type="date" min={today} /></div></div></Do></div>}

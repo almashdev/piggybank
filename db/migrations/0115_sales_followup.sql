@@ -1,4 +1,4 @@
--- 0113 A form left unfinished is a lead (REQ-112). See docs/changes/2026-12-26-0113_sales_followup.md.
+-- 0115 A form left unfinished is a lead (REQ-112). See docs/changes/2026-12-26-0115_sales_followup.md.
 -- locks-ok: the locks last milliseconds: new columns without a rewrite, and one new row of legal text.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
@@ -224,4 +224,4 @@ select pg_temp.patch_fn('app._lead_rescore(uuid)'::regprocedure, $o$'Telegram le
 select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$  delete from pb.lead where id = any (v_leads);$o$, $n$  delete from pb.lead where id = any (v_leads);
   perform app.lead_erase(c.email::text, null);$n$);
 
-update app.schema_marker set version = 113, applied_at = now();
+update app.schema_marker set version = 115, applied_at = now();

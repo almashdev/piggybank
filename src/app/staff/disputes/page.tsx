@@ -10,12 +10,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
   const sp = await searchParams, status = sp.id ? '-' : sp.status ?? 'open', all = await read<D[]>('staff', 'card_disputes');
   const rows = all.filter((d) => (sp.id ? d.id === sp.id : status === 'all' ? true : status === 'done' ? !OPEN.includes(d.status) : OPEN.includes(d.status)));
   return (<>
-    <Head title="Disputes" purpose="Card disputes. Always free for the cardholder; no credit while open; money back only on a win (the card network event credits it)." topics={['cases']} />
+    <Head title="Disputes" purpose="Card disputes: always free for the cardholder, with no credit while open." more="Money goes back only on a win: the card network event credits it." topics={['cases']} />
     <Tabs base="/staff/disputes" name="status" value={status} options={[['open', 'Open'], ['done', 'Finished'], ['all', 'All']]} />
     {!rows.length && <p className="empty">{sp.id ? 'There is no dispute at this address. Choose Open to see every open dispute.' : 'No disputes here.'}</p>}
     {rows.map((d) => <article key={d.id} className="panel case">
       <h2><Link href={`/staff/disputes?id=${d.id}`}>Dispute {d.number}</Link> · {usd(d.amount_cents)} at {d.merchant}</h2>
-      <p className="tags"><Badge s={d.status} />{d.status === 'submitted' && d.deadline_at && !future(d.deadline_at) && <Badge s="late" />}</p>
+      <p className="tags"><Badge status={d.status} />{d.status === 'submitted' && d.deadline_at && !future(d.deadline_at) && <Badge status="late" />}</p>
       <p className="hint">{label(d.reason)} · opened {when(d.created_at)}{d.deadline_at ? ` · deadline ${when(d.deadline_at)}` : ''} · <Link href={`/staff/cardholders/${d.holder}`}>open the cardholder</Link></p>
       {d.details && <p>{d.details}</p>}
       <ol className="steps">{(d.events ?? []).map((e, i) => <li key={i}><strong>{label(e.status)}</strong> {e.note} <small className="hint">{when(e.at)}</small></li>)}</ol>

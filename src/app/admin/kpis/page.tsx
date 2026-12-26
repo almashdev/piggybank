@@ -6,6 +6,7 @@ export default async function Page() {
   const k = await read<K>('admin', 'kpis');
   return (<>
     <Head title="KPIs" purpose="The numbers that matter, for the last 30 days. Practice records are left out." topics={['alerts']} />
+    {/* density-allow: a page of figures only */}
     <Tiles items={[
       { k: 'New visitors', v: k.visitors }, { k: 'Leads', v: k.leads }, { k: 'Hot leads', v: k.hot_leads }, { k: 'Leads won', v: k.won },
       { k: 'Active cardholders', v: k.cardholders }, { k: 'New cardholders', v: k.new_cardholders }, { k: 'Chats', v: k.chats },

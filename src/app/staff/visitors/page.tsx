@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
   const me = await requireStaff('/staff/visitors');
   const [v, map] = await Promise.all([read<V>('staff', 'visitors', { days }), settled(liveMap.read({ id: me.staff_id, role: me.role, aal: me.aal }), 'live map')]), known = v.countries.reduce((n, c) => n + c.visitors, 0);
   return (<>
-    <Head title="Visitors" purpose="Who is on the site now, where they are and what they looked at. No names: a visitor is a random id until they become a lead." topics={['visitors']} />
+    <Head title="Visitors" purpose="Who is on the site now, where they are and what they looked at." more="No names: a visitor is a random id until they become a lead." topics={['visitors']} />
     <LiveMap endpoint="/api/staff/live-map" initial={map.value} home={WORLD} homeCountry="" words={{ order: 'New customer', leads: 'Leads and new customers' }} />
     <section className="panel"><h2>Countries</h2>
       <Tabs base="/staff/visitors" name="days" value={days} options={DAYS} />

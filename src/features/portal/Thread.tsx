@@ -29,7 +29,7 @@ export async function Thread({ channel, id, path, admin, replies, next, person }
     const t = await read<Tg | null>('staff', 'inbox_thread', { chat_id: id });
     if (!t) return gone;
     const name = t.chat.username ? `@${t.chat.username}` : t.chat.first_name || 'Telegram user';
-    return (<><header className="desk__head"><h2>{name}</h2><p className="tags"><Badge s="telegram" /><Badge s={t.chat.status} /></p></header>
+    return (<><header className="desk__head"><h2>{name}</h2><p className="tags"><Badge status="telegram" /><Badge status={t.chat.status} /></p></header>
       <div className="desk__log" aria-label="Messages" role="log">{t.messages.map((m) => <Bubble key={m.id} out={m.direction === 'out'} body={m.body} small={`${m.direction === 'in' ? 'Them' : m.auto ? 'Bot' : m.by ?? 'Team'} · ${when(m.at)}${m.direction === 'out' && m.send_status !== 'sent' ? ` · ${m.send_status}${m.error ? `: ${m.error}` : ''}` : ''}`}><Files files={m.files} /></Bubble>)}</div>
       {t.chat.status !== 'blocked' && <Composer {...box} name="inbox_reply" set={{ chat_id: id }} max={4096} submit="Send in Telegram" vars={{ name: first(t.chat.first_name) }} />}
       <div className="acts">{t.chat.status === 'open' ? <Do name="inbox_set_status" path={path} set={{ chat_id: id, status: 'closed' }} submit="Close chat" done="Closed." /> : <Do name="inbox_set_status" path={path} set={{ chat_id: id, status: 'open' }} submit="Reopen" done="Open again." />}
@@ -38,7 +38,7 @@ export async function Thread({ channel, id, path, admin, replies, next, person }
   if (channel === 'chat') {
     const t = await read<Web | null>('staff', 'chat', { id });
     if (!t) return gone;
-    return (<><header className="desk__head"><h2>{person?.lead?.name ?? person?.lead?.email ?? 'Website visitor'}</h2><p className="tags"><Badge s="website chat" /><Badge s={t.chat.status} />{t.chat.ai && <Badge s="assistant answering" />}</p><p className="hint">Started {when(t.chat.created_at)} on {t.chat.path ?? 'the site'}. After your first reply the automatic assistant stays out of this chat.</p></header>
+    return (<><header className="desk__head"><h2>{person?.lead?.name ?? person?.lead?.email ?? 'Website visitor'}</h2><p className="tags"><Badge status="website chat" /><Badge status={t.chat.status} />{t.chat.ai && <Badge status="assistant answering" />}</p><p className="hint">Started {when(t.chat.created_at)} on {t.chat.path ?? 'the site'}. After your first reply the automatic assistant stays out of this chat.</p></header>
       <div className="desk__log" role="log" aria-label="Messages">{t.messages.map((m) => <Bubble key={m.id} out={m.sender !== 'visitor'} body={m.body} small={`${m.sender === 'staff' ? m.by ?? 'Team' : WHO[m.sender]} · ${when(m.at)}`} />)}</div>
       <Composer {...box} name="chat_reply" set={{ id }} max={2000} submit="Send reply" />
       {t.chat.status === 'open' && <div className="acts"><Do name="chat_close" path={path} set={{ id }} submit="Close chat" done="Closed." /></div>}</>);
@@ -46,7 +46,7 @@ export async function Thread({ channel, id, path, admin, replies, next, person }
   if (channel === 'support') {
     const t = await read<Hold | null>('staff', 'cardholder', { id });
     if (!t) return gone;
-    return (<><header className="desk__head"><h2>{person?.holder?.name ?? t.cardholder.email ?? 'Cardholder'}</h2><p className="tags"><Badge s="support" /></p></header>
+    return (<><header className="desk__head"><h2>{person?.holder?.name ?? t.cardholder.email ?? 'Cardholder'}</h2><p className="tags"><Badge status="support" /></p></header>
       <div className="desk__log" role="log" aria-label="Messages">{t.messages.map((m) => <Bubble key={m.id} out={m.direction === 'out'} body={m.body} small={`${m.direction === 'in' ? 'Cardholder' : m.by ?? 'Team'} · ${when(m.at)}`}><Photos ids={m.photos} /></Bubble>)}</div>
       {t.cardholder.status === 'active' ? <Composer {...box} name="cardholder_reply" set={{ id }} max={4000} submit="Send reply" note="Saved here and sent by email." /> : <p className="hint">This account is closed.</p>}</>);
   }
@@ -57,7 +57,7 @@ export async function Thread({ channel, id, path, admin, replies, next, person }
   }
   const m = (await settle(read<Soc[]>('staff', 'social_inbox', { status: 'all' }), [], 'social inbox')).find((x) => x.id === id);
   if (!m) return gone;
-  return (<><header className="desk__head"><h2>{m.author}</h2><p className="tags"><Badge s={m.channel_name} /><Badge s={m.kind === 'dm' ? 'direct message' : 'comment'} /><Badge s={m.status} /></p>{m.why && <p className="hint">{m.why}</p>}</header>
+  return (<><header className="desk__head"><h2>{m.author}</h2><p className="tags"><Badge status={m.channel_name} /><Badge status={m.kind === 'dm' ? 'direct message' : 'comment'} /><Badge status={m.status} /></p>{m.why && <p className="hint">{m.why}</p>}</header>
     <div className="desk__log" role="log" aria-label="Messages"><Bubble out={false} body={m.body} small={`${m.author} · ${when(m.at)}${m.due_at && m.status === 'open' ? ` · reply by ${when(m.due_at)}` : ''}`} />{m.reply_text && <Bubble out body={m.reply_text} small={`${m.auto ? 'AI reply' : m.by ?? 'Team'} · ${when(m.replied_at)}${m.error ? ` · ${m.error}` : ''}`} />}</div>
     {m.status === 'open' && <><Composer {...box} name="social_inbox_reply" set={{ id }} max={1000} submit="Send reply" /><div className="acts"><Do name="social_inbox_close" path={path} set={{ id }} submit="Close, no reply needed" done="Closed." /></div></>}</>);
 }
@@ -70,7 +70,7 @@ export function PersonPane({ p }: { p: Person | null }) {
     {h && <section><h3>Cardholder</h3><p><Link href={`/staff/cardholders/${h.id}`}>{h.name}</Link></p>
       <dl className="pairs"><div><dt>Tier</dt><dd>{label(h.tier)}</dd></div><div><dt>Balance</dt><dd>{usd(h.balance_cents)}</dd></div><div><dt>Cards</dt><dd>{h.cards}</dd></div><div><dt>Status</dt><dd>{label(h.status)}</dd></div></dl>
       {h.cases.length > 0 && <ul className="plain">{h.cases.map((k) => <li key={k.id}><Link href={`/staff/cases?id=${k.id}`}>{k.number}</Link> {label(k.type)}, {label(k.status).toLowerCase()}</li>)}</ul>}</section>}
-    {l && <section><h3>Lead</h3><p><Link href={`/staff/leads/${l.id}`}>{l.name || l.email || (l.telegram_username ? `@${l.telegram_username}` : 'Telegram lead')}</Link></p><p className="tags"><Badge s={l.status} /><Badge s={l.level} /></p>{l.why && <p className="hint">{l.why}</p>}
+    {l && <section><h3>Lead</h3><p><Link href={`/staff/leads/${l.id}`}>{l.name || l.email || (l.telegram_username ? `@${l.telegram_username}` : 'Telegram lead')}</Link></p><p className="tags"><Badge status={l.status} /><Badge status={l.level} /></p>{l.why && <p className="hint">{l.why}</p>}
       <p className="hint">{l.owner ? `Owner: ${l.owner}` : 'No owner yet.'}</p>{!l.owner_id && <Do name="lead_claim" path="/staff/inbox" set={{ id: l.id }} submit="Claim this lead" done="Yours." />}</section>}
   </>);
 }

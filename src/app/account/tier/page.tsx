@@ -47,6 +47,6 @@ async function Body({ h }: { h: Holder }) {
       {!h.view_as && t.key === 'vault' && d.vault_left === 0 && (d.waitlist > 0 ? <ActionForm action={cardAct} submit="Leave the waitlist" className="between" quiet><p style={{ margin: 0 }}>You are number {d.waitlist} on the waitlist.</p><Op op="vault_wait" path={P} set={{ on: false }} /></ActionForm>
         : <ActionForm action={cardAct} submit="Join the waitlist"><p>We tell you when a number is free.</p><Op op="vault_wait" path={P} set={{ on: true }} /></ActionForm>)}</div></Section>)}
     {down.length > 0 && <Section title="Below yours">{down.map((t) => <Fold key={t.key} title={t.name}><Facts t={t} /></Fold>)}</Section>}
-    <Section title="How tiers move"><p className="muted">They follow what you spent in the last 90 days. An upgrade happens at once. A tier only goes down at the quarterly review, after 30 days&apos; notice, and a paid tier lasts its whole term. Points you have stay yours.</p></Section>
+    <Section title="How tiers move"><p className="muted">They follow what you spent in the last 90 days. An upgrade happens at once. Points you have stay yours.</p><p className="muted">A tier only goes down at the quarterly review, after 30 days&apos; notice, and a paid tier lasts its whole term.</p></Section>
   </>);
 }

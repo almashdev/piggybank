@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/client';
-import { Badge, Do, Head, when } from '@/features/portal/ui';
+import { Badge, Cards, Do, Head, when } from '@/features/portal/ui';
 import { getSession, read } from '@/lib/server/session';
 import { inviteStaff } from '@/server/actions/portal';
 
@@ -11,14 +11,14 @@ export default async function Page() {
   if (me?.role !== 'super_admin') redirect('/admin');
   const rows = await read<S[]>('super', 'staff');
   return (<>
-    <Head title="Team" purpose="Who can sign in. Suspending someone ends their access on their very next click. Only the super admin sees this page." />
+    <Head title="Team" purpose="Who can sign in. Only the super admin sees this page." more="Suspending someone ends their access on their very next click." />
     <p className="hint">Works as decides which staff agreement a person signs. Compliance gives a person the compliance reviews.</p>
     <section className="panel"><h2>Invite</h2>
       <ActionForm action={inviteStaff} submit="Invite" className="inline" small>
         <label className="fl"><span>Name</span><input className="input" name="name" required maxLength={120} /></label><label className="fl"><span>Email</span><input className="input" name="email" type="email" required /></label>
         <label className="fl"><span>Role</span><select className="input" name="role"><option value="support">Support</option><option value="growth">Growth</option><option value="admin">Admin</option></select></label>
       </ActionForm></section>
-    {rows.map((s) => <section className="panel" key={s.id}><h2>{s.name} <Badge s={s.status} />{s.locked && <> <span className="badge badge--hot">Locked for now</span></>}</h2>
+    <Cards id="team">{rows.map((s) => <section className="panel" key={s.id}><h2>{s.name} <Badge status={s.status} />{s.locked && <> <span className="badge badge--hot">Locked for now</span></>}</h2>
       <p className="muted">{s.email} · {s.role.replace('_', ' ')} · second step {s.enrolled ? 'set up' : 'not set up yet'} · {s.last_seen_at ? `last seen ${when(s.last_seen_at)}` : 'never signed in'}</p>
       <div className="acc-controls">
         <Do tier="super" name="staff_engagement_set" path={P} set={{ id: s.id }} submit="Save"><label className="label" htmlFor={`en-${s.id}`}>Works as</label><select className="input" id={`en-${s.id}`} name="engagement" defaultValue={s.engagement}><option value="employee">Employee</option><option value="contractor">Contractor</option></select></Do>
@@ -28,6 +28,6 @@ export default async function Page() {
         {s.status === 'suspended' ? <Do tier="super" name="staff_set_status" path={P} set={{ id: s.id, status: 'active' }} submit="Reactivate" /> : <Do tier="super" name="staff_set_status" path={P} set={{ id: s.id, status: 'suspended' }} submit="Suspend" confirm={`${s.name} is signed out everywhere at once.`} />}
         <Do tier="super" name="staff_set_role" path={P} set={{ id: s.id, role: s.role === 'admin' ? 'support' : 'admin' }} submit={s.role === 'admin' ? 'Make support' : 'Make admin'} confirm={s.role === 'admin' ? `${s.name} loses every admin page.` : `${s.name} can open every admin page, money included.`} />
         {s.role !== 'growth' && <Do tier="super" name="staff_set_role" path={P} set={{ id: s.id, role: 'growth' }} submit="Make growth" confirm={`${s.name} opens only the growth desk, social and visitors.`} />}
-        <Do tier="super" name="second_factor_reset" path={P} set={{ id: s.id }} submit="Reset second step" confirm={`${s.name} sets up the second step again at the next sign-in. Make sure the request really comes from them.`} /></div>}</section>)}
+        <Do tier="super" name="second_factor_reset" path={P} set={{ id: s.id }} submit="Reset second step" confirm={`${s.name} sets up the second step again at the next sign-in. Make sure the request really comes from them.`} /></div>}</section>)}</Cards>
   </>);
 }

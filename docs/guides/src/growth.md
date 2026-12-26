@@ -73,6 +73,14 @@ You sign in with your own account and a second sign-in step. You land on the **G
 2. Under it, choose the days under **Countries** to count visitors and how many opened the bot.
 3. A country that grows is a reason to look at the pages people from there read.
 
+## Find, filter and sort a list {#lists}
+1. A list with 8 rows or more has tools above it. Type in **Find in this list** to keep only the rows with those words.
+2. Pick a value in a filter, such as Status. The number beside each value says how many rows have it. **Show all** clears the filters; they stay on this device until you do.
+3. Change the order with the last box: **Newest first**, **Oldest first**, **A to Z** or **Usual order**. The site remembers it for you, on every device.
+4. A long list opens with 50 rows. Press the line at the foot, such as Show 20 more, for the rest.
+
+> Good to know: When the line above a list says that only the first rows are loaded, older ones exist. The status tabs of Links and listings read their list again.
+
 ## The Growth agent {#agent}
 1. Open **Agents**. When your agent is on, say what you need and press **Ask**: a better text for a post, a site that could list us, or the round of the week.
 2. It shows you the text. It never saves or posts anything itself. Read it, check each fact, and do it yourself.
