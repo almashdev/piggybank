@@ -154,7 +154,8 @@ function RootRoute() {
       <View {...(covered ? under : null)} style={half ? { width: list, borderRightWidth: 1, borderColor: c.line } : { width: '100%' }}>
         <Sides right={!half} width={half ? list : undefined}><Host at={{ tab: place }} title={title} into={two ? into : null}><Root /></Host></Sides>
       </View>
-      <View style={half ? { flex: 1 } : chosen ? StyleSheet.absoluteFill : { display: 'none' }} onStartShouldSetResponderCapture={() => { if (!chosen && idle) set(() => [idle]); return false; }}>
+      {/* a width, not flex: a part that gains flex when the phone opens can keep its folded width */}
+      <View style={half ? { width: room - list } : chosen ? StyleSheet.absoluteFill : { display: 'none' }} onStartShouldSetResponderCapture={() => { if (!chosen && idle) set(() => [idle]); return false; }}>
         {half && !pages.length ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, paddingRight: space.xl + edges.right }}><Text style={{ color: c.text2, fontSize: type.body, textAlign: 'center' }}>{String(beside)}</Text></View> : null}
         {pages.map((o, i) => <View key={o.id} {...(i < pages.length - 1 ? under : null)} style={StyleSheet.absoluteFill}><Side o={o} deep={chosen} width={half ? room - list : undefined} /></View>)}
       </View>

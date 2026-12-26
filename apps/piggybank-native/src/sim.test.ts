@@ -27,7 +27,7 @@ test('the place of the keyboard is read from its letters, and a page without one
   assert.equal(words(screen(n('StaticText', 'Fees', 0, 0, 9, 9))), 'PiggyBank\nFees');
 });
 test('a box to type in is found by its label, and never the label itself', () => {
-  assert.deepEqual(spot(screen(n('StaticText', 'Email', 20, 100, 60, 20), n('TextField', 'Email', 20, 125, 360, 48)), 'Email', { field: true }), { x: 200, y: 149 });
+  assert.deepEqual(spot(screen(n('StaticText', 'Email', 20, 100, 60, 20), n('TextField', 'Email', 20, 125, 360, 48)), 'Email', { field: true }), { x: 200, y: 149, bottom: 173 });
   assert.equal(spot(screen(n('StaticText', 'Email', 20, 100, 60, 20)), 'Email', { field: true }), null);
 });
 test('what is off the screen, switched off or called something longer is not pressed', () => {

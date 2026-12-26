@@ -106,7 +106,7 @@ async function low(name, field) {
   await bring(field, { field: true }); await press(field, { field: true }, 2500); await look(name);   // before a letter is typed: AXe types as a keyboard on the desk does, and iOS then hides its own
   const t = d.tree(), at = spot(t, field, { field: true }), keys = keysTop(t);
   if (!keys) d.note(`${name}: the keyboard is not in what the screen tells, so its place is judged from the picture`);
-  else if (!at || at.y >= keys) throw new Error(`"${field}" is under the keyboard`);
+  else if (!at || at.bottom > keys + 1) throw new Error(`"${field}" is under the keyboard`);
   d.type('Made up words'); await sleep(1500); await look(`${name}-typed`);
 }
 /** Waits for a page without a signal to say what it should, and never what it should not. */
@@ -123,6 +123,7 @@ async function proofs(shape) {
   if (blind) { d.note(`${n}: not done, it needs a reader of the screen`); return; }
   await d.step(`${n}: the chat above the keyboard`, async () => { await d.open('account/support', 5000); await low(`${n}-chat`, 'Your message'); }, { twice: true });
   await d.step(`${n}: the lowest field above the keyboard`, async () => { await d.launch(); await d.open('account/support', 5000); await low(`${n}-lowest-field`, 'What do they show? (optional)'); }, { twice: true });
+  await d.step(`${n}: a long box low on a page stands whole above the keyboard`, async () => { await d.launch(); await d.open('account', 5000); await low(`${n}-long-box`, 'Ask support'); }, { twice: true });
   await d.step(`${n}: the points slider moves and the page stays`, async () => {
     await d.launch(); await d.open('account/rewards', 5000); await bring('How many points');
     const at = spot(d.tree(), 'How many points'), all = words(d.tree()).match(/Use [\d,]+ points/)?.[0]; d.swipe(at.x + 60, at.y, at.x - 60, at.y); await sleep(1500); await look(`${n}-slider`);
@@ -161,7 +162,7 @@ for (const w of who) {
   // no video of the proofs: a Mac that records as well refuses taps
   if (kind !== 'duo') { await d.step(w, () => w === 'proofs' ? walk(w, 'tall') : d.film(`${w}-video`, () => walk(w, 'tall'))); continue; }
   await d.step(`${w} folded`, async () => { await d.fold('close'); await walk(w, 'folded'); });
-  await d.step(`${w} opened with the last page up`, async () => { await d.fold('open', '--duration', 1); await look(`${w}-opened-same-page`); });
+  await d.step(`${w} opened with the last page up`, async () => { await d.fold('open', '--duration', 1); await look(`${w}-opened-same-page`); await d.fold('close', '--duration', 1); await look(`${w}-folded-again`); });
   if (people[w]) await d.step(`${w}: the first page while the phone folds and opens`, async () => {
     await begin(people[w].tabs[0]); await d.fold('close', '--duration', 1); await look(`${w}-start-folds`); await d.fold('open', '--duration', 1); await look(`${w}-start-opens`);
   });
