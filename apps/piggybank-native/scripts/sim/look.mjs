@@ -72,7 +72,7 @@ async function tour(w, shape) {
   for (const path of p.pages) await d.step(`${n}: ${slug(path)}`, async () => { await d.open(path, 4500); await look(`${n}-${slug(path)}`); });
   // the page beside the list is closed: a first page that was up all the time takes the whole room (two halves only: iPad and the open Duo)
   if (p.pages.length && (kind === 'ipad' || shape === 'open')) await d.step(`${n}: the page beside closes`, async () => {
-    if (p.first) await d.open(p.first); const [t] = p.tabs; if (t) await press(t, { tab: true });
+    const [t] = p.tabs; if (p.first) await d.open(p.first); else if (p.portal) await begin(t); if (t) await press(t, { tab: true });
     await d.open(p.pages[0], 4500); await press('Close this page'); await look(`${n}-beside-closed`);
   });
 }
