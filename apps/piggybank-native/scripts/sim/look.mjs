@@ -48,7 +48,17 @@ async function press(want, how = {}, ms = 2500) {
   throw new Error(`nothing on the screen is called "${want}"`);
 }
 const scroll = async () => { if (blind && kind === 'duo') { d.swipe(200, 470, 200, 200); await sleep(1500); return; } const tree = blind ? null : read(); if (tree?.[0]?.frame?.height) { d.swipe(...drag(tree)); await sleep(1500); } };
-const write = async (field, text) => { await press(field, { field: true }, 1200); if (blind) return; d.type(text); await sleep(800); };
+/** Types into a field and reads it back: a busy Mac cuts a typed word off, and then only what is missing is typed. A password shows dots, so its length counts. */
+const write = async (field, text) => {
+  await press(field, { field: true }, 1200);
+  for (let i = 0, cut = true; i < 5 && !blind; i++) {
+    const has = i ? spot(read() ?? [], field, { field: true })?.value ?? '' : '', dots = /^[•●*]+$/.test(has), rest = text.slice(has.length);
+    // finished, or the field does not tell what is in it and nothing was cut off
+    if (!rest || (has ? !dots && !text.startsWith(has) : !cut)) return;
+    try { d.type(rest); cut = false; } catch (e) { if (i === 4 || !/Input stopped|input was/i.test(why(e))) throw e; cut = true; }
+    await sleep(800);
+  }
+};
 const slug = (s) => s.toLowerCase().replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'one').replace(/partners\/.*/, 'partner-page').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 async function tabs(n, list) {
@@ -143,10 +153,14 @@ async function proofs(shape) {
       // the picker is the phone's own window. Where the screen does not tell what is in it, its first photo and its button are pressed by their place
       const t = d.tree(), { width, height } = t[0].frame, one = spot(t, 'Photo') ?? { x: width * 0.17, y: height * 0.42 };
       d.tapAt(Math.round(one.x), Math.round(one.y)); await sleep(2000); await d.picture(`${n}-photo-chosen`);
-      const s = d.tree(), add = spot(s, 'Add') ?? spot(s, 'Done') ?? { x: width * 0.91, y: height * 0.115 }; d.tapAt(Math.round(add.x), Math.round(add.y));
+      const s = d.tree(), add = spot(s, 'Add') ?? spot(s, 'Done') ?? { x: width * 0.91, y: height * 0.164 }; d.tapAt(Math.round(add.x), Math.round(add.y));
       if (!(await kept(12))) { await d.picture(`${n}-photo-not-sent`); throw new Error('the site did not keep the photo'); }
     }
     await d.launch(); await d.open('account/support', 6000); await bring('Open the photo'); await look(`${n}-photo-kept`);
+  }, { twice: true });
+  await d.step(`${n}: the team opens the photo`, async () => {
+    await ask('/person?who=support'); await d.launch(); await d.open(people.support.pages.find((p) => p.startsWith('staff/cardholders/')), 6000); await bring('Open the photo'); await press('Open the photo', {}, 4000); await look(`${n}-team-photo`);
+    await ask('/person?who=cardholder'); await d.launch();
   }, { twice: true });
   const card = people.cardholder.pages.find((p) => p.endsWith('/reveal')), secret = /\d{4}[ -]?\d{4}[ -]?\d{4}/;
   // the last two are never kept: they say that there is no connection, and nothing of the person

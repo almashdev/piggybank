@@ -31,6 +31,9 @@ const sealTotp = (secret: string, staffId: string) => seal(env.keyEnc(), secret,
 const openTotp = (b64: string, staffId: string) => open(env.keyEnc(), Buffer.from(b64, 'base64'), `totp:${staffId}`).toString();
 const token = (sid: string) => signSid(env.cookieSecret(), sid);
 
+/** The private files the app can ask for, and the read of the database that checks each one. */
+const STAFF_FILES: Partial<Record<string, string>> = { evidence: 'card_evidence_file', social: 'social_media_file', photo: 'support_photo', sent: 'inbox_file' };
+
 async function sess(req: Request, needSecond = true): Promise<Session> {
   const m = /^Bearer ([\x21-\x7e]{36,200})$/.exec(req.headers.get('authorization') ?? '');
   const sid = m ? readSid(env.cookieSecret(), m[1]) : null;
@@ -166,7 +169,8 @@ export const staffRoutes: Ext = async (req, path, body) => {
       return r;
     }
     case 'POST /bug-reports/save': return call('staff_call', { p_sid: (await sess(req)).sid, p_fn: 'bug_report_update', p: { id: str(body.id, 40), status: str(body.status, 20), note: str(body.note, 8000), fixed_in: str(body.fixed_in, 40) } });
-    // A private file (a dispute's evidence, a social post's image or video) as base64: the team sees it after the same permission check.
+    // A private file (a dispute's evidence, a social post's image or video, a photo a cardholder sent, a file sent to the bot) as base64:
+    // the team sees it after the same permission check.
     case 'POST /file': {
       const s = await sess(req);
       const kind = str(body.kind, 10), id = str(body.id, 40);
@@ -175,8 +179,9 @@ export const staffRoutes: Ext = async (req, path, body) => {
         if (!f) throw new ApiRefusal('not_found', 'That file was not found.', 404);
         return { type: f.type, name: 'picture', base64: Buffer.from(f.body).toString('base64') };
       }
-      if ((kind !== 'evidence' && kind !== 'social') || !/^[0-9a-f-]{36}$/.test(id)) throw bad('That file was not found.');
-      const r = await call<{ key: string; type: string; label?: string; title?: string } | null>('door', { p_sid: s.sid, p_call: 'staff_read', p_name: kind === 'evidence' ? 'card_evidence_file' : 'social_media_file', p: { id } });
+      const name = Object.hasOwn(STAFF_FILES, kind) ? STAFF_FILES[kind] : undefined;
+      if (!name || !/^[0-9a-f-]{36}$/.test(id)) throw bad('That file was not found.');
+      const r = await call<{ key: string; label?: string; title?: string } | null>('door', { p_sid: s.sid, p_call: 'staff_read', p_name: name, p: { id } });
       const f = r ? await fileStore().get(r.key) : null;
       if (!r || !f) throw new ApiRefusal('not_found', 'That file was not found.', 404);
       return { type: f.contentType, name: `${r.label ?? r.title ?? 'file'}.${r.key.split('.').pop()}`, base64: Buffer.from(f.body).toString('base64') };

@@ -8,6 +8,8 @@ export { siteBase };
 export type Bug = { id: string; number: string; status: 'new' | 'triaged' | 'fixed' | 'wont_fix'; severity: 'blocks_work' | 'annoying' | 'cosmetic'; page_path: string; happened: string; created_at: string; fixed_in: string | null; screenshot_count: number; reporter: { id: string; name: string } | null;
   expected?: string | null; steps?: string | null; context?: Record<string, unknown>; client_logs?: Array<{ at: string; kind: string; msg: string; status?: number }>; admin_notes?: string | null };
 export type Clause = { id: string; title: string; body: string };
+/** photo: one a cardholder sent to support; sent: a photo or PDF sent to the bot. */
+export type StaffFile = 'evidence' | 'social' | 'photo' | 'sent';
 export const staffApi = {
   clauses: () => c.get<{ clauses: Clause[] }>('/staff/agreement/clauses'),
   /** inbox_reply sends the Telegram message at once; cardholder_reply emails the person. Any other write goes through door.do. */
@@ -18,7 +20,7 @@ export const staffApi = {
   section: (slug: string) => c.post<Study>('/staff/learn/section', { slug }),
   attempt: (slug: string, answers: number[]) => c.post<{ correct: number; total: number; score_bps: number; passed: boolean }>('/staff/learn/attempt', { slug, answers }),
   seen: (lesson: string) => c.post<{ ok: boolean }>('/staff/learn/seen', { lesson }),
-  file: (kind: 'evidence' | 'social', id: string) => c.post<{ type: string; name: string; base64: string }>('/staff/file', { kind, id }),
+  file: (kind: StaffFile, id: string) => c.post<{ type: string; name: string; base64: string }>('/staff/file', { kind, id }),
   bugReports: () => c.post<{ reports: Bug[] }>('/staff/bug-reports', {}),
   bugReport: (id: string) => c.post<Bug>('/staff/bug-reports', { id }),
   bugSave: (p: { id: string; status: string; note: string; fixed_in: string }) => c.post<unknown>('/staff/bug-reports/save', p),

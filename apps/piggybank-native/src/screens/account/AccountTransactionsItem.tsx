@@ -26,8 +26,8 @@ function Body({ t, reload }: { t: TxJson; reload: () => Promise<void> }) {
     <>
       <View style={{ alignItems: 'center', gap: 6 }}><Dot letter={t.merchant} /><H2>{t.merchant}</H2>
         <Text style={{ color: st.tone === 'bad' ? c.text2 : c.text, fontSize: 34, fontWeight: '800', textDecorationLine: st.tone === 'bad' ? 'line-through' : 'none' }}>{usd(t.amount_cents)}</Text><Text style={{ color: st.tone ? c[st.tone] : c.text2, fontSize: 16, fontWeight: '700' }}>{st.text}</Text></View>
-      <Kv rows={[['When', at(t.at)], ...(t.settled_at ? [['Settled', at(t.settled_at)] as [string, string]] : []), ['Card', t.card ?? ''], ['Category', `${t.category}${t.mcc ? ` (MCC ${t.mcc})` : ''}`],
-        ...(t.refunded_cents > 0 ? [['Refunded', usd(t.refunded_cents)] as [string, string]] : []), ['Points', String(t.points)]]} />
+      <Kv rows={[['When', at(t.at)], ...(t.settled_at ? [['Settled', at(t.settled_at)] as [string, string]] : []), ['Card', t.card ?? ''], ['Kind of shop', t.category],
+        ...(t.refunded_cents > 0 ? [['Refunded', usd(t.refunded_cents)] as [string, string]] : []), ...(t.points > 0 ? [['Points', String(t.points)] as [string, string]] : [])]} />
       {t.decline ? <Card><H2>Why it was declined</H2><P>{t.decline.reason}</P><P>Fix: {t.decline.fix}</P>
         {t.decline.action === 'fraud' ? <Button title="It was me" busy={busy} onPress={() => run(() => acct.act('fraud_ok', { tx: t.id }))} /> : null}
         {canAllowOnce(t) ? <Button title="Allow it once" onPress={() => { setMsg(null); setPin(''); setOnce(true); }} /> : null}
