@@ -47,6 +47,16 @@ export async function start({ kind, app, out }) {
   };
   const running = () => (spawnSync('xcrun', ['simctl', 'spawn', id, 'launchctl', 'list'], { encoding: 'utf8', timeout: 60_000 }).stdout ?? '').includes(BUNDLE);
   const launch = async () => { sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(9000); };
+  let hangs = 0;
+  /** Two seconds of what the app's threads do, and the busiest calls of its first thread in the log. */
+  const stuck = () => {
+    try {
+      const pid = sh('pgrep', ['-nf', `${id}.*/PiggyBank$`]).trim(), file = join(out, `stuck-${++hangs}.txt`);
+      sh('sample', [pid, '2', '-mayDie', '-file', file]);
+      const main = readFileSync(file, 'utf8').split('\n').filter((l) => /^\s+[+!:| ]*\d+ /.test(l)).slice(0, 90).join('\n');
+      console.log(main); return `see stuck-${hangs}.txt`;
+    } catch (e) { return `no picture of its threads: ${why(e)}`; }
+  };
   let screen;
   /** simctl names the screens of the iPhone Duo only in its refusal: "--display=3  LCD-1 (primary-1) 2007x2853" is the inner one. */
   const inner = () => {
@@ -57,10 +67,14 @@ export async function start({ kind, app, out }) {
   const d = {
     id, kind, out, result, say, fault, duo, sim: (...a) => sim(...a), launch,
     stop: () => { spawnSync('xcrun', ['simctl', 'terminate', id, BUNDLE]); },
-    /** A Mac that stopped answering links (each one waits a minute, then fails) answers again once the app is started anew. */
+    /** A link that is not answered in time has a second try. When that one fails too the app is stuck: that is a fault, what its threads
+     *  were doing is kept beside the pictures (stuck-1.txt), and the app starts anew so the pages after it are still seen. */
     open: async (path, ms = 3000) => {
       const go = () => sim('openurl', id, `${SCHEME}://${path}`);
-      try { go(); } catch (e) { say(`once more, after a new start of the app: ${why(e)}`); await launch(); go(); }
+      try { await again(go); } catch (e) {
+        fault(`the app was stuck when ${path.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'one')} was opened: ${stuck()}`);
+        await launch(); go();
+      }
       await sleep(ms);
     },
     fold: async (how, ...a) => { await again(() => duo(how, ...a)); await sleep(2500); },
