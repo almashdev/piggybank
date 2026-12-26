@@ -113,11 +113,14 @@ async function bring(want, how = {}) {
 }
 /** Presses a field low on a page, looks whether it stands above the keyboard, and types in it. */
 async function low(name, field) {
-  await bring(field, { field: true }); await press(field, { field: true }, 2500); await look(name);   // before a letter is typed: AXe types as a keyboard on the desk does, and iOS then hides its own
+  await bring(field, { field: true }); await press(field, { field: true }, 2500); await look(name);
   const t = d.tree(), at = spot(t, field, { field: true }), keys = keysTop(t);
   if (!keys) d.note(`${name}: the keyboard is not in what the screen tells, so its place is judged from the picture`);
   else if (!at || at.bottom > keys + 1) throw new Error(`"${field}" is under the keyboard`);
-  d.type('Made up words'); await sleep(1500); await look(`${name}-typed`);
+  // a finger on the keys of the phone, so the keyboard is in the picture; without them in what the screen tells, axe types
+  if (keys) for (const k of 'hello') { const s = spot(d.tree(), k) ?? spot(d.tree(), k.toUpperCase()); if (s) d.tapAt(s.x, s.y); await sleep(300); } else d.type('Made up words');
+  await sleep(1500); await look(`${name}-typed`);
+  if (!keysTop(d.tree())) d.fault(`${name}: no keyboard on the screen while typing`);
 }
 /** Waits for a page without a signal to say what it should, and never what it should not. */
 async function without(name, says, never) {
@@ -153,7 +156,8 @@ async function proofs(shape) {
       // the picker is the phone's own window. Where the screen does not tell what is in it, its first photo and its button are pressed by their place
       const t = d.tree(), { width, height } = t[0].frame, one = spot(t, 'Photo') ?? { x: width * 0.17, y: height * 0.42 };
       d.tapAt(Math.round(one.x), Math.round(one.y)); await sleep(2000); await d.picture(`${n}-photo-chosen`);
-      const s = d.tree(), add = spot(s, 'Add') ?? spot(s, 'Done') ?? { x: width * 0.91, y: height * 0.164 }; d.tapAt(Math.round(add.x), Math.round(add.y));
+      // the tick at the top right, by its place first: the screen tells names of the page behind the window too
+      for (const at of [{ x: width * 0.908, y: height * 0.165 }, spot(d.tree(), 'Add'), spot(d.tree(), 'Done')]) { if (!at) continue; d.tapAt(Math.round(at.x), Math.round(at.y)); await sleep(3000); await d.picture(`${n}-photo-tick`); if (await kept(4)) break; }
       if (!(await kept(12))) { await d.picture(`${n}-photo-not-sent`); throw new Error('the site did not keep the photo'); }
     }
     await d.launch(); await d.open('account/support', 6000); await bring('Open the photo'); await look(`${n}-photo-kept`);

@@ -14,6 +14,7 @@ export function demoFetch(base: string, all: Recorded): Fetch {
   return async (url, init) => {
     const path = url.startsWith(base) ? url.slice(base.length) : url;
     const got = all[`${init.method} ${path} ${init.body ?? ''}`.trim()] ?? near.get(`${init.method} ${path.split('?')[0]} ${name(init.body)}`);
+    if (!got && name(init.body) === 'alert_opened') return { status: 200, json: async () => ({ ok: true, data: null }) };   // a note to the server, nobody reads an answer
     if (!got) console.info(`sample build: no answer for ${init.method} ${path} ${init.body ?? ''}`);   // for whoever records the answers again
     return { status: 200, json: async () => got ?? { ok: false, code: 'refused', error: NOTHING } };
   };

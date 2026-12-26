@@ -5,6 +5,7 @@ import { Card, H2, P, Pressy } from '../../ui/ui';
 import { columnWidths, type BoardSection, type BoardStat } from '../../blocks';
 import { Icon } from '../../icons';
 import { Inline } from './Inline';
+import { CoinDot } from './Coin';
 import { useOpen } from './store';
 
 // The site's SEO board (kit seo-viz) in native parts: an icon tile, the heading, the first paragraph with Read more,
@@ -98,7 +99,7 @@ export function Table({ head, rows }: { head: string[]; rows: string[][] }) {
 
 const PAGE = 60;
 /** Link chips; a long list shows the first 60 and a button for the rest, so a coin list stays fast. */
-export function LinkChips({ items }: { items: Array<{ label: string; path: string }> }) {
+export function LinkChips({ items }: { items: Array<{ label: string; path: string; coin?: string }> }) {
   const { c } = useTheme();
   const open = useOpen();
   const [n, setN] = useState(PAGE);
@@ -107,7 +108,7 @@ export function LinkChips({ items }: { items: Array<{ label: string; path: strin
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
         {items.slice(0, n).map((l, i) => (
           <Pressy key={`${l.path}${i}`} role="link" label={l.label} onPress={() => open(l.path)} style={{ maxWidth: '100%' }}>
-            <View style={{ minHeight: HIT, minWidth: HIT, alignItems: 'center', paddingHorizontal: space.m, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}><Text style={{ color: c.ink, fontSize: type.small, fontWeight: '600' }}>{l.label}</Text></View>
+            <View style={{ minHeight: HIT, minWidth: HIT, flexDirection: 'row', gap: space.s, alignItems: 'center', paddingLeft: l.coin ? 6 : space.m, paddingRight: space.m, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>{l.coin ? <CoinDot symbol={l.coin} size={32} /> : null}<Text style={{ flexShrink: 1, color: c.ink, fontSize: type.small, fontWeight: '600' }}>{l.label}</Text></View>
           </Pressy>
         ))}
       </View>

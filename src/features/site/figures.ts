@@ -1,10 +1,7 @@
 // The figures of the public site and the sums made from them. Pure: app.site_public() in, text and numbers out, so a page, the
 // phone app, a guide and a calculator in the browser all say the same thing. No price is written in this file.
-export interface Tier {
-  key: string; name: string; design: string; rate: number; cap_pts: number | null; referral_bps: number; tx_cents: number; day_cents: number; month_cents: number;
-  spend_90d_cents: number; price_cents: number | null; term_days: number | null; one_time: boolean; virtual_max: number; disposable: boolean; support_hours: number; perks: string; concierge_pct: number | null;
-}
-export interface Asset { symbol: string; network: string; label: string; min: string; confirmations: number; eta: string }
+import { num, pct, topUp, usd, type Asset, type Tier } from '../../../apps/piggybank-native/src/shared/sums.ts';
+export { num, pad3, pct, referralEarns, rewards, topUp, usd, type Asset, type Quote, type Rewards, type Tier } from '../../../apps/piggybank-native/src/shared/sums.ts';
 export interface Offer { id: string; title: string; summary: string; business: string; business_slug: string }
 export interface SiteData {
   fee_bps: number; fx: string; lock_min: number; rate_move_bps: number; tiers: Tier[]; point_cents: number; min_redeem: number; unlock_days: number; expiry_months: number; grace_days: number;
@@ -14,30 +11,8 @@ export interface SiteData {
   assets: Asset[]; declines: Array<{ code: string; reason: string; fix: string }>; restricted: string[]; security_contact: string; status: number; figures_at: string | null;
 }
 
-/** 104167 to "$1,041.67"; whole dollars lose their zeros unless `exact`. */
-export function usd(cents: number, exact = false): string {
-  const c = Math.round(cents), whole = !exact && c % 100 === 0;
-  return `${c < 0 ? '-' : ''}$${(Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
-}
-export const pct = (bps: number): string => `${Number((bps / 100).toFixed(2))}%`;
-export const num = (n: number): string => n.toLocaleString('en-US');
-export const pad3 = (n: number): string => String(n).padStart(3, '0');
 const list = (xs: readonly string[], end = 'and'): string => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${end} ${xs[xs.length - 1]}`);
 
-export interface Quote { send: number; fee: number; net: number }
-/** The same sum as the database's quote (app._fund_math), in cents: 'target' is the amount wanted on the card, 'send' the amount sent. */
-export function topUp(mode: 'target' | 'send', cents: number, bps: number): Quote {
-  if (mode === 'target') { const send = Math.ceil((cents * 10_000) / (10_000 - bps)); return { send, fee: send - cents, net: cents }; }
-  const fee = Math.round((cents * bps) / 10_000); return { send: cents, fee, net: cents - fee };
-}
-export interface Rewards { points: number; capped: boolean; value: number; fee: number }
-/** A month of card spending: the points a tier gives, their value on the card in cents, and what topping that amount up costs. */
-export function rewards(spendCents: number, t: Pick<Tier, 'rate' | 'cap_pts'>, pointCents: number, feeBps: number): Rewards {
-  const raw = Math.floor((spendCents / 100) * t.rate), points = t.cap_pts === null ? raw : Math.min(raw, t.cap_pts);
-  return { points, capped: points < raw, value: Math.round(points * pointCents), fee: topUp('target', spendCents, feeBps).fee };
-}
-/** What a referrer gets, in cents, for friends who each spend this much. */
-export const referralEarns = (friends: number, spendCents: number, bps: number): number => Math.floor((friends * spendCents * bps) / 10_000);
 export const conciergePct = (d: SiteData): number | null => d.tiers.reduce<number | null>((m, t) => (t.concierge_pct === null ? m : m === null ? t.concierge_pct : Math.min(m, t.concierge_pct)), null);
 /** The marked example of a concierge price: a made-up public price less the live discount. */
 export const conciergeExample = (d: SiteData): { retail: number; price: number } | null => { const p = conciergePct(d); return p === null ? null : { retail: 61_200, price: Math.round(61_200 * (1 - p / 100)) }; };

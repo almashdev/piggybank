@@ -11,7 +11,7 @@ import { door, type Tier } from '../../session';
 import { ListScreen, Saved, useFocused, useLoad, type ListRow } from '../../load';
 import { Chip } from '../../ui/PullActions';
 import { DateField, PickField } from '../../ui/pickers';
-import { formValues, label, routeFor, type Fld } from '../../staff';
+import { fillReply, firstName, formValues, hasGap, label, routeFor, type Fld } from '../../staff';
 import { spoken } from '../../voice';
 import { useNav } from '../../nav';
 import { useAuth } from '../../auth';
@@ -59,6 +59,7 @@ export function Tabs({ value, options, onChange, name }: { value: string; option
 }
 
 export { Tiles } from '../../ui/Tiles';
+export { Fold } from '../../ui/Fold';
 
 /** A message bubble: the other person's on the left, the team's on the right. */
 export function Bubble({ out, body, meta, children }: { out?: boolean; body: string; meta: string; children?: ReactNode }) {
@@ -79,7 +80,7 @@ export function Section({ title, hint, children }: { title: string; hint?: strin
 /** A status word as a badge: green for good states, amber for waiting, red for failures. */
 export function Status({ s }: { s: string | null | undefined }) {
   if (!s) return null;
-  const kind = /^(ok|active|published|passed|sent|done|connected|won|approved|restored|resolved)$/.test(s) ? 'ok' : /^(urgent|failed|lost|blocked|hot|late|spam|expired|refused|missed|legal_hold|declined)$/.test(s) ? 'bad' : /^(new|waiting|open|requested|pending|queued|review|changes|draft|warm|scheduled)$/.test(s) ? 'warn' : 'accent';
+  const kind = /^(ok|active|published|passed|sent|done|connected|won|approved|restored|resolved)$/.test(s) ? 'ok' : /^(urgent|failed|lost|blocked|hot|late|spam|expired|refused|missed|legal_hold|declined)$/.test(s) ? 'bad' : /^(new|waiting|needs a person|open|requested|pending|queued|review|changes|draft|warm|scheduled)$/.test(s) ? 'warn' : 'accent';
   return <Badge kind={kind}>{label(s)}</Badge>;
 }
 
@@ -101,33 +102,36 @@ export function Choice({ label, value, options, onChange }: { label: string; val
  * A door write as a form: the visible fields, hidden values in `set`, the same door name the site's page posts. The
  * database decides; its refusal shows in words. `via` sends a reply that also needs the Telegram message or the email.
  */
-export function DoForm({ tier = 'staff', name, via, set = {}, fields = [], submit, done = 'Saved.', confirm, kind = 'primary', onDone, reset = true }: {
-  tier?: Tier; name: string; via?: 'act'; set?: Record<string, unknown>; fields?: FormField[]; submit: string; done?: string; confirm?: string; kind?: 'primary' | 'accent' | 'quiet'; onDone?: () => void; reset?: boolean;
+export function DoForm({ tier = 'staff', name, via, set = {}, fields = [], submit, done = 'Saved.', confirm, kind = 'primary', onDone, reset = true, replies, send, next }: {
+  tier?: Tier; name: string; via?: 'act'; set?: Record<string, unknown>; fields?: FormField[]; submit: string; done?: string; confirm?: string; kind?: 'primary' | 'accent' | 'quiet'; onDone?: () => void; reset?: boolean; replies?: Replies;
+  /** a call that is not a door name */ send?: (p: Record<string, unknown>) => Promise<Answer<unknown>>; /** "Send and next": opens the next one after the reply went out */ next?: () => void;
 }) {
   const init = () => Object.fromEntries(fields.map((f) => [f.name, f.initial ?? (f.kind === 'bool' ? 'false' : f.kind === 'select' ? (f.options?.[0]?.[0] ?? '') : '')]));
   const [v, setV] = useState<Record<string, string>>(init);
   useSavedFields(init(), setV);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
-  const run = async () => {
+  const run = async (onward = false) => {
     const gone = fields.filter((x) => x.required && x.kind !== 'bool' && !(v[x.name] ?? '').trim()).map((x) => x.label);
     if (gone.length) return setMsg({ kind: 'bad', text: `Fill in: ${gone.join(', ')}.` });
+    if (replies && hasGap(v.body ?? '')) return setMsg({ kind: 'bad', text: 'Fill in the part in curly brackets first.' });
     const f = formValues(fields, v);
     if (!f.ok) return setMsg({ kind: 'bad', text: f.error });
     setBusy(true); setMsg(null);
     const p = { ...f.p, ...set };
-    const r: Answer<unknown> = via === 'act' ? await staffApi.act(name as 'inbox_reply', p) : await door.do(tier, name, p);
+    const r: Answer<unknown> = send ? await send(p) : via === 'act' ? await staffApi.act(name as 'inbox_reply', p) : await door.do(tier, name, p);
     setBusy(false);
-    if (r.ok) { success(); setMsg({ kind: 'ok', text: done }); if (reset) setV(init()); onDone?.(); } else setMsg({ kind: 'bad', text: r.error });
+    if (r.ok) { success(); setMsg({ kind: 'ok', text: done }); if (reset) setV(init()); if (onward) next?.(); else onDone?.(); } else setMsg({ kind: 'bad', text: r.error });
   };
   const ask = confirm ? { title: submit, body: confirm, yes: submit } : undefined;
   return (
     <View style={{ gap: space.m }}>
       <FormVoice fields={spoken(fields, (f) => f.name)} values={v} onFill={(got) => setV((o) => ({ ...o, ...got }))} />
+      {replies?.rows.length ? <PickField label="Use a saved reply" value="" placeholder="Saved replies" options={replies.rows.map((r) => [r.id, r.topic])} onChange={(id) => { const r = replies.rows.find((x) => x.id === id); if (r) setV((o) => ({ ...o, body: fillReply(o.body ?? '', r.body, replies.vars) })); }} /> : null}
       {fields.map((f) => {
         const set1 = (x: string) => setV((o) => ({ ...o, [f.name]: x }));
         if (f.kind === 'select') return <Choice key={f.name} label={f.label} value={v[f.name] ?? ''} options={f.options ?? []} onChange={set1} />;
-        if (f.kind === 'bool') return <Choice key={f.name} label={f.label} value={v[f.name] ?? 'false'} options={[['true', 'Yes'], ['false', 'No']]} onChange={set1} />;
+        if (f.kind === 'bool') return <Choice key={f.name} label={f.label} value={v[f.name] ?? 'false'} options={f.options ?? [['true', 'Yes'], ['false', 'No']]} onChange={set1} />;
         if (f.kind === 'date' || f.kind === 'datetime') return <DateField key={f.name} label={f.label} value={v[f.name] ?? ''} onChange={set1} time={f.kind === 'datetime'} />;
         const long = f.kind === 'long';
         return (
@@ -136,10 +140,19 @@ export function DoForm({ tier = 'staff', name, via, set = {}, fields = [], submi
             keyboardType={f.kind === 'number' ? 'numeric' : f.kind === 'decimal' ? 'decimal-pad' : f.kind === 'url' ? 'url' : 'default'} autoCapitalize={f.kind === 'url' ? 'none' : 'sentences'} />
         );
       })}
-      <Button title={submit} kind={kind} busy={busy} confirm={ask} onPress={run} />
+      <Button title={submit} kind={kind} busy={busy} confirm={ask} onPress={() => run()} />
+      {next ? <Button title="Send and next" kind="quiet" disabled={busy} onPress={() => run(true)} /> : null}
       {msg ? <Said ok={msg.kind === 'ok'}>{msg.text}</Said> : null}
     </View>
   );
+}
+
+type Replies = { rows: Array<{ id: string; topic: string; body: string }>; vars: { name?: string; case?: string } };
+/** A reply box: DoForm with the team's saved replies above its `body` field, like the site's. `who` is the person's name when it is
+ *  known. No picker shows when there are no replies or the role has none. */
+export function ReplyForm({ who, caseNo, ...form }: Omit<Parameters<typeof DoForm>[0], 'replies'> & { who?: string | null; caseNo?: string }) {
+  const { data } = useLoad(() => door.read<Replies['rows']>('staff', 'saved_replies'));
+  return <DoForm {...form} replies={{ rows: data ?? [], vars: { name: firstName(who), case: caseNo } }} />;
 }
 
 /** A one tap door write (Claim, Done, Close chat). */
@@ -156,6 +169,7 @@ export function Page<T>({ load, topics, deps, children, empty, talk }: { talk?: 
 }
 
 type FilterSpec = { value: string; options: Array<[string, string]>; onChange: (v: string) => void };
+type More = FilterSpec & { title: string };
 /**
  * A list page: the site's table as rows, with the pull tray (refresh, search, Filter, New), a skeleton, the empty line and
  * the error. `topics` refreshes it when the site's live version moves, like the site's Live component.
@@ -163,21 +177,22 @@ type FilterSpec = { value: string; options: Array<[string, string]>; onChange: (
 export function StaffList<T>({ title, purpose, load, rows, empty, topics, filter, more, add, extra, deps = [], onAction, actions = [], find }: {
   /** a search of the server in place of the list's own */ find?: BarSearch;
   title: string; purpose: string; load: () => Promise<Answer<T>>; rows: (d: T) => ListRow[]; empty: string; topics?: string[]; filter?: FilterSpec;
-  /** a second filter, behind one button: two rows of buttons read as one */ more?: FilterSpec & { title: string };
+  /** more filters and the order, each behind a button (three or more behind one): two rows of buttons read as one */ more?: More | More[];
   add?: { title: string; fields: FormField[]; name: string; set?: Record<string, unknown>; submit: string; done: string };
   extra?: ReactNode; deps?: unknown[]; actions?: PullAction[]; onAction?: (id: string) => void;
 }) {
   const [tick, setTick] = useState(0);
-  const [sheet, setSheet] = useState<null | 'new' | 'filter'>(null);
+  const [sheet, setSheet] = useState<string | null>(null);
   const bump = useCallback(() => setTick((n) => n + 1), []);
   useLive(topics ?? [], useCallback(() => { if (topics?.length) bump(); }, [topics, bump]));
+  const mores = more ? [more].flat() : [], picked = mores.filter((m) => m.value !== m.options[0]?.[0]).map((m) => m.options.find(([v]) => v === m.value)?.[1]).join(', ');
   const tray: PullAction[] = [...(add ? [{ id: 'new', label: 'New' }] : []), ...actions];
   return (
     <>
       <ListScreen find={find} load={load} rows={rows} empty={{ title: empty }} deps={[...deps, tick]} actions={tray}
         onAction={(id) => { if (id === 'new' && add) setSheet('new'); else onAction?.(id); }}
-        header={<View style={{ gap: space.m }}><Head title={title} purpose={purpose} />{filter ? <Tabs value={filter.value} options={filter.options} onChange={filter.onChange} /> : null}{extra}{more ? <View style={{ flexDirection: 'row' }}><Chip icon="filter" label={`${more.title}: ${more.options.find(([v]) => v === more.value)?.[1] ?? more.value}`} onPress={() => setSheet('filter')} /></View> : null}</View>} />
-      {more ? <Sheet open={sheet === 'filter'} onClose={() => setSheet(null)} title={more.title}>{more.options.map(([v, l]) => <Row key={v} title={l} trailing={v === more.value ? 'Chosen' : undefined} onPress={() => { more.onChange(v); setSheet(null); }} />)}</Sheet> : null}
+        header={<View style={{ gap: space.m }}><Head title={title} purpose={purpose} />{filter ? <Tabs value={filter.value} options={filter.options} onChange={filter.onChange} /> : null}{extra}{mores.length > 2 ? <View style={{ flexDirection: 'row' }}><Chip icon="filter" label={`Filter and order${picked ? `: ${picked}` : ''}`} onPress={() => setSheet('all')} /></View> : mores.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>{mores.map((m) => <Chip key={m.title} icon="filter" label={`${m.title}: ${m.options.find(([v]) => v === m.value)?.[1] ?? m.value}`} onPress={() => setSheet(m.title)} />)}</View> : null}</View>} />
+      {mores.length > 2 ? <Sheet open={sheet === 'all'} onClose={() => setSheet(null)} title="Filter and order">{mores.map((m) => <PickField key={m.title} label={m.title} value={m.value} options={m.options} onChange={m.onChange} />)}<Button title="Show the list" onPress={() => setSheet(null)} /></Sheet> : mores.map((m) => <Sheet key={m.title} open={sheet === m.title} onClose={() => setSheet(null)} title={m.title}>{m.options.map(([v, l]) => <Row key={v} title={l} trailing={v === m.value ? 'Chosen' : undefined} onPress={() => { m.onChange(v); setSheet(null); }} />)}</Sheet>)}
       {add ? <Sheet open={sheet === 'new'} onClose={() => setSheet(null)} title={add.title}><DoForm name={add.name} set={add.set} fields={add.fields} submit={add.submit} done={add.done} onDone={() => { bump(); setSheet(null); }} /></Sheet> : null}
     </>
   );

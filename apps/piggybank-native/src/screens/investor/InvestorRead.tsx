@@ -12,5 +12,5 @@ function Read({ slug }: { slug: string }) {
     { id: 'title', node: <Title text={d.title} set={title} /> }, ...d.blocks.map((b, i) => ({ id: String(i), find: JSON.stringify(b), node: <BlockView b={b} path={`/investor/read/${slug}`} /> }))]} />;
 }
 /** The name of the document goes in the bar at the top. */
-function Title({ text, set }: { text: string; set: (t: string) => void }) { useEffect(() => { set(text); }, [text, set]); return null; }
+export function Title({ text, set }: { text: string; set: (t: string) => void }) { useEffect(() => { set(text); }, [text, set]); return null; }
 export function InvestorRead({ slug }: { slug: string }) { return <Gate><Read slug={slug} /></Gate>; }

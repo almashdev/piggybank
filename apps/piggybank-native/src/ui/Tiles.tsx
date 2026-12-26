@@ -14,10 +14,11 @@ export function Tiles({ items }: { items: Tile[] }) {
   return (
     <View onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
       {items.map((t) => {
+        const long = /^\S{10,}$/.test(String(t.v));   // a long amount is set smaller, so it is never cut
         const box = { flexBasis: `${Math.floor(100 / cols) - 2}%`, flexGrow: 1, minWidth: Math.min(140 * fontScale, 300), borderRadius: radius.outer, borderWidth: 1, borderColor: t.warn ? c.warn : c.line, backgroundColor: c.card } as const;
         const body = (
           <View style={{ padding: space.l, gap: 2 }}>
-            <Text numberOfLines={/\s/.test(String(t.v)) ? undefined : 1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: type.h1, fontWeight: '700', color: t.warn ? c.warn : c.text }}>{String(t.v)}</Text>
+            <Text numberOfLines={/\s/.test(String(t.v)) ? undefined : 1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: long ? type.h2 : type.h1, fontWeight: '700', color: t.warn ? c.warn : c.text }}>{String(t.v)}</Text>
             <Text style={{ fontSize: type.small, color: c.text2 }}>{t.k}</Text>
           </View>
         );

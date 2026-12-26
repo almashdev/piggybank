@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Button, Card, Field, H2, P } from '../../ui/ui';
 import { PickField } from '../../ui/pickers';
+import { countryName } from '../../countries';
 import { acct } from '../../account-api';
 import { useNav } from '../../nav';
 import { day, label, usd, type Physical } from '../../account';
-import { CardFace, Choice, Hint, Kv, Page, PinField, Section, useRun } from './parts';
+import { CardFace, Choice, Hint, Kv, Page, PinField, Section, Steps, useRun } from './parts';
 
 // Order a physical card: the address goes to the server over TLS and is sealed there; the team opens it only to ship the
 // card, and it is deleted 90 days after delivery.
-const region = (cc: string) => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(cc) ?? cc; } catch { return cc; } };
+
 export function AccountCardsPhysical() {
   return <Page title="Order a physical card" load={() => acct.physical()}>{(d, reload) => <Body d={d} reload={reload} />}</Page>;
 }
@@ -19,15 +20,16 @@ function Body({ d, reload }: { d: Physical; reload: () => Promise<void> }) {
   const [pin, setPin] = useState('');
   const { busy, run, note } = useRun(reload);
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
-  const list = d.countries.map((c) => [c, region(c)] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]));
+  const list = d.countries.map((c) => [c, countryName(c)] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]));
   return (
     <>
       <CardFace c={{ design: d.tier, colour: d.tier === 'piglet' ? 'pink' : 'black', nickname: 'Physical', last4: null, exp: null, status: 'active', kind: 'physical', vault_number: d.vault_number }} />
       <Card><H2>{`${label(d.tier)} card`}</H2><P>{`${d.design}. No number on the card: the details stay behind your PIN in the app.`}</P>
         <P>{d.fee_cents === 0 ? 'Free' : usd(d.fee_cents)}{d.fee_cents > 0 ? ` from your balance (${usd(d.balance_cents)})` : ''}</P></Card>
       {d.open ? (
-        <Section title="On its way">
-          <Kv rows={[['Step', label(d.open.status)], ['Ordered on', day(d.open.at)], ['Going to', region(d.open.country)], ...(d.open.tracking ? [['Tracking', d.open.tracking] as [string, string]] : [])]} />
+        <Section title={d.open.status === 'shipped' ? 'On its way' : 'We are making your card'}>
+          <Steps names={['Ordered', 'Sent', 'Yours']} at={d.open.status === 'shipped' ? 3 : 2} track />
+          <Kv rows={[['Ordered on', day(d.open.at)], ['Going to', countryName(d.open.country)], ...(d.open.tracking ? [['Tracking', d.open.tracking] as [string, string]] : [])]} />
           <Hint>You get a message at each step. Activate it in Cards when it arrives.</Hint>
           <Button title="Open cards" kind="quiet" onPress={nav.pop} />
         </Section>

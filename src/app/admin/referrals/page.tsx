@@ -13,7 +13,7 @@ export default async function Page() {
   return (<>
     <Head title="Referral partners" purpose="People and sites that send visitors through their own link." more="A partner earns their rate on each paid concierge order of a cardholder they sent. Each partner gets a private page with their numbers; its link is shown once when you add them. Switch the whole programme in Settings, Referrals." topics={['concierge']} />
     <section className="panel"><h2>Add a partner</h2><ActionForm action={savePartner} submit="Add partner" className="inline" small>
-      <label className="fl"><span>Name</span><input className="input" name="name" required maxLength={80} /></label><label className="fl"><span>Link code</span><input className="input" name="code" placeholder="code for the link" required pattern="[a-z0-9]{4,20}" /></label>
+      <label className="fl"><span>Name</span><input className="input" name="name" required maxLength={80} /></label><label className="fl"><span>Link code (4 to 20 small letters or digits)</span><input className="input" name="code" placeholder="code for the link" required pattern="[a-z0-9]{4,20}" /></label>
       <label className="fl"><span>Email (optional)</span><input className="input" name="email" type="email" /></label><label className="fl"><span>Rate in percent</span><input className="input" name="rate_pct" type="number" step="0.01" min="0" max="50" required /></label></ActionForm></section>
     {rows.length === 0 && <p className="empty">No partners yet.</p>}
     {rows.map((r) => <section className="panel" key={r.id}><h2>{r.name} <Badge status={r.status === 'active' ? 'active' : 'off'} /></h2>

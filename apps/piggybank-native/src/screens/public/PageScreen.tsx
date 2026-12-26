@@ -5,10 +5,12 @@ import { useBarActs } from '@almash/kit/native-app/bar';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import { Button, Empty, Field, Note, Pressy, Reveal, Screen, Skeleton } from '../../ui/ui';
 import { space, type, useLayout, useTheme } from '../../ui/theme';
-import { filterBlocks, type Block, type Crumb, type PageOut } from '../../blocks';
+import { filterBlocks, playable, type Block, type Crumb, type PageOut } from '../../blocks';
+import { LinkChips } from './Board';
 import { BlockView } from './BlockRenderer';
 import { ConsentCard } from './Chrome';
 import { Footer } from './Footer';
+import { showGame } from '../../flags';
 import { Aside, useNav } from '../../nav';
 import { sitePath } from '../../links';
 import { SavedLine, useSavedReload } from '@almash/kit/native-app/saved-files';
@@ -33,10 +35,11 @@ function Crumbs({ trail }: { trail: Crumb[] }) {
   );
 }
 
+const START_FROM = [['Fees', '/fees'], ['Tiers', '/tiers'], ['Coins and networks', '/crypto'], ['Questions', '/faq'], ['Guides', '/guides'], ['Contact', '/contact']].map(([label, path]) => ({ label: label!, path: path! }));
 function NotFoundView({ path }: { path: string }) {
   const open = useOpen();
   const tg = useTelegram(path);
-  return <View style={{ gap: space.m }}><Empty title="Page not found" body="This address does not lead to a page. Try the search, or ask in the bot." /><Button title="Search the site" onPress={() => open('/search')} /><Button title="Open the bot" kind="quiet" onPress={tg} /></View>;
+  return <View style={{ gap: space.m }}><Empty title="That page is not here" body="The address may be old or mistyped. Search for it, or start from one of these." /><LinkChips items={START_FROM} /><Button title="Search the site" onPress={() => open('/search')} /><Button title="Open the bot" kind="quiet" onPress={tg} /></View>;
 }
 
 export function PageScreen({ path: start }: { path: string }) {
@@ -77,7 +80,7 @@ export function PageScreen({ path: start }: { path: string }) {
   useEffect(() => { if (name) nav.title(name); }, [name, nav]);
   const rows = useMemo<Row[]>(() => {
     if (!page) return [];
-    const all = page.status === 'ok' ? filterBlocks(page.blocks, q) : [];
+    const all = page.status === 'ok' ? filterBlocks(playable(path, page.blocks, showGame), q) : [];
     // the hero draws its own buttons, above the sample chat, as on the site
     let n = 1; if (all[0]?.t === 'hero') while (all[n]?.t === 'cta') n++;
     const acts = all[0]?.t === 'hero' ? all.slice(1, n) : [], shown = acts.length ? [all[0]!, ...all.slice(n)] : all;

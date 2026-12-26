@@ -12,7 +12,7 @@ import { replyNote, type Reach } from '@/features/portal/reply-note';
 import { PersonOnly } from '@/features/portal/PersonOnly';
 import { StaffDataCheck } from '@/features/portal/DataChecks';
 
-interface D { cardholder: { id: string; person_only: boolean; reach?: Reach; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; delete_due_at: string | null; erased_at: string | null; blockers: string[] | null; terms_accepted: string | null; close_blocks: string[] }; lead_id: string | null; data_checks?: unknown;
+interface D { cardholder: { id: string; person_only: boolean; reach?: Reach; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; delete_due_at: string | null; erased_at: string | null; blockers: string[] | null; terms_accepted: string | null; close_blocks: string[] }; lead_id: string | null; data_checks?: unknown; remind: boolean;
   messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; by: string | null; photos?: string[] }> }
 const TABS: Array<[string, string]> = [['', 'Summary'], ['money', 'Money'], ['cards', 'Cards'], ['cases', 'Cases'], ['notes', 'Notes'], ['actions', 'Account actions']];
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
@@ -33,7 +33,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     {!h && ['', 'money', 'cards', 'cases'].includes(tab) && <p className="hint">No card account to show yet.</p>}
     {tab === '' && <>
       {h && <CardSummary h={h} />}
-      <StaffDataCheck issues={d.data_checks} who={c.email ?? 'this cardholder'} subject="cardholder" id={id} path={path} />
+      <StaffDataCheck issues={d.data_checks} who={c.email ?? 'this cardholder'} subject="cardholder" id={id} path={path} may={d.remind} />
       <section className="panel"><h2>Support messages</h2>
         {!d.messages.length && <p className="hint">No messages yet. Your first message starts the thread.</p>}
         <div className="desk__log" role="log" aria-label="Messages">{d.messages.map((m) => <p key={m.id} className={`bubble${m.direction === 'out' ? ' bubble--out' : ''}`}>{m.body}<Photos ids={m.photos} /><small>{m.direction === 'in' ? 'Cardholder' : m.by ?? 'Team'} · {when(m.at)}</small></p>)}</div>

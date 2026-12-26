@@ -2,9 +2,8 @@
 import { revalidatePath } from 'next/cache';
 import { dbMessage } from '@/lib/db/repo';
 import { getSession, write } from '@/lib/server/session';
-import { sendLeadEmail, type LeadEmailResult } from '@almash/kit/email';
-import { investorDeps } from '@/server/investor';
-import { publicSettings } from '@/server/public';
+import type { LeadEmailResult } from '@almash/kit/email';
+import { sendLead } from '@/server/lead-email';
 import { hashPassword, newSetupPassword } from '@/lib/auth/password';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
@@ -82,6 +81,5 @@ export async function savePartner(_: ActState, fd: FormData): Promise<ActState> 
 export async function emailLead(id: string, v: { subject: string; body: string }): Promise<LeadEmailResult> {
   const s = await getSession();
   if (!s) return { ok: false, message: 'Your session ended. Sign in again.' };
-  const f = await publicSettings();
-  return sendLeadEmail({ brand: { ...investorDeps().brand, footer: [f.legal_entity, f.postal_address].filter(Boolean).join(', ') || 'PiggyBank' }, id, subject: v.subject, body: v.body, from: s.name, send: (p) => write('staff', 'lead_email', p), refusal: dbMessage });
+  return sendLead(s.name, id, v, (p) => write('staff', 'lead_email', p));
 }

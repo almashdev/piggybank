@@ -2,21 +2,25 @@ import { useEffect, useState } from 'react';
 import { Button, Card, Empty, Field, H2, P } from '../../ui/ui';
 import { acct, evidenceLimits } from '../../account-api';
 import { useNav } from '../../nav';
+import { Fold } from '../../ui/Fold';
 import { FilePicks } from './FilePicks';
 import { shareFile } from '../../share';
 import { at, day, label, usd, type Case, type Disp, type Ev, type Limits } from '../../account';
 import { Bubble, Hint, Kv, Page, Section, useRun } from './parts';
 
-// Help and cases: what is restricted and why, the time to a reply and a decision, case messages, disputes with their
+// Help: three quick answers, what is restricted and why, the time to a reply and a decision, case messages, disputes with their
 // timeline and evidence files (photos, several at once, or a PDF), and opening a new case.
 export function AccountCases() {
-  return <Page title="Help and cases" load={async () => { const [c, d, l] = await Promise.all([acct.cases(), acct.disputes(), evidenceLimits()]); return c.ok ? (d.ok ? { ok: true as const, data: { c: c.data, d: d.data, l } } : d) : c; }}>{({ c, d, l }, reload) => <Body cases={c} disputes={d} limits={l} reload={reload} />}</Page>;
+  return <Page title="Help" load={async () => { const [c, d, l] = await Promise.all([acct.cases(), acct.disputes(), evidenceLimits()]); return c.ok ? (d.ok ? { ok: true as const, data: { c: c.data, d: d.data, l } } : d) : c; }}>{({ c, d, l }, reload) => <Body cases={c} disputes={d} limits={l} reload={reload} />}</Page>;
 }
 function Body({ cases, disputes, limits, reload }: { cases: Case[]; disputes: Disp[]; limits: Limits; reload: () => Promise<void> }) {
   const nav = useNav();
+  const answer = (title: string, text: string, go: string, name: string, params = {}) => <Fold title={title}>{(close) => <><P>{text}</P><Button title={go} onPress={() => { close(); nav.push(name, params); }} /></>}</Fold>;
   return (
     <>
-      <Hint>If we or the card issuer ever restrict your account, you see it here at once: what is restricted, why, what we need, and when you hear back. A person replies within 24 hours and decides within 5 business days, or writes to you with the reason it takes longer. Your remaining balance goes back to you unless a legal order stops it.</Hint>
+      {answer('Where is my top-up?', 'Top up shows each transfer step by step. Sent on the wrong network? There is a form for it on the same page.', 'Open Top up', 'AccountTopup')}
+      {answer('Why was my payment declined?', 'Open the payment in Payments: it names the reason and the fix. In Cards, Will it work? checks a price before you pay.', 'See declined payments', 'AccountTransactions', { status: 'declined' })}
+      {answer('I lost my card', 'Freeze it in Cards right now: one tap, no PIN. Then end it there if it is gone.', 'Open Cards', 'AccountCards')}
       <Button title="Message the team" icon="chat" onPress={() => nav.push('Support')} />
       <Section title="Your cases">
         {cases.length ? cases.map((k) => <CaseCard key={k.id} k={k} reload={reload} />) : <Empty title="No cases" body="That is good news." />}
@@ -25,6 +29,7 @@ function Body({ cases, disputes, limits, reload }: { cases: Case[]; disputes: Di
         <Hint>Disputes are free. The money comes back only if a dispute is won; there is no credit while it is open.</Hint>
         {disputes.length ? disputes.map((x) => <DisputeCard key={x.id} x={x} limits={limits} reload={reload} />) : <Hint>No disputes. Start one from a payment in Payments.</Hint>}
       </Section>
+      <Hint>If we or the card issuer ever restrict your account, you see it here at once: what is restricted, why, what we need, and when you hear back. A person replies within 24 hours and decides within 5 business days, or writes to you with the reason it takes longer. Your remaining balance goes back to you unless a legal order stops it.</Hint>
     </>
   );
 }
@@ -33,7 +38,7 @@ function CaseCard({ k, reload }: { k: Case; reload: () => Promise<void> }) {
   const { busy, run, note } = useRun(async () => { setReply(''); await reload(); });
   return (
     <Card>
-      <H2>{`${k.number} · ${label(k.type)} · ${label(k.status)}`}</H2>
+      <H2>{`${k.number} · ${label(k.type)} · ${k.status === 'waiting_on_you' ? 'Waiting for you' : label(k.status)}`}</H2>
       <Kv rows={[['Reason', label(k.reason)], ['What is restricted', k.restricted], ['What we need', k.needs], ['First reply', k.first_reply_at ? `Replied ${at(k.first_reply_at)}` : `By ${at(k.first_reply_due)}`], ['Decision', k.decision ?? `By ${day(k.decision_due)}`],
         ...(k.return_cents ? [['Balance return', `${usd(k.return_cents)}: ${k.return_status === 'paid' ? 'sent' : 'being sent'}`] as [string, string]] : [])]} />
       {k.messages.map((m, i) => <Bubble key={i} out={m.author !== 'user'} body={m.body} meta={`${m.author === 'user' ? 'You' : m.author === 'agent' ? `${m.name ?? 'PiggyBank'} (PiggyBank Support)` : 'PiggyBank'} · ${at(m.at)}`} />)}

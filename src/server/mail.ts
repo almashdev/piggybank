@@ -36,6 +36,12 @@ export async function campaignHtml(vars: Vars): Promise<string> {
   const s = await publicSettings();
   return renderEmail('marketing_campaign', vars, { legalEntity: s.legal_entity, postalAddress: s.postal_address, supportEmail: s.support_email, bot: s.telegram_bot }, unsubUrl('you@example.test')).html;
 }
+/** One test email of a campaign to the person who asks: the database gives the address. `write` is the caller's own door write. */
+export async function sendCampaignTest(id: string, write: (name: string, p: Record<string, unknown>) => Promise<{ to: string; vars: Vars }>): Promise<string> {
+  const r = await write('growth_campaign_test', { id });
+  await queueEmail('campaign_test', r.to, r.vars);
+  return `Test queued to ${r.to}. It arrives within a minute.`;
+}
 /** One holiday greeting: the database puts it in the outbox and marks the person in one step. False: already greeted, or no room today. */
 export async function queueGreeting(row: GreetingRow, w: GreetingWords): Promise<boolean> {
   const s = await publicSettings(), stop = unsubUrl(row.email);

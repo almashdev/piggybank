@@ -6,7 +6,7 @@ What to try:
 1. Card: the balance, the card and recent payments. Freeze and Limits are under the card.
 2. Security (More, Security): set a 6-digit PIN. The PIN is needed to unfreeze a card and to see card details.
 3. Top up: pick a coin and network, choose the amount, see the fee and the address. Nothing has to be sent.
-4. Activity: search, filter, open a payment, share a monthly statement.
+4. Payments: search, filter, open a payment, share a monthly statement.
 5. Settings: turn alerts on (a first alert arrives at once), turn on Face ID or fingerprint unlock.
 6. Delete the account: More, Settings, Request deletion. A person confirms once the cards are closed and any balance is sent back.
 

@@ -53,6 +53,8 @@ export function ActionForm({ action, children, submit, className = 'stack', smal
       {keep && <KeepForm name={keep} />}
       {children}
       {missing.length > 0 && <div className="alert" role="alert">{missing.length === 1 ? missing[0] : <ul className="alert-list">{missing.map((m) => <li key={m}>{m}</li>)}</ul>}</div>}
+      {/* a real link: /go/telegram answers with a redirect to another site, which the client router cannot follow */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       {st?.error && <p className="alert" role="alert">{st.error}{st.bot && <> <a href={`/go/telegram?from=${encodeURIComponent('/contact')}`} rel="nofollow" data-track="telegram_click">Open the bot</a></>}</p>}
       {reveal && st?.ok && st.prize ? <PlayReveal prize={st.prize}>
         <p className="ok-note" role="status">{st.ok}</p>{code && <p className="ok-note mono" role="status">{code}</p>}

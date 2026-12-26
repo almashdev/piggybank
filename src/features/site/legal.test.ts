@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEGAL, RULES, type LegalDoc } from './legal.ts';
-import { actionsText, attestRows, changeText, incidentText, slaText, statusLead, type StatusData, type TransparencyData } from './status.ts';
+import { actionsText, attestRows, changeText, incidentText, slaText, statusLead, uptimeWords, type StatusData, type TransparencyData } from './status.ts';
 
 const T = { version: '2026-12', notice_days: 60, point_cents: 0.5, expiry_months: 12, unlock_days: 7, min_redeem: 2000, undo_min: 10, daily_review: 10000, concierge_x: 1.25, merch_x: 1, referral_pay_days: 7, referral_due_days: 14, referral_active_usd: 100,
   fee_bps: 400, fx: 'No FX fees.', physical_usd: 15, physical_first_usd: 0, dispute_days: 120, case_reply_hours: 24, case_decision_bdays: 5, quote_min: 15, rate_move_pct: 2, pause_max_days: 90, recovery_hold_hours: 48, grace_days: 30, wind_down_days: 60,
@@ -38,6 +38,7 @@ test('the status page never calls an unchecked part working', () => {
   const c = (status: string) => ({ key: 'a', name: 'A', status, note: null, checked_at: null, uptime_90d: null, days: [] });
   const s = (overall: number, ...st: string[]): StatusData => ({ at: null, overall, channel: null, components: st.map(c), incidents: [] });
   assert.match(statusLead(s(0, 'unknown', 'unknown')), /have not run/); assert.match(statusLead(s(0, 'operational', 'unknown')), /we could check/); assert.equal(statusLead(s(0, 'operational')), 'Everything is working.'); assert.match(statusLead(s(2, 'major_outage')), /down/);
+  assert.equal(uptimeWords('unknown', 100, 1), 'Before the checks stopped: 100% over 1 day measured'); assert.equal(uptimeWords('operational', 99.9, 90), '99.9% over 90 days');
 });
 test('the transparency lines read as sentences and an uncovered statement says so', () => {
   const t = { month: '2026-11', actions: { cases: 1, by_reason: { unusual_activity: 1 }, median_hours: 5, returned_pct: null }, disputes: { opened: 0, won: 0, lost: 0 } } as unknown as TransparencyData;

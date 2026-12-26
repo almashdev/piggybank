@@ -26,7 +26,7 @@ SAFE BY DESIGN
 
 A PERSON ANSWERS
 - Write to support in the app or in our Telegram bot.
-- Help and cases shows what is open and when you will hear back.
+- Help shows what is open and when you will hear back.
 
 PiggyBank is a card account app. It has no trading and no exchange, and nothing in it is investment advice. Crypto prices move. The network fee of a transfer is charged by the network. Fees and terms are on piggybank.cards.
 

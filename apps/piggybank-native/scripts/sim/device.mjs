@@ -129,12 +129,15 @@ export async function start({ kind, app, out }) {
     finish() { writeFileSync(join(out, 'result.json'), JSON.stringify(result, null, 1)); say(`${result.pictures.length} pictures, ${result.faults.length} faults`); process.exit(result.faults.length ? 1 : 0); }
   };
   say(`device ${id}`);
+  spawnSync('defaults', ['write', 'com.apple.iphonesimulator', 'ConnectHardwareKeyboard', '-bool', 'false']);
   boot();
   // a Simulator's first start keeps a small Mac busy for minutes, and an app opened then looks stuck
   for (let i = 0; i < 40 && Number(sh('sysctl', ['-n', 'vm.loadavg']).match(/[\d.]+/)[0]) > 20; i++) await sleep(15_000);
   sim('install', id, app);
   // without this the first link shows "Open in PiggyBank?" over every picture
   spawnSync('xcrun', ['simctl', 'spawn', id, 'defaults', 'write', 'com.apple.launchservices.schemeapproval', `com.apple.CoreSimulator.CoreSimulatorBridge-->${SCHEME}`, BUNDLE]);
+  // the phone's own keyboard stays on the screen although axe types as a keyboard on the desk does: a picture must show what it covers
+  for (const domain of ['com.apple.Preferences', 'com.apple.keyboard.preferences']) spawnSync('xcrun', ['simctl', 'spawn', id, 'defaults', 'write', domain, 'AutomaticMinimizationEnabled', '-bool', 'NO']);
   bar();
   return d;
 }

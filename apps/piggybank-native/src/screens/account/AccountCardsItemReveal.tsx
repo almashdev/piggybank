@@ -16,7 +16,7 @@ import { Hint, Page, PinField, Safety, firm, useNow, useRun } from './parts';
 // pass through PiggyBank's server or this app's code, so there is nothing to log or store. The frame closes when the time is
 // up, when the screen is left or when another app comes to the front, and screenshots are blocked while the page is open.
 export function AccountCardsItemReveal({ id }: { id: string }) {
-  return <Page title="Card details" load={() => acct.cards()} deps={[id]}>{(d) => { const c = d.cards.find((x) => x.id === id); return c ? <Body id={id} label={c.label} /> : <Hint>That card was not found.</Hint>; }}</Page>;
+  return <Page title="Card details" load={() => acct.cards()} deps={[id]}>{(d) => { const c = d.cards.find((x) => x.id === id); return c && !['active', 'frozen'].includes(c.status) ? <Hint>{c.status === 'pending_issue' ? 'This card is still being made. Its details show here once it works.' : 'This card has ended, so there are no details to show.'}</Hint> : c ? <Body id={id} label={c.label} /> : <Hint>That card was not found.</Hint>; }}</Page>;
 }
 function Ring({ left, of }: { left: number; of: number }) {
   const { c } = useTheme();

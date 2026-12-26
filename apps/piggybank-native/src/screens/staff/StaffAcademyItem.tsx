@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Button, Card, H1, H2, Note, P, success } from '../../ui/ui';
 import { space } from '../../ui/theme';
 import { staffApi, type Study } from './api';
-import { Choice, Page } from './kit';
+import { Choice, Page, Status } from './kit';
 import { SceneView } from './learn';
 
 const pct = (bps: number | null | undefined) => (bps == null ? '' : `${Math.round(bps / 100)}%`);
@@ -31,7 +31,8 @@ function Section({ s, reload }: { s: Study; reload: () => void }) {
   const seen = async (lesson: string) => { const r = await staffApi.seen(lesson); if (r.ok) reload(); else setErr(r.error); };
   const last = s.last;
   return (<>
-    <H1>{`${s.title}: ${s.status}`}</H1>
+    <H1>{s.title}</H1>
+    <Status s={s.status} />
     {s.blurb ? <P quiet>{s.blurb}</P> : null}
     {err ? <Note kind="bad">{err}</Note> : null}
     {s.lessons.map((l, i) => (

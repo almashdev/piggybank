@@ -11,6 +11,6 @@ export function monthGrid(month: string): Array<Array<string | null>> {
 }
 export function addMonths(month: string, n: number): string { const [y, m] = month.split('-').map(Number) as [number, number]; const d = new Date(Date.UTC(y, m - 1 + n, 1)); return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}`; }
 export const monthName = (month: string): string => `${NAMES[Number(month.slice(5, 7)) - 1] ?? ''} ${month.slice(0, 4)}`;
-export const niceDate = (d: string): string => `${Number(d.slice(8, 10))} ${NAMES[Number(d.slice(5, 7)) - 1] ?? ''} ${d.slice(0, 4)}`;
+export const niceDate = (d: string): string => `${NAMES[Number(d.slice(5, 7)) - 1] ?? ''} ${Number(d.slice(8, 10))}, ${d.slice(0, 4)}`;
 /** "2026-12-24T09:30" to its day and its time; anything else is empty. */
 export function splitStamp(v: string): { day: string; clock: string } { const m = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/.exec(v); return { day: m?.[1] ?? '', clock: m?.[2] ?? '' }; }

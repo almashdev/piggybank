@@ -16,7 +16,7 @@ const Meet = ({ app, i }: { app: string; i?: I }) => { const k = i?.id ?? app; r
   <div className="field"><label className="label" htmlFor={`im-${k}`}>Minutes</label><input className="input" id={`im-${k}`} name="minutes" type="number" min={10} max={240} required defaultValue={i?.minutes ?? 30} /></div>
   <div className="field"><label className="label" htmlFor={`ip-${k}`}>Video link or place</label><input className="input" id={`ip-${k}`} name="place" required minLength={3} maxLength={300} defaultValue={i?.place} /></div></ActionForm>); };
 const Fields = ({ j }: { j?: C['postings'][number] }) => (<>
-  {!j && <div className="field"><label className="label">Address slug<input className="input" name="slug" required pattern="[a-z0-9\-]{3,80}" placeholder="support-agent" /></label></div>}
+  {!j && <div className="field"><label className="label">Short name in the link (small letters, digits and -)<input className="input" name="slug" required pattern="[a-z0-9\-]{3,80}" placeholder="support-agent" /></label></div>}
   <div className="field"><label className="label">Title<input className="input" name="title" required maxLength={120} defaultValue={j?.title} /></label></div>
   <div className="row"><label className="label">Team<input className="input" name="team" defaultValue={j?.team ?? ''} /></label><label className="label">Location<input className="input" name="location" defaultValue={j?.location ?? 'Remote'} /></label><label className="label">Kind<input className="input" name="kind" defaultValue={j?.kind ?? 'Full time'} /></label></div>
   <div className="field"><label className="label">Summary (20 to 300 characters, no pay figures)<input className="input" name="summary" required minLength={20} maxLength={300} defaultValue={j?.summary} /></label></div>

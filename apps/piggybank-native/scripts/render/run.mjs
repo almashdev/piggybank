@@ -130,7 +130,7 @@ async function every(size, each, extra = {}) {
 }
 
 // The calls that only read, as the app makes them (every other POST changes something).
-const READ = /^\/(staff\/(read|learn\/section|bug-reports|file)|account\/(read|delete\/state|business|concierge|invoice|referral|settings|support\/(log|file)|confirm\/get)|admin\/(academy|accounting|cards\/simulator|deck|emails|investors)|investor\/(home|updates|read)|partner\/page|auth\/options|public\/(shell|search))$/;
+const READ = /^\/(staff\/(read|passkeys|learn\/section|bug-reports|file)|account\/(read|delete\/state|business|concierge|invoice|referral|settings|support\/(log|file)|confirm\/get)|admin\/(academy|accounting|documents|cards\/simulator|deck|emails|investors)|investor\/(home|updates|read)|partner\/page|auth\/options|public\/(shell|search))$/;
 
 if (mode === 'look') {
   for (const size of arg('size', ['se', 'phone', 'max', 'large', 'side', ...DUO, 'duolarge', 'duoopenlarge', 'ipad', 'land', 'split', 'slide'].join()).split(',')) {

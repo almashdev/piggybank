@@ -4,18 +4,19 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { Button, Note, Sheet } from '../../ui/ui';
 import { space } from '../../ui/theme';
+import type { Answer } from '@almash/kit/native-app/api-core';
 import { staffApi, type StaffFile } from './api';
 import { PostFile } from './PostFile';
 import { uploads } from '../../uploads';
 
 /** A private file (dispute evidence, a social post's image or video, what a person sent us): fetched with the team token, shown here when it is a picture, otherwise handed to the share sheet. */
-export function FileLink({ kind, id, title }: { kind: StaffFile; id: string; title: string }) {
+export function FileLink({ title, ...from }: { title: string } & ({ kind: StaffFile; id: string } | { /** a file with a call of its own (an Admin's bill or signed PDF) */ load: () => Promise<Answer<{ type: string; name: string; base64: string }>> })) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [pic, setPic] = useState<string | null>(null);
   const open = async () => {
     setBusy(true); setErr('');
-    const r = await staffApi.file(kind, id);
+    const r = await ('load' in from ? from.load() : staffApi.file(from.kind, from.id));
     if (!r.ok) { setBusy(false); setErr(r.error); return; }
     if (r.data.type.startsWith('image/')) setPic(`data:${r.data.type};base64,${r.data.base64}`);
     else {

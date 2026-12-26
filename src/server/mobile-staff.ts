@@ -18,7 +18,9 @@ import type { Ext } from './mobile-ext';
 import { fileStore } from './files';
 import { bugPicture, bugReportRoute } from './bug-report';
 import { sendTelegramQueue } from './jobs';
-import { queueEmail } from './mail';
+import { queueEmail, sendCampaignTest } from './mail';
+import { sendLead } from './lead-email';
+import { CARE_DAYS, holidaysBetween, torontoToday } from '@/features/growth/holidays';
 import { clearSharedReads } from '@almash/kit/src/db/index.ts';
 
 // Staff and Admin in the app. The bearer token is the same signed staff session id the browser cookie holds
@@ -112,7 +114,17 @@ export const staffRoutes: Ext = async (req, path, body) => {
       if (route === 'POST /do') clearSharedReads();
       // the Agents screen gets its changes in words: the page and the app use the same ones
       if (route === 'POST /read' && name === 'agents') { const d = out as AgentOverview; return { ...d, changes: d.admin ? changeRows(d) : [] }; }
+      // the growth desk's holidays come from the site's calendar, not from the database
+      if (route === 'POST /read' && name === 'growth' && obj(body.p).view === 'campaigns') return { ...obj(out), ahead: holidaysBetween(torontoToday(), 90).map((h) => ({ name: h.name, on: h.on })), care: CARE_DAYS };
       return out;
+    }
+    // My passkeys: the list, and taking one off within ten minutes of a second step (POST /second-factor again). The database checks that.
+    case 'POST /passkeys': return call('staff_passkeys', { p_sid: (await sess(req)).sid });
+    case 'POST /passkeys/remove': return call('staff_passkey_remove', { p_sid: (await sess(req)).sid, p_id: str(body.id, 1400) });
+    // A campaign's test email, to the person who asks and nobody else.
+    case 'POST /growth/campaign-test': {
+      const s = await sess(req);
+      return { say: await sendCampaignTest(str(body.id, 40), (name, p) => call('door', { p_sid: s.sid, p_call: 'staff_do', p_name: name, p })) };
     }
     // Phone alerts for the team: the signed-in staff member's phone (the Firebase token) is registered, or taken off at sign-out.
     case 'POST /push': {
@@ -138,6 +150,13 @@ export const staffRoutes: Ext = async (req, path, body) => {
       if (name === 'inbox_reply') await sendTelegramQueue(5).catch(() => 0);
       if (name === 'cardholder_reply' && out?.email) await queueEmail('cardholder_support_reply', out.email, { body: out.body });
       return out ?? {};
+    }
+    // An email to a lead: made here in the brand's look, exactly as on the lead's page. The database checks the role and the lead.
+    case 'POST /lead-email': {
+      const s = await sess(req);
+      const r = await sendLead(s.name, str(body.id, 40), { subject: str(body.subject, 300), body: str(body.body, 20_100) }, (p) => call('door', { p_sid: s.sid, p_call: 'staff_do', p_name: 'lead_email', p }));
+      if (!r.ok) throw bad(r.message);
+      return {};
     }
     // Guides and the academy (kit learn): the session says who.
     case 'GET /learn/guides': { const s = await sess(req); return guidesFor(s.sid, s.role); }

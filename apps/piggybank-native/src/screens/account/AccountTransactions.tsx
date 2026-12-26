@@ -6,13 +6,14 @@ import { acct } from '../../account-api';
 import { ListScreen, useLoad } from '../../load';
 import { useNav } from '../../nav';
 import { shareFile } from '../../share';
-import { MONTHS, day, spendChange, statementChoices, txState, usd, type Spend } from '../../account';
+import { MONTHS, day, label, pts, spendChange, statementChoices, txState, usd, type Cards, type Spend } from '../../account';
 import { monthName } from '../../dates';
+import { PAY_WORD } from '../../words';
 import { Choice, Embed, Hint, Section, useRun } from './parts';
 
 // Payments: this month's spend, then every payment by day. Search, filters and the statement stand above the list.
-const FILTERS: Array<[string, string]> = [['', 'All'], ['pending', 'Pending'], ['settled', 'Settled'], ['declined', 'Declined'], ['reversed', 'Released']];
-const NONE = { q: '', status: '', category: '', from: '', to: '' };
+const FILTERS: Array<[string, string]> = [['', 'All'], ...['pending', 'settled', 'declined', 'reversed'].map((s) => [s, PAY_WORD[s]!] as [string, string])];
+const NONE = { q: '', status: '', category: '', card: '', from: '', to: '' };
 function SpendBox() {
   const nav = useNav();
   return (
@@ -27,10 +28,10 @@ function SpendBox() {
     </Embed>
   );
 }
-export function AccountTransactions({ q = '' }: { q?: string }) {
+export function AccountTransactions(first: Partial<typeof NONE>) {
   const nav = useNav();
   const { c } = useTheme();
-  const [f, setF] = useState({ ...NONE, q });
+  const [f, setF] = useState<typeof NONE>({ ...NONE, ...first });
   const [draft, setDraft] = useState(NONE);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -39,26 +40,30 @@ export function AccountTransactions({ q = '' }: { q?: string }) {
   const [month, setMonth] = useState(MONTHS(1)[0]!);
   const [fmt, setFmt] = useState<'csv' | 'pdf'>('pdf');
   const since = useLoad(async () => ({ ok: true as const, data: sheet === 'statement' ? await acct.since() : null }), [sheet]);
+  // the names of the cards, only once the filter is open or a card is in it
+  const named = sheet === 'filter' || !!f.card;
+  const cards = useLoad<Cards | null>(async () => (named ? acct.cards() : { ok: true as const, data: null }), [named]).data?.cards ?? [];
   const { busy, run, note } = useRun();
   const plain = page === 1 && Object.values(f).every((v) => !v);
-  const extra = [f.q && `"${f.q}"`, f.category, f.from && `from ${f.from}`, f.to && `to ${f.to}`].filter(Boolean).join(', ');
+  const extra = [f.q && `"${f.q}"`, f.card && (cards.find((x) => x.id === f.card)?.label ?? 'one card'), f.category, f.from && `from ${f.from}`, f.to && `to ${f.to}`].filter(Boolean).join(', ');
   const more = total > page * 50;
   return (
     <>
       <ListScreen keep={plain ? 'txs' : undefined}
         load={async () => { const r = await acct.txs({ ...f, page }); if (r.ok) { setTotal(r.data.total ?? 0); setCats(r.data.categories ?? []); } return r; }}
         deps={[f, page]}
-        rows={(d) => [...(d.rows ?? []).map((t) => { const s = txState(t); return { id: t.id, group: day(t.at), title: t.merchant, lead: <Dot letter={t.merchant} tone={s.tone === 'bad' ? c.bad : undefined} />, detail: [t.decline?.reason ?? t.category, t.card, t.points ? `${t.points} points` : ''].filter(Boolean).join(' · '), trailing: usd(t.amount_cents), state: s.text, tone: s.tone, onPress: () => nav.push('AccountTransactionsItem', { id: t.id }) }; }),
+        rows={(d) => [...(d.rows ?? []).map((t) => { const s = txState(t); return { id: t.id, group: day(t.at), title: t.merchant, lead: <Dot letter={t.merchant} tone={s.tone === 'bad' ? c.bad : undefined} />, detail: [t.decline?.reason ?? t.category, t.card, t.points ? `${pts(t.points)} ${t.points === 1 ? 'point' : 'points'}` : ''].filter(Boolean).join(' · '), trailing: usd(t.amount_cents), state: s.text, tone: s.tone, onPress: () => nav.push('AccountTransactionsItem', { id: t.id }) }; }),
           ...(more ? [{ id: 'older', title: 'Older payments', detail: `Page ${page} of ${Math.ceil(total / 50)}`, onPress: () => setPage(page + 1) }] : []), ...(page > 1 ? [{ id: 'newer', title: 'Newer payments', onPress: () => setPage(page - 1) }] : [])]}
         empty={plain ? { title: 'No payments yet', body: 'Your first payment shows up here in seconds.' } : { title: 'No payments match', body: 'Change or clear the filter.' }}
         actions={[{ id: 'filter', label: extra ? 'Filter: on' : 'Filter' }, { id: 'statement', label: 'Statement' }, { id: 'topup', label: 'Top up' }]}
         onAction={(id) => { if (id === 'topup') nav.push('AccountTopup'); else { setDraft(f); setSheet(id === 'filter' ? 'filter' : 'statement'); } }}
         header={<><SpendBox /><Choice value={f.status} options={FILTERS} onChange={(status) => { setF({ ...f, status }); setPage(1); }} />
-          {extra ? <><Hint>{`Showing ${extra}.`}</Hint><Button title="Clear the filter" kind="quiet" onPress={() => { setF(NONE); setPage(1); }} /></> : null}</>} />
+          {extra || f.status ? <><Hint>{`Showing ${[f.status && (PAY_WORD[f.status] ?? label(f.status)), extra].filter(Boolean).join(', ')}.`}</Hint><Button title="Show all" kind="quiet" onPress={() => { setF(NONE); setPage(1); }} /></> : null}</>} />
       <Sheet open={sheet === 'filter'} onClose={() => setSheet(null)} title="Filter payments">
         <Field label="Shop" value={draft.q} onChangeText={(v) => setDraft({ ...draft, q: v })} maxLength={60} autoCorrect={false} placeholder="Part of its name" />
         <Choice value={draft.status} options={FILTERS} onChange={(v) => setDraft({ ...draft, status: v })} />
-        {cats.length ? <PickField label="Category" value={draft.category} options={[['', 'Any category'], ...cats.map((x) => [x, x] as [string, string])]} onChange={(v) => setDraft({ ...draft, category: v })} /> : null}
+        {cats.length ? <PickField label="Kind of shop" value={draft.category} options={[['', 'All'], ...cats.map((x) => [x, x] as [string, string])]} onChange={(v) => setDraft({ ...draft, category: v })} /> : null}
+        {cards.length ? <PickField label="Card" value={draft.card} options={[['', 'All'], ...cards.map((x) => [x.id, x.label] as [string, string])]} onChange={(v) => setDraft({ ...draft, card: v })} /> : null}
         <DateField label="From" value={draft.from} onChange={(v) => setDraft({ ...draft, from: v })} />
         <DateField label="To" value={draft.to} onChange={(v) => setDraft({ ...draft, to: v })} />
         <Button title="Show these payments" onPress={() => { setF(draft); setPage(1); setSheet(null); }} />

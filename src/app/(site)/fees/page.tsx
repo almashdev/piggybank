@@ -7,12 +7,12 @@ import { FEES } from '@/features/site/page-text';
 import { ParaText } from '@/features/site/ParaText';
 import { feeFaq } from '@/features/site/product';
 import { cardNode } from '@/features/site/schema';
+import { longDate } from '@/lib/dates';
 import { ownFacts } from '@/server/public';
 import { siteData } from '@/server/site-data';
 
 const path = '/fees';
 export const metadata = meta({ title: FEES.title, path, description: FEES.description, image: '/og?v=fees' });
-const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 export default async function Page() {
   const [d, facts] = await Promise.all([siteData(), ownFacts()]), faq = d ? feeFaq(d) : [];
@@ -31,7 +31,7 @@ export default async function Page() {
           <p className="after">You can set lower limits for each card. <Link href="/tiers">Compare the tiers in full</Link></p></>}
         <h2>{FEES.costsHeading}</h2>
         {FEES.costs.map((p, i) => <p key={i}><ParaText p={p} /></p>)}
-        {facts.length > 0 && <><h2>{FEES.factsHeading}</h2><dl className="prices">{facts.map((f) => <div key={f.label}><dt>{f.label}<small>{f.source}, {day(f.as_of)}</small></dt><dd>{f.value}</dd></div>)}</dl></>}
+        {facts.length > 0 && <><h2>{FEES.factsHeading}</h2><dl className="prices">{facts.map((f) => <div key={f.label}><dt>{f.label}<small>{f.source}, {longDate(f.as_of.slice(0, 10))}</small></dt><dd>{f.value}</dd></div>)}</dl></>}
         {faq.length > 0 && <><h2>About the fee</h2><Faq items={faq} /></>}
       </div>
     </Shell>

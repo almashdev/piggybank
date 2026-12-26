@@ -4,7 +4,7 @@ import { ActionForm } from '@/components/client';
 import { Shell, TelegramButton } from '@/components/site';
 import { meta } from '@/features/site/content';
 import { Guard } from '@/features/site/forms';
-import { STATUS_WORD, statusDate as t, statusLead, type StatusData } from '@/features/site/status';
+import { STATUS_WORD, uptimeWords, statusDate as t, statusLead, type StatusData } from '@/features/site/status';
 import { call } from '@/lib/db/repo';
 import { statusSubAction } from '@/server/actions/public';
 
@@ -23,8 +23,8 @@ export default async function Page() {
           <ul className="status-list">{s.components.map((c) => <li key={c.key}>
             <p className="status-row"><strong><span className={`status-dot status-dot--${c.status}`} aria-hidden="true" />{c.name}</strong><span>{STATUS_WORD[c.status] ?? c.status}</span></p>
             {c.note && c.status !== 'operational' && c.status !== 'unknown' && <p className="hint">{c.note}</p>}
-            {c.days.length > 0 && <><div className="uptime" role="img" aria-label={`${c.name}: uptime of each day, ${c.uptime_90d}% over 90 days`}>{c.days.slice(-90).map((d) => <span key={d.d} title={`${d.d}: ${d.ok}%`} className={d.ok < 95 ? 'is-bad' : d.ok < 99.5 ? 'is-low' : ''} />)}</div>
-              <p className="hint">{c.uptime_90d}% over {c.days.length < 90 ? `${c.days.length} ${c.days.length === 1 ? 'day' : 'days'} measured` : '90 days'}</p></>}
+            {c.days.length > 0 && <><div className={`uptime${c.status === 'unknown' ? ' uptime--old' : ''}`} role="img" aria-label={`${c.name}: uptime of each day, ${c.uptime_90d}% over 90 days`}>{c.days.slice(-90).map((d) => <span key={d.d} title={`${d.d}: ${d.ok}%`} className={d.ok < 95 ? 'is-bad' : d.ok < 99.5 ? 'is-low' : ''} />)}</div>
+              <p className="hint">{uptimeWords(c.status, c.uptime_90d, c.days.length)}</p></>}
           </li>)}</ul>
           <h2 style={{ marginTop: 32 }}>Incidents in the last 90 days</h2>
           {s.incidents.length ? s.incidents.map((i) => <article key={i.id} className="panel" style={{ marginTop: 12 }}>

@@ -1,19 +1,30 @@
 import { useState } from 'react';
 import { door } from '../../session';
-import { cutLine, when } from '../../staff';
-import { StaffList } from './kit';
+import { useAuth } from '../../auth';
 import { useNav } from '../../nav';
+import { when } from '../../staff';
+import { CHANNELS, clip, deskScreen, waited, type Thread } from '../../desk';
+import { StaffList } from './kit';
 
-interface Chat { chat_id: string; username: string | null; first_name: string | null; status: string; lead_id: string | null; last_in_at: string | null; unanswered: boolean; last_body: string | null }
+const SHOW: Array<[string, string]> = [['waiting', 'Waiting'], ['mine', 'Mine'], ['all', 'All']];
 
-export function StaffInbox() {
-  const [show, setShow] = useState('open');
+// The one inbox: every channel, the longest wait first, as on the website. A row opens the screen that answers it.
+export function StaffInbox({ show: s, channel: c }: { show?: string; channel?: string }) {
+  const [show, setShow] = useState(SHOW.some(([k]) => k === s) ? s! : 'waiting');
+  const [channel, setChannel] = useState(c && Object.hasOwn(CHANNELS, c) ? c : '');
+  const [social, setSocial] = useState(false);
+  const { staff } = useAuth();
   const { push } = useNav();
+  const all = social || channel === 'social' || staff?.role === 'admin' || staff?.role === 'super_admin';
   return (
-    <StaffList title="Telegram inbox" purpose="Every chat with the bot. Chats waiting for a reply are first." topics={['inbox']} deps={[show]}
-      load={() => door.read<Chat[]>('staff', 'inbox', { show })} empty="No chats yet. They appear when someone writes to the bot."
-      filter={{ value: show, options: [['open', 'Open'], ['all', 'All']], onChange: setShow }}
-      rows={(rows) => rows.map((c) => ({ id: c.chat_id, title: `${c.unanswered ? 'Waiting: ' : ''}${c.username ? `@${c.username}` : c.first_name || 'Telegram user'}`, detail: cutLine(c.last_body, 140),
-        trailing: c.unanswered ? when(c.last_in_at) : c.status !== 'open' ? c.status : 'Answered', onPress: () => push('StaffInboxItem', { chat: c.chat_id }) }))} />
+    <StaffList title="Inbox" purpose="Telegram, website chat, support, cases and social. The longest wait is first." topics={['inbox', 'chat', 'support', 'cases', 'social']} deps={[show, channel]}
+      load={async () => { const r = await door.read<Thread[]>('staff', 'inbox_all', { show, channel }); if (r.ok && r.data.some((t) => t.channel === 'social')) setSocial(true); return r; }}
+      empty={show === 'waiting' ? 'Nobody is waiting. Every message is answered.' : show === 'mine' ? 'You have no conversations yet. A chat becomes yours when you answer it.' : 'No conversations yet.'}
+      filter={{ value: show, options: SHOW, onChange: setShow }}
+      more={{ title: 'Channel', value: channel, options: [['', 'Every channel'], ...Object.entries(CHANNELS).filter(([k]) => k !== 'social' || all)], onChange: setChannel }}
+      rows={(rows) => rows.map((r) => ({
+        id: r.channel + r.ref, title: r.who, detail: `${clip(r.line?.replace(/\s+/g, ' ') ?? 'No text')}\n${CHANNELS[r.channel]}${r.since ? '' : ' · answered'}${r.owner ? ` · ${r.owner}` : ''}`,
+        ...(r.due && Date.parse(r.due) < Date.now() ? { state: 'Late', tone: 'bad' as const } : { trailing: r.since ? waited(r.since) : when(r.last_at) }),
+        onPress: () => { const to = deskScreen(r.channel, r.ref); push(to.name, { ...to.params, from: { show, channel } }); } }))} />
   );
 }

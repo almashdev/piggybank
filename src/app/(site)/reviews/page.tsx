@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Shell, TelegramButton } from '@/components/site';
 import { meta } from '@/features/site/content';
 import { reviews as reviewsLd } from '@almash/kit/src/seo/jsonld.ts';
+import { longDate } from '@/lib/dates';
 import { reviewsPublic } from '@/server/seo';
 
 // Reviews are real only: each one was written by a cardholder about an order they paid for, and the database refuses
@@ -26,7 +27,7 @@ export default async function Page() {
           : <><p>{`${r.average} out of 5, from ${r.count} ${r.count === 1 ? 'review' : 'reviews'}.`}</p>
             {r.items.map((x) => <article className="card" key={x.id} style={{ marginBottom: 12 }}>
               <p className="stars" aria-label={`${x.rating} out of 5 stars`}>{stars(x.rating)}</p><p>{x.body}</p>
-              <p className="muted">{x.offer} at {x.business} · {new Date(x.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</p>
+              <p className="muted">{x.offer} at {x.business} · {longDate(x.at)}</p>
               {x.reply && <p className="bubble">{x.reply}<small>Reply from PiggyBank</small></p>}</article>)}</>}
         <h2 style={{ marginTop: 32 }}>Questions about the card?</h2>
         <TelegramButton from={path} />

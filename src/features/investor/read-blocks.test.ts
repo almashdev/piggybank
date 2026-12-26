@@ -16,5 +16,5 @@ test('the app shows every slide of the pitch deck, with its points, figures and 
   const news = [{ id: 'a', title: 'New thing', date: '2026-12-01', summary: '', points: ['It works.'] }], b = deckBlocks(deck, news as never), all = JSON.stringify(b);
   assert.equal(b.filter((x) => x.t === 'heading').length, deck.slides.length);
   for (const s of deck.slides) for (const t of s.kind === 'points' ? s.points : s.kind === 'figures' ? s.figures.map((f) => f.value) : []) assert.ok(all.includes(JSON.stringify(t)), t);
-  if (deck.slides.some((s) => s.kind === 'updates')) assert.match(all, /New thing, 1 December 2026: It works\./);
+  if (deck.slides.some((s) => s.kind === 'updates')) assert.match(all, /New thing, December 1, 2026: It works\./);
 });

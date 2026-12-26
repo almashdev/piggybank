@@ -4,6 +4,7 @@
 import type { Telegram, TgButton } from '../../integrations/telegram/index.ts';
 import { lastMonths, monthName, typedAmount, typedDays, typedMonth } from './amount.ts';
 import { at, future, label, pts, usd } from './format.ts';
+import { cardWord } from './words.ts';
 import { appLink, signedLink } from './links.ts';
 import { qrPng } from './qr-png.ts';
 
@@ -55,7 +56,7 @@ const markOf = (t: Tx) => (t.status === 'declined' ? '⛔' : t.status === 'pendi
 /** A card's state in words a person uses. */
 export function cardState(c: Pick<Card, 'status' | 'frozen_by'>): string {
   if (c.status === 'frozen') return ({ user: 'frozen by you', lost: 'frozen as lost', pause: 'paused', issuer: 'frozen by the card issuer' } as Record<string, string>)[c.frozen_by ?? 'user'] ?? 'frozen by PiggyBank';
-  return ({ active: 'working', pending_issue: 'being made', pending_ship: 'waiting to ship', shipped: 'on its way', terminated: 'ended' } as Record<string, string>)[c.status] ?? label(c.status).toLowerCase();
+  return c.status === 'active' ? 'working' : cardWord(c.status).toLowerCase();
 }
 
 export function makeScreens(d: BotDeps) {

@@ -8,6 +8,7 @@ import { cardAct } from '@/server/actions/card';
 import { Watch, WillItWork } from '@/features/card/client';
 import { Ask, CardFace, Empty, Fold, Footer, Money, Op, PinField, Section, SwitchRow, type CardJson } from '@/features/card/ui';
 import { day, label, usd } from '@/features/card/format';
+import { cardWord } from '@/features/card/words';
 
 export const metadata = { title: 'Your cards' };
 interface Cards { cards: CardJson[]; tier: { name: string; virtual_max: number; disposable: boolean; tx_usd: number; day_usd: number; month_usd: number }; pause_until: string | null; physical_usd: number;
@@ -69,7 +70,7 @@ function OneCard({ c, d, can, safe }: { c: CardJson; d: Cards; can: boolean; saf
       <CardFace c={c} />
       <div>
         <h2>{c.label}</h2>
-        <p className="muted">{label(c.kind)} card · {c.status === 'pending_issue' ? 'Being made' : label(c.status)}{c.status === 'frozen' && c.frozen_by ? ` by ${BY[c.frozen_by] ?? 'PiggyBank'}` : ''}{c.lock_on ? ` · ${c.lock_merchant ? `Only works at ${c.lock_merchant}` : 'Locks to its first shop'}${c.lock_until ? ` until ${day(c.lock_until)}` : ''}` : ''}</p>
+        <p className="muted">{label(c.kind)} card · {cardWord(c.status, ship?.status)}{c.status === 'frozen' && c.frozen_by ? ` by ${BY[c.frozen_by] ?? 'PiggyBank'}` : ''}{c.lock_on ? ` · ${c.lock_merchant ? `Only works at ${c.lock_merchant}` : 'Locks to its first shop'}${c.lock_until ? ` until ${day(c.lock_until)}` : ''}` : ''}</p>
         {use && <p>Spent today <Money cents={c.spent_today} />, this month <Money cents={c.spent_month} /></p>}
         {c.status === 'pending_issue' && <p>Your card is being made. This takes a few seconds.</p>}
         {ship && !use && <p>{ship.status === 'shipped' || ship.status === 'delivered' ? 'Your card is on its way.' : 'We are making your card.'}{ship.tracking ? <> Tracking: <span className="code">{ship.tracking}</span></> : ''}</p>}

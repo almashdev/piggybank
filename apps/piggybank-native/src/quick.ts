@@ -7,7 +7,7 @@ export const QUICK: ReadonlyArray<readonly [string, readonly QuickAction[]]> = [
   ['cardholder', [a('freeze', 'Freeze my cards', 'snowflake', '/shortcut/freeze'), a('topup', 'Top up', 'plus.circle', '/account/topup'), a('activity', 'Last payments', 'list.bullet', '/account/transactions'), a('support', 'Support', 'bubble.left', '/account/support')]],
   ['admin', [inbox, a('approvals', 'Approvals', 'key', '/admin/cards'), todos, alerts]],
   ['support', [inbox, todos, leads, alerts]],
-  ['growth', [a('social', 'Social', 'calendar', '/staff/social'), a('visitors', 'Visitors', 'chart.bar', '/staff/visitors')]],
+  ['growth', [a('growth', 'Growth desk', 'checklist', '/staff/growth'), a('social', 'Social', 'calendar', '/staff/social'), a('visitors', 'Visitors', 'chart.bar', '/staff/visitors')]],
   ['public', [a('how', 'How it works', 'creditcard', '/how-it-works'), a('fees', 'Fees', 'percent', '/fees'), a('sign-in', 'Sign in', 'person', '/account/sign-in')]]
 ];
 /** The roles of this phone, in the order above: a cardholder's own card comes before their work. */

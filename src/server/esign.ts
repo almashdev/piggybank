@@ -4,12 +4,38 @@ import { agreementPdf, appendCertificate } from '@almash/kit/src/esign/pdf.ts';
 import { call } from '@/lib/db/repo';
 import { ORIGIN } from '@/lib/site';
 import { fileStore } from './files';
+import { queueEmail } from './mail';
 
 // Documents to sign (kit esign): a published text with {{fields}} filled for one person, a private link, a typed
 // signature, and a signed PDF with its certificate made by the minute tick. The database holds every rule.
 export const esignDb: EsignDb = { rpc: <T,>(fn: string, args: Record<string, unknown> = {}) => call<T>(fn, args) };
 export const FOOTER = 'PiggyBank, piggybank.cards';
 export const askToSign = (i: Omit<SignRequestInput, 'footer'>) => createSignRequest(esignDb, { ...i, footer: FOOTER });
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
+/** A published document to one person, from the website or the app: their name and the fields go in, and a private link goes out by
+ *  email. The link is given back once, to pass on by hand. `docs` reads the published documents as the Admin who sends. */
+export async function sendToSign(staffId: string, docs: () => Promise<{ agreements: Array<{ kind: string; title: string }> }>, to: { kind: string; name: string; email: string; subject?: string }, filled: Array<[string, string]>): Promise<{ ok: string; link: string } | { error: string }> {
+  const name = to.name.trim(), email = to.email.trim().toLowerCase();
+  if (name.length < 2 || !EMAIL.test(email)) return { error: 'Enter the full name and a valid email address of the person who signs.' };
+  const fields: Record<string, string> = { name, email, date: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: 'long', day: 'numeric' }) };
+  for (const [k, v] of filled) fields[k] = v.trim();
+  const doc = (await docs()).agreements.find((a) => a.kind === to.kind);
+  if (!doc) return { error: 'Choose a document first.' };
+  try {
+    const r = await askToSign({ staffId, kind: to.kind, subject: to.subject || name, signerName: name, signerEmail: email, fields, expiresIn: '14 days' });
+    await queueEmail('sign_request', email, { name, title: doc.title, link: signUrl(r.token) }, `sign:${r.id}`);
+    return { ok: `Sent to ${name}. The link works for 14 days. You can also pass it on yourself; it is shown once:`, link: signUrl(r.token) };
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith('The agreement needs a value')) return { error: e.message.replace('The agreement', 'The document') };
+    throw e;
+  }
+}
+/** The signed PDF of one request with its name, or null. The database writes every opening in the audit log. */
+export async function signedFile(write: <T>(name: string, p: Record<string, unknown>) => Promise<T>, id: string): Promise<{ body: Uint8Array; contentType: string; name: string } | null> {
+  if (!/^[0-9a-f-]{36}$/.test(id)) return null;
+  const r = await write<{ key: string; name: string } | null>('esign_file', { id }).catch(() => null), f = r ? await fileStore().get(r.key) : null;
+  return f && r ? { ...f, name: r.name } : null;
+}
 export const readSignPage = (token: string) => signPage(esignDb, token);
 export const sign = (token: string, facts: { signer_name: string }, i: SignInput) => completeSignature(esignDb, token, facts, i);
 

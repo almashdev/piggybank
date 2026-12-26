@@ -15,8 +15,8 @@ import { titleOf } from './titles';
 // button and gesture on Android, a stack kept for every tab. Screens register by name in src/screens/<area>/index.ts and open
 // each other with useNav().push('Name', params), so no screen imports another's file.
 type Params = Record<string, unknown>;
-type Nav = { push: (name: string, params?: Params) => void; pop: () => void; reset: () => void; title: (t: string) => void };
-const none: Nav = { push: () => {}, pop: () => {}, reset: () => {}, title: () => {} };
+type Nav = { push: (name: string, params?: Params) => void; /** another page in the place of this one */ swap: (name: string, params?: Params) => void; pop: () => void; reset: () => void; title: (t: string) => void };
+const none: Nav = { push: () => {}, swap: () => {}, pop: () => {}, reset: () => {}, title: () => {} };
 const Ctx = createContext<Nav>(none);
 export const useNav = () => useContext(Ctx);
 export type ScreenMap = Record<string, ComponentType<any>>;
@@ -55,11 +55,12 @@ export function Over({ children }: { children: ReactNode }) {
 }
 
 /** Gives a screen its bar, its title and its useNav(). `own`: a page in the right half, which has its own small stack. */
-function Host({ at, title: first, children, into, own, over = false }: { at: BarAt; title: string; /** it stands on another page of its stack */ over?: boolean; children: ReactNode; into?: ((name: string, params: Params) => void) | null; own?: Pick<Nav, 'pop' | 'reset' | 'title'> & { deep: boolean } }) {
+function Host({ at, title: first, children, into, own, over = false }: { at: BarAt; title: string; /** it stands on another page of its stack */ over?: boolean; children: ReactNode; into?: ((name: string, params: Params) => void) | null; own?: Pick<Nav, 'swap' | 'pop' | 'reset' | 'title'> & { deep: boolean } }) {
   const n = useContext(NavigationContext);
   const [t, setT] = useState(first);
   const nav = useMemo<Nav>(() => ({
     push: (name, params = {}) => { if (into) into(name, params); else n?.dispatch(StackActions.push('Page', { name, p: params })); },
+    swap: own?.swap ?? ((name, params = {}) => { n?.dispatch(StackActions.replace('Page', { name, p: params })); }),
     pop: own?.pop ?? (() => { if (n?.canGoBack()) n.goBack(); }),
     reset: own?.reset ?? (() => { n?.dispatch(StackActions.popToTop()); }),
     title: (x) => { setT(x); own?.title(x); }
@@ -167,7 +168,7 @@ function Side({ o, deep, width }: { o: Open; deep: boolean; width?: number }) {
   const { set } = useContext(PanesCtx)!;
   const { id } = o;
   const into = useCallback((name: string, p: Params) => set((all) => (same(all[all.length - 1], name, p) ? all : [...all, opened(name, p)])), [set]);
-  const own = useMemo(() => ({ deep, pop: () => set((all) => all.slice(0, -1)), reset: () => set(() => []), title: (t: string) => set((all) => (all.some((x) => x.id === id && x.title !== t) ? all.map((x) => (x.id === id ? { ...x, title: t } : x)) : all)) }), [set, id, deep]);
+  const own = useMemo(() => ({ deep, swap: (name: string, p: Params = {}) => set((all) => [...all.slice(0, -1), opened(name, p)]), pop: () => set((all) => all.slice(0, -1)), reset: () => set(() => []), title: (t: string) => set((all) => (all.some((x) => x.id === id && x.title !== t) ? all.map((x) => (x.id === id ? { ...x, title: t } : x)) : all)) }), [set, id, deep]);
   return (
     <Sides left={width === undefined} width={width}>
       <Host at={{ path: pathOf(o.name) }} title={o.title} into={into} own={own}><Aside.Provider value><ScreenByName name={o.name} params={o.p} /></Aside.Provider></Host>

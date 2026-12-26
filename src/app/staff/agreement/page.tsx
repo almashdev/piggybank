@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Do, Head } from '@/features/portal/ui';
 import { SignaturePad } from '@/components/signature-pad';
+import { longDate } from '@/lib/dates';
 import { read } from '@/lib/server/session';
 import { clausesFor } from '@/content/staff-agreement';
 
@@ -21,7 +22,7 @@ export default async function Page() {
       <SignaturePad />
       <label className="row"><input type="checkbox" name="b:agree" /> <span>I have read the agreement and I agree to it.</span></label>
     </Do>}
-    {a.signed && a.drawn_png ? <figure><Image src={a.drawn_png} alt="Your signature" width={300} height={90} unoptimized /><figcaption className="hint">Signed on {a.signed_at ? new Date(a.signed_at).toLocaleDateString('en-CA') : ''}</figcaption></figure> : null}
+    {a.signed && a.drawn_png ? <figure><Image src={a.drawn_png} alt="Your signature" width={300} height={90} unoptimized /><figcaption className="hint">Signed on {longDate(a.signed_at)}</figcaption></figure> : null}
     {a.signed ? null : <p className="hint">Version {a.version}. Not signed yet.</p>}
   </>);
 }

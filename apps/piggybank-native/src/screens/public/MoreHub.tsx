@@ -21,7 +21,7 @@ export function MoreHub() {
   const s = useShell();
   useBarActs([barAct(BOT, bot)]);
   return <ListScreen load={async () => ({ ok: true as const, data: ROWS })} refresh={false} rows={(d) => [...d.map(([p, icon, title, detail]) => ({ id: p, title, detail, lead: <Dot icon={icon} />, onPress: () => open(p) })),
-    ...(s?.games_on && showGame ? [{ id: '/play', title: s.game_title || 'Prize game', detail: 'A welcome prize when the game is open', lead: <Dot icon="wheel" />, onPress: () => open('/play') }] : []),
+    { id: '/play', title: 'Games', detail: s?.games_on && showGame ? 'A welcome prize, and Right network' : 'Right network: learn it by playing', lead: <Dot icon="gift" />, onPress: () => open('/play') },
     ...morePages(s?.pages ?? []).map((p) => ({ id: p.path, title: p.name, detail: p.note, lead: <Dot icon="globe" />, onPress: () => open(p.path) })),
     { id: 'doors', title: 'Partner and team sign-in', detail: 'Investors, referral partners and staff', lead: <Dot icon="key" />, onPress: () => nav.push('Doors') }]} deps={[s?.games_on, s?.pages.length]} empty={{ title: 'Nothing here yet' }}
     actions={[BOT]} onAction={() => bot()} />;

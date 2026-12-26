@@ -14,6 +14,13 @@ const DECLINES: Record<string, string> = { mcc_blocked_user: 'Kind of shop block
 /** What a request for a second Admin is about (pb.card_approval.kind); the app has the same words in admin-form.ts. */
 export const APPROVAL: Record<string, string> = { adjust: 'Balance correction', deposit_release: 'Held deposit', tier_rules: 'Tier rules', broadcast: 'Broadcast', case_return: 'Balance return', setting: 'Setting', concierge_refund: 'Concierge refund', prize: 'Leaderboard prize' };
 export const declineWord = (code: string): string => DECLINES[code] ?? label(code);
+/** One line of the audit log in words; the app has the same in admin-form.ts. A write through the team's door is named by what it did. */
+const DID: Record<string, string> = { row_insert: 'Added', row_update: 'Changed', row_delete: 'Removed' };
+export function auditWords(r: { action: string; target_kind: string | null; target_id: string | null }): { did: string; on: string } {
+  const words = (s: string | null) => (s ?? '').replace(/_/g, ' ');
+  if (r.target_kind === 'door') return { did: label(r.target_id), on: '' };
+  return { did: DID[r.action] ?? label(r.action), on: [words(r.target_kind), words(r.target_id)].filter(Boolean).join(' ') };
+}
 /** "USDT on TRC20": how a coin and its network are written everywhere. Names such as Solana keep their own capitals. */
 export const routeName = (token: string, network: string): string => `${token.toUpperCase()} on ${networkName(network)}`;
 /** How an order was paid: "25.004082 USDT on TRC20", or in dollars from the card balance or with points. Only a crypto payment carries a transaction and extra digits. */

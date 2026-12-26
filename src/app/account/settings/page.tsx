@@ -6,17 +6,17 @@ import { accountOptions, getHolder } from '@/server/account';
 import { proofNeed } from '@/server/account-security';
 import { ProofField } from '@/features/account/ProofField';
 import { PushToggle } from '@/components/push';
-import { whenUtc } from '@/lib/dates';
+import { whenToronto } from '@/lib/dates';
 import { vapidPublicKey } from '@/integrations/push';
 import { publicSettings } from '@/server/public';
 import { call } from '@/lib/db/repo';
 import { MotionSwitch } from '@/features/account/motion';
 import { Ask, Footer, Section } from '@/features/card/ui';
 import { accountSignOutAction, emailChangeAction, notifySaveAction, removePasswordAction, setPasswordAction, tgLinkAction, tgUnlinkAction } from '@/server/actions/account';
+import { NOTICE } from '@/features/card/words';
 import { SignOutForm } from '@/features/uploads/SignOutForm';
 
 interface NotifyPrefs { frequency: string; quiet_from: number | null; quiet_to: number | null; topics: Array<{ topic: string; locked_note: string | null; email: boolean; push: boolean; telegram: boolean }> }
-const LABEL: Record<string, string> = { card: 'Your cards', transactions: 'Payments, declines and refunds', funding: 'Top-ups', rewards: 'Points and tiers', cases: 'Cases and disputes', concierge: 'Concierge orders', support: 'Support replies', account: 'Account and security', news: 'News from PiggyBank' };
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 export default async function Page() {
   const h = await getHolder();
@@ -43,8 +43,8 @@ export default async function Page() {
             : <div data-testid="tg-link"><p className="muted">Sign in through our bot, and get urgent messages there. The bot opens: press Start, then come back.</p><Ask label="Connect Telegram"><ActionForm action={tgLinkAction} submit="Open the bot" quiet><ProofField n={n} id="tg-proof" /></ActionForm></Ask></div>}</div></Section>}
       {np && <Section title="Notifications"><div className="card"><p className="muted">Choose how each kind of update reaches you. Security, price and payment notices always arrive.</p>
           <ActionForm action={notifySaveAction} submit="Save notifications" quiet>
-            {np.topics.map((t) => <fieldset key={t.topic} className="notify"><legend>{LABEL[t.topic] ?? t.topic}</legend><div>
-                {(['email', 'push', 'telegram'] as const).map((c) => <label key={c}><input type="checkbox" role="switch" className="switch" name={`${t.topic}.${c}`} defaultChecked={t[c]} aria-label={`${LABEL[t.topic] ?? t.topic} by ${c}`} /><span>{c === 'email' ? 'Email' : c === 'push' ? 'Push' : 'Telegram'}</span></label>)}</div></fieldset>)}
+            {np.topics.map((t) => <fieldset key={t.topic} className="notify"><legend>{NOTICE[t.topic] ?? t.topic}</legend><div>
+                {(['email', 'push', 'telegram'] as const).map((c) => <label key={c}><input type="checkbox" role="switch" className="switch" name={`${t.topic}.${c}`} defaultChecked={t[c]} aria-label={`${NOTICE[t.topic] ?? t.topic} by ${c}`} /><span>{c === 'email' ? 'Email' : c === 'push' ? 'Push' : 'Telegram'}</span></label>)}</div></fieldset>)}
             <div className="field"><label className="label" htmlFor="nf">How often</label><select className="input" id="nf" name="frequency" defaultValue={np.frequency}><option value="instant">Straight away</option><option value="daily">One email a day</option><option value="weekly">One email a week</option></select></div>
             <div className="two"><div className="field"><label className="label" htmlFor="nq1">Quiet from</label><select className="input" id="nq1" name="quiet_from" defaultValue={np.quiet_from === null ? '' : String(np.quiet_from)}><option value="">No quiet hours</option>{HOURS.map((i) => <option key={i} value={i}>{String(i).padStart(2, '0')}:00</option>)}</select></div>
               <div className="field"><label className="label" htmlFor="nq2">Quiet until</label><select className="input" id="nq2" name="quiet_to" defaultValue={np.quiet_to === null ? '' : String(np.quiet_to)}><option value="">No quiet hours</option>{HOURS.map((i) => <option key={i} value={i}>{String(i).padStart(2, '0')}:00</option>)}</select></div></div>
@@ -52,7 +52,7 @@ export default async function Page() {
           </ActionForm></div></Section>}
       {pushKey && <Section title="Push on this device"><div className="card"><p className="muted">Get a notice in this browser when support replies, when a price is ready and when a payment arrives.</p><PushToggle publicKey={pushKey} as="cardholder" who={h.id} /></div></Section>}
       <Section title="This browser"><div className="card"><MotionSwitch /></div></Section>
-      <Section title="Your data"><div className="card">{h.delete_due_at ? <p className="alert" role="status">This account will be deleted on {whenUtc(h.delete_due_at)}. <Link href="/account/delete">See what is in the way, or stop it</Link></p>
+      <Section title="Your data"><div className="card">{h.delete_due_at ? <p className="alert" role="status">This account will be deleted on {whenToronto(h.delete_due_at)}, Toronto time. <Link href="/account/delete">See what is in the way, or stop it</Link></p>
         : <p className="muted">See <Link href="/legal/privacy">what we hold about you</Link>, or <Link href="/account/delete">delete your account</Link>.</p>}</div></Section>
       <SignOutForm as="account" action={accountSignOutAction} style={{ marginTop: 28 }} />
       <Footer />

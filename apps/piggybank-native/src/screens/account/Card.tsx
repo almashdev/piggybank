@@ -100,7 +100,9 @@ function Body({ d, reload }: { d: Home; reload: () => Promise<void> }) {
         <Round icon="eye" label="Details" busy={!k || !made(k.status)} onPress={() => { if (k) nav.push('AccountCardsItemReveal', { id: k.id }); }} />
         <Round icon="sliders" label="Limits" busy={!k || !made(k.status)} onPress={() => { if (k) nav.push('AccountCards', { focus: k.id, open: 'limits' }); }} />
       </View>
+      {cards.length > 1 && cards.some((x) => x.status === 'active') ? <Button title="Freeze all cards" kind="quiet" icon="snow" busy={busy} onPress={() => { firm(); return run(() => acct.act('card_freeze')); }} /> : null}
       {note}
+      <FirstSteps d={d} />
       <Row title={`${pts(d.points_available)} points`} detail={`Worth ${usd(d.points_value_cents)} · ${d.tier_name}`} lead={<Dot icon="star" tone={c.accent} />} onPress={() => nav.push('AccountRewards')} />
       {d.next_tier ? <Bar value={d.spend_90d_cents} max={d.next_tier_cents ?? 1} text={`${usd(d.spend_90d_cents)} spent in 90 days. ${toNext > 0 ? `${usd(toNext)} more for ${d.next_tier_name}.` : `You qualify for ${d.next_tier_name}.`}`} /> : null}
     </View>
@@ -124,6 +126,15 @@ function Body({ d, reload }: { d: Home; reload: () => Promise<void> }) {
       <Safety />
     </View>
   );
+}
+
+/** The four things a new account does first, as on the site. It goes away once all are done. */
+function FirstSteps({ d }: { d: Home }) {
+  const nav = useNav();
+  const { c } = useTheme();
+  const steps: Array<[boolean, string, string]> = [[d.pin_set, 'Set your 6-digit PIN', 'AccountSecurity'], [d.recovery_left > 0, 'Save your recovery codes', 'AccountSecurity'], [!!d.email, 'Add an email address', 'Settings'], [d.funded !== false, 'Make your first top-up', 'AccountTopup']];
+  const done = steps.filter(([ok]) => ok).length;
+  return done === steps.length ? null : <Section title={`First steps: ${done} of ${steps.length} done`}><View>{steps.map(([ok, name, to], i) => <Row key={name} title={name} lead={ok ? <Dot icon="check" tone={c.ok} /> : <Dot letter={String(i + 1)} />} state={ok ? 'Done' : undefined} tone="ok" onPress={ok ? undefined : () => nav.push(to)} />)}</View></Section>;
 }
 
 /** Payments under their day: the shop, what kind, the amount, and apart from it what became of it. */
@@ -155,7 +166,6 @@ function Banners({ d }: { d: Home }) {
       {test ? <Note kind="ok">Test cards: the money, cards and payments here are samples.</Note> : null}
       {d.restricted ? <><Note kind="warn">Your account has an open case and your cards are paused. Your balance is safe.</Note>{act('See what happens next', 'AccountCases')}</> : null}
       {d.pause_until && !d.restricted ? <><Note kind="warn">{`Your cards are paused until ${day(d.pause_until)}.`}</Note>{act('End the pause', 'AccountCards')}</> : null}
-      {!d.pin_set ? <><Note kind="warn">Set your 6-digit spending PIN. You need it to see card details and to unfreeze a card.</Note>{act('Set it now', 'AccountSecurity')}</> : null}
       {d.grace_until && future(d.grace_until) ? <><Note kind="warn">{`Your tier changes on ${day(d.grace_until)} unless your 90-day spend gets back up. Your points stay yours.`}</Note>{act('Details', 'AccountTier')}</> : null}
       {lines.length && !shut ? <Note kind={lines.some((l) => l.blocking) ? 'bad' : 'warn'} onClose={() => setShut(true)}>{lines.map((l) => l.text).join('\n')}</Note> : null}
     </>

@@ -58,6 +58,7 @@ function Body({ s, sessions, need, reload }: { s: Security; sessions: Sess[]; ne
         <Button title="Save" busy={lb.busy} onPress={() => lb.run(() => acct.act('low_balance', { usd: low }))} />
         {lb.note}
       </Section>
+      <Section title="Passkeys"><Hint>Add or remove a passkey on the website: open piggybank.cards, then Security in your account.</Hint></Section>
       <Section title="Where you are signed in">
         {sessions.map((x) => <Card key={x.id}><H2>{x.current ? `${x.device} (this phone)` : x.device}</H2><Hint>{`${x.place ? `${x.place}. ` : ''}Signed in ${at(x.created_at)}, last seen ${at(x.last_seen_at)}`}</Hint>
           {x.current ? null : <Button title="Sign out" kind="quiet" busy={ses.busy} onPress={() => ses.run(() => acct.act('session_end', { id: x.id }))} />}</Card>)}

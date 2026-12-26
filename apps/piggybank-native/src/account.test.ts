@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MONTHS, all, askDetails, canAllowOnce, createAccount, needsPin, pointsFor, pointsValue, spendChange, statementChoices, evidenceCheck, fromBase64, future, label, networkName, screenFor, left, pct, pinOk, pts, share, usd } from './account.ts';
+import { MONTHS, all, askDetails, canAllowOnce, createAccount, needsPin, pointsFor, pointsValue, spendChange, statementChoices, evidenceCheck, fromBase64, future, kinds, label, networkName, screenFor, left, pct, pinOk, pts, share, usd } from './account.ts';
 
 test('money and points read like the site', () => {
   assert.equal(usd(123456), '$1,234.56');
@@ -67,7 +67,7 @@ test('a recovery sign-in, the first codes and a statement send what the server a
 });
 test('the pages that got their own screen open by their link, the PIN reset with its one-time code', () => {
   const t = 'A'.repeat(43);
-  assert.deepEqual(screenFor('/account/spending?month=2026-11'), { name: 'AccountSpending', params: {} });
+  assert.deepEqual(screenFor('/account/spending?month=2026-11'), { name: 'AccountSpending', params: { month: '2026-11' } });
   assert.deepEqual(screenFor('/account/subscriptions'), { name: 'AccountSubscriptions', params: {} });
   assert.deepEqual(screenFor('/account/delete'), { name: 'AccountDelete', params: {} });
   assert.deepEqual(screenFor('/account/security/pin'), { name: 'AccountPinReset', params: {} });
@@ -102,3 +102,16 @@ test('a request reads in one line, and a month beside the one before', () => {
   assert.equal(spendChange(0, 0), '');
 });
 test('a network is written as on the site', () => { assert.deepEqual(['trc20', 'solana', 'ton', null].map(networkName), ['TRC20', 'Solana', 'TON', '']); });
+
+test('a link to Payments keeps its filters, and leaves out what the database cannot read', () => {
+  const card = '0123abcd-0123-0123-0123-0123456789ab';
+  assert.deepEqual(screenFor(`/account/transactions?status=declined&card=${card}`), { name: 'AccountTransactions', params: { status: 'declined', card } });
+  assert.deepEqual(screenFor('/account/transactions?q=Fern+and+Thistle+Home'), { name: 'AccountTransactions', params: { q: 'Fern and Thistle Home' } });
+  assert.deepEqual(screenFor('/account/transactions?card=x&from=soon&page=2'), { name: 'AccountTransactions', params: {} });
+});
+test('the states, the kinds of notices and the colours of the kinds of shop are the ones of the site', async () => {
+  const site = await import('../../../src/features/card/words.ts'), app = await import('./words.ts'), { share: ring } = await import('../../../src/features/card/share.ts');
+  for (const k of ['CARD_WORD', 'PAY_WORD', 'REQUEST_WORD', 'NOTICE'] as const) assert.deepEqual(app[k], site[k]);
+  for (const f of [site.cardWord, app.cardWord]) { assert.equal(f('pending_ship', 'ordered'), 'Being made and sent'); assert.equal(f('pending_ship', 'shipped'), 'On its way'); assert.equal(f('active', 'delivered'), 'Active'); }
+  for (const n of [0, 1, 5, 6, 9]) { const c = Array.from({ length: n }, (_, i) => ({ category: `Kind ${i}`, cents: 100 * (n - i), previous_cents: 10 })); assert.deepEqual(kinds(c), ring(c)); }
+});

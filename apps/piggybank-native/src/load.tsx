@@ -64,7 +64,7 @@ export function Saved({ at, error, reload, always }: { at: { iso: string; copy: 
   return at && (always || at.copy) ? <Text style={{ color: c.text2, fontSize: type.small }}>{`Updated ${savedAt(at.iso)}`}</Text> : null;
 }
 
-export type ListRow = { id: string | number; title: string; detail?: string; trailing?: string; state?: string; tone?: 'ok' | 'bad' | 'warn'; lead?: ReactNode; onPress?: () => void; group?: string };
+export type ListRow = { id: string | number; title: string; detail?: string; trailing?: string; state?: string; tone?: 'ok' | 'bad' | 'warn'; lead?: ReactNode; onPress?: () => void; group?: string; /** how many lines the title may take; the words under it get one more */ lines?: number };
 
 /** A list screen: skeleton while loading, the error, an empty state, and PullActionsList (refresh, search, actions). The search stands
  *  in the bar at the top; `find` is a search of the server in its place. Rows with a `group` stand under it. */
@@ -86,6 +86,6 @@ export function ListScreen<T>({ load, rows, empty, actions, onAction, header, de
       ListEmptyComponent={first ? <View style={{ paddingTop: space.l }}><Skeleton rows={6} height={52} /></View> : data === null ? undefined : q ? <Empty title="Nothing matches" body="Try another word, or clear the search." /> : <Empty title={empty.title} body={empty.body} />}
       renderItem={({ item, index }: { item: ListRow; index: number }) => <>
         {item.group && item.group !== shown[index - 1]?.group ? <Text accessibilityRole="header" style={{ color: c.text2, fontSize: type.small, fontWeight: '700', paddingTop: space.l }}>{item.group}</Text> : null}
-        <Row title={item.title} detail={item.detail} trailing={item.trailing} state={item.state} tone={item.tone} lead={item.lead} onPress={item.onPress} /></>} />
+        <Row title={item.title} detail={item.detail} trailing={item.trailing} state={item.state} tone={item.tone} lead={item.lead} lines={item.lines} onPress={item.onPress} /></>} />
   );
 }

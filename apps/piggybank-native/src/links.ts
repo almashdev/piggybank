@@ -32,6 +32,7 @@ export function placeOf(url: string | null | undefined): Place | null {
   if (path === '/shortcut/freeze') return { k: 'freeze' };
   if (path === '/account/sign-in' || path.startsWith('/account/sign-in/') || path === '/account/recover') return { k: 'sign-in' };
   if (path === '/account' || path === '/app') return { k: 'go', portal: 'card', tab: 'card' };
+  if (path === '/account/more') return { k: 'go', portal: 'card', tab: 'more' };
   if (path.startsWith('/account/')) { const s = screenFor(p); return s ? { k: 'go', portal: 'card', ...inTab(s) } : { k: 'go', portal: 'card', tab: 'card' }; }
   if (path.startsWith('/investor/in/')) return investorToken(path) ? { k: 'investor', link: `https://piggybank.cards${path}` } : null;
   const doc = /^\/investor\/read\/([a-z0-9-]{1,40})$/.exec(path);
@@ -39,15 +40,18 @@ export function placeOf(url: string | null | undefined): Place | null {
   if (path === '/investor' || path.startsWith('/investor/')) return { k: 'go', portal: 'investor', tab: path === '/investor/documents' ? 'documents' : path === '/investor/updates' ? 'updates' : 'home' };
   if (path.startsWith('/partners/')) { const l = partnerLink(path); return l ? { k: 'go', portal: 'explore', tab: 'more', name: 'PartnersItemItem', params: { code: l.code, secret: l.key } } : null; }
   if (path === '/admin') return { k: 'go', portal: 'admin', tab: 'overview' };
-  if (path.startsWith('/admin/')) { const name = adminScreen(path); return name ? { k: 'go', portal: 'admin', tab: 'overview', name } : { k: 'go', portal: 'team', tab: 'today', name: 'StaffAlerts', params: {} }; }
+  if (path === '/admin/agents') return placeOf('/staff/agents');   // one page for both portals
+  const paper = /^\/admin\/deck\/([a-z0-9-]{1,40})$/.exec(path);
+  if (paper) return { k: 'go', portal: 'admin', tab: 'overview', name: 'AdminDeck', params: { slug: paper[1]! } };
+  if (path.startsWith('/admin/')) { const name = adminScreen(path), params = Object.fromEntries(q); return name ? { k: 'go', portal: 'admin', tab: 'overview', name, ...(q.size ? { params } : {}) } : { k: 'go', portal: 'team', tab: 'today', name: 'StaffAlerts', params: {} }; }
   if (path === '/staff') return { k: 'go', portal: 'team', tab: 'today' };
-  if (/^\/staff\//.test(path)) { const r = tapTarget(p), tab = tapTab(p); return { k: 'go', portal: 'team', tab, ...(r && r.name !== TAB_ROOT[tab] ? { name: r.name, params: r.params } : {}) }; }
+  if (/^\/staff\//.test(path)) { const r = tapTarget(p), tab = tapTab(p); return { k: 'go', portal: 'team', tab, ...(r && (r.name !== TAB_ROOT[tab] || Object.keys(r.params).length) ? { name: r.name, params: r.params } : {}) }; }
   if (/^\/(api|go|r|sign-in|fake-issuer|widget|internal)(\/|$)/.test(path)) return null;
   if (path === '/') return { k: 'go', portal: 'explore', tab: 'home' };
   const r = publicRoute(p);
   return r.kind === 'screen' ? { k: 'go', portal: 'explore', tab: 'home', name: r.name, params: r.params } : null;
 }
-/** /admin/self-healing is the screen AdminSelfHealing: every Admin page follows that rule. */
+/** /admin/self-healing is the screen AdminSelfHealing: every Admin page follows that rule. What the address asks for (?view=) goes to the screen. */
 const adminScreen = (path: string): string | null => { const n = `Admin${path.slice(7).split(/[/-]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join('')}`; return n in TITLES ? n : null; };
 const TAB_ROOT: Record<string, string> = { today: 'Staff', inbox: 'StaffInbox', chat: 'StaffChat', leads: 'StaffLeads', more: 'More' };
 /** A customer screen in the tab it belongs to; a tab's own first screen needs no page on top. */

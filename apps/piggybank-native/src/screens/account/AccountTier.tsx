@@ -5,7 +5,7 @@ import { useNav } from '../../nav';
 import { canBuyTier } from '../../flags';
 import { day, future, needsPin, pct, perDollar, pinOk, usd, type Tier, type TierRow } from '../../account';
 import { PickField } from '../../ui/pickers';
-import { Bar, Hint, Kv, Page, PinField, Section, useRun } from './parts';
+import { Bar, CardFace, Hint, Kv, Page, PinField, Section, useRun } from './parts';
 
 // Your tier and every tier: points, referral share, limits, perks, how to get it, and buying a paid tier from your balance.
 export function AccountTier() {
@@ -16,7 +16,7 @@ function Body({ d, reload }: { d: Tier; reload: () => Promise<void> }) {
   if (!cur) return <Empty title="The tiers are not here right now" body="Pull down to ask again. Your points and your balance are safe." />;
   return (
     <>
-      <Card><Hint>You are</Hint><H2>{cur.name}</H2>
+      <Card><Hint>You are</Hint><H2>{cur.name}</H2><Face t={cur} no={d.my_vault?.number} />
         <Hint>{`${cur.design}. ${perDollar(cur.rate)}.${d.source === 'paid' && d.paid_until ? ` Paid until ${day(d.paid_until)}.` : ''}${d.my_vault ? ` Vault No. ${String(d.my_vault.number).padStart(3, '0')} (${d.my_vault.status}).` : ''}`}</Hint></Card>
       {d.grace_until ? <Note kind="warn">{`Your tier changes on ${day(d.grace_until)} unless your 90-day spend reaches the level again. Your points are never touched.`}</Note> : null}
       {canBuyTier && d.renew_from && !future(d.renew_from) && cur.price_cents ? <Renew d={d} cur={cur} reload={reload} /> : null}
@@ -26,6 +26,8 @@ function Body({ d, reload }: { d: Tier; reload: () => Promise<void> }) {
     </>
   );
 }
+/** The card this tier comes with, drawn as on the site. */
+const Face = ({ t, no = null }: { t: TierRow; no?: number | null }) => <CardFace c={{ design: t.key, colour: t.key === 'piglet' ? 'pink' : 'black', nickname: t.name, last4: null, exp: null, status: 'active', kind: 'physical', vault_number: no }} />;
 function Row2({ t, d, cur, reload }: { t: TierRow; d: Tier; cur: TierRow; reload: () => Promise<void> }) {
   const nav = useNav();
   const [pin, setPin] = useState('');
@@ -35,6 +37,7 @@ function Row2({ t, d, cur, reload }: { t: TierRow; d: Tier; cur: TierRow; reload
   return (
     <Card>
       <H2>{t.key === d.tier ? `${t.name} (yours)` : t.name}</H2>
+      {t.key === d.tier ? null : <Face t={t} />}
       <Hint>{t.design}</Hint>
       <Kv rows={[['Points', `${t.rate} per $1 (${pct(t.rate * 50)} back)${t.cap ? `, up to ${t.cap.toLocaleString('en-US')} a month` : ''}`], ['Referral share', `${pct(t.referral_bps)} of what they spend`], ['Card limits', `${usd(t.day_usd * 100)} a day, ${usd(t.month_usd * 100)} a month`],
         ['Virtual cards', `${t.virtual_max}${t.disposable ? ' plus single-use' : ''}`], ['Support', `First reply within ${t.support_hours} hours`], ['Perks', t.perks],

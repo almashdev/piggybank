@@ -52,6 +52,21 @@ export function LeadForm({ form, path, withMessage }: { form: string; path: stri
   );
 }
 
+/** News about the service by email (the status page). The answer is the same for every address. */
+export function StatusUpdates() {
+  const [email, setEmail] = useState('');
+  const f = useForm(() => pub.statusUpdates(email.trim()));
+  const submit = async () => { if (!EMAIL.test(email.trim())) return f.fail('Check: Email.'); if (await f.run()) setEmail(''); };
+  return (
+    <Card>
+      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
+      {isAppleRelay(email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
+      {f.msg ? <Said ok={f.msg.kind === 'ok'}>{f.msg.text}</Said> : null}
+      <Button title="Send me updates" onPress={submit} busy={f.busy} />
+    </Card>
+  );
+}
+
 const VOICE: VoiceField[] = [{ id: 'name', label: 'Name', kind: 'text' }, { id: 'email', label: 'Email', kind: 'email' }, { id: 'telegram', label: 'Telegram name', kind: 'text' }, { id: 'note', label: 'Why this role', kind: 'long' }];
 /** The application form of a role. */
 export function ApplyForm({ slug }: { slug: string }) {

@@ -817,6 +817,7 @@ try {
   ok('the approval queue shows the week with a tick box per post', soc.status === 200 && soc.body.includes('data-guide="social-week"') && soc.body.includes('name="row"'));
   const vX = sql(`select v.id from pb.social_variant v join pb.social_post p on p.id = v.post_id join app.social_plan_post s on s.variant_id = v.id where v.channel_id = 'x' and p.format = 'text' and not v.second_needed and v.lint -> 'errors' = '[]'::jsonb and v.status = 'review' order by v.scheduled_at limit 1`);
   soc = await get(`/admin/social?view=queue&id=${vX}`);
+  const canApprove = soc.body;
   ok('one post shows the channel preview with its count and disclaimers', soc.body.includes('characters') && soc.body.includes('Approve this text'));
   await submit(`/admin/social?view=queue&id=${vX}`, soc.body, (x) => x.includes('value="social_decide"') && x.includes('value="approve"'), {});
   ok('approving records the text hash', sql(`select count(*) from pb.social_approval a join pb.social_variant v on v.id = a.variant_id where v.id = '${vX}' and a.text_hash = v.text_hash`) === '1');
@@ -844,7 +845,9 @@ try {
   ok('an image over the size cap is refused', ur.status === 400 && /larger than 8 MB/.test(ur.body), ur.body.slice(0, 120));
   ok('nothing was stored or attached by the refusals', sql(`select count(*) from pb.social_post where id = '${mpost.post}' and media_key is not null`) === '0');
   const aprv = await get(`/admin/social?view=queue&id=${mv}`);
-  await submit(`/admin/social?view=queue&id=${mv}`, aprv.body, (x) => x.includes('value="social_decide"') && x.includes('value="approve"'), {});
+  ok('a post with no file says why it cannot be approved, in place of the button', aprv.body.includes('It can be approved once the notes in red are solved.') && !aprv.body.includes('Approve this text'));
+  // the button of another post, sent with this post's id: the server refuses it too
+  await submit(`/admin/social?view=queue&id=${mv}`, canApprove, (x) => x.includes('value="social_decide"') && x.includes('value="approve"'), { id: mv, hash: sql(`select text_hash from pb.social_variant where id = '${mv}'`) });
   ok('a post with no file cannot be approved', sql(`select count(*) from pb.social_approval where variant_id = '${mv}'`) === '0');
   ur = await mup(pngBytes, 'card.png', 'image/png');
   ok('a real image is accepted', ur.status === 200 && /Image added/.test(ur.body), ur.body.slice(0, 120));
@@ -869,7 +872,7 @@ try {
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   ok('the post with its file is published to the test account', sql(`select status from pb.social_variant where id = '${mv}'`) === 'published');
   const vpost = JSON.parse(sql(`select app._adm_social_post_new('${ownerId}', jsonb_build_object('pillar', 'culture', 'format', 'video', 'title', 'Smoke video post', 'caption', 'When the coffee is paid before you finish ordering.', 'channels', '["instagram"]'::jsonb, 'at', (now() + interval '3 days')::text))`));
-  ok('a video post with no video stays blocked with a message', sql(`select lint -> 'errors' -> 0 ->> 'msg' from pb.social_variant where post_id = '${vpost.post}'`) === 'Add the video before approving. A video post does not go out without its file.');
+  ok('a video post with no video stays blocked with a message', sql(`select lint -> 'errors' -> 0 ->> 'msg' from pb.social_variant where post_id = '${vpost.post}'`) === 'Add the video before approving. The post does not go out without its file.');
   // sign-ups matched to the post: the first tagged visit moves from the visitor to the lead and the cardholder
   sql(`insert into pb.visitor (id, utm) values ('vis_smoke_social1', jsonb_build_object('utm_source', 'x', 'utm_medium', 'social', 'utm_content', left('${mv}', 8)));
        insert into pb.lead (telegram_user_id, source, form, visitor) values (555019911, 'telegram', 'bot', 'vis_smoke_social1');
@@ -1050,6 +1053,13 @@ try {
   ok('the Admin page of the bot shows its groups', page.status === 200 && page.body.includes('Test group'), String(page.status));
   r = await submit('/admin/telegram', page.body, (f) => f.includes('Set it now'), {});
   ok('one button writes the bot profile to Telegram', r.body.includes('are set') && readFileSync(TG_LOG, 'utf8').includes('"kind":"profile"'), r.body.replace(/<[^>]+>/g, ' ').slice(0, 200));
+  { // the same button and the passkeys page in the phone app
+    const app = async (path, body = {}, auth = `Bearer ${jar.get('pb_staff_dev')}`) => JSON.parse((await get(`/api/m/v1/${path}`, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', authorization: auth, 'x-pb-build': '99', cookie: '' } })).body);
+    const set = await app('admin/telegram/setup'), keys = await app('staff/passkeys'), gone = await app('staff/passkeys/remove', { id: 'none' });
+    ok('the app writes the bot profile too', set.ok === true && set.data.say.includes('are set'), JSON.stringify(set).slice(0, 160));
+    ok('the app lists my passkeys and refuses to remove one that is not mine', keys.ok === true && Array.isArray(keys.data.keys) && gone.ok === false, JSON.stringify([keys, gone]).slice(0, 200));
+    ok('nothing of it without a sign-in', (await app('admin/telegram/setup', {}, '')).code === 'auth' && (await app('staff/passkeys', {}, '')).code === 'auth');
+  }
   page = await get('/staff/inbox?show=all&open=telegram:555010200');
   const photoAt = /\/staff\/inbox\/file\/[0-9a-f-]{36}/.exec(page.body)?.[0];
   r = await get(photoAt ?? '/staff/inbox/file/none');
@@ -1236,6 +1246,13 @@ try {
   ok('a campaign has its preview, and no send button for growth', page.body.includes('Preview of Desk news') && !page.body.includes('value="campaign_set"'));
   await submit(`${G}?view=campaigns`, page.body, (f) => f.includes(cid) && f.includes('Send a test to me'), {});
   ok('the test email goes to the person who asked and nobody else', sql(`select string_agg(to_address, ',') from pb.notification_outbox where code = 'campaign_test'`) === 'owner@example.test');
+  { // the desk in the phone app: the holidays of the site's calendar, the test email, and no bot page for the growth role
+    const app = async (path, body) => JSON.parse((await get(`/api/m/v1/${path}`, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', authorization: `Bearer ${jar.get('pb_staff_dev')}`, 'x-pb-build': '99', cookie: '' } })).body);
+    const desk = await app('staff/read', { tier: 'staff', name: 'growth', p: { view: 'campaigns' } }), test = await app('staff/growth/campaign-test', { id: cid });
+    ok('the app shows the holidays ahead and the days of care', desk.ok === true && desk.data.ahead.length > 0 && desk.data.care.length > 0 && desk.data.campaigns.length > 0, JSON.stringify(desk).slice(0, 160));
+    ok('the app sends the test email to the person who asked', test.ok === true && test.data.say.includes('owner@example.test'), JSON.stringify(test).slice(0, 160));
+    ok('the app keeps the bot page from the growth role', (await app('admin/telegram/setup', {})).ok === false);
+  }
   sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
   // channel links: the click, the cookie and the landing; an unknown one just lands on the home page
   let ch = await fetch(`${BASE}/r/ref_x`, { redirect: 'manual', headers: { 'user-agent': UA } });

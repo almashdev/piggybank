@@ -6,7 +6,7 @@ import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import type { Session } from '@/lib/server/session';
-import { VIEWS, isDay, isView, ledgerCsv, ledgerTables } from '@almash/kit/ledger';
+import { VIEWS } from '@almash/kit/ledger';
 import { parseAdminChange, scenesText, type AcademyAdminData } from '@almash/kit/src/learn/index.ts';
 import { adminRead, investorLibrary, investorMe, investorNoticesRead, newToken, sha256Hex, adminArchive, adminSaveDocument, adminSaveInvestor, adminSendLink, investorEmail, downloadName, validLink, type InvestorDeps } from '@almash/kit/src/investor/index.ts';
 import { signFileUrl } from '@almash/kit/src/storage/links.ts';
@@ -14,15 +14,23 @@ import { openAddress } from '@/features/card/address';
 import { learn } from '@/features/learn/server';
 import { deckNews } from '@/content/deck-news';
 import catalogue from '../../emails/catalogue.json';
+import { publishMonth } from './attestation';
 import { fileStore } from './files';
+import { planInterview, stopInterview } from './interviews';
+import { ledgerAsk, ledgerCsvOf, ledgerName, ledgerPdfOf, ledgerRows } from './ledger-file';
+import { makeApiKey } from './api-keys';
+import { billFile, saveBill } from './bills';
+import { sendToSign, signedFile } from './esign';
+import { fieldsOf } from '@/features/portal/doc-fields';
 import { deck } from '@/content/deck';
 import { LIBRARY, READING } from '@/content/investor-library';
 import { deckBlocks, docBlocks } from '@/features/investor/read-blocks';
 import { investorDeps, investorFeedItems } from './investor';
 import { queueEmail } from './mail';
+import { setUpBot } from './bot';
 import { simulator } from './card';
 import { runSimulation } from './card-sim';
-import { ApiRefusal, bad, savedSay, sentFile, str } from './mobile-core';
+import { ApiRefusal, bad, obj, savedSay, sentFile, str } from './mobile-core';
 import { saveSocialFile, type MediaRules } from './social-file';
 import { once } from './uploads';
 import { isInvestorToken, linkTokenOf } from './investor-link';
@@ -33,7 +41,7 @@ import { clearSharedReads } from '@almash/kit/src/db/index.ts';
 // staff bearer token (the same signed staff session id the browser cookie holds) and call the same named door reads and
 // writes as the website pages, straight from the app (POST /staff/read and /staff/do). This file holds only what the
 // website does with server logic that has no door name: the ledger tables, the academy editor, the deck, referral keys,
-// staff invites, shipping addresses, the simulator, social files, and the investor portal (its own sign-in by emailed
+// staff invites, bills and their files, documents to sign, licensee API keys, shipping addresses, the simulator, social files, and the investor portal (its own sign-in by emailed
 // link; the bearer token is the investor session token the website keeps in its cookie, only its hash is stored).
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const bearer = (req: Request) => /^Bearer ([\x21-\x7e]{36,200})$/.exec(req.headers.get('authorization') ?? '')?.[1] ?? null;
@@ -51,7 +59,6 @@ const refuse = (e: unknown) => new ApiRefusal('refused', dbMessage(e), 400);
 
 /** The form the kit's investor and academy helpers read, rebuilt from the app's JSON body. */
 const form = (o: Record<string, unknown>): FormData => { const f = new FormData(); for (const [k, v] of Object.entries(o)) if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') f.set(k, String(v)); return f; };
-const WORDS = { party: 'Partner', payee: 'Partner' };
 
 /** The investor, from the bearer token (the cookie value on the website). */
 async function investor(req: Request) {
@@ -77,6 +84,11 @@ async function adminVersionLink(d: InvestorDeps, staffId: string, version: strin
   if (v.file_kind === 'link') return v.link_url && validLink(v.link_url) ? v.link_url : null;
   return absUrl(d, await signFileUrl(d.fileSecret, 'GET', v.version_id, { ttlSeconds: 300, base: '/investor/file' }));
 }
+/** A private file as the app reads it: the bytes as base64. */
+function fileOut(f: { body: Uint8Array; contentType: string; name: string } | null) {
+  if (!f) throw new ApiRefusal('not_found', 'That file was not found.', 404);
+  return { type: f.contentType, name: f.name, base64: Buffer.from(f.body).toString('base64') };
+}
 export const adminRoutes: Ext = async (req, path, body) => {
   const head = path[0];
   if (head !== 'admin' && head !== 'investor' && head !== 'partner') return undefined;
@@ -95,14 +107,33 @@ export const adminRoutes: Ext = async (req, path, body) => {
     // The ledger for one view, as native tables, with its CSV for the share sheet.
     case 'POST /admin/accounting': {
       const s = await staff(req);
-      const view = isView(str(body.view, 12)) ? str(body.view, 12) : 'tb';
-      const q = { view, ...(isDay(str(body.from, 10)) ? { from: str(body.from, 10) } : {}), ...(isDay(str(body.to, 10)) ? { to: str(body.to, 10) } : {}), ...(/^\d{4}$/.test(str(body.account, 4)) ? { account: str(body.account, 4) } : {}) };
+      const q = ledgerAsk((k) => str(body[k], 12)) ?? { view: 'tb' as const };
       const d = await door<Record<string, unknown>>(s, 'read', 'admin', 'accounting', q).catch((e) => { throw refuse(e); });
       return {
-        views: VIEWS, view, from: d.from, to: d.to, currency: d.currency, problems: Number(d.problems ?? 0), accounts: Array.isArray(d.accounts) ? d.accounts : [], periods: Array.isArray(d.periods) ? d.periods : [],
-        tables: ledgerTables(d, false, WORDS), csv: ledgerCsv(ledgerTables(d, true, WORDS)),
-        file: `piggybank-${VIEWS[view as keyof typeof VIEWS].toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${String(d.from)}-to-${String(d.to)}.csv`
+        views: VIEWS, view: q.view, from: d.from, to: d.to, currency: d.currency, problems: Number(d.problems ?? 0), accounts: Array.isArray(d.accounts) ? d.accounts : [], periods: Array.isArray(d.periods) ? d.periods : [],
+        tables: ledgerRows(d), csv: ledgerCsvOf(d), file: `${ledgerName(q.view, d)}.csv`
       };
+    }
+    // The same view as the PDF of the website's Download PDF.
+    case 'POST /admin/accounting/file': {
+      const s = await staff(req), q = ledgerAsk((k) => str(body[k], 12));
+      if (!q) throw bad('Choose a view.');
+      const d = await door<Record<string, unknown>>(s, 'read', 'admin', 'accounting', q).catch((e) => { throw refuse(e); });
+      return fileOut({ body: await ledgerPdfOf(q.view, d), contentType: 'application/pdf', name: `${ledgerName(q.view, d)}.pdf` });
+    }
+    // Interviews: the invitation, a new time and a cancellation, each with its email (src/server/interviews.ts, shared with the website).
+    case 'POST /admin/careers/interview': {
+      const s = await staff(req);
+      return { say: await planInterview((name, p) => door(s, 'do', 'admin', name, p), (k) => str(body[k], 300)).catch((e) => { throw refuse(e); }) };
+    }
+    case 'POST /admin/careers/interview-cancel': {
+      const s = await staff(req);
+      return { say: await stopInterview((name, p) => door(s, 'do', 'admin', name, p), str(body.id, 40)).catch((e) => { throw refuse(e); }) };
+    }
+    // A month of the balance statement, with its PDF when one was chosen (src/server/attestation.ts, shared with the website).
+    case 'POST /admin/transparency-upload': {
+      const s = await staff(req);
+      return { say: savedSay(await publishMonth((name, p) => door(s, 'do', 'admin', name, p), (k) => str(body[k], 5000), await sentFile(body, body.b64), str(body.file_name, 200))) };
     }
     case 'POST /admin/academy': {
       const s = await staff(req);
@@ -116,7 +147,22 @@ export const adminRoutes: Ext = async (req, path, body) => {
       await learn.save(s.sid, change).catch((e) => { throw refuse(e); });
       return {};
     }
-    case 'POST /admin/deck': { await staff(req); return { deck, updates: deckNews }; }
+    case 'POST /admin/deck': { await staff(req); return { deck, updates: deckNews, library: LIBRARY.map((d) => ({ slug: d.slug, title: d.title })) }; }
+    // a document of the investors' library for an Admin to check, with the source of each part as on the website
+    case 'POST /admin/deck/read': {
+      await staff(req);
+      const doc = LIBRARY.find((d) => d.slug === str(body.slug, 40));
+      if (!doc) throw new ApiRefusal('not_found', 'That document was not found.', 404);
+      return { title: doc.title, blocks: docBlocks(doc, true) };
+    }
+    // Write the bot's commands, description, menu button and update address to Telegram now, as the website's button does.
+    case 'POST /admin/telegram/setup': {
+      const s = await staff(req);
+      await door(s, 'read', 'admin', 'tg_groups').catch((e) => { throw refuse(e); });   // the door says who may
+      const r = await setUpBot();
+      if (!r.ok) throw new ApiRefusal('refused', r.say, 400);
+      return { say: r.say };
+    }
     case 'POST /admin/emails': { await staff(req); return { catalogue }; }
     // A referral partner: the private page key is made here, shown once, and only its hash is kept.
     case 'POST /admin/referrals/partner': {
@@ -131,6 +177,32 @@ export const adminRoutes: Ext = async (req, path, body) => {
         }
       } catch (e) { throw e instanceof ApiRefusal ? e : refuse(e); }
       return { link: `${env.origin()}/partners/${code}/${key}` };
+    }
+    // Bills and rates: a bill with its picture or PDF, and that file again (src/server/bills.ts, shared with the website).
+    case 'POST /admin/books-upload': {
+      const s = await staff(req);
+      const r = await saveBill((kind, name, p) => door(s, kind, 'admin', name, p), (k) => (typeof body[k] === 'string' ? body[k] : ''), body.tax_claim === true || body.tax_claim === 'true', await sentFile(body, body.b64));
+      return { message: savedSay(r) };
+    }
+    case 'POST /admin/books/file': { const s = await staff(req); return fileOut(await billFile((kind, name, p) => door(s, kind, 'admin', name, p), str(body.id, 40))); }
+    // Documents to sign: each published text with the fields it asks for, the send, and the signed PDF (src/server/esign.ts).
+    case 'POST /admin/documents': {
+      const s = await staff(req);
+      const d = await door<{ agreements: Array<{ body: string }> }>(s, 'read', 'admin', 'esign').catch((e) => { throw refuse(e); });
+      return { ...d, agreements: d.agreements.map((a) => ({ ...a, fields: fieldsOf(a.body) })) };
+    }
+    case 'POST /admin/documents/send': {
+      const s = await staff(req);
+      const fields = Object.entries(obj(body.fields)).filter((x): x is [string, string] => typeof x[1] === 'string');
+      const r = await sendToSign(s.staff_id, () => door(s, 'read', 'admin', 'esign'), { kind: str(body.kind, 60), name: str(body.name, 120), email: str(body.email, 200) }, fields).catch((e) => { throw refuse(e); });
+      if ('error' in r) throw bad(r.error);
+      return { message: r.ok, link: r.link };
+    }
+    case 'POST /admin/documents/file': { const s = await staff(req); return fileOut(await signedFile((name, p) => door(s, 'do', 'admin', name, p), str(body.id, 40))); }
+    // A licensee's API key: made here, shown once, and only its hash is stored.
+    case 'POST /admin/licensing/key': {
+      const s = await staff(req);
+      return { key: await makeApiKey((p) => door(s, 'do', 'admin', 'api_key_add', p), str(body.business_id, 40), str(body.label, 200)).catch((e) => { throw refuse(e); }) };
     }
     // A team invite (super admin only): the first password is shown once to the inviter and never emailed.
     case 'POST /admin/staff/invite': {

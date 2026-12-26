@@ -4,19 +4,24 @@ import { AdminAcademy } from './AdminAcademy';
 import { AdminAccounting } from './AdminAccounting';
 import { AdminAgreements } from './AdminAgreements';
 import { AdminAudit } from './AdminAudit';
+import { AdminBooks } from './AdminBooks';
 import { AdminCampaigns } from './AdminCampaigns';
 import { AdminCards } from './AdminCards';
 import { AdminCardsSimulator } from './AdminCardsSimulator';
 import { AdminCareers } from './AdminCareers';
 import { AdminConcierge } from './AdminConcierge';
 import { AdminDeck } from './AdminDeck';
+import { AdminDocuments } from './AdminDocuments';
 import { AdminEmails } from './AdminEmails';
 import { AdminGames } from './AdminGames';
 import { AdminHealth } from './AdminHealth';
 import { AdminInvestors } from './AdminInvestors';
 import { AdminKpis } from './AdminKpis';
+import { AdminLicensing } from './AdminLicensing';
 import { AdminMoney } from './AdminMoney';
+import { AdminProfit } from './AdminProfit';
 import { AdminReferrals } from './AdminReferrals';
+import { AdminReplies } from './AdminReplies';
 import { AdminReports } from './AdminReports';
 import { AdminSelfHealing } from './AdminSelfHealing';
 import { AdminSeo } from './AdminSeo';
@@ -25,8 +30,9 @@ import { AdminSocial } from './AdminSocial';
 import { AdminStaff } from './AdminStaff';
 import { AdminStatus } from './AdminStatus';
 import { AdminAlerts } from './AdminAlerts';
+import { AdminTelegram } from './AdminTelegram';
 import { AdminTransparency } from './AdminTransparency';
 import { AdminUsage } from './AdminUsage';
 
-registerScreens({ Admin, AdminAcademy, AdminAccounting, AdminAgreements, AdminAudit, AdminCampaigns, AdminCards, AdminCardsSimulator, AdminCareers, AdminConcierge, AdminDeck, AdminEmails, AdminGames, AdminHealth, AdminInvestors, AdminKpis, AdminMoney,
-  AdminReferrals, AdminReports, AdminSelfHealing, AdminSeo, AdminSettings, AdminSocial, AdminStaff, AdminStatus, AdminTransparency, AdminAlerts, AdminUsage });
+registerScreens({ Admin, AdminAcademy, AdminAccounting, AdminAgreements, AdminAudit, AdminBooks, AdminCampaigns, AdminCards, AdminCardsSimulator, AdminCareers, AdminConcierge, AdminDeck, AdminDocuments, AdminEmails, AdminGames, AdminHealth, AdminInvestors, AdminKpis, AdminLicensing, AdminMoney,
+  AdminProfit, AdminReferrals, AdminReplies, AdminReports, AdminSelfHealing, AdminSeo, AdminSettings, AdminSocial, AdminStaff, AdminStatus, AdminTelegram, AdminTransparency, AdminAlerts, AdminUsage });

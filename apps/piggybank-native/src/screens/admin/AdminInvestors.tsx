@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Note } from '../../ui/ui';
 import { Linking } from 'react-native';
 import { adminApi } from '../../admin-api';
+import { niceDate } from '../../dates';
 import type { FieldDef } from '../../admin-form';
 import { Act, Form, Page, Section, Status } from './kit';
 import { pickPdf } from './files';
@@ -11,7 +12,7 @@ interface Ver { id: string; version: number; file_kind: 'pdf' | 'link'; note: st
 interface Item { id: string; title: string; version: number; updated_on: string; archived?: boolean; history?: Ver[] }
 interface D { library: { kinds: Array<{ key: string; label: string; items: Item[] }> }; investors: Array<{ id: string; name: string; email: string; status: 'active' | 'paused' | 'ended'; last_seen_at: string | null }> }
 const post = (path: string, p: Record<string, unknown>) => adminApi.post<{ message: string }>(path, p);
-const day = (s: string | null) => (s ? s.slice(0, 10) : '');
+const day = (s: string | null) => (s ? niceDate(s) : '');
 
 /** Add a document or a new version: a pasted https link, or a PDF from the phone's files. */
 function DocForm({ item, kinds, reload }: { item?: Item; kinds: Array<{ key: string; label: string }>; reload: () => void }) {
@@ -19,7 +20,7 @@ function DocForm({ item, kinds, reload }: { item?: Item; kinds: Array<{ key: str
   const fields: FieldDef[] = [
     ...(item ? [] : [{ key: 'kind', label: 'Section', kind: 'select', options: [...kinds.map((k) => [k.key, k.label] as [string, string]), ['_new', 'A new section']], init: kinds[0]?.key ?? '_new', required: true } as FieldDef,
       { key: 'kind_label', label: 'New section name (only for a new section)' } as FieldDef, { key: 'title', label: 'Title', required: true } as FieldDef]),
-    { key: 'link_url', label: 'A link to the deck (https), or choose a PDF below', kind: 'url' }, { key: 'note', label: 'What changed (optional)' }];
+    { key: 'link_url', label: 'Or a link to the deck (https)', hint: 'Choose a PDF below, or paste a link here.', kind: 'url' }, { key: 'note', label: 'What changed (optional)' }];
   return <Form fields={fields} call={(p) => post('/admin/investors/document', { ...p, ...(item ? { item: item.id } : {}), ...(pdf ? { b64: pdf } : {}) })} submit={item ? `Add version ${item.version + 1}` : 'Add the document'} done="Saved. Investors are told." onDone={() => { setPdf(null); reload(); }}>
     <Button title={pdf ? 'PDF chosen. Choose another' : 'Choose a PDF (under 20 MB)'} kind="quiet" onPress={async () => { try { setPdf(await pickPdf()); } catch { setPdf(null); } }} />
     {pdf ? <Note kind="ok">A PDF is ready to send.</Note> : null}
@@ -30,6 +31,7 @@ export function AdminInvestors() {
     create={{ title: 'Add an investor', render: (close) => <Form fields={[{ key: 'name', label: 'Name', required: true }, { key: 'email', label: 'Email', kind: 'email', required: true }, { key: 'note', label: 'Note (optional, staff only)' }]} call={(p) => post('/admin/investors/save', p)} submit="Add and send the portal link" done="The investor was added and sent a sign-in link." onDone={close} /> }}
     blocks={(d, reload) => [
       { id: 'intro', node: <Section title="Investors" hint="A replacement is a new version: every earlier one stays here. Every active investor is emailed once per version." /> },
+      { id: 'docs-h', node: <Section title="Documents" /> },
       ...d.library.kinds.flatMap((k) => [
         { id: `k-${k.key}`, find: k.label, node: <Section title={k.label} hint={k.items.length ? undefined : 'Nothing in this section yet.'} /> },
         ...k.items.map((i) => ({ id: i.id, find: `${i.title} ${k.label}`, node: (

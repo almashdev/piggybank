@@ -32,6 +32,8 @@ test('every link into the app opens its own place (audit 1, 2, 35)', () => {
   assert.deepEqual(placeOf(`https://piggybank.cards/account/confirm?t=${T}`), { k: 'go', portal: 'card', tab: 'card', name: 'AccountConfirm', params: { t: T } });
   assert.equal(placeOf(`https://piggybank.cards/investor/in/${T}`)?.k, 'investor');
   assert.deepEqual(placeOf('/account/transactions'), { k: 'go', portal: 'card', tab: 'activity' });
+  assert.deepEqual(placeOf('/account/transactions?status=declined'), { k: 'go', portal: 'card', tab: 'activity', name: 'AccountTransactions', params: { status: 'declined' } });
+  assert.deepEqual(placeOf('/account/more'), { k: 'go', portal: 'card', tab: 'more' });
   assert.deepEqual(placeOf('/investor/read/business-plan'), { k: 'go', portal: 'investor', tab: 'documents', name: 'InvestorRead', params: { slug: 'business-plan' } });
   assert.deepEqual(placeOf('/shortcut/freeze'), { k: 'freeze' });
   for (const p of ['/fees', '/tiers', '/guides/top-up']) assert.equal(placeOf(p)?.k, 'go', p);
@@ -70,6 +72,8 @@ test('no call waits for good, and a write with no answer says to look first (aud
   assert.deepEqual(await r.json(), { ok: false, code: 'offline', error: NO_ANSWER });
   assert.ok(limitFor('https://x.test/api/m/v1/account/topup', 'GET').ms <= 9000);
   assert.equal(limitFor('https://x.test/api/m/v1/account/act', 'POST').write, true);
+  for (const p of ['books-upload', 'documents/send', 'licensing/key']) assert.equal(limitFor(`https://x.test/api/m/v1/admin/${p}`, 'POST').write, true, p);
+  for (const p of ['books/file', 'documents/file']) assert.ok(limitFor(`https://x.test/api/m/v1/admin/${p}`, 'POST').ms > 9000, p);
 });
 test('a session that ended is told apart from a wrong code (audit 22)', async () => {
   const over = { ok: false, code: 'auth', error: 'Sign in again.' };
@@ -93,6 +97,7 @@ test('the copy on the phone opens only with its key and under its own name (audi
 test('an amount and its state are apart, and a declined payment is not money spent (audit 42)', () => {
   assert.equal(txState({ status: 'declined', refunded_cents: 0 }).tone, 'bad');
   assert.equal(txState({ status: 'settled', refunded_cents: 0 }).tone, undefined);
+  assert.equal(txState({ status: 'settled', refunded_cents: 0 }).text, 'Paid');
   assert.equal(byDay([{ at: '2026-12-24T15:00:00Z' }, { at: '2026-12-24T12:00:00Z' }, { at: '2026-12-23T12:00:00Z' }]).length, 2);
   assert.equal(afterFee(100, 200), 9800); assert.ok(afterFee(grossFor(100, 200) / 100, 200) >= 10_000);
 });
@@ -148,8 +153,8 @@ test('the Android alert icon is a white shape on nothing', async () => {
 });
 
 test('a physical card in the post is not offered as a card to use, and says it is on its way', () => {
-  assert.deepEqual(['pending_issue', 'pending_ship', 'shipped', 'active', 'frozen'].map(made), [false, false, true, true, true]);
-  assert.match(read('src/screens/account/parts.tsx'), /pending_ship[\s\S]{0,120}On its way to you/);
+  assert.deepEqual(['pending_issue', 'pending_ship', 'shipped', 'active', 'frozen'].map(made), [false, false, false, true, true]);
+  assert.match(read('src/screens/account/parts.tsx'), /!made\(k\.status\) \? cardWord\(k\.status, k\.ship\)/);
 });
 
 test('plain words: one point, one line about the PIN, and an empty answer never leaves a blank page', () => {
@@ -171,4 +176,10 @@ test('a store build carries the widget, keeps no phone backup of the account, an
 test('a row in the team lists that names an Admin page opens it', () => {
   assert.deepEqual(placeOf('/admin/concierge'), { k: 'go', portal: 'admin', tab: 'overview', name: 'AdminConcierge' });
   assert.match(read('src/screens/staff/kit.tsx'), /const p = placeOf\(url\); if \(p\) go\(p\)/);
+});
+test('an Admin address opens the part of the page it names', () => {
+  assert.deepEqual(placeOf('/admin/cards?view=approvals'), { k: 'go', portal: 'admin', tab: 'overview', name: 'AdminCards', params: { view: 'approvals' } });
+  assert.deepEqual(placeOf('/admin/deck/business-plan'), { k: 'go', portal: 'admin', tab: 'overview', name: 'AdminDeck', params: { slug: 'business-plan' } });
+  assert.deepEqual(placeOf('/admin/agents'), placeOf('/staff/agents'));
+  assert.equal(limitFor('https://x.test/api/m/v1/admin/careers/interview', 'POST').write, true);
 });

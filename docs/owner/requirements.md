@@ -451,3 +451,12 @@ How to use this file:
 - Owner: "don't just do the edits, do the work that you did that helped you find those edits as well."
 - Rule: a person who waits for an answer is never forgotten; an email or alert is not sent once its time is over; a person can be marked "only a person writes to them"; a job says what failed and when it last did something; what can wait makes no sound; a page with a script that is not ours raises an alert; the backups are with two companies.
 - Done when: merged with the suite green, and every page of the site and the app was looked at in every width and on every device.
+
+### REQ-091 The website and the app are the same, for every role
+- Status: in progress (built, compared and pressed on a test copy; open: the look on Simulators)
+- Proof: docs/changes/2026-12-26-0128_right_person_right_count.md, db/migrations/0128_right_person_right_count.sql, apps/piggybank-native/parity.json (three pages without a screen, each with its reason)
+- Test: db/tests/99_zzzzz_right_person.sql, apps/piggybank-native/src/desk.test.ts, apps/piggybank-native/src/countries.test.ts, src/lib/dates.test.ts, tests/lint/smoke.mjs
+- Asked: Dec 24 and 26 2026
+- Owner: "You need to bring every single website and app to 100% completion so that it can show up on newspapers [...] It should be the best version of itself, not just an MVP." and "I want very thorough testing of every single business's builds, apps, websites, everything."
+- Rule: every page is opened on the website and in the app side by side at phone width, and what one offers the other offers too, in the same words. A button that can never work for a person is not shown to that person.
+- Done when: every page of every role was compared, every kind of button was pressed once by each role, the faults are fixed, and the new screens were seen on an iPhone, an iPad and an iPhone Duo.

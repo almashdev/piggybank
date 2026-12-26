@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { APPROVAL, csvCell, declineWord, paidWith, routeName } from './format.ts';
+import { APPROVAL, auditWords, csvCell, declineWord, paidWith, routeName } from './format.ts';
 
 test('a cell that could run in a spreadsheet is made text; a plain number stays a number', () => {
   for (const x of ['=1+1', '+1', '-2+3', '-1|cmd', '-5 USD', '@SUM(A1)', '\t=1']) assert.equal(csvCell(x), `"'${x}"`);
@@ -26,4 +26,9 @@ test('every kind of request for a second Admin has its words, the same on the si
   assert.deepEqual(kinds.filter((k) => !APPROVAL[k]), []); assert.ok(kinds.includes('prize'));
   const words = (f: string) => ['APPROVAL', 'DECLINES'].map((n) => new RegExp(`${n}: Record<string, string> = (\\{[^}]*\\})`).exec(readFileSync(new URL(f, root), 'utf8'))![1]);
   assert.deepEqual(words('apps/piggybank-native/src/admin-form.ts'), words('src/features/card/format.ts'));
+});
+
+test('the audit log has no code words', () => {
+  assert.deepEqual(auditWords({ action: 'door', target_kind: 'door', target_id: 'admin_setting_set' }), { did: 'Admin setting set', on: '' });
+  assert.deepEqual(auditWords({ action: 'row_update', target_kind: 'card_order', target_id: '7' }), { did: 'Changed', on: 'card order 7' });
 });
