@@ -42,7 +42,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     {!ro && canDispute && <Section title="Dispute this payment"><div className="card">
       <p className="muted">Disputes are free, always. The money comes back only if the dispute is won; there is no credit while it is open. You have until {day(t.dispute_until)}.</p>
       <ActionForm action={cardAct} submit="Send the dispute" quiet><Op op="dispute_open" path={path} set={{ tx: t.id }} />
-        <div className="field"><label className="label" htmlFor="reason">What happened</label><select className="input" id="reason" name="reason" required>{REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
+        <div className="field"><label className="label" htmlFor="reason">What happened</label><select className="input" id="reason" name="reason" required defaultValue=""><option value="" disabled>Choose what happened</option>{REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
         <div className="field"><label className="label" htmlFor="details">Details (dates, order number, what the shop said)</label><textarea className="input" id="details" name="details" maxLength={4000} /></div>
         <p className="hint">&quot;I did not make this payment&quot; also freezes the card at once.</p></ActionForm></div></Section>}
     <Footer />
