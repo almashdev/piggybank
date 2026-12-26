@@ -42,7 +42,7 @@ export async function start({ kind, app, out }) {
       const m = why(e), lock = /nothing was sent.* delete (\/\S+\.quarantine\.json)/s.exec(m)?.[1];
       if (i === 5 || !(lock || /No input was sent/.test(m))) throw e;
       if (lock) { say('taps were blocked after one that was cut off, allowed again'); rmSync(lock, { force: true }); }
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000 * (i + 1));
     }
   };
   const running = () => (spawnSync('xcrun', ['simctl', 'spawn', id, 'launchctl', 'list'], { encoding: 'utf8', timeout: 60_000 }).stdout ?? '').includes(BUNDLE);
@@ -57,7 +57,12 @@ export async function start({ kind, app, out }) {
   const d = {
     id, kind, out, result, say, fault, duo, sim: (...a) => sim(...a), launch,
     stop: () => { spawnSync('xcrun', ['simctl', 'terminate', id, BUNDLE]); },
-    open: async (path, ms = 3000) => { await again(() => sim('openurl', id, `${SCHEME}://${path}`)); await sleep(ms); },
+    /** A Mac that stopped answering links (each one waits a minute, then fails) answers again once the app is started anew. */
+    open: async (path, ms = 3000) => {
+      const go = () => sim('openurl', id, `${SCHEME}://${path}`);
+      try { go(); } catch (e) { say(`once more, after a new start of the app: ${why(e)}`); await launch(); go(); }
+      await sleep(ms);
+    },
     fold: async (how, ...a) => { await again(() => duo(how, ...a)); await sleep(2500); },
     async picture(name) {
       const file = join(out, `${name}.png`);
@@ -81,7 +86,14 @@ export async function start({ kind, app, out }) {
     /** Something this Mac could not do. It is not a fault of the app, so the run stays green, and result.json keeps it. */
     note(m) { result.notes.push(m); console.log(`::warning::${kind}: ${m}`); },
     print: (name) => createHash('sha256').update(readFileSync(join(out, `${name}.png`))).digest('hex'),
-    step: async (name, run) => { say(`== ${name}`); try { await run(); } catch (e) { fault(`${name}: ${why(e)}`); } },
+    /** `twice`: a step that may be done again from its start (it opens a tab, or begins as a new visitor) is, when AXe could not touch. */
+    step: async (name, run, { twice = false } = {}) => {
+      say(`== ${name}`);
+      for (let i = 0; ; i++) try { return await run(); } catch (e) {
+        if (!twice || i || !/input was|Input stopped/i.test(why(e))) { fault(`${name}: ${why(e)}`); return; }
+        say(`once more from the start: ${why(e)}`); await sleep(20_000);
+      }
+    },
     /** What is on the screen, as VoiceOver would read it. */
     tree: () => JSON.parse(axe('describe-ui')),
     tapAt: (x, y) => (kind === 'duo' ? duo('tap', x, y) : axe('tap', '-x', x, '-y', y)),

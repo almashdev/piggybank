@@ -5,6 +5,7 @@ import { Button, Note, P, Row } from '../../ui/ui';
 import { adminApi } from '../../admin-api';
 import { label, usd, when, type FieldDef } from '../../admin-form';
 import { Act, Form, Page, Section, Status, Tiles, rd, type Block } from './kit';
+import { Tabs } from '../staff/kit';
 import { PostFile } from '../staff/PostFile';
 import { uploads } from '../../uploads';
 import { ACTION_WORDS, SOCIAL_EMPTY, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
@@ -69,7 +70,7 @@ function Plan({ views }: { views: Fl }) {
       head(PLAN_INTRO),
       { id: 'month', node: <Section title={monthName(plan.month)} hint={planSummary(plan)}>
         <Act title="Make next month's calendar" tier="staff" name="social_generate" done="Made. The posts wait for review below." onDone={reload} />
-        {plan.months.length > 1 ? plan.months.map((m) => <Button key={m} title={monthName(m)} kind={m === plan.month ? 'primary' : 'quiet'} onPress={() => setMonth(m)} />) : null}
+        {plan.months.length > 1 ? <Tabs name="Month" value={plan.month} options={plan.months.map((m) => [m, monthName(m)])} onChange={setMonth} /> : null}
         {drafts.length > 1 ? <Act kind="primary" title={`Approve all ${drafts.length} drafts`} tier="staff" name="social_plan_decide" p={{ id: drafts[0]!.id, do: 'approve_all' }} done="Approved." confirm="Approve every draft of this month?" onDone={reload} /> : null}
       </Section> },
       ...(plan.rows.length ? [] : [{ id: 'empty', node: <P quiet>{SOCIAL_EMPTY}</P> }]),
@@ -97,7 +98,7 @@ function Queue({ filter, views, status }: { filter: Fl; views: Fl; status: strin
     create={{ title: 'New post', render: (close) => <><P quiet>A post outside the calendar. It goes to review on every channel you pick; each channel is approved on its own.</P><Form fields={newPost} tier="staff" name="social_post_new" submit="Send for review" done="Sent for review. Find it in the approval queue." onDone={close} /></> }}
     blocks={({ q, r }, reload) => [
       head(PURPOSE),
-      { id: 'status', node: <Section title="Show"><>{STATUSES.map(([k, l]) => <Button key={k} title={l} kind={k === status ? 'primary' : 'quiet'} onPress={() => filter.onChange(k)} />)}</></Section> },
+      { id: 'status', node: <Tabs name="Status" value={status} options={STATUSES} onChange={filter.onChange} /> },
       ...q.map((v) => ({ id: v.id, find: `${v.title} ${v.channel_name} ${v.final_text}`, node: (
         <Section title={`${v.channel_name}, ${when(v.at)}, ${label(v.status)}`} hint={`${v.title}, ${label(v.pillar)}, ${label(v.format)}${v.kind === 'paid' ? ', paid' : ''}${v.second_needed ? ', needs a second approval (owner or compliance)' : ''}`}>
           <P>{v.final_text}</P>
