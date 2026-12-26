@@ -19,6 +19,7 @@
   "review_request": {"roles": ["cardholder"], "channels": ["email", "inbox", "push"], "surfaces": ["alert"], "opens": "/account/concierge"},
   "campaign_test": {"roles": ["staff"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a test of an email is read in the mailbox"},
   "marketing_campaign": {"roles": ["cardholder"], "channels": ["email"], "surfaces": [], "opens": null, "why": "news goes by email to people who agreed"},
+  "holiday_greeting": {"roles": ["cardholder"], "channels": ["email"], "surfaces": [], "opens": null, "why": "news goes by email to people who agreed"},
   "concierge_quote": {"roles": ["cardholder"], "channels": ["email", "inbox"], "surfaces": ["widget"], "opens": "/account/concierge"},
   "concierge_paid": {"roles": ["cardholder"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/account/concierge"},
   "staff_invite": {"roles": ["staff"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the person has no sign-in yet: the email holds the link"},

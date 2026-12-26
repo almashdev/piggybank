@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { dbMessage } from '@/lib/db/repo';
 import { write } from '@/lib/server/session';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
+import { greetingForm } from '@almash/kit/greetings/model';
 import { queueEmail } from '../mail';
 import type { ActState } from './portal';
 
@@ -15,6 +16,14 @@ export async function testCampaign(_: ActState, fd: FormData): Promise<ActState>
     await queueEmail('campaign_test', r.to, r.vars);
     revalidatePath(String(fd.get('path') ?? '').startsWith('/admin') ? '/admin/campaigns' : '/staff/growth');
     return { ok: `Test queued to ${r.to}. It arrives within a minute.` };
+  } catch (e) { return fail(e); }
+}
+/** The holiday greetings: the switch and the points, or one holiday. The database checks the Admin and the words. */
+export async function saveGreeting(fd: FormData): Promise<ActState> {
+  try {
+    const r = await write<{ say: string }>('admin', 'greeting_save', greetingForm(fd));
+    revalidatePath('/admin/campaigns');
+    return { ok: r.say };
   } catch (e) { return fail(e); }
 }
 /** A new API key for a licensee: made here, shown once, and only its hash is stored. */

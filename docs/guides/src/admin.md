@@ -122,7 +122,8 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 
 ## Campaigns and partners {#campaigns}
 1. Open **Campaigns**. Write the email, choose who gets it and a send date, and press **Save draft**. **Send a test to me** shows it in your own inbox. After **Approve for its send date** it goes out at 10:00 Toronto time on that day. **Stop sending** stops a campaign that is going out; **Discard** drops a draft.
-2. Open **Referral partners**. Press **Add partner** with a name, link code and rate. Send a commission first, then press **Mark paid** and enter the reference of the transfer. The partner sees it on their page.
+2. **Holiday greetings**, on the same page: one short email on each holiday to cardholders who ticked the news box, with a few points for people who use their card. It is off at first. Leave it off until the promotion rules for readers in the UK, the EU and Australia are checked. Then enter the postal address in **Settings**, open Change the gift, tick **Send a greeting on each holiday** and press **Save**. A change of the points waits for a second Admin. **Edit** changes the words or the day of one holiday, or stops it. Nothing goes on a day a campaign goes.
+3. Open **Referral partners**. Press **Add partner** with a name, link code and rate. Send a commission first, then press **Mark paid** and enter the reference of the transfer. The partner sees it on their page.
 
 ## The team {#team}
 For a super admin: open **Team**.

@@ -7,6 +7,12 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Support and Growth: a form a visitor started and did not send is now a lead, and its page says so. Reach out once and offer to finish it with them.',
       'Admins: Agents lists what each agent changed, with Undo.'
     ] },
+  { release: 'p2026-12-26-greetings', date: '2026-12-26', summary: 'A short greeting by email on every holiday.',
+    items: [
+      'Admins: Campaigns has Holiday greetings. It is off until you switch it on, and it needs the postal address in Settings.',
+      'Cardholders who agreed to news get one email on the day, and people who use their card get a few points with it.',
+      'You can change the words or the day of each holiday. The growth desk shows the same list.'
+    ] },
   { release: 'p2026-12-25-bar', date: '2026-12-25', summary: 'A faster live map, pictures in bug reports and a clearer bar in the phone app.',
     items: [
       'Visitors: a new visitor shows on the map within a few seconds, on the website and in the phone app.',
@@ -99,6 +105,8 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2026-12-26-follow-up': ['admin#agents', 'staff#leads'],
+  'p2026-12-26-greetings': ['admin#campaigns', 'growth#campaigns'],
   'p2026-12-25-bar': ['staff#visitors', 'staff#alerts', 'growth#visitors', 'admin#health'],
   'p2026-12-25-todos': ['staff#getting-started', 'staff#alerts'],
   'p2026-12-25-uploads': ['staff#social', 'growth#social', 'cardholder#evidence', 'cardholder#support'],

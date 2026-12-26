@@ -6,7 +6,7 @@ import type { Deck } from '@almash/kit/src/learn/index.ts';
 export const deck: Deck = {
   business: 'PiggyBank',
   title: 'PiggyBank: investor deck',
-  asOf: '2026-12-25',
+  asOf: '2026-12-26',
   slides: [
     { kind: 'title', title: 'PiggyBank', subtitle: 'A crypto card you order, top up and control in Telegram, on the web and on your phone, with one fee on top-ups, points and a concierge service.' },
     { kind: 'points', title: 'The problem', points: [

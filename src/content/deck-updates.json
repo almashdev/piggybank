@@ -145,8 +145,12 @@
     "date": "2026-12-26",
     "summary": "Fewer interested people are lost: unfinished forms become leads, and the team can undo what an agent changed.",
     "points": [
-      "Unfinished forms: a visitor who types a contact in a form and leaves is a lead after ten minutes. A person reaches out once. Nothing is sent by itself.",
-      "Agents: an Admin sees every change an agent made and can undo it. All agents stay off until an Admin switches them on."
+      "A visitor who types an email address in a form and leaves is a lead after ten minutes.",
+      "A person reaches out once and offers to help. Nothing is sent by itself.",
+      "What was typed goes after 90 days, and at once when the visitor declines the cookie or deletes the account.",
+      "Somebody who unsubscribed is never such a lead.",
+      "An Admin sees every change an agent made and can undo it, once.",
+      "All agents stay off until an Admin switches them on."
     ]
   },
   {

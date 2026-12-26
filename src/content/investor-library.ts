@@ -5,7 +5,7 @@ import { deck } from './deck.ts';
 
 export type Part = { h: string; p?: string[]; list?: string[]; table?: { head: string[]; rows: string[][] }; source?: string };
 export interface Doc { slug: string; title: string; kind: string; lead: string; asOf: string; parts: Part[] }
-export const AS_OF = '2026-12-25';
+export const AS_OF = '2026-12-26';
 const C = 'to confirm';
 const SPEC = 'docs/product/CARD_SPEC.md', R5 = 'docs/releases/r5-card.md', R6 = 'docs/releases/r6.md';
 

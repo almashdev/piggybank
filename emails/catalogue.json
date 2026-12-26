@@ -20,6 +20,7 @@
   {"code": "review_request", "to": "cardholder", "category": "transactional", "when": "Some days after a concierge order is paid, once, when it has no review", "vars": ["offer"]},
   {"code": "campaign_test", "to": "staff", "category": "staff", "when": "A person on the growth desk or an Admin sends a campaign to themselves as a test", "vars": ["subject", "heading", "body", "promo_code", "button_label", "button_path"]},
   {"code": "marketing_campaign", "to": "people who agreed to news", "category": "marketing", "when": "An Admin sends a campaign", "vars": ["subject", "heading", "body", "promo_code", "button_label", "button_path"]},
+  {"code": "holiday_greeting", "to": "people who agreed to news", "category": "marketing", "when": "On a holiday, once, while an Admin has greetings switched on", "vars": ["greeting", "hello", "message", "points", "terms"]},
   {"code": "concierge_quote", "to": "cardholder", "category": "transactional", "when": "A business answers a concierge request with a price", "vars": ["offer", "amount", "network"]},
   {"code": "concierge_paid", "to": "cardholder", "category": "transactional", "when": "A concierge payment reaches the set confirmations", "vars": ["offer"]},
   {"code": "staff_invite", "to": "staff", "category": "staff", "when": "The super admin invites a team member", "vars": ["name"]},
