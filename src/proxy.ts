@@ -2,15 +2,13 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { cspHeader, newNonce, securityHeaders } from '@almash/kit/src/security/csp.ts';
 import { crossSiteWriteRefused, CROSS_SITE_REFUSAL } from '@almash/kit/src/security/request-guard.ts';
 import { createShield, DEFAULT_PORTAL_SEGMENTS } from '@almash/kit/src/security/bot-shield.ts';
-import { PROGRAMMATIC } from '@/lib/site';
 import { stageOf } from '@/lib/stage';
 import { accountPath } from '@/features/card/links';
 
-// Before every page and route: the crawler shield, the cross-site write guard, the nonce CSP and the fixed security
+// Before every page and route: the crawler shield (portals and filtered views only: every public page is open to search, REQ-112), the cross-site write guard, the nonce CSP and the fixed security
 // headers. Webhooks and the tick authenticate themselves (a secret header), so the origin guard lets them through.
-const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'partners', 'sign', 'tg'], queryViewPattern: /^\/(spend|top-up|compare|alternatives)(\/|$)/, outOfScope: (p) => PROGRAMMATIC.test(p) });
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'partners', 'sign', 'tg'], queryViewPattern: /^\/(spend|top-up|compare|alternatives)(\/|$)/ });
 const SIGNED = ['/api/webhooks/', '/api/tick', '/api/unsubscribe'];
-const CORE = process.env.SEARCH_SCOPE !== 'full';
 // a test copy of the site (PB_STAGE=staging) is closed to search engines on every answer
 const STAGING = stageOf() === 'staging';
 // Cardholder pages that open without a session (sign-in and the links that make one). Everything else under /account
@@ -20,7 +18,7 @@ const hasAccountCookie = (req: NextRequest) => !!(req.cookies.get('__Host-pb_acc
 
 export function proxy(req: NextRequest) {
   const ua = req.headers.get('user-agent');
-  const s = shield(req.method, req.url, ua, CORE);
+  const s = shield(req.method, req.url, ua);
   if (s.kind === 'refuse') return new NextResponse('Not available to crawlers.', { status: 403, headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
   if (s.kind === 'redirect') return NextResponse.redirect(new URL(s.location, req.url), 301);
   // the address the browser used: the Host header (Caddy passes it on), not the container's own listen address

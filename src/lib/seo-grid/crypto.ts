@@ -85,7 +85,8 @@ export const coinTwin = (slug: string): string | null => index().twins.get(slug)
 /** Every coin that has pages, in the order of the list. */
 export const allCoins = (): readonly Coin[] => index().rows;
 /** The same coins, those with a network of their own first, then those on the most networks: the order of the sitemap files. */
-export const coinsByReach = (): Coin[] => [...index().rows].sort((a, b) => Number(ownNetwork(b)) - Number(ownNetwork(a)) || b.networks.length - a.networks.length || (a.slug < b.slug ? -1 : 1));
+let reach: Coin[] | null = null;
+export const coinsByReach = (): readonly Coin[] => (reach ??= [...index().rows].sort((a, b) => Number(ownNetwork(b)) - Number(ownNetwork(a)) || b.networks.length - a.networks.length || (a.slug < b.slug ? -1 : 1)));
 export const coinsByLetter = (l: string): readonly Coin[] => index().letters.get(l) ?? [];
 export const coinCount = (): number => index().rows.length;
 
@@ -110,11 +111,13 @@ export const coinPageAt = (coin: string, j: number, place: string | null = null)
 // ---- titles ----------------------------------------------------------------------------------------------------------
 type M = { reason: Reason | null; feature: Feature | null };
 /** What a title may call a coin, the fullest first. Two coins of one name carry their symbol; a symbol stands alone only when one coin has
- *  it; a very long name keeps its first words and its symbol. */
+ *  it; a very long name keeps its first words and its symbol, unless another coin would read the same. */
+const short = (c: Coin): string => `${c.name.slice(0, 15).replace(/\s+\S*$/, '')} (${c.symbol})`;
+let shorts: Map<string, number> | null = null;
 function coinNames(c: Coin): string[] {
   const x = index(), s = c.symbol.toLowerCase(), full = x.names.get(c.name.toLowerCase())! > 1 ? `${c.name} (${c.symbol})` : c.name;
-  const first = c.name.slice(0, 15).replace(/\s+\S*$/, '');
-  return [full, ...(x.symbols.get(s) === 1 && !x.names.has(s) ? [c.symbol] : full.length > 20 && c.symbol.length <= 10 ? [`${first} (${c.symbol})`] : [])];
+  shorts ??= index().rows.reduce((m, o) => m.set(short(o), (m.get(short(o)) ?? 0) + 1), new Map<string, number>());
+  return [full, ...(x.symbols.get(s) === 1 && !x.names.has(s) ? [c.symbol] : full.length > 20 && c.symbol.length <= 10 && shorts.get(short(c)) === 1 ? [short(c)] : [])];
 }
 /** The search title of a coin page, 20 to 60 characters, its own for each address: the coin, the reason, the feature and the place. */
 export function cryptoTitle(c: Coin, m: M, place: PlaceCtx | null): string {
@@ -130,7 +133,7 @@ export const cryptoH1 = (c: Coin, m: M, place: PlaceCtx | null): string => {
 };
 /** The search description, 70 to 160 characters. The first form that fits, so the coin, the reason, the feature and the place are never cut off. */
 export function cryptoDescription(c: Coin, m: M, place: PlaceCtx | null): string {
-  const tail = place ? ` in ${place.name}` : '', r = m.reason, f = m.feature, w = f ? `, with ${f.with}` : '';
+  const tail = place ? ` in ${place.names[0]}` : '', r = m.reason, f = m.feature, w = f ? `, with ${f.with}` : '';
   const forms = !r ? [`How to plan a PiggyBank card top-up if you hold ${c.name} (${c.symbol})${tail}: what to check, the steps, and where the sourced coin and fee pages are.`, `How to plan a PiggyBank card top-up if you hold ${c.name} (${c.symbol})${tail}.`]
     : [...[`${c.name} (${c.symbol})`, c.name].flatMap((n) => [2, 1, 0].map((k) => `${r.title} with ${n}${tail}${w}${k ? `: ${r.steps.slice(0, k).join(' and ')}` : ''}.`)), `${r.title} with ${c.name}${tail}${f ? `: ${f.short}` : ''}.`];
   const t = forms.find((x) => x.length <= 158) ?? `${forms.at(-1)!.slice(0, 157).replace(/\s+\S*$/, '')}.`;
