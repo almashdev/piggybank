@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { http, isSample, siteBase } from '../../session';
+import { http, isSample, pageHttp, siteBase } from '../../session';
 import { useAuth } from '../../auth';
 import { placeOf, sitePath } from '../../links';
 import { createPublicApi } from '../../publicApi';
@@ -11,7 +11,7 @@ import type { Shell } from '../../blocks';
 
 // What the public pages keep on the phone: the cookie choice (the site's pb_c), the visitor id (the site's pb_v, only after
 // Accept), and the chat key (the site's pb_chat). Neither is a secret about the person; the chat key is random from the server.
-export const pub = createPublicApi(http);
+export const pub = createPublicApi(http, pageHttp);
 const C = 'piggybank.consent', V = 'piggybank.vid', K = 'piggybank.chat';
 export type Choice = 'yes' | 'no';
 let choice: Choice | null | undefined = isSample ? 'no' : undefined;

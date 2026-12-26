@@ -77,6 +77,14 @@
         ],
         "NSPrivacyCollectedDataTypes": [
           {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeAudioData",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
+          {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
             "NSPrivacyCollectedDataTypeLinked": true,
             "NSPrivacyCollectedDataTypeTracking": false,
@@ -181,7 +189,6 @@
         "POST_NOTIFICATIONS"
       ],
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.READ_MEDIA_IMAGES",
@@ -488,8 +495,14 @@
         "expo-image-picker",
         {
           "photosPermission": "PiggyBank reads a photo or video only when you pick one, for a social post, a bug report or dispute evidence.",
-          "cameraPermission": "PiggyBank uses the camera only when you take a photo as dispute evidence.",
-          "microphonePermission": false
+          "cameraPermission": "PiggyBank uses the camera only when you take a photo as dispute evidence."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "PiggyBank uses the microphone when you press Speak instead of typing or Fill by voice.",
+          "enableBackgroundPlayback": false
         }
       ],
       "expo-document-picker",
