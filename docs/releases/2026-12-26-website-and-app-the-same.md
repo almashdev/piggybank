@@ -11,3 +11,6 @@ Investor update: Every page of the website was put beside the phone app for ever
 
 Change record: `docs/changes/2026-12-26-0128_right_person_right_count.md` (REQ-091).
 - Every reply goes code, the website's AI, an agent, then a person. Someone who writes again after our answer is seen.
+
+Guide: none, staff work the same way as before.
+What's new: none, no page of staff changed.
