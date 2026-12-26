@@ -4,7 +4,7 @@ import { hashPassword, passwordOk, verifyPassword } from '@/lib/auth/password';
 import { holderRecoveryCode } from '@/lib/auth/recovery';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
-import { whenUtc } from '@/lib/dates';
+import { whenToronto } from '@/lib/dates';
 import { hDo, type Holder } from './account';
 import { queueEmail } from './mail';
 
@@ -60,7 +60,7 @@ export async function startEmailChange(h: Holder, email: string, p: Proof): Prom
 export async function finishEmailChange(token: string): Promise<{ ok: boolean; waiting?: boolean }> {
   const stop = randomToken(32);
   const r = await call<{ ok: boolean; waiting?: boolean; at?: string; old?: string | null; new?: string }>('ch_email_change_finish', { p_token_hash: sha256hex(token), p_cancel_hash: sha256hex(stop) });
-  if (r.ok && r.waiting && r.old && r.new) await queueEmail('cardholder_email_hold', r.old, { to: r.new.replace(/^(.).*(@.*)$/, '$1***$2'), when: whenUtc(r.at), link: `${env.origin()}/account/email?stop=${stop}` });
+  if (r.ok && r.waiting && r.old && r.new) await queueEmail('cardholder_email_hold', r.old, { to: r.new.replace(/^(.).*(@.*)$/, '$1***$2'), when: `${whenToronto(r.at)}, Toronto time`, link: `${env.origin()}/account/email?stop=${stop}` });
   return r;
 }
 

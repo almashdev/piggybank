@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 
 // Pick a PDF on the phone and read it as base64 for an upload. The server checks the type from the bytes, so the name means nothing.
-async function b64(uri: string): Promise<string> {
+export async function b64(uri: string): Promise<string> {
   const blob = await (await fetch(uri)).blob();
   return new Promise((res, rej) => {
     const r = new FileReader();

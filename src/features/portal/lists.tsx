@@ -17,7 +17,7 @@ export const leads: DataListDef<Lead> = {
   list: 'leads', cap: 2000, rowKey: (l) => l.id,
   cols: [
     { label: 'Lead', text: who, sort: 'name', cell: (l) => <Link href={`/staff/leads/${l.id}`}>{who(l)}</Link> },
-    { label: 'Interest', text: (l) => l.score, sort: 'interest', cell: (l) => <><Badge status={l.level} />{l.why && <span className="why">{l.why}{l.last_signal_at ? `, ${waited(l.last_signal_at)} ago` : ''}</span>}</> },
+    { label: 'Interest', text: (l) => l.score, sort: 'interest', cell: (l) => <><Badge status={l.level} /> {l.score}{l.why && <span className="why">{l.why}{l.last_signal_at ? `, ${waited(l.last_signal_at)} ago` : ''}</span>}</> },
     { label: 'Status', text: (l) => l.status, sort: 'status', cell: (l) => <Badge status={l.status} /> },
     { label: 'From', text: (l) => `${l.source}${l.form ? ` (${l.form})` : ''}${l.is_test ? ', test' : ''}` },
     { label: 'Owner', text: (l) => l.owner, sort: 'owner', cell: (l) => l.owner ?? <Do name="lead_claim" path="/staff/leads" set={{ id: l.id }} submit="Claim" done="Yours." guide="lead-claim" /> },

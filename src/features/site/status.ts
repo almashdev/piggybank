@@ -1,4 +1,5 @@
 // The words and shapes of the status and transparency pages, shared by the website and the app.
+import { longDate } from '../../lib/dates.ts';
 export interface StatusData { at: string | null; overall: number; channel: string | null;
   components: Array<{ key: string; name: string; status: string; note: string | null; checked_at: string | null; uptime_90d: number | null; days: Array<{ d: string; ok: number }> }>;
   incidents: Array<{ id: string; component: string; title: string; impact: string; status: string; started_at: string; resolved_at: string | null; updates: Array<{ status: string; body: string; at: string }> }> }
@@ -12,9 +13,13 @@ export interface TransparencyData { fee_bps: number; fx: string; physical_usd: n
   incidents: Array<{ title: string; component: string; impact: string; started_at: string; resolved_at: string | null; minutes: number | null }>;
   terms: Array<{ at: string; told_at: string | null; what: string; old: string | null; new: string | null; coming: boolean }> }
 
-const TZ = 'America/Toronto';
 export const STATUS_WORD: Record<string, string> = { operational: 'Working', degraded: 'Slower than normal', partial_outage: 'Partly down', major_outage: 'Down', maintenance: 'Planned work', unknown: 'No recent check' };
-export const statusDate = (iso: string) => new Date(iso).toLocaleString('en-CA', { timeZone: TZ, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
+export { whenToronto as statusDate } from '../../lib/dates.ts';
+/** Under the bars, on the website and in the app. With no recent check the figure is history and says so: it is no news about now. */
+export const uptimeWords = (status: string, uptime: number | null, days: number): string => {
+  const over = `${uptime}% over ${days < 90 ? `${days} ${days === 1 ? 'day' : 'days'} measured` : '90 days'}`;
+  return status === 'unknown' ? `Before the checks stopped: ${over}` : over;
+};
 export const statusLead = (s: StatusData): string => {
   const unknown = s.components.filter((c) => c.status === 'unknown').length;
   if (s.overall > 1) return 'Something is down. Details and updates below.';
@@ -24,7 +29,6 @@ export const statusLead = (s: StatusData): string => {
 };
 export const usdCents = (c: number | null | undefined) => `$${(Number(c ?? 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const monthName = (m: string) => new Date(`${m.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { timeZone: TZ, month: 'short', day: 'numeric', year: 'numeric' });
 
 export const feeRows = (t: TransparencyData): Array<{ label: string; value: string; note?: string }> => [
   { label: 'Top-up', value: `${t.fee_bps / 100}% of each top-up, shown before you send`, note: 'Your wallet pays its own network fee' },
@@ -36,7 +40,7 @@ export const WALLETS_LATER = 'Our deposit wallet addresses are published here on
 export const ATTEST_WHAT = 'Each month we publish what we owe cardholders beside what is held for them, with the document and its fingerprint so you can check that it was not changed later.';
 export const ATTEST_NONE = 'None has been published yet. The first one appears here after the first full month with cards in use.';
 export const attestRows = (a: Attestation): Array<{ label: string; value: string; note?: string }> => [
-  { label: 'Month', value: monthName(a.month), note: `Made by ${a.by}, published ${day(a.published_at)}${a.note ? `. ${a.note}` : ''}` },
+  { label: 'Month', value: monthName(a.month), note: `Made by ${a.by}, published ${longDate(a.published_at)}${a.note ? `. ${a.note}` : ''}` },
   { label: 'Cardholder balances', value: usdCents(a.balances_cents) }, { label: 'Points owed', value: usdCents(a.points_cents) }, { label: 'Held for cardholders', value: usdCents(a.held_cents), note: a.held_cents >= a.balances_cents + a.points_cents ? 'Covers balances and points' : 'Does not cover balances and points in full' }];
 
 export const SECURITY_TEXT = 'PiggyBank never stores a full card number or security code: the card issuer holds them and shows them only in its own secure view. Online payment checks are on by default.';
@@ -49,5 +53,5 @@ const hours = (n: number | null) => (n === null ? 'None' : `${n} h`);
 export const monthRow = (m: TransparencyData['months'][number]): string[] => [monthName(m.month), String(m.restricted), hours(m.reply_hours), hours(m.decision_hours), String(m.disputes)];
 export const slaText = (x: TransparencyData['sla'][number]) => `${x.tier}: first answer promised within ${x.target_hours} hours, ${x.on_time_pct === null ? 'no cases yet' : `kept in ${x.on_time_pct}% of cases`}`;
 const lasted = (m: number) => (m < 1 ? 'less than a minute' : m === 1 ? '1 minute' : m < 90 ? `${m} minutes` : `${Math.round(m / 6) / 10} hours`);
-export const incidentText = (i: TransparencyData['incidents'][number]) => `${day(i.started_at)}: ${i.title} (${i.component}). ${i.resolved_at === null || i.minutes === null ? 'Still open' : `Fixed after ${lasted(i.minutes)}`}.`;
+export const incidentText = (i: TransparencyData['incidents'][number]) => `${longDate(i.started_at)}: ${i.title} (${i.component}). ${i.resolved_at === null || i.minutes === null ? 'Still open' : `Fixed after ${lasted(i.minutes)}`}.`;
 export const changeText = (c: { what: string; old: string | null; new: string | null; coming: boolean }) => `${c.what.replace(/\.$/, '')}${c.old && c.new ? `, from ${c.old} to ${c.new}` : ''}${c.coming ? ' (coming)' : ''}`;

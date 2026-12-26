@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-same', date: '2026-12-26', summary: 'The phone app and the website now show and do the same.',
+    items: [
+      'Today in the app is the real work list, and its Inbox holds every channel with Send and next.',
+      'Your to-dos and their number are your own: what only an Admin can do is no longer on the list of Support.',
+      'Times on the website are Toronto time, as in the app.',
+      'Admins: books, profit, licensing, documents to sign, saved replies and the bot settings are in the app too.'
+    ] },
   { release: 'p2026-12-26-agents-answer', date: '2026-12-26', summary: 'Everybody who writes gets a word at once, also when a person must answer.',
     items: [
       'When an agent gives a conversation to you, the person has already heard that we have the message and that a person replies.',
@@ -139,6 +146,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2026-12-26-same': ['staff#getting-started', 'staff#inbox', 'admin#getting-started', 'growth#getting-started'],
   'p2026-12-26-agents-answer': ['staff#agents', 'admin#agents'],
   'p2026-12-26-photos': ['staff#inbox', 'staff#cardholders', 'growth#social'],
   'p2026-12-26-waiting': ['staff#inbox', 'staff#leads', 'staff#cardholders', 'admin#health'],

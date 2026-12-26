@@ -8,6 +8,7 @@ import type { Answer } from '@almash/kit/native-app/api-core';
 import { PRESETS, day, label, made, pinOk, today, usd, type CardJson, type Cards } from '../../account';
 import { DateField, PickField } from '../../ui/pickers';
 import { CardFace, Choice, Hint, Page, PinField, Safety, Section, SwitchLine, useRun } from './parts';
+import { cardWord } from '../../words';
 import { LockForm, WillItWork } from './CardTools';
 
 // Cards: freeze and unfreeze, activate, limits, where the card works, blocked shops and kinds of shop, the lock to one shop, name
@@ -82,9 +83,9 @@ function One({ c, d, reload, first }: { c: CardJson; d: Cards; reload: () => Pro
   const WHERE: Array<[keyof typeof ctl, string]> = [['online', 'Online'], ['in_store', 'In store'], ['contactless', 'Contactless'], ['atm', 'ATM'], ['foreign', 'Shops outside the US']];
   return (
     <Card>
-      <CardFace c={c} />
+      <CardFace c={{ ...c, ship: ship?.status }} />
       <H2>{c.label}</H2>
-      <Hint>{`${label(c.kind)} card · ${c.status === 'pending_ship' ? 'Being made and sent' : label(c.status)}${by}${c.lock_on ? ` · ${c.lock_merchant ? `Only works at ${c.lock_merchant}` : 'Locks to its first shop'}${c.lock_until ? ` until ${day(c.lock_until)}` : ''}` : ''}`}</Hint>
+      <Hint>{`${label(c.kind)} card · ${cardWord(c.status, ship?.status)}${by}${c.lock_on ? ` · ${c.lock_merchant ? `Only works at ${c.lock_merchant}` : 'Locks to its first shop'}${c.lock_until ? ` until ${day(c.lock_until)}` : ''}` : ''}`}</Hint>
       <Hint>Spent today {usd(c.spent_today)} · this month {usd(c.spent_month)}</Hint>
       {c.status === 'active' ? <Button title="Freeze" kind="quiet" busy={busy} onPress={() => run(() => acct.act('card_freeze', { card: c.id }))} /> : null}
       {c.status === 'frozen' && ['user', 'lost'].includes(c.frozen_by ?? '') ? <><PinField value={pin} onChange={setPin} label="PIN (needed to unfreeze)" /><Button title="Unfreeze" busy={busy} disabled={!pinOk(pin)} onPress={() => pinRun(() => acct.act('card_unfreeze', { card: c.id, pin }))} /></> : null}

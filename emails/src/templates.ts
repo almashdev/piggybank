@@ -124,7 +124,7 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
   }),
   staff_daily_digest: (x) => ({
     category: 'staff', subject: 'PiggyBank today: what is open', preheader: `${v(x, 'todos', '0')} to-dos, ${v(x, 'support', '0')} cardholders waiting.`,
-    blocks: [{ h: 'What is open today' }, { rows: [['To-dos', v(x, 'todos', '0')], ['Leads without an owner', v(x, 'leads', '0')], ['Cardholders waiting for a reply', v(x, 'support', '0')], ['Concierge requests without a price', v(x, 'requests', '0')]] },
+    blocks: [{ h: 'What is open today' }, { rows: [['To-dos', v(x, 'todos', '0')], ['Leads without an owner', v(x, 'leads', '0')], ['Cardholders waiting for a reply', v(x, 'support', '0')], ...(v(x, 'requests') ? [['Concierge requests without a price', v(x, 'requests')] as [string, string]] : [])] },
       ...(v(x, 'items') ? [{ p: 'Waiting longest:' }, { list: lines(v(x, 'items')) }] : []),
       { button: { label: 'Open the portal', href: '/staff' } }]
   }),

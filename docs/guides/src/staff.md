@@ -14,6 +14,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 2. Each row has its action: **Reply**, **Claim**, **Done** or **Open**. Work from the top.
 3. Open **To do** for your own tasks. Press **Done** when one is finished or **Tomorrow** to move it. Tick several rows to finish them together. The same fault makes one To do, and it opens again if the fault comes back.
 4. Read this guide, then pass your path in the **Academy**.
+5. In the phone app **Today** is the same list, with the counts behind **Numbers**. Times are Toronto time, on the website and in the app.
 
 | Menu item | What it is for |
 | --- | --- |
@@ -26,7 +27,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 | **Reviews** | Reviews waiting to be published |
 | **Search** | Find a person, a chat or a lead |
 | **Live now** | Who is on the site this minute |
-| **Visitors** | The live map: who is on the site now and this week, with new leads |
+| **Visitors** | The live map: who is on the site now and this week, with new leads and the countries |
 | **Data checks** | Records with something missing or wrong |
 | **Physical cards** | Card orders and where they are |
 | **Social** | Posts and their approval |
@@ -44,7 +45,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 1. Open **Inbox**. **Waiting** shows everyone who waits for an answer. **Mine** shows the ones you answer. **All** shows the answered ones too. Pick a channel above the list if you want only that one.
 2. Open a conversation. The messages are in the middle, and who the person is stands beside them (below them on a small screen).
 3. Pick from **Saved replies** or write your own. Read it before you send. What you type is kept on this device until you send it.
-4. Press the send button, or **Send and next** to open the next person who waits.
+4. Press the send button, or **Send and next** to open the next person who waits. The phone app has the same Inbox: choose the channel with the button above the list.
 5. When a chat is answered, press **Close chat**. A new message opens it again, or press **Reopen**.
 6. Photos and PDF files people send are in the conversation: open them there, on the website or in the app. Card numbers people type are hidden before you see the chat.
 7. Spam or abuse in Telegram: press **Block this chat**.

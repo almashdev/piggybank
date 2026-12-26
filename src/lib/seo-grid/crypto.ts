@@ -202,3 +202,5 @@ export function findCoins(q: string, n = 8): Coin[] {
   const score = (c: Coin): number => { const s = c.symbol.toLowerCase(), m = c.name.toLowerCase(), base = m === w || s === w ? 100 : m.startsWith(w) || s.startsWith(w) ? 50 : m.includes(w) ? 20 : 0; return base && base + (MAJOR.includes(c.slug) ? 40 : 0); };
   return index().rows.map((c) => [score(c), c] as const).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0] || a[1].name.length - b[1].name.length || (a[1].slug < b[1].slug ? -1 : 1)).slice(0, n).map(([, c]) => c);
 }
+/** The coin finder's answer, for the website and the app: names, symbols and pages. */
+export const coinHits = (q: string | null) => findCoins((q ?? '').slice(0, 40)).map((c) => ({ name: c.name, symbol: c.symbol, path: `/crypto/${c.slug}` }));

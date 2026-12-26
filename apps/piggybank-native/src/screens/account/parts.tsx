@@ -1,19 +1,20 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode-generator';
 import Svg, { Path } from 'react-native-svg';
-import { LinearGradient } from 'expo-linear-gradient';
+import { CardArt, Frost, cardInk } from '../../ui/CardArt';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import { Animated, StyleSheet, Switch, Text, View } from 'react-native';
+import { Switch, Text, View } from 'react-native';
 import { PullActionsList } from '../../ui/PullActions';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import type { Answer } from '@almash/kit/native-app/api-core';
-import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Pressy, Reveal, Said, Screen, Skeleton, success } from '../../ui/ui';
+import { Button, Card, Empty, Field, H1, H2, Note, P, Pressy, Reveal, Said, Screen, Skeleton, success } from '../../ui/ui';
 import { FIXED_TEXT, radius, space, type, useTheme } from '../../ui/theme';
 import { Saved, useFocused, useLoad } from '../../load';
 import { Chip, ActionBar } from '../../ui/PullActions';
 import { Icon } from '../../icons';
-import { share, label, pinOk, type CardJson, type ProofNeed } from '../../account';
+import { share, label, made, pinOk, type CardJson, type ProofNeed } from '../../account';
+import { cardWord } from '../../words';
 
 /** A screen that loads one answer: skeleton, the error with a retry, and pull down to refresh or open the action tray. */
 export function Page<T>({ title, load, deps, actions, onAction, keep, stamp, none, children }: { none?: ReactNode; title: string; load: () => Promise<Answer<T>>; deps?: unknown[]; actions?: PullAction[]; onAction?: (id: string) => void; keep?: string; stamp?: boolean; children: (d: T, reload: () => Promise<void>) => ReactNode }) {
@@ -36,6 +37,15 @@ export function Kv({ rows, total }: { rows: Array<[string, ReactNode]>; total?: 
   const { c } = useTheme();
   return <View style={{ gap: space.s }}>{rows.map(([k, v], i) => { const last = total && i === rows.length - 1; return <View key={k} accessible style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.l, rowGap: 1, borderTopWidth: last ? 1 : 0, borderColor: c.line, paddingTop: last ? space.s : 0 }}><Text style={{ color: c.text2, fontSize: 14, lineHeight: 22 }}>{k}</Text><Text style={{ flexShrink: 1, color: c.text, fontSize: last ? type.h3 : type.body, lineHeight: 22, fontWeight: last ? '800' : '500' }}>{v}</Text></View>; })}</View>;
 }
+/** Where something stands, in named steps: the steps up to `at` are filled. `track`: something on its way, done in green and the step it is in now in yellow. */
+export function Steps({ names, at: n, track }: { names: string[]; at: number; track?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <View accessible accessibilityLabel={track && n > 1 ? `${names.slice(0, n - 1).join(', ')}: done. Now: ${names[n - 1]}` : `Step ${n} of ${names.length}: ${names[n - 1]}`} style={{ flexDirection: 'row', gap: space.s }}>
+      {names.map((t, i) => <View key={t} style={{ flex: 1, gap: 4 }}><View style={{ height: 5, borderRadius: 3, backgroundColor: i >= n ? c.surface : !track ? c.ink : i === n - 1 && n > 1 ? c.warn : c.ok }} /><Text style={{ color: i < n ? c.text : c.text2, fontSize: type.small, fontWeight: i === n - 1 ? '800' : '500' }}>{t}</Text></View>)}
+    </View>
+  );
+}
 export function Hint({ children }: { children: ReactNode }) { return <P quiet>{children}</P>; }
 export function Bar({ value, max, text }: { value: number; max: number; text: string }) {
   const { c } = useTheme();
@@ -43,25 +53,23 @@ export function Bar({ value, max, text }: { value: number; max: number; text: st
     <View style={{ height: 8, borderRadius: 4, backgroundColor: c.surface, overflow: 'hidden' }}><View style={{ height: 8, width: `${share(value, max)}%`, backgroundColor: c.accent }} /></View>
     <Text style={{ color: c.text2, fontSize: type.small }}>{text}</Text></View>;
 }
-/** The card as the site draws it (the width limit sits on the box around it: on the same box it breaks the shape): the gold chip, the masked number only, and a frost that sweeps over it when it is frozen. */
-export function CardFace({ c: k, width }: { c: Pick<CardJson, 'design' | 'colour' | 'nickname' | 'last4' | 'exp' | 'status' | 'kind' | 'vault_number'> & Partial<Pick<CardJson, 'lock_on' | 'lock_merchant'>>; width?: number }) {
-  // the site's .cardface gradients (src/app/globals.css), as hex: 135 degrees, from the top left to the bottom right
-  const stops: [string, string, ...string[]] = k.design === 'vault' ? ['#303338', '#13161B', '#303338'] : ({ pink: ['#F85AB0', '#AD36A7'], black: ['#111116', '#25222C'], grey: ['#85858C', '#54555B'], white: ['#F5F5F8', '#F5F5F8'] } as Record<string, [string, string]>)[k.colour] ?? ['#111116', '#25222C'];
-  const fg = k.colour === 'white' && k.design !== 'vault' ? '#111116' : '#FFFFFF';
-  const { c, reduce } = useTheme();
-  const veil = k.status === 'frozen' ? 'Frozen' : k.status === 'pending_ship' || (k.status === 'pending_issue' && k.kind === 'physical') ? 'On its way to you' : k.status === 'pending_issue' ? 'Being made' : null;
-  const v = useRef(new Animated.Value(veil ? 1 : 0)).current;
-  useEffect(() => { if (reduce) v.setValue(veil ? 1 : 0); else Animated.timing(v, { toValue: veil ? 1 : 0, duration: 520, useNativeDriver: true }).start(); }, [veil, reduce, v]);
-  const t = { color: fg, fontSize: 14 } as const, fix = { maxFontSizeMultiplier: FIXED_TEXT, numberOfLines: 1 };
+/** The card as the site draws it (ui/CardArt), with what is on this one: the last four digits only, its name, its state (the width limit sits on
+ *  the box around it: on the same box it breaks the shape). */
+export function CardFace({ c: k, width }: { c: Pick<CardJson, 'design' | 'colour' | 'nickname' | 'last4' | 'exp' | 'status' | 'kind' | 'vault_number'> & Partial<Pick<CardJson, 'lock_on' | 'lock_merchant'>> & { ship?: string }; width?: number }) {
+  const art = k.design === 'vault' ? 'vault' : ({ pink: 'piglet', grey: 'grey', white: 'white' } as Record<string, string>)[k.colour] ?? 'truffle';
+  const { reduce } = useTheme();
+  const veil = k.status === 'frozen' ? 'Frozen' : !made(k.status) ? cardWord(k.status, k.ship) : null;
+  const t = { color: cardInk(art), fontSize: 14, fontWeight: '600' } as const, fix = { maxFontSizeMultiplier: FIXED_TEXT, numberOfLines: 1 };
   return (
-    <View style={{ width: width ?? '100%', maxWidth: 380, alignSelf: 'center' }}><LinearGradient colors={stops} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} accessible accessibilityLabel={`${k.nickname}, ${k.kind} card ending ${k.last4 ?? 'not made yet'}, ${veil ?? label(k.status)}`} style={{ width: '100%', aspectRatio: 1.586, borderRadius: radius.outer, borderWidth: 1, borderColor: c.line, padding: space.l, justifyContent: 'space-between', overflow: 'hidden' }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}><Text {...fix} style={{ ...t, fontWeight: '800', fontSize: 17 }}>PiggyBank</Text><Text {...fix} style={t}>{k.vault_number ? `No. ${String(k.vault_number).padStart(3, '0')}` : k.lock_on ? (k.lock_merchant ? 'One shop' : 'Locks to first shop') : label(k.kind)}</Text></View>
-      <LinearGradient colors={['#E8CD7A', '#BE9640']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: 40, height: 30, borderRadius: 7 }} />
-      <Text {...fix} adjustsFontSizeToFit style={{ color: fg, fontSize: 20, letterSpacing: 2, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{`•••• •••• •••• ${k.last4 ?? '••••'}`}</Text>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.s }}><Text {...fix} style={{ ...t, flexShrink: 1 }}>{k.nickname}</Text><Text {...fix} style={t}>{k.exp ?? ''}</Text></View>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: v, backgroundColor: 'rgba(24,38,62,0.78)', alignItems: 'center', justifyContent: 'center', gap: 6, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [-60, 0] }) }] }]}>
-        {veil === 'Frozen' ? <Icon name="snow" size={34} color="#DCEBFF" /> : null}<Text maxFontSizeMultiplier={FIXED_TEXT} style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '800', letterSpacing: 1 }}>{veil ?? ''}</Text></Animated.View>
-    </LinearGradient></View>
+    <View accessible accessibilityLabel={`${k.nickname}, ${k.kind} card ending ${k.last4 ?? 'not made yet'}, ${veil ?? cardWord(k.status)}`} style={{ width: width ?? '100%', maxWidth: 380, alignSelf: 'center' }}>
+      <CardArt tier={art} quiet>
+        <View style={{ flex: 1, justifyContent: 'flex-end', gap: 2, paddingHorizontal: '7%', paddingBottom: '4.5%' }}>
+          <Text {...fix} style={{ ...t, fontSize: 20, letterSpacing: 2, fontVariant: ['tabular-nums'] }}>{`•••• ${k.last4 ?? '••••'}`}</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.m }}><Text {...fix} style={{ ...t, flexShrink: 1 }}>{k.nickname}</Text><Text {...fix} style={t}>{[k.vault_number ? `No. ${String(k.vault_number).padStart(3, '0')}` : k.lock_on ? (k.lock_merchant ? 'One shop' : 'Locks to first shop') : label(k.kind), k.exp].filter(Boolean).join('  ')}</Text></View>
+        </View>
+        <Frost word={veil} reduce={reduce} />
+      </CardArt>
+    </View>
   );
 }
 export const firm = () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); };
@@ -71,9 +79,6 @@ export function Choice<V extends string>({ value, options, onChange }: { value: 
 }
 export const PinField = (p: { value: string; onChange: (v: string) => void; label?: string }) =>
   <Field label={p.label ?? 'Your 6-digit PIN'} value={p.value} onChangeText={(t) => p.onChange(t.replace(/\D/g, '').slice(0, 6))} secureTextEntry keyboardType="number-pad" maxLength={6} autoComplete="off" textContentType="none" importantForAutofill="no" />;
-export function Status({ s }: { s: string }) {
-  return <Badge kind={s === 'declined' || s === 'failed' ? 'bad' : s === 'settled' || s === 'active' || s === 'paid' || s === 'done' ? 'ok' : s === 'pending' || s === 'frozen' ? 'warn' : 'accent'}>{label(s)}</Badge>;
-}
 export function Bubble({ out, body, meta, children }: { out: boolean; body: string; meta: string; children?: ReactNode }) {
   const { c } = useTheme();
   return <Reveal><View style={{ alignSelf: out ? 'flex-start' : 'flex-end', maxWidth: '88%', backgroundColor: out ? c.surface : c.card, borderColor: c.line, borderWidth: 1, borderRadius: 14, padding: space.m, gap: 2 }}><Text style={{ color: c.text, fontSize: type.body }}>{body}</Text>{children}<Text style={{ color: c.text2, fontSize: type.small }}>{meta}</Text></View></Reveal>;

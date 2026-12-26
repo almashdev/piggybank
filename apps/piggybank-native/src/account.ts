@@ -1,6 +1,7 @@
 // The customer portal client and its pure helpers (no React Native import, so node --test runs it). Server contract:
 // src/server/mobile-account.ts in the site. Every read and write is the one the site's account page makes.
 import type { Answer } from '@almash/kit/native-app/api-core';
+import { PAY_WORD } from './words.ts';
 
 type Client = { post: <T>(path: string, body?: unknown) => Promise<Answer<T>> };
 export type Said = { say: string };
@@ -15,6 +16,8 @@ export const pts = (n: number | string | null | undefined): string => String(Mat
 export const pct = (bps: number): string => `${Number((bps / 100).toFixed(2))}%`;
 const T = 'America/Toronto';
 export const day = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: T, month: 'short', day: 'numeric', year: 'numeric' }) : '');
+/** "December 26, 2026", as the site writes a day (src/lib/dates.ts there). */
+export const longDay = (iso: string | null | undefined): string => (iso ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00Z` : iso).toLocaleDateString('en-US', { timeZone: T, month: 'long', day: 'numeric', year: 'numeric' }) : '');
 export const at = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: T, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '');
 export const label = (s: string | null | undefined): string => (s ? s.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : '');
 export const future = (iso: string | null | undefined, now = Date.now()): boolean => !!iso && Date.parse(iso) > now;
@@ -41,7 +44,7 @@ export interface TxJson { id: string; at: string; settled_at: string | null; kin
   dispute: { id: string; status: string } | null; dispute_until: string | null }
 export interface Home { balance_cents: number; pending_cents: number; points_available: number; points_pending: number; points_value_cents: number; points_min: number; tier: string; tier_name: string; tier_rate: number;
   spend_90d_cents: number; next_tier: string | null; next_tier_name: string | null; next_tier_cents: number | null; grace_until: string | null; cards: CardJson[]; recent: TxJson[]; open_cases: number;
-  restricted: boolean; pause_until: string | null; pin_set: boolean; recovery_left: number; email: string | null; telegram: boolean; fee_bps: number;
+  restricted: boolean; pause_until: string | null; pin_set: boolean; recovery_left: number; email: string | null; telegram: boolean; fee_bps: number; funded?: boolean;
   threeds: Array<{ id: string; merchant: string; cents: number; expires_at: string }>; deposit: { amount: string; confirmations: number; needed: number; status: string } | null }
 export interface Cards { cards: CardJson[]; tier: { name: string; virtual_max: number; disposable: boolean; tx_usd: number; day_usd: number; month_usd: number }; pause_until: string | null; physical_usd: number;
   restricted: boolean; wallet_notify: boolean; wallets_on: boolean; categories: string[]; pin_set: boolean; shipments: Record<string, { status: string; tracking: string | null }> }
@@ -52,7 +55,7 @@ export interface Check { works?: boolean; say?: string; action?: string }
 export interface Txs { total: number; rows: TxJson[]; categories: string[] }
 export interface Asset { id: string; symbol: string; network: string; network_label: string; decimals: number; min: string; confirmations: number; eta: string; maintenance: string | null }
 export interface Quote { id: string; asset: string; symbol: string; network: string; mode: string; purpose: string; send: string; rate: string; rate_source: string; gross_cents: number; fee_bps: number; fee_cents: number; net_cents: number; expires_at: string; status: string; address: string | null; warning: string }
-export interface Dep { id: string; symbol: string; network: string; amount: string; confirmations: number; needed: number; status: string; net_cents: number | null; fee_cents: number | null; at: string; eta: string }
+export interface Dep { id: string; asset: string; symbol: string; network: string; amount: string; confirmations: number; needed: number; status: string; net_cents: number | null; fee_cents: number | null; at: string; eta: string }
 export interface Funding { fee_bps: number; lock_min: number; assets: Asset[]; quotes: Quote[]; deposits: Dep[] }
 export interface Rewards { available: number; pending: number; value_cents: number; min: number; point_cents: number; concierge_x: number; merch_x: number; hold: string | null; unlock_days: number; rate: number;
   lots: Array<{ id: number; source: string; pts: number; state: string; available_at: string | null; at: string; merchant: string | null }>; moves: Array<{ delta: number; kind: string; at: string; note: string | null }>;
@@ -72,8 +75,10 @@ export interface Offer { id: string; title: string; summary: string; business: s
 export interface Req { id: string; status: string; created_at: string; note: string | null; category: string | null; date_from: string | null; date_to: string | null; budget: string | null; offer_id: string; paid_from: string | null; paid_cents: number | null; paid_points: number | null; offer: string; business: string; amount: string | null; token: string | null; network: string | null; pay_amount: string | null; address: string | null; expires_at: string | null; confirmations: number | null; who: string | null;
   price: string | null; discount: string | null; promo_code: string | null; tax_label: string | null; tax_rate: string | null; tax_amount: string | null; tax_included: boolean | null; invoice_id: string | null; reviewed: boolean }
 export interface Concierge { offers: Offer[]; mine: Req[]; on: boolean; mode: string; reviews_on: boolean }
-export interface Business { home: { businesses: Array<{ id: string; slug: string; name: string }>; offers: Array<{ id: string; business_id: string; title: string; summary: string; active: boolean }>; requests: Req[]; routes: string[] };
-  invoices: Array<{ id: string; number: string; issued_at: string; buyer: string; description: string; total: string; token: string }> }
+export interface Business { home: { businesses: Array<{ id: string; slug: string; name: string }>; offers: Array<{ id: string; business_id: string; title: string; summary: string; active: boolean }>; requests: Array<Req & { details?: string }>; routes: string[] };
+  invoices: Array<{ id: string; number: string; issued_at: string; buyer: string | null; description: string; total: string; token: string }>;
+  /** Worked out by the site; an older one does not send it. */
+  sales?: Array<{ month: string; label: string; orders: number; totals: string }> }
 /** A deletion that was asked for: the day it happens and what is in the way. due_at is null while nobody asked. */
 export interface DeleteState { asked_at: string | null; due_at: string | null; days: number; blockers: string[]; points: number }
 export interface Invoice { id: string; number: string; issued_at: string; seller: string; legal_entity: string | null; buyer: string | null; refunded_at?: string | null; description: string; price: string; discount: string; promo_code: string | null;
@@ -99,7 +104,7 @@ export function createAccount(c: Client) {
   return {
     home: () => get<Home>('home'), dataChecks: () => get<DataChecks>('data_checks'), cards: () => get<Cards>('cards'), funding: () => get<Funding>('funding'), spend: (month = '') => get<Spend>('spend', month ? { month: `${month}-01` } : {}), subscriptions: () => get<Subs>('subscriptions'), thread: () => get<Thread>('thread'), sessions: () => get<Sess[]>('sessions_list'),
     since: async () => { const r = await get<{ since: string }>('statement'); return r.ok ? r.data.since : null; }, willItWork: (p: { card: string; amount: string; category: string; channel: string }) => get<Check>('will_it_work', p),
-    txs: (p: { q?: string; status?: string; category?: string; from?: string; to?: string; page?: number }) => get<Txs>('txs', { q: p.q ?? '', status: p.status ?? '', category: p.category ?? '', from: p.from ?? '', to: p.to ?? '', limit: 50, offset: (Math.max(p.page ?? 1, 1) - 1) * 50 }),
+    txs: (p: { q?: string; status?: string; category?: string; card?: string; from?: string; to?: string; page?: number }) => get<Txs>('txs', { q: p.q ?? '', status: p.status ?? '', category: p.category ?? '', from: p.from ?? '', to: p.to ?? '', ...(p.card ? { card: p.card } : {}), limit: 50, offset: (Math.max(p.page ?? 1, 1) - 1) * 50 }),
     tx: (id: string) => get<TxJson | null>('tx', { tx: id }), rewards: () => get<Rewards>('rewards'), tier: () => get<Tier>('tier'), referral: () => c.post<{ d: Refer; b: Board; link: string }>('/account/referral', {}),
     security: () => get<Security>('security'), cases: () => get<Case[]>('cases'), disputes: () => get<Disp[]>('disputes'), evidence: (id: string) => get<Ev[]>('dispute_evidence', { id }), physical: () => get<Physical>('physical'),
     act,
@@ -121,6 +126,7 @@ export function createAccount(c: Client) {
     concierge: () => c.post<Concierge>('/account/concierge', {}),
     conciergeAct: (b: Record<string, unknown>) => c.post<Said>('/account/concierge/act', b),
     business: () => c.post<Business>('/account/business', {}),
+    businessInvoice: (id: string) => c.post<File64>('/account/business/invoice', { id }),
     businessAct: (b: Record<string, unknown>) => c.post<Said>('/account/business/act', b),
     invoice: (id: string) => c.post<Invoice>('/account/invoice', { id }),
     settings: () => c.post<SignInSettings>('/account/settings', {}),
@@ -156,13 +162,33 @@ export function fromBase64(s: string): Uint8Array {
   return out.subarray(0, n);
 }
 
+/** The filters a link to Payments carries, read as the site reads them: a value the database cannot read is left out. */
+export function txFilter(link: string): Record<string, string> {
+  const q = new URLSearchParams(link.split('#')[0]!.split('?')[1] ?? ''), out: Record<string, string> = {};
+  for (const k of ['q', 'status', 'category', 'from', 'to', 'card']) {
+    const v = (q.get(k) ?? '').trim().slice(0, 80);
+    if (v && !((k === 'from' || k === 'to') && !/^20\d{2}-\d{2}-\d{2}$/.test(v)) && !(k === 'card' && !/^[0-9a-f-]{36}$/.test(v))) out[k] = v;
+  }
+  return out;
+}
+// The colours of the kinds of shop: the five biggest and "Everything else", as the site's src/features/card/share.ts (a test keeps them equal).
+const COLOURS = ['#e0368a', '#c98500', '#3987e5', '#199e70', '#9085e9'], REST = '#6b6880';
+export function kinds(cats: Spend['categories']): Array<{ name: string; cents: number; before: number; colour: string }> {
+  const big = cats.slice(0, cats.length === 6 ? 6 : 5), rest = cats.slice(big.length);
+  const parts = big.map((c, i) => ({ name: c.category, cents: c.cents, before: c.previous_cents, colour: COLOURS[i] ?? REST }));
+  if (rest.length) parts.push({ name: 'Everything else', cents: rest.reduce((a, c) => a + c.cents, 0), before: rest.reduce((a, c) => a + c.previous_cents, 0), colour: REST });
+  return parts;
+}
+
 /** The native screen for a site link in an update ("/account/cases"), or null when the link has no screen of its own. */
 export function screenFor(link: string): { name: string; params: Record<string, string> } | null {
   const p = link.split(/[?#]/)[0]!.replace(/\/$/, '');
-  const fixed: Record<string, string> = { '/account/cards': 'AccountCards', '/account/cards/physical': 'AccountCardsPhysical', '/account/topup': 'AccountTopup', '/account/transactions': 'AccountTransactions', '/account/rewards': 'AccountRewards', '/account/tier': 'AccountTier',
+  const fixed: Record<string, string> = { '/account/cards': 'AccountCards', '/account/cards/physical': 'AccountCardsPhysical', '/account/topup': 'AccountTopup', '/account/rewards': 'AccountRewards', '/account/tier': 'AccountTier',
     '/account/referral': 'AccountReferral', '/account/cases': 'AccountCases', '/account/security': 'AccountSecurity', '/account/settings': 'Settings', '/account/delete': 'AccountDelete', '/account/spending': 'AccountSpending', '/account/subscriptions': 'AccountSubscriptions', '/account/security/pin': 'AccountPinReset', '/account/concierge': 'AccountConcierge', '/account/business': 'AccountBusiness', '/account/updates': 'Updates', '/account/support': 'Support' };
   if (p === '/account/topup' && /[?&](purpose|for)=(tier_[a-z]+)/.test(link)) return { name: 'AccountTopup', params: { purpose: /[?&](?:purpose|for)=(tier_[a-z]+)/.exec(link)![1]! } };
   const pin = /^\/account\/security\/pin$/.test(p) ? /[?&]t=([A-Za-z0-9_-]{20,80})(?:[&#]|$)/.exec(link) : null; if (pin) return { name: 'AccountPinReset', params: { t: pin[1]! } };
+  if (p === '/account/transactions') return { name: 'AccountTransactions', params: txFilter(link) };
+  const m = p === '/account/spending' ? /[?&]month=(20\d{2}-(?:0[1-9]|1[0-2]))(?:[&#]|$)/.exec(link) : null; if (m) return { name: 'AccountSpending', params: { month: m[1]! } };
   if (fixed[p]) return { name: fixed[p]!, params: {} };
   const t = /^\/account\/transactions\/([0-9a-f-]{36})$/.exec(p); if (t) return { name: 'AccountTransactionsItem', params: { id: t[1]! } };
   const r = /^\/account\/cards\/([0-9a-f-]{36})\/reveal$/.exec(p); if (r) return { name: 'AccountCardsItemReveal', params: { id: r[1]! } };
@@ -188,9 +214,9 @@ export function byDay<T extends { at: string }>(rows: T[]): Array<{ day: string;
 }
 /** What a payment's state says beside its amount. A declined payment took no money, so it is never written like one that did. */
 export const txState = (t: Pick<TxJson, 'status' | 'refunded_cents'>): { text: string; tone?: 'ok' | 'bad' | 'warn' } =>
-  t.status === 'declined' ? { text: 'Declined', tone: 'bad' } : t.status === 'pending' ? { text: 'Pending', tone: 'warn' } : t.status === 'reversed' ? { text: 'Released' } : t.refunded_cents > 0 ? { text: 'Refunded', tone: 'ok' } : { text: label(t.status) };
+  t.status === 'declined' ? { text: PAY_WORD.declined!, tone: 'bad' } : t.status === 'pending' ? { text: PAY_WORD.pending!, tone: 'warn' } : t.status === 'settled' && t.refunded_cents > 0 ? { text: PAY_WORD.refunded!, tone: 'ok' } : { text: PAY_WORD[t.status] ?? label(t.status) };
 /** The card exists and can be used: not one still being made or still in the post. */
-export const made = (status: string): boolean => status !== 'pending_issue' && status !== 'pending_ship';
+export const made = (status: string): boolean => !['pending_issue', 'pending_ship', 'shipped'].includes(status);
 /** "1 point per dollar" or "1.5 points per dollar". */
 export const perDollar = (n: number | string): string => `${n} ${Number(n) === 1 ? 'point' : 'points'} per dollar`;
 /** The time of a saved copy, in the phone's own time: "14:05", or the day too when it is older. */

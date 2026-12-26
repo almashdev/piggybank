@@ -1,3 +1,4 @@
+import { deskScreen, type Channel } from './desk.ts';
 // Pure helpers for the team screens: dates, words and the values a form sends to the door.
 const T = 'America/Toronto';
 /** The site's date style (Toronto time, 24 hour clock). */
@@ -30,6 +31,16 @@ export const stars = (n: number): string => '★'.repeat(Math.max(0, Math.min(5,
 /** Where an agent stands: the first thing that is missing, in the order an Admin fixes it (the site's words). */
 export const agentState = (r: { enabled: boolean; has_key: boolean; academy: { sections: number; passed: number; trained: boolean } }): string =>
   !r.has_key ? 'Off: its key is not made yet' : !r.academy.trained ? (r.enabled ? 'Paused: it must pass its academy again' : `Off: ${r.academy.passed} of ${r.academy.sections} academy sections passed`) : r.enabled ? 'On' : 'Off: ready to switch on';
+/** A saved reply put under what was typed, with the first name and the case number filled in (the site's reply box does the same). */
+export const fillReply = (typed: string, body: string, v: { name?: string; case?: string }): string => `${typed ? `${typed}\n\n` : ''}${body.replace(/\{name\}/g, () => v.name || '{name}').replace(/\{case\}/g, () => v.case || '{case}')}`;
+export const hasGap = (s: string): boolean => /\{(name|case)\}/.test(s);
+/** The first name for a greeting; "there" when only an address or a made-up name is known. */
+export const firstName = (n: string | null | undefined): string => { const w = (n ?? '').trim(); return !w || w.includes('@') || /^(Telegram|Website) /.test(w) ? 'there' : w.split(/\s+/)[0]!; };
+/** A moment as a date field holds it, in Toronto time: 2026-12-24T09:30. */
+export function torontoStamp(at: string | number | Date): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: T, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(at)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour === '24' ? '00' : p.hour}:${p.minute}`;
+}
 export type Fld = { name: string; kind?: 'text' | 'long' | 'number' | 'date' | 'select' | 'bool' | 'datetime' | 'url' | 'decimal'; required?: boolean; min?: number; max?: number };
 /**
  * Turn what a person typed into door arguments, the way the site's act() does (numbers as numbers, booleans as
@@ -57,21 +68,20 @@ export function routeFor(url: string | null | undefined): { name: string; params
   const seg = m[1]!.split('/').filter(Boolean);
   const q = Object.fromEntries(new URLSearchParams(m[2] ?? '')) as Record<string, string>;
   if (seg[0] !== 'staff' || seg.length < 2) return null;
-  const pages: Record<string, string> = { todos: 'StaffTodos', agents: 'StaffAgents', unanswered: 'StaffUnanswered', inbox: 'StaffInbox', chat: 'StaffChat', leads: 'StaffLeads', cardholders: 'StaffCardholders', 'data-checks': 'StaffDataChecks', cases: 'StaffCases', disputes: 'StaffDisputes',
+  const pages: Record<string, string> = { todos: 'StaffTodos', agents: 'StaffAgents', unanswered: 'StaffInbox', inbox: 'StaffInbox', chat: 'StaffChat', leads: 'StaffLeads', cardholders: 'StaffCardholders', 'data-checks': 'StaffDataChecks', cases: 'StaffCases', disputes: 'StaffDisputes',
     shipments: 'StaffShipments', reviews: 'StaffReviews', visitors: 'StaffVisitors', 'live-now': 'StaffLiveNow', notifications: 'StaffNotifications', alerts: 'StaffAlerts', bug: 'StaffBug', 'bug-reports': 'StaffBugReports',
-    academy: 'StaffAcademy', guide: 'StaffGuide', agreement: 'StaffAgreement', activity: 'StaffActivity', search: 'StaffSearch', social: 'StaffSocial' };
+    academy: 'StaffAcademy', guide: 'StaffGuide', agreement: 'StaffAgreement', activity: 'StaffActivity', search: 'StaffSearch', social: 'StaffSocial', growth: 'StaffGrowth', townhall: 'StaffTownhall', passkeys: 'StaffPasskeys' };
   const name = pages[seg[1]!];
   if (!name) return null;
-  // the one inbox of the site names the open conversation in the address: telegram:<chat>, chat:<id> or support:<cardholder>
-  const open = seg[1] === 'inbox' && !seg[2] ? /^(telegram|chat|support):([0-9a-f-]{1,40})$/.exec(q.open ?? '') : null;
-  if (open) return open[1] === 'telegram' ? { name: 'StaffInboxItem', params: { chat: open[2]! } } : { name: open[1] === 'chat' ? 'StaffChatItem' : 'StaffCardholdersItem', params: { id: open[2]! } };
-  if (seg[1] === 'inbox' && q.channel === 'chat') return { name: 'StaffChat', params: {} };
+  // the one inbox of the site names the open conversation in the address: telegram:<chat>, chat:<id>, support:<cardholder>, case:<id> or social:<message>
+  const open = seg[1] === 'inbox' && !seg[2] ? /^(telegram|chat|support|case|social):([0-9a-f-]{1,40})$/.exec(q.open ?? '') : null;
+  if (open) return deskScreen(open[1] as Channel, open[2]!);
   if (seg[1] === 'bug-reports' && /^[0-9a-f-]{36}$/.test(q.id ?? '')) return { name: 'StaffBugReport', params: { id: q.id! } };
   const id = seg[2];
   if (id) {
     if (seg[1] === 'leads') return { name: 'StaffLeadsItem', params: { id } };
     if (seg[1] === 'chat') return { name: 'StaffChatItem', params: { id } };
-    if (seg[1] === 'cardholders') return { name: 'StaffCardholdersItem', params: { id } };
+    if (seg[1] === 'cardholders') return { name: 'StaffCardholdersItem', params: q.tab ? { id, tab: q.tab } : { id } };
     if (seg[1] === 'inbox') return { name: 'StaffInboxItem', params: { chat: id } };
     if (seg[1] === 'academy') return { name: 'StaffAcademyItem', params: { slug: id } };
     return null;

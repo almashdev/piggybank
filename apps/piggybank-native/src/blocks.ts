@@ -9,25 +9,40 @@ export interface BoardSection {
   table?: { head: string[]; rows: string[][] }; links?: Array<{ href: string; label: string }>;
 }
 export type ChatLine = { who: 'me' | 'bot' | 'person'; text: string };
+/** A card as the site draws it, with what its back says. */
+export interface CardLook { key: string; name: string; serial?: string | null; line?: string; facts?: Array<[string, string]> }
+/** What the live calculators work from. The sums are in apps/piggybank-native/src/shared/sums.ts, one copy for both. */
+export interface TopUpIn { fee_bps: number; lock_min: number; assets: Array<{ symbol: string; network: string; label: string; min: string; eta: string }>; cta?: string }
+export interface TierIn { key: string; name: string; rate: number; cap_pts: number | null; referral_bps: number; month_cents: number }
+// An app draws nothing for a block it does not know, so what is new either carries its own heading or is an extra on a block
+// that an older app still draws in its plain form.
 export type Block =
-  | { t: 'hero'; kicker: string; title: string; em: string; lead: string; chat: ChatLine[] }
-  | { t: 'heading'; level: 1 | 2 | 3; text: string; kicker?: string }
+  | { t: 'hero'; kicker: string; title: string; em: string; lead: string; chat: ChatLine[]; cards?: CardLook[]; quote?: { fee_bps: number; lock_min: number } }
+  | { t: 'heading'; level: 1 | 2 | 3; text: string; kicker?: string; coin?: string; yes?: boolean }
   | { t: 'text'; text: string; lead?: boolean; muted?: boolean }
   | { t: 'list'; items: string[]; ordered?: boolean }
-  | { t: 'facts'; rows: Array<{ label: string; value: string; note?: string }> }
+  | { t: 'facts'; rows: Array<{ label: string; value: string; note?: string; coin?: string }>; calc?: TopUpIn }
   | { t: 'table'; head: string[]; rows: string[][] }
-  | { t: 'cards'; items: Array<{ title: string; body?: string; meta?: string; path?: string; n?: number }> }
-  | { t: 'links'; title?: string; items: Array<{ label: string; path: string }> }
+  | { t: 'cards'; items: Array<{ title: string; body?: string; meta?: string; path?: string; n?: number; card?: CardLook; ticks?: string[] }> }
+  | { t: 'links'; title?: string; items: Array<{ label: string; path: string; coin?: string }> }
   | { t: 'faq'; title?: string; items: Array<{ question: string; answer: string }> }
   | { t: 'board'; sections: BoardSection[] }
   | { t: 'status'; name: string; state: string; word: string; uptime: number | null; days: number[] }
   | { t: 'review'; rating: number; body: string; meta: string; reply: string | null }
   | { t: 'cta'; kind: 'telegram' | 'go'; label: string; path?: string }
-  | { t: 'form'; form: 'lead' | 'contact' | 'apply'; slug?: string }
+  | { t: 'form'; form: 'lead' | 'contact' | 'apply'; slug?: string; as?: string }
   | { t: 'note'; kind: 'ok' | 'warn' | 'bad'; text: string }
   | { t: 'mono'; text: string }
   | { t: 'game'; title: string; prizes: string[] }
-  | { t: 'search' };
+  | { t: 'search' }
+  | { t: 'card'; card: CardLook }
+  | { t: 'controls' }
+  | { t: 'rewards'; title: string; text: string; tiers: TierIn[]; point_cents: number; fee_bps: number }
+  | { t: 'share'; title: string; tiers: TierIn[] }
+  | { t: 'numbers'; name: string; free: number[]; total: number }
+  | { t: 'coin_search' }
+  | { t: 'lanes'; title: string; text: string; routes: Array<{ symbol: string; network: string; label: string }> }
+  | { t: 'status_updates'; title: string; text: string };
 export interface Crumb { label: string; path?: string }
 export interface PageOut { status: 'ok' | 'not_found' | 'redirect'; path: string; title: string; trail: Crumb[]; blocks: Block[]; redirect?: string; noindex?: boolean }
 export interface Shell {
@@ -70,3 +85,6 @@ export function filterBlocks(blocks: Block[], q: string): Block[] {
 }
 /** The least width of each column of a table: its longest word at this size (the first column is bold), and the room at both sides. */
 export const columnWidths = (rows: string[][], size: number, pad: number): number[] => (rows[0] ?? []).map((_, j) => Math.ceil(Math.max(0, ...rows.flatMap((r) => (r[j] ?? '').split(/\s+/).map((x) => x.length))) * size * (j ? 0.55 : 0.6)) + pad * 2);
+
+/** The games page where the prize game may not be shown (an iPhone): only the free game and what follows it. */
+export const playable = (path: string, blocks: Block[], prize: boolean): Block[] => (prize || !/^\/play$/.test(path) || !blocks.some((b) => b.t === 'game') ? blocks : blocks.slice(Math.max(0, blocks.findIndex((b) => b.t === 'lanes' || b.t === 'cta'))));

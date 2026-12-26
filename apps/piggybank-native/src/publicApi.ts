@@ -4,6 +4,7 @@ import type { PageOut, Shell } from './blocks';
 
 export interface Client { get: <T>(path: string) => Promise<Answer<T>>; post: <T>(path: string, body?: unknown) => Promise<Answer<T>> }
 export interface SearchHit { path: string; title: string; snippet: string; kind: string }
+export interface CoinHit { name: string; symbol: string; path: string }
 export interface ChatMsg { id: number; at: string; sender: 'visitor' | 'staff' | 'ai' | 'system'; body: string }
 
 /** `kept`: the client whose pages open again without a signal. */
@@ -12,6 +13,8 @@ export function createPublicApi(c: Client, kept: Client = c) {
     page: (path: string) => kept.get<PageOut>(path === '/' ? '/page' : `/page${path}`),
     shell: () => kept.get<Shell>('/public/shell'),
     search: (q: string) => c.get<{ q: string; hits: SearchHit[]; limited: boolean }>(`/public/search?q=${encodeURIComponent(q)}`),
+    coins: (q: string) => c.get<{ items: CoinHit[] }>(`/public/coins?q=${encodeURIComponent(q)}`),
+    statusUpdates: (email: string) => c.post<{ message: string }>('/public/status-updates', { email }),
     key: () => c.post<{ key: string }>('/public/key', {}),
     lead: (b: { form: string; email: string; name?: string; message?: string; consent_marketing: boolean; path: string; vid: string | null }) => c.post<{ message: string }>('/public/lead', b),
     typed: (b: Record<string, unknown>) => c.post<Record<string, never>>('/public/typed', b),

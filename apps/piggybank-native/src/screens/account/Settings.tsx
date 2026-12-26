@@ -13,10 +13,10 @@ import { useNav } from '../../nav';
 import { Choice, Hint, SwitchLine, useProof, useRun } from './parts';
 import { telegramSignIn } from '../../flags';
 import { useLoad } from '../../load';
+import { NOTICE } from '../../words';
 import { space, useTheme } from '../../ui/theme';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
 
-const LABEL: Record<string, string> = { card: 'Your cards (frozen, new, shipped, payment checks)', transactions: 'Payments, declines and refunds', funding: 'Top-ups', rewards: 'Points and tiers', cases: 'Cases and disputes', concierge: 'Concierge orders', support: 'Support replies', account: 'Your account and security', news: 'News from PiggyBank (off until you switch it on)' };
 const CHANNEL = { email: 'Email', push: 'Alert', telegram: 'Telegram' } as const;
 type Msg = { kind: 'ok' | 'bad'; text: string } | null;
 export function Settings() {
@@ -79,7 +79,7 @@ function TopicsBox() {
   const [edit, setEdit] = useState<NotifyPrefs | null>(null);
   const { busy, run, note } = useRun();
   const p = edit ?? data;
-  if (!p) return <Card><H2>What we send you</H2>{error || !asking ? <><Note kind="bad">{error ?? 'Something went wrong. Try again.'}</Note><Button title="Try again" kind="quiet" onPress={reload} /></> : <Skeleton lines={4} />}</Card>;
+  if (!p) return <Card><H2>Notifications</H2>{error || !asking ? <><Note kind="bad">{error ?? 'Something went wrong. Try again.'}</Note><Button title="Try again" kind="quiet" onPress={reload} /></> : <Skeleton lines={4} />}</Card>;
   const flip = (topic: string, ch: keyof typeof CHANNEL) => setEdit({ ...p, topics: p.topics.map((t) => (t.topic === topic ? { ...t, [ch]: !t[ch] } : t)) });
   const save = () => {
     const prefs: Record<string, boolean> = {};
@@ -89,21 +89,21 @@ function TopicsBox() {
   const hour = (v: string) => (v === '' ? null : Number(v));
   return (
     <Card>
-      <H2>What we send you</H2>
+      <H2>Notifications</H2>
       <Hint>{p.topics.find((t) => t.locked_note)?.locked_note ?? 'Security, price and payment notices always come at once.'}</Hint>
       {p.topics.map((t) => (
         <View key={t.topic} style={{ gap: space.s, borderTopWidth: 1, borderColor: c.line, paddingTop: space.m }}>
-          <Text style={{ fontSize: 16, lineHeight: 22, fontWeight: '600', color: c.text }}>{LABEL[t.topic] ?? label(t.topic)}</Text>
+          <Text style={{ fontSize: 16, lineHeight: 22, fontWeight: '600', color: c.text }}>{NOTICE[t.topic] ?? label(t.topic)}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
             {(Object.keys(CHANNEL) as Array<keyof typeof CHANNEL>).map((ch) => <Chip key={ch} role="checkbox" icon={t[ch] ? 'check' : undefined} label={CHANNEL[ch]} selected={t[ch]} onPress={() => flip(t.topic, ch)} />)}
           </View>
         </View>
       ))}
       <Text accessibilityRole="header" style={{ fontSize: 16, fontWeight: '600', color: c.text, borderTopWidth: 1, borderColor: c.line, paddingTop: space.m }}>How often</Text>
-      <Choice value={p.frequency} options={[['instant', 'Straight away'], ['daily', 'Daily'], ['weekly', 'Weekly']]} onChange={(f) => setEdit({ ...p, frequency: f as NotifyPrefs['frequency'] })} />
+      <Choice value={p.frequency} options={[['instant', 'Straight away'], ['daily', 'One email a day'], ['weekly', 'One email a week']]} onChange={(f) => setEdit({ ...p, frequency: f as NotifyPrefs['frequency'] })} />
       <HourField label="Quiet from (Toronto time)" value={p.quiet_from === null ? '' : String(p.quiet_from)} onChange={(v) => setEdit({ ...p, quiet_from: hour(v) })} none="No quiet hours" />
       <HourField label="Quiet until" value={p.quiet_to === null ? '' : String(p.quiet_to)} onChange={(v) => setEdit({ ...p, quiet_to: hour(v) })} none="No quiet hours" />
-      <Button title="Save choices" onPress={save} busy={busy} />
+      <Button title="Save notifications" onPress={save} busy={busy} />
       {note}
     </Card>
   );
@@ -132,7 +132,7 @@ function SignInForms({ st, load }: { st: SignInSettings; load: () => Promise<voi
       <Card>
         <H2>Email address</H2>
         {st.email ? <P>{st.email}</P> : null}
-        <Field label="New email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
+        <Field label={st.email ? 'New email address' : 'Your email address'} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
         {isAppleRelay(email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
         {emProof.field}
         <Hint>We send a link to the new address. After you confirm it, the change waits a day and your old address can stop it. Money actions wait too. Your cards stay on this account.</Hint>
@@ -146,7 +146,7 @@ function SignInForms({ st, load }: { st: SignInSettings; load: () => Promise<voi
           <Field label="New password (12 characters or more)" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete="new-password" maxLength={200} />
           <Field label="The same password again" value={again} onChangeText={setAgain} secureTextEntry autoCapitalize="none" autoComplete="new-password" maxLength={200} />
           {pwProof.field}
-          <Button title={st.has_password ? 'Change password' : 'Set password'} busy={pass.busy} disabled={!pwProof.ready} onPress={() => pass.run(() => acct.settingsAct({ action: 'password', password: pw, confirm: again, ...pwProof.send }).finally(pwProof.clear))} />
+          <Button title={st.has_password ? 'Change password' : 'Set a password'} busy={pass.busy} disabled={!pwProof.ready} onPress={() => pass.run(() => acct.settingsAct({ action: 'password', password: pw, confirm: again, ...pwProof.send }).finally(pwProof.clear))} />
           {st.has_password ? <Button title="Remove password" kind="quiet" busy={pass.busy} disabled={!pwProof.ready} confirm={{ title: 'Remove your password?', body: 'You keep signing in with the email link.', yes: 'Remove' }} onPress={() => pass.run(() => acct.settingsAct({ action: 'password_remove', ...pwProof.send }).finally(pwProof.clear))} /> : null}
           {pass.note}
         </Card>

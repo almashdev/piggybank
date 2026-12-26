@@ -2,18 +2,30 @@ import { useState } from 'react';
 import { door } from '../../session';
 import { label, leadName, when } from '../../staff';
 import { useNav } from '../../nav';
+import { waited } from '../../desk';
 import { StaffList } from './kit';
 
 export interface Lead {
-  person_only?: boolean; id: string; created_at: string; name: string | null; email: string | null; telegram_username: string | null; has_telegram: boolean; message: string | null; source: string; form: string | null; path: string | null; visitor: string | null; status: string; owner_id: string | null; owner: string | null; score: number; level: string; is_test: boolean }
+  person_only?: boolean; id: string; created_at: string; name: string | null; email: string | null; telegram_username: string | null; has_telegram: boolean; message: string | null; source: string; form: string | null; path: string | null; visitor: string | null; status: string; owner_id: string | null; owner: string | null; score: number; level: string; is_test: boolean; why?: string | null; last_signal_at?: string | null }
 
-export function StaffLeads({ status: first }: { status?: string }) {
-  const [status, setStatus] = useState(first ?? 'open');
+const TABS: Array<[string, string]> = [['open', 'Open'], ['hot', 'Hot'], ['mine', 'Mine'], ['new', 'New'], ['won', 'Won'], ['lost', 'Lost'], ['all', 'All']];
+/** Why a lead is warm, and when it last did something. */
+export const whyOf = (l: Lead) => (l.why ? `${l.why}${l.last_signal_at ? `, ${waited(l.last_signal_at)} ago` : ''}` : '');
+const newest = (a: Lead, b: Lead) => b.created_at.localeCompare(a.created_at), hottest = (a: Lead, b: Lead) => b.score - a.score || newest(a, b);
+export function StaffLeads({ status: first, owner: whose }: { status?: string; owner?: string }) {
+  const [status, setStatus] = useState(TABS.some(([k]) => k === first) ? first! : 'open');
+  const [level, setLevel] = useState('');
+  const [src, setSrc] = useState('');
+  const [owner, setOwner] = useState(whose === 'none' || whose === 'some' ? whose : '');
+  const [order, setOrder] = useState('');
   const { push } = useNav();
   return (
-    <StaffList title="Leads" purpose="Everyone who started the bot or left an email, newest first. Claim a lead to own it." topics={['leads']} deps={[status]}
-      load={() => door.read<Lead[]>('staff', 'leads', { status })} empty="No leads here yet. They appear when someone starts the bot or sends a form."
-      filter={{ value: status, options: [['open', 'Open'], ['mine', 'Mine'], ['new', 'New'], ['won', 'Won'], ['lost', 'Lost'], ['all', 'All']], onChange: setStatus }}
-      rows={(rows) => rows.map((l) => ({ id: l.id, title: leadName(l), detail: `${label(l.level)} ${l.score} · ${label(l.status)} · from ${l.source}${l.form ? ` (${l.form})` : ''}${l.is_test ? ', test' : ''} · ${l.owner ?? 'no owner'}`, trailing: when(l.created_at), onPress: () => push('StaffLeadsItem', { id: l.id }) }))} />
+    <StaffList title="Leads" purpose="Everyone who started the bot or left an email. Claim a lead to own it. Interest comes from what they did on the site and cools down with time." topics={['leads']} deps={[status]}
+      load={() => door.read<Lead[]>('staff', 'leads', { status })} empty={status === 'hot' ? 'No hot leads right now. A lead turns hot when it clicks the bot, reads the fees and comes back within a few days.' : 'No leads here yet. They appear when someone starts the bot or sends a form.'}
+      filter={{ value: status, options: TABS, onChange: setStatus }}
+      more={[{ title: 'Interest', value: level, options: [['', 'Any'], ['hot', 'Hot'], ['warm', 'Warm'], ['cold', 'Cold']], onChange: setLevel }, { title: 'From', value: src, options: [['', 'Anywhere'], ['form', 'Form'], ['telegram', 'Telegram'], ['game', 'Game'], ['staff', 'Staff']], onChange: setSrc },
+        { title: 'Owner', value: owner, options: [['', 'Anyone'], ['none', 'No owner'], ['some', 'Has an owner']], onChange: setOwner }, { title: 'Order', value: order, options: [['', status === 'hot' ? 'Highest interest' : 'Newest first'], status === 'hot' ? ['new', 'Newest first'] : ['hot', 'Highest interest']], onChange: setOrder }]}
+      rows={(rows) => rows.filter((l) => (!level || l.level === level) && (!src || l.source === src) && (!owner || (owner === 'none') === !l.owner_id)).sort((order || status) === 'hot' ? hottest : newest).map((l) => ({ id: l.id, title: leadName(l),
+        detail: [whyOf(l), `${label(l.level)} ${l.score} · ${label(l.status)} · from ${label(l.source)}${l.form ? ` (${l.form})` : ''}${l.is_test ? ', test' : ''} · ${l.owner ?? 'no owner'}`].filter(Boolean).join('\n'), trailing: when(l.created_at), onPress: () => push('StaffLeadsItem', { id: l.id }) }))} />
   );
 }

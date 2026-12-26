@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Image } from 'react-native';
 import { Button, Field, H2, Note, P, success } from '../../ui/ui';
+import { longDay } from '../../account';
 import { door } from '../../session';
 import { Choice, Head, Page, Section } from './kit';
 import { staffApi, type Clause } from './api';
@@ -27,7 +28,7 @@ export function StaffAgreement({ onSigned }: { onSigned?: () => void }) {
           <Sign tap version={a.version} onDone={() => { reload(); onSigned?.(); }} />
         </> : null}
         {a.signed || (a.signed_before && a.can_tap) ? null : <Sign version={a.version} onDone={() => { reload(); onSigned?.(); }} />}
-        {a.signed && a.drawn_png ? <><H2>Your signature</H2><Image source={{ uri: a.drawn_png }} accessibilityLabel="Your signature" resizeMode="contain" style={{ width: 300, height: 90, backgroundColor: '#fff' }} /><P quiet>{`Signed on ${a.signed_at ? new Date(a.signed_at).toLocaleDateString('en-CA') : ''}`}</P></> : null}
+        {a.signed && a.drawn_png ? <><H2>Your signature</H2><Image source={{ uri: a.drawn_png }} accessibilityLabel="Your signature" resizeMode="contain" style={{ width: 300, height: 90, backgroundColor: '#fff' }} /><P quiet>{`Signed on ${a.signed_at ? longDay(a.signed_at) : ''}`}</P></> : null}
         {a.signed ? null : <P quiet>{`Version ${a.version}. Not signed yet.`}</P>}
       </>)}
     </Page>

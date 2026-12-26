@@ -1,4 +1,4 @@
-import { whenUtc } from '@/lib/dates';
+import { whenToronto } from '@/lib/dates';
 import { StaffBugReport, StaffGuide } from '@/features/guide-me/Help';
 import Link from 'next/link';
 import { Suspense, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
@@ -47,7 +47,7 @@ export async function PortalShell({ s, children }: { s: Session; children: React
 export function Head({ title, purpose, more, topics, children }: { title: string; purpose: string; more?: string; topics?: string[]; children?: ReactNode }) {
   return (<header><h1>{title}</h1><p className="purpose">{purpose}</p>{more && <details className="fold fold--more"><summary>Good to know</summary><p className="hint">{more}</p></details>}{children}{topics && <Live topics={topics} />}</header>);
 }
-export const when = (iso: unknown): string => (typeof iso === 'string' ? whenUtc(iso) : '');
+export const when = (iso: unknown): string => (typeof iso === 'string' ? whenToronto(iso) : '');
 /** `status` is also the word a list is filtered by (the tools read that prop). */
 /** One class per badge: a space in a status ("website chat") would pull in the class of something else. */
 export const Badge = ({ status: s }: { status: string | null | undefined }) => (s ? <span className={`badge badge--${s.replace(/ /g, '-')}`}>{s.replace(/_/g, ' ')}</span> : null);

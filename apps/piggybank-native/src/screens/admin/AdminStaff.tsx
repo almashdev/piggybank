@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Share } from 'react-native';
-import { Button, Note, P, Screen } from '../../ui/ui';
+import { Badge, Button, Note, P, Screen } from '../../ui/ui';
 import { adminApi } from '../../admin-api';
-import { when, type FieldDef } from '../../admin-form';
+import { label, when, type FieldDef } from '../../admin-form';
 import { useAuth } from '../../auth';
-import { Act, Form, Page, Section, Status, rd } from './kit';
+import { Act, Fold, Form, Page, Section, Status, rd } from './kit';
 
-interface S { id: string; name: string; email: string; role: string; status: string; enrolled: boolean; last_seen_at: string | null }
+interface S { id: string; name: string; email: string; role: string; status: string; enrolled: boolean; last_seen_at: string | null; engagement: 'employee' | 'contractor'; social_approver: boolean; compliance: boolean; locked: boolean }
+const YES: Array<[string, string]> = [['true', 'Yes'], ['false', 'No']];
 const invite: FieldDef[] = [{ key: 'name', label: 'Name', required: true }, { key: 'email', label: 'Email', kind: 'email', required: true }, { key: 'role', label: 'Role', kind: 'select', options: [['support', 'Support'], ['growth', 'Growth'], ['admin', 'Admin']], init: 'support' }];
 // Team (super admin only): who can sign in. Suspending someone ends their access on their very next click.
 export function AdminStaff() {
@@ -16,15 +17,18 @@ export function AdminStaff() {
   return <Page load={() => rd<S[]>('staff', {}, 'super')} empty={{ title: 'No team members yet' }}
     create={{ title: 'Invite', render: (close) => <Form fields={invite} call={(p) => adminApi.post<{ secret: string }>('/admin/staff/invite', p)} submit="Invite" onDone={(d) => { setSecret((d as { secret: string }).secret); close(); }} /> }}
     blocks={(rows, reload) => [
-      { id: 'intro', node: <Section title="Team" hint="Who can sign in. Suspending someone ends their access on their very next click. Only the super admin sees this page.">
+      { id: 'intro', node: <Section title="Team" hint="Who can sign in. Only the super admin sees this page. Suspending someone ends their access on their very next click. Works as decides which staff agreement a person signs. Compliance gives a person the compliance reviews.">
         {secret ? <><Note kind="ok">Invited. Pass this first password on yourself; it is shown once.</Note><P>{secret}</P><Button title="Share the password" onPress={() => Share.share({ message: secret })} /></> : null}</Section> },
       ...rows.map((s) => ({ id: s.id, find: `${s.name} ${s.email} ${s.role}`, node: (
-        <Section title={s.name} hint={`${s.email}, ${s.role.replace('_', ' ')}, second step ${s.enrolled ? 'set up' : 'not yet'}, last seen ${when(s.last_seen_at) || 'never'}`}>
-          <Status s={s.status} />
+        <Section title={s.name} hint={`${s.email}, ${label(s.role)}, second step ${s.enrolled ? 'set up' : 'not set up yet'}, ${s.last_seen_at ? `last seen ${when(s.last_seen_at)}` : 'never signed in'}`}>
+          <Status s={s.status} />{s.locked ? <Badge kind="warn">Locked for now</Badge> : null}
+          <Fold title="Works as, approvals and compliance">{() => <>
+            <Form fields={[{ key: 'engagement', label: 'Works as', kind: 'select', options: [['employee', 'Employee'], ['contractor', 'Contractor']], init: s.engagement }]} tier="super" name="staff_engagement_set" set={{ id: s.id }} submit="Save" reset={false} onDone={reload} />
+            <Form fields={[{ key: 'social_approver', label: 'Approves social posts', kind: 'select', as: 'b', options: YES, init: String(s.social_approver) }, { key: 'compliance', label: 'Compliance', kind: 'select', as: 'b', options: YES, init: String(s.compliance) }]} tier="super" name="staff_flags_set" set={{ id: s.id }} submit="Save" reset={false} onDone={reload} /></>}</Fold>
           {s.id === staff.staff_id || s.role === 'super_admin' ? null : <>
-            {s.status === 'suspended' ? <Act title="Reactivate" tier="super" name="staff_set_status" p={{ id: s.id, status: 'active' }} onDone={reload} /> : <Act title="Suspend" tier="super" name="staff_set_status" p={{ id: s.id, status: 'suspended' }} confirm={`Suspend ${s.name}?`} onDone={reload} />}
-            <Act title={s.role === 'admin' ? 'Make support' : 'Make admin'} tier="super" name="staff_set_role" p={{ id: s.id, role: s.role === 'admin' ? 'support' : 'admin' }} confirm={`Change the role of ${s.name}?`} onDone={reload} />
+            {s.status === 'suspended' ? <Act title="Reactivate" tier="super" name="staff_set_status" p={{ id: s.id, status: 'active' }} onDone={reload} /> : <Act title="Suspend" tier="super" name="staff_set_status" p={{ id: s.id, status: 'suspended' }} confirm={`${s.name} is signed out everywhere at once.`} onDone={reload} />}
+            <Act title={s.role === 'admin' ? 'Make support' : 'Make admin'} tier="super" name="staff_set_role" p={{ id: s.id, role: s.role === 'admin' ? 'support' : 'admin' }} confirm={s.role === 'admin' ? `${s.name} loses every admin page.` : `${s.name} can open every admin page, money included.`} onDone={reload} />
             {s.role === 'growth' ? null : <Act title="Make growth" tier="super" name="staff_set_role" p={{ id: s.id, role: 'growth' }} confirm={`${s.name} opens only the growth desk, social and visitors.`} onDone={reload} />}
-            <Act title="Reset second step" tier="super" name="second_factor_reset" p={{ id: s.id }} confirm={`Reset the second step of ${s.name}?`} onDone={reload} /></>}
+            <Act title="Reset second step" tier="super" name="second_factor_reset" p={{ id: s.id }} confirm={`${s.name} sets up the second step again at the next sign-in. Make sure the request really comes from them.`} onDone={reload} /></>}
         </Section>) }))]} />;
 }

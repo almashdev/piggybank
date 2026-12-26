@@ -8,6 +8,8 @@ export function parseOpen(v: string | undefined): { channel: Channel; ref: strin
   const ok = m[1] === 'telegram' ? /^-?\d{1,20}$/.test(m[2]!) : /^[0-9a-f-]{36}$/.test(m[2]!);
   return ok ? { channel: m[1] as Channel, ref: m[2]! } : null;
 }
+/** A page's address in words where the address says nothing. */
+export const pageName = (path: string | null | undefined, none = ''): string => (path === '/' ? 'Home page' : path || none);
 export function inboxHref(p: { show?: string; channel?: string; open?: string }): string {
   const u = new URLSearchParams();
   if (p.show && p.show !== 'waiting') u.set('show', p.show);

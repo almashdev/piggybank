@@ -5,7 +5,7 @@ import { SkelTable } from '@/components/Skeleton';
 import { getHolder, hGet, type Holder } from '@/server/account';
 import { Empty, Fold, Footer, Section, TxRows, type CardJson, type TxJson } from '@/features/card/ui';
 import { monthName, monthsSince } from '@/features/card/months';
-import { label } from '@/features/card/format';
+import { PAY_WORD } from '@/features/card/words';
 
 export const metadata = { title: 'Payments' };
 interface Q { q?: string; status?: string; category?: string; from?: string; to?: string; card?: string; page?: string }
@@ -37,7 +37,7 @@ async function List({ h, sp }: { h: Holder; sp: Q }) {
     <form className="stack" role="search" method="get" style={{ marginBottom: 20 }}>
       <div className="field"><label className="label" htmlFor="q">Find a shop</label><input className="input" id="q" name="q" type="search" defaultValue={f.q ?? ''} enterKeyHint="search" /></div>
       <Fold title="Filters" note={on - (f.q ? 1 : 0) > 0 ? `${on - (f.q ? 1 : 0)} on` : undefined} open={on - (f.q ? 1 : 0) > 0}><div className="two">
-        <div className="field"><label className="label" htmlFor="st">Status</label><select className="input" id="st" name="status" defaultValue={f.status ?? ''}>{opt('', 'All')}{['pending', 'settled', 'declined', 'reversed'].map((s) => opt(s, s === 'settled' ? 'Paid' : s === 'reversed' ? 'Cancelled' : label(s)))}</select></div>
+        <div className="field"><label className="label" htmlFor="st">Status</label><select className="input" id="st" name="status" defaultValue={f.status ?? ''}>{opt('', 'All')}{['pending', 'settled', 'declined', 'reversed'].map((s) => opt(s, PAY_WORD[s]!))}</select></div>
         <div className="field"><label className="label" htmlFor="cat">Kind of shop</label><select className="input" id="cat" name="category" defaultValue={f.category ?? ''}>{opt('', 'All')}{r.categories.map((x) => opt(x, x))}</select></div>
         <div className="field"><label className="label" htmlFor="card">Card</label><select className="input" id="card" name="card" defaultValue={f.card ?? ''}>{opt('', 'All')}{c.cards.map((x) => opt(x.id, x.label))}</select></div>
         <div className="field"><label className="label" htmlFor="from">From</label><input className="input" id="from" name="from" type="date" defaultValue={f.from ?? ''} /></div>

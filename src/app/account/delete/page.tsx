@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/client';
 import { Section } from '@/features/card/ui';
 import { pts } from '@/features/card/format';
-import { whenUtc } from '@/lib/dates';
+import { whenToronto } from '@/lib/dates';
 import { call } from '@/lib/db/repo';
 import { getHolder } from '@/server/account';
 import { deleteCancelAction, deleteRequestAction } from '@/server/actions/account';
@@ -23,7 +23,7 @@ export default async function Page() {
   return (<>
     <p className="kicker">Your data</p><h1>Delete your account</h1>
     {s.due_at ? <>
-      <div className="card" data-testid="deletion"><h2>Your account will be deleted on {whenUtc(s.due_at)}</h2>
+      <div className="card" data-testid="deletion"><h2>Your account will be deleted on {whenToronto(s.due_at)}, Toronto time</h2>
         <p>Until then everything works as before, and you can stop it. Changed your mind? One tap keeps everything.</p>
         {!h.view_as && <ActionForm action={deleteCancelAction} submit="Stop the deletion"><input type="hidden" name="stop" value="1" /></ActionForm>}</div>
       {blockers}</> : <>

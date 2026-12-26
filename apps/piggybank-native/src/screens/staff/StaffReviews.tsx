@@ -1,6 +1,6 @@
 import { Button, H1, Note, P } from '../../ui/ui';
 import { door } from '../../session';
-import { stars, when } from '../../staff';
+import { label, stars, when } from '../../staff';
 import { useNav } from '../../nav';
 import { Bubble, DoForm, Page, Section, StaffList, Status, Tap, useGo } from './kit';
 
@@ -13,7 +13,7 @@ export function StaffReviews({ id }: { id?: string }) {
   return (
     <StaffList title="Reviews" purpose="Reviews from cardholders with a paid order. Read each one, then publish or hide it. The words and the stars cannot be changed by anyone, and a review cannot be added from here. A review from a test account never shows on the site."
       topics={['reviews']} load={() => door.read<R[]>('staff', 'reviews')} empty="No reviews yet. Cardholders are asked by email a few days after an order is paid."
-      rows={(rows) => rows.map((r) => ({ id: r.id, title: `${stars(r.rating)} ${r.business}`, detail: r.body, trailing: `${r.status}${r.is_test ? ' test' : ''}`, onPress: () => push('StaffReviews', { id: r.id }) }))} />
+      rows={(rows) => rows.map((r) => ({ id: r.id, title: `${stars(r.rating)} ${r.business}`, detail: r.body, trailing: `${label(r.status)}${r.is_test ? ', test' : ''}`, onPress: () => push('StaffReviews', { id: r.id }) }))} />
   );
 }
 
@@ -26,8 +26,8 @@ function ReviewCard({ id }: { id: string }) {
         if (!r) return <Note kind="bad">That review was not found.</Note>;
         return (<>
           <H1>{`${stars(r.rating)} ${r.business}`}</H1>
-          <Status s={r.status === 'published' ? 'ok' : r.status === 'hidden' ? 'off' : 'new'} />
-          <P quiet>{`${r.status}${r.is_test ? ' · test account' : ''} · ${when(r.created_at)}`}</P>
+          <Status s={r.status} />
+          <P quiet>{`${r.is_test ? 'Test account · ' : ''}${when(r.created_at)}`}</P>
           <P>{r.body}</P>
           <Button title="Open the cardholder" kind="quiet" onPress={() => go(`/staff/cardholders/${r.cardholder_id}`)} />
           {r.reply ? <Bubble out body={r.reply} meta="Public reply" /> : null}

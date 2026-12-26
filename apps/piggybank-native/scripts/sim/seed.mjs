@@ -25,7 +25,7 @@ for (const [role, name, as] of [['super_admin', 'Sasha Owner'], ['admin', 'Ada A
 // the agreement is signed, so the pages open; the starter still has to sign it
 sql(`insert into pb.staff_agreement (staff_id, version, engagement, typed_name) select id, app._setting_text('staff_agreement_version'), engagement, name from pb.staff where email <> 'starter@example.test' on conflict do nothing`);
 
-const CARD = ['Card', 'Activity', 'Concierge', 'Updates', 'More'], EXPLORE = ['Home', 'Crypto', 'Learn', 'More'], TEAM = ['Today', 'Inbox', 'Chat', 'Leads', 'More'], INVESTOR = ['Home', 'Documents', 'Updates'];
+const CARD = ['Card', 'Payments', 'Concierge', 'Updates', 'More'], EXPLORE = ['Home', 'Crypto', 'Learn', 'More'], TEAM = ['Today', 'Inbox', 'Chat', 'Leads', 'More'], INVESTOR = ['Home', 'Documents', 'Updates'];
 const desk = [`staff/cardholders/${id.holder}`, `staff/leads/${id.lead}`, `staff/inbox?open=telegram:${id.tg}`, 'staff/cases', 'staff/visitors', 'staff/todos', 'staff/academy', 'staff/guide'], office = ['admin/cards', 'admin/money', 'admin/kpis', 'admin/staff', 'admin/settings', 'admin/seo', 'admin/investors', 'admin/health', 'admin/accounting', 'admin/audit'];
 const no = { 'piggybank.consent': 'no' }, card = (t) => ({ ...no, 'piggybank.token': t });
 // tabs: pressed with a finger. portal: the other portal this person changes to, with its link and its tabs. pages: opened by link.

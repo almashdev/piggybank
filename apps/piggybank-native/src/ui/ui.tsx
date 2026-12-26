@@ -157,6 +157,8 @@ export function H1({ children }: { children: ReactNode }) {
 }
 export function H2({ children }: { children: ReactNode }) { const { c } = useTheme(); return <Text accessibilityRole="header" style={{ fontSize: type.h2, fontWeight: '700', color: c.text }}>{soft(children)}</Text>; }
 export function P({ children, quiet }: { children: ReactNode; quiet?: boolean }) { const { c } = useTheme(); return <Text style={{ fontSize: type.body, lineHeight: 23, color: quiet ? c.text2 : c.text }}>{soft(children)}</Text>; }
+/** One line of a list, behind its point or its number. */
+export function Bullet({ mark = '\u2022', children }: { mark?: string; children: ReactNode }) { const { c } = useTheme(); return <View style={{ flexDirection: 'row', gap: space.s }}><Text style={{ color: c.ink, fontWeight: '700', width: 22 }}>{mark}</Text><Text style={{ flex: 1, color: c.text, fontSize: type.body, lineHeight: 22 }}>{children}</Text></View>; }
 /** The small word over a title, as on the site. */
 export function Kicker({ children }: { children: string }) { const { c } = useTheme(); return <Text style={{ color: c.accentInk, fontWeight: '700', fontSize: type.small, letterSpacing: 1.5 }}>{children.toUpperCase()}</Text>; }
 /** How a job ended: a tick with the words, or what went wrong. */
@@ -170,9 +172,9 @@ export function Note({ kind, children, onClose }: { kind: 'ok' | 'warn' | 'bad';
     </View>
   );
 }
-export function Badge({ children, kind = 'accent' }: { children: ReactNode; kind?: 'accent' | 'ok' | 'warn' | 'bad' }) {
+export function Badge({ children, kind = 'accent' }: { children: ReactNode; kind?: 'accent' | 'ok' | 'warn' | 'bad' | 'quiet' }) {
   const { c } = useTheme();
-  const fg = kind === 'accent' ? c.accentInk : c[kind];
+  const fg = kind === 'accent' ? c.accentInk : kind === 'quiet' ? c.text2 : c[kind];
   return <View style={[s.badge, { borderColor: fg }]}><Text style={{ color: fg, fontSize: type.small, fontWeight: '600' }}>{children}</Text></View>;
 }
 

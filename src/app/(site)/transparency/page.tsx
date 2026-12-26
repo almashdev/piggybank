@@ -4,11 +4,11 @@ import { Shell, TelegramButton } from '@/components/site';
 import { meta } from '@/features/site/content';
 import { Facts } from '@/features/site/LegalPage';
 import { actionsText, attestRows, ATTEST_NONE, ATTEST_WHAT, changeText, feeRows, incidentText, monthName, monthRow, MONTH_HEAD, SECURITY_TEXT, slaText, WALLETS_LATER, type TransparencyData } from '@/features/site/status';
+import { longDate } from '@/lib/dates';
 import { call } from '@/lib/db/repo';
 
 const path = '/transparency';
 export const metadata = meta({ title: 'PiggyBank transparency: fees, custody, actions', path, description: 'Every PiggyBank fee, where card balances are held, the monthly balance statement, how often accounts are restricted, support times and every incident.' });
-const d = (iso: string) => new Date(iso).toLocaleDateString('en-US', { timeZone: 'America/Toronto', month: 'long', day: 'numeric', year: 'numeric' });
 
 export default async function Page() {
   const t = await call<TransparencyData>('transparency_public').catch(() => null);
@@ -33,7 +33,7 @@ export default async function Page() {
           <section><h2>If we ever close</h2><p>You get {t.wind_down_days} days of notice, and balances stay withdrawable for {t.wind_down_months} months.</p></section>
           <section><h2>Security</h2><p>{SECURITY_TEXT} Report a security problem to <a href={`mailto:${t.security_contact}`}>{t.security_contact}</a>.{t.last_pentest ? ` Last outside security test: ${t.last_pentest}.` : ''}</p></section>
           <section id="changes"><h2>Changes to points, fees and tiers</h2><p>A change that is worse for you starts {t.notice_days} days after we tell you. The <Link href="/rewards-terms">points terms</Link> hold the rules of today.</p>
-            {t.terms.length ? <ul className="log">{t.terms.map((x, i) => <li key={i}><time dateTime={x.at}>{d(x.at)}</time><p>{changeText(x)}</p></li>)}</ul> : <p className="muted">No changes since launch.</p>}</section>
+            {t.terms.length ? <ul className="log">{t.terms.map((x, i) => <li key={i}><time dateTime={x.at}>{longDate(x.at)}</time><p>{changeText(x)}</p></li>)}</ul> : <p className="muted">No changes since launch.</p>}</section>
         </div>}
         <p style={{ marginTop: 32 }}>See the live <Link href="/status">service status</Link> and the <Link href="/fees">fee schedule</Link>.</p>
         <TelegramButton from={path} label="Ask the bot" />

@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ g
       </Do></section>
     <h2>Facts</h2>
     <Table rows={s.facts} rowKey={(f) => String(f.id)} empty="No facts yet. The fees page says that the schedule is being confirmed." cols={[
-      { label: 'Subject', cell: (f) => <span className="mono whole">{f.subject}</span> }, { label: 'Label', cell: (f) => f.label }, { label: 'Value', cell: (f) => f.value }, { label: 'Source', cell: (f) => `${f.source}, ${longDate(f.as_of)}` },
+      { label: 'Subject', cell: (f) => <span className="mono whole">{f.subject}</span> }, { label: 'Fact', cell: (f) => f.label }, { label: 'Value', cell: (f) => f.value }, { label: 'Source', cell: (f) => `${f.source}, ${longDate(f.as_of)}` },
       { label: 'Action', cell: (f) => <Do tier="admin" name="seo_fact_delete" path={P} set={{ id: f.id }} submit="Remove" confirm="The public pages stop showing this fact at once." /> }]} />
     <h2>Coins</h2>
     <Table rows={s.coins} rowKey={(c) => c.slug} empty="" cols={[{ label: 'Coin', cell: (c) => `${c.symbol} (${c.name})` }, { label: 'Accepted by the card', cell: (c) => <Badge status={c.accepted ? 'active' : 'off'} /> },
@@ -44,7 +44,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ g
     <section className="panel" id="cards"><h2>Wallets and other cards</h2><p className="hint">A wallet makes top-up guides for every accepted route. A card makes a comparison page that shows only our own numbers.</p>
       <Do tier="admin" name="seo_term_set" path={P} set={{ on: true }} submit="Add">
         <label className="fl"><span>Kind</span><select className="input" name="kind"><option value="wallet">Wallet or exchange</option><option value="card">Other card</option></select></label>
-        <label className="fl"><span>Address slug</span><input className="input" name="slug" placeholder="slug-in-lower-case" required pattern="[a-z0-9\-]{2,40}" /></label><label className="fl"><span>Name</span><input className="input" name="name" placeholder="Name as written" required /></label></Do>
+        <label className="fl"><span>Short name in the link</span><input className="input" name="slug" placeholder="name-in-small-letters" required pattern="[a-z0-9\-]{2,40}" /></label><label className="fl"><span>Name</span><input className="input" name="name" placeholder="Name as written" required /></label></Do>
       <Rows id="seo-terms">{[...s.wallets.map((w) => ({ ...w, k: 'wallet' })), ...s.cards.map((c) => ({ ...c, k: 'card' }))].map((t) => <li key={t.k + t.slug} className="row">{t.name} ({t.k}) <Badge status={t.listed ? 'active' : 'off'} /> <Do tier="admin" name="seo_term_set" path={P} set={{ kind: t.k, slug: t.slug, on: !t.listed }} submit={t.listed ? 'Switch off' : 'Switch on'} /></li>)}</Rows></section>
     <section className="panel"><h2>Redirects</h2>
       <Do tier="admin" name="redirect_set" path={P} submit="Save redirect"><label className="fl"><span>Old address</span><input className="input" name="from" placeholder="/old-page" required /></label><label className="fl"><span>New address (empty removes it)</span><input className="input" name="to" placeholder="/new-page" /></label></Do>

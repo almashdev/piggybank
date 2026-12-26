@@ -1,0 +1,51 @@
+// The words and the order of the team's working lists: Today, the Inbox, To do and Cardholders. Pure. The rows and who may see them
+// come from the database, as on the website; desk.test.ts holds these against the website's own files.
+import { dueDay, when } from './staff.ts';
+
+/** How long someone has waited: "12 min", "3 h", "2 days". */
+export const waited = (iso: string | null | undefined, now = Date.now()): string => { if (!iso) return ''; const m = Math.max(0, Math.round((now - Date.parse(iso)) / 60000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} days`; };
+/** The first words of a long line, so the line under it still shows. */
+export const clip = (s: string, max = 90): string => (s.length <= max ? s : `${s.slice(0, max).replace(/\s+\S*$/, '')}...`);
+/** A page's address in words where the address says nothing. */
+export const pageName = (path: string | null | undefined, none = ''): string => (path === '/' ? 'Home page' : path || none);
+
+// ---- Today
+export interface Work { kind: string; ref: string; who: string; line: string | null; since: string; due: string | null; late: boolean; hot: boolean; money: boolean; href: string; action: string }
+export const KIND: Record<string, string> = { telegram: 'Telegram', chat: 'Website chat', support: 'Support', case: 'Case', dispute: 'Dispute', social: 'Social', lead: 'Lead', deposit: 'Top-up', return: 'Send money back', approval: 'Approval', shipment: 'Physical card', todo: 'To-do' };
+export const SHOW: Array<[string, string, (w: Work) => boolean]> = [['', 'All', () => true], ['late', 'Late', (w) => w.late], ['money', 'Money', (w) => w.money], ['messages', 'Messages', (w) => w.action === 'Reply'], ['leads', 'Leads', (w) => w.kind === 'lead']];
+export const workWhen = (w: Pick<Work, 'due' | 'late' | 'since'>, now = Date.now()): string => (w.due ? (w.late ? `due ${when(w.due)}` : `due ${when(w.due)}, waiting ${waited(w.since, now)}`) : `waiting ${waited(w.since, now)}`);
+
+// ---- the Inbox: every channel
+export const CHANNELS = { telegram: 'Telegram', chat: 'Website chat', support: 'Support', case: 'Cases', social: 'Social' } as const;
+export type Channel = keyof typeof CHANNELS;
+export interface Thread { channel: Channel; ref: string; who: string; line: string | null; last_at: string; since: string | null; due: string | null; status: string; owner: string | null; mine: boolean }
+/** The screen that answers a conversation. */
+export function deskScreen(channel: Channel, ref: string): { name: string; params: Record<string, string> } {
+  return channel === 'telegram' ? { name: 'StaffInboxItem', params: { chat: ref } } : channel === 'chat' ? { name: 'StaffChatItem', params: { id: ref } } : channel === 'support' ? { name: 'StaffCardholdersItem', params: { id: ref } }
+    : channel === 'case' ? { name: 'StaffCases', params: { id: ref } } : { name: 'StaffSocial', params: { msg: ref } };
+}
+/** "Send and next": the next one below this that waits, else the first that waits. */
+export function nextUp(rows: Thread[], channel: string, ref: string): Thread | null {
+  const me = (r: Thread) => r.channel === channel && r.ref === ref, here = rows.findIndex(me);
+  return (here >= 0 ? rows.slice(here + 1).find((r) => r.since) : undefined) ?? rows.find((r) => r.since && !me(r)) ?? null;
+}
+
+// ---- To do
+export interface Todo { id: string; title: string; url: string | null; source: string; due: string | null; created_at: string; done_at: string | null; held: string | null }
+const today = (now: number) => new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+export const isLate = (t: Pick<Todo, 'due' | 'done_at'>, now = Date.now()): boolean => !!t.due && !t.done_at && t.due < today(now);
+/** Late first, then by the day they are due, then the newest. */
+export const todoOrder = (a: Todo, b: Todo): number => (a.due ?? '9999').localeCompare(b.due ?? '9999') || b.created_at.localeCompare(a.created_at);
+export const dueIs = (t: Todo, v: string, now = Date.now()): boolean => (v === 'late' ? isLate(t, now) : v === 'today' ? t.due === today(now) : v === 'later' ? !!t.due && t.due > today(now) : v === 'none' ? !t.due : true);
+export const dueWords = (t: Pick<Todo, 'due'>): string => (t.due ? `due ${dueDay(t.due)}` : '');
+
+// ---- Cardholders
+export const holderName = (c: { email: string | null; telegram?: string | null; erased_at?: string | null }): string => c.email ?? (c.telegram ? `@${c.telegram}` : c.erased_at ? 'Deleted account' : 'Telegram cardholder');
+
+// ---- the weeks of the social queue, in the time zone every time on the screen has
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const dayAt = (iso: string): string => today(Date.parse(iso));
+export const addDays = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+/** The Monday of the week an instant falls in. */
+export const weekOf = (iso: string): string => { const d = dayAt(iso); return addDays(d, -((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7)); };
+export const dayOf = (day: string, name = false): string => { const d = new Date(`${day}T00:00:00Z`); return `${name ? `${DAYS[d.getUTCDay()]!.slice(0, 3)} ` : ''}${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`; };

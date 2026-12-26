@@ -91,8 +91,8 @@ textarea.input { min-height: 96px; resize: vertical; }
 .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--ui-r-tile); }
 .tbl { width: 100%; border-collapse: collapse; font-size: 0.9375rem; } .tbl th, .tbl td { padding: var(--s-2) var(--s-3); text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
 .tbl th { color: var(--text-2); font-weight: 600; white-space: nowrap; background: var(--ink-2); } .tbl tr:last-child td { border-bottom: 0; }
-.badge { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); font-size: 0.8125rem; font-weight: 650; border: 1px solid var(--line-strong); white-space: nowrap; }
-.badge--hot, .badge--urgent, .badge--failed { border-color: var(--bad); color: #ffc9c9; } .badge--warm, .badge--new, .badge--queued { border-color: var(--coin); color: var(--coin); } .badge--ok, .badge--sent, .badge--won, .badge--active { border-color: var(--ok); color: #bbf7d0; }
+.badge { display: inline-block; inline-size: fit-content; block-size: fit-content; padding: 2px 10px; border-radius: var(--r-pill); font-size: 0.8125rem; font-weight: 650; border: 1px solid var(--line-strong); white-space: nowrap; }
+.badge--hot, .badge--urgent, .badge--failed { border-color: var(--bad); color: #ffc9c9; } .badge--warm, .badge--new, .badge--pending, .badge--queued { border-color: var(--coin); color: var(--coin); } .badge--ok, .badge--sent, .badge--won, .badge--active, .badge--published { border-color: var(--ok); color: #bbf7d0; }
 .empty { padding: var(--s-6); margin: 0; text-align: center; color: var(--text-2); }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--ui-r-card); padding: var(--s-5); margin: var(--s-5) 0; } .panel h2 { font-size: var(--fs-d4); }
 .inline { display: inline-flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; } .inline .input { width: auto; min-height: 36px; }
@@ -158,10 +158,13 @@ input, select, textarea { font-size: max(1rem, 16px); }
 .money--in { color: var(--c-ok); } .money--out { color: var(--text); }
 .cards-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--s-4); }
 .cardface { position: relative; aspect-ratio: 1.586; border-radius: var(--r-outer); padding: var(--r-pad); display: flex; flex-direction: column; justify-content: space-between; color: var(--c-white);
-  background: linear-gradient(135deg in oklch, var(--c-pink), oklch(0.55 0.2 330)); border: 1px solid var(--c-line); overflow: hidden; min-width: 0; }
-.cardface--black, .cardface--truffle { background: linear-gradient(135deg in oklch, var(--c-black), oklch(0.26 0.02 300)); }
-.cardface--vault { background: linear-gradient(135deg in oklch, var(--c-metal), oklch(0.2 0.01 260), var(--c-metal)); }
-.cardface--grey { background: linear-gradient(135deg in oklch, var(--c-grey), oklch(0.45 0.01 285)); } .cardface--white { background: var(--c-white); color: var(--c-black); }
+  --pc-hi: rgb(255 255 255 / 0.5); --pc-lo: rgb(120 8 62 / 0.55); container-type: inline-size; background: linear-gradient(128deg in oklch, oklch(0.83 0.13 352), oklch(0.7 0.22 353) 42%, oklch(0.52 0.21 356)); border: 1px solid var(--c-line); overflow: hidden; min-width: 0; }
+/* the pig pressed into it, as on the card of the public site (styles/public.css .pc), quieter because words sit on it */
+.cardface > :not(.cardface__tag) { position: relative; }
+.cardface > .pc-pig { position: absolute; right: -9cqi; top: -1cqi; width: 66cqi; height: 66cqi; opacity: 0.45; fill: none; stroke-width: 2.6; stroke-linejoin: round; } .cardface .pc-pig__dark { stroke: var(--pc-lo); } .cardface .pc-pig__light { stroke: var(--pc-hi); } .cardface .pc-pig__line { stroke: rgb(255 255 255 / 0.1); stroke-width: 1.4; }
+.cardface--black, .cardface--truffle { --pc-hi: rgb(255 255 255 / 0.2); --pc-lo: rgb(0 0 0 / 0.75); background: radial-gradient(120% 90% at 85% 0%, oklch(0.36 0.05 350), transparent 60%), linear-gradient(128deg in oklch, oklch(0.3 0.015 300), oklch(0.15 0.01 290)); }
+.cardface--vault { --pc-hi: rgb(255 255 255 / 0.55); --pc-lo: rgb(0 0 0 / 0.6); background: linear-gradient(112deg in oklch, oklch(0.5 0.012 260), oklch(0.3 0.012 260) 24%, oklch(0.56 0.012 260) 46%, oklch(0.27 0.012 260) 70%, oklch(0.44 0.012 260)); }
+.cardface--grey { --pc-lo: rgb(0 0 0 / 0.4); background: linear-gradient(135deg in oklch, var(--c-grey), oklch(0.45 0.01 285)); } .cardface--white { --pc-lo: rgb(60 60 75 / 0.28); background: var(--c-white); color: var(--c-black); }
 .cardface__chip { width: 2.4rem; height: 1.8rem; border-radius: var(--r-inner); background: linear-gradient(90deg in oklch, oklch(0.85 0.1 90), oklch(0.7 0.1 80)); }
 .cardface__num { font: 600 1.15rem/1 var(--ff-mono, ui-monospace, monospace); letter-spacing: 0.12em; }
 .cardface__meta { display: flex; justify-content: space-between; gap: var(--s-2); font-size: 0.85rem; overflow-wrap: anywhere; }
@@ -177,7 +180,7 @@ input, select, textarea { font-size: max(1rem, 16px); }
 .subnav a { scroll-snap-align: start; flex: none; min-height: 44px; display: inline-flex; align-items: center; padding: 0 var(--s-4); border-radius: 999px; border: 1px solid var(--c-line-strong); color: var(--text-2); text-decoration: none; }
 .subnav a[aria-current] { background: var(--text); color: var(--ink); border-color: var(--text); }
 .status-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c-ok); margin-right: 6px; } .status-dot--degraded, .status-dot--partial_outage { background: var(--c-warn); } .status-dot--major_outage { background: var(--c-bad); }
-.uptime { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; height: 22px; } .uptime span { border-radius: 2px; background: var(--c-ok); } .uptime span.is-low { background: var(--c-warn); } .uptime span.is-bad { background: var(--c-bad); }
+.uptime { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; height: 22px; } .uptime span { border-radius: 2px; background: var(--c-ok); } .uptime span.is-low { background: var(--c-warn); } .uptime span.is-bad { background: var(--c-bad); } .uptime--old span { background: var(--text-2); opacity: 0.45; }
 .peak { animation: peak var(--t-3) var(--ease-in-out); } @keyframes peak { 30% { transform: scale(1.06) rotate(-2deg); } 60% { transform: scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .peak, .progress > span { animation: none; transition: none; } }
 

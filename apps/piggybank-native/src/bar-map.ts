@@ -17,7 +17,7 @@ export const BAR_MAP: BarMap = {
   'explore:home': siteTab, 'explore:crypto': siteTab, 'explore:learn': siteTab, 'explore:play': siteTab, 'explore:more': siteTab,
   'card:card': cardTab, 'card:activity': cardTab, 'card:concierge': cardTab, 'card:updates': cardTab, 'card:more': cardTab,
   'team:today': staffTab, 'team:inbox': staffTab, 'team:chat': staffTab, 'team:leads': staffTab, 'team:more': staffTab,
-  'team:social': staffTab, 'team:visitors': staffTab, 'team:agents': staffTab,
+  'team:growth': staffTab, 'team:social': staffTab, 'team:visitors': staffTab, 'team:agents': staffTab,
   'admin:overview': adminTab, 'admin:cards': adminTab, 'admin:social': adminTab, 'admin:settings': adminTab,
   'investor:home': alone, 'investor:documents': alone, 'investor:updates': alone,
   // the agreement or the academy that must come first: nothing else opens yet

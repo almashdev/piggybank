@@ -12,13 +12,15 @@ import { chatReadWith, chatSendWith } from './chat';
 import { bad, str } from './mobile-core';
 import { publicPage, publicShell } from './mobile-public-pages';
 import type { Ext } from './mobile-ext';
+import { askStatusUpdates } from './status-updates';
+import { coinHits } from '@/lib/seo-grid/crypto';
 import { unsentFromApp } from '@/server/unsent';
 
 // Public pages for the app (no sign-in), built by the public-pages slice (REQ-094).
 //   GET  /page/<site path>   the blocks of that page (same address grammar as the website)
 //   GET  /public/shell       menu, footer links and the settings the chrome needs
-//   GET  /public/search?q=   site search (the website's /search)
-//   POST /public/lead|apply|play|telegram|track|unsubscribe|chat/read|chat/send   the website's forms, bot link, beacon and chat
+//   GET  /public/search?q=   site search (the website's /search); /public/coins?q= the coin finder
+//   POST /public/lead|status-updates|apply|play|telegram|track|unsubscribe|chat/read|chat/send   the website's forms, bot link, beacon and chat
 // Forms rely on the per-address limit of the database functions and of the mobile API: the app has no Turnstile.
 const VID = /^[A-Za-z0-9_-]{8,64}$/;
 const vidOf = async (v: unknown) => (typeof v === 'string' && VID.test(v) ? v : await dailyKey());
@@ -41,6 +43,12 @@ export const publicRoutes: Ext = async (req, path, body) => {
       const limited = !(await call<boolean>('search_log', { p_q: q, p_hits: hits.length, p_ip_key: await ipHash() }).catch(() => true));
       if (limited) hits = [];
       return { q, hits, limited };
+    }
+    case 'GET /public/coins': return { items: coinHits(new URL(req.url).searchParams.get('q')) };
+    case 'POST /public/status-updates': {
+      const email = str(body.email, 254).trim();
+      if (!EMAIL.test(email)) throw bad('Enter a valid email address.');
+      return { message: await askStatusUpdates(email) };
     }
     case 'POST /public/lead': {
       const email = str(body.email, 254).trim();

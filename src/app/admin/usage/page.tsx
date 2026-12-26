@@ -11,7 +11,7 @@ export default async function Page() {
   return (<>
     <Head title="Usage" purpose="What the site used today against each daily ceiling. Days are UTC." more="At 80 percent the team gets an alert. At the ceiling more is refused until tomorrow, except emails, which only raise an alert. Change a ceiling in Settings, Usage." topics={['alerts']} />
     <Tiles items={meters.map((m) => { const t = u.today[m]?.units ?? 0, cap = u.caps[m]; return { k: `${NAMES[m]} today${cap !== undefined ? ` (ceiling ${cap})` : ''}`, v: t, warn: cap !== undefined && cap > 0 && t >= cap * 0.8 }; })} />
-    <p><Link href="/admin/settings">Open Settings</Link></p>
+    <p><Link href="/admin/settings?group=usage">Open Settings</Link></p>
     <h2>Last 30 days</h2>
     <Table rows={u.days} rowKey={(d) => d.day + d.meter} empty="Nothing metered yet." cols={[{ label: 'Day', cell: (d) => longDate(d.day) }, { label: 'What', cell: (d) => NAMES[d.meter] ?? d.meter }, { label: 'Used', cell: (d) => d.units }, { label: 'Refused at the ceiling', cell: (d) => d.refused || '' }]} />
   </>);

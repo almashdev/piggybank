@@ -33,6 +33,24 @@ export function buildParams(fields: FieldDef[], v: Values, set: Record<string, u
   return { ok: true, p };
 }
 
+/** One setting as the database gives it; the website shows it with the same words (src/features/portal/setting-field.ts). */
+export interface Setting { key: string; value: unknown; label: string; grp: string; kind: string; min?: number | string | null; max?: number | string | null; choices?: unknown; hint?: string | null; money?: boolean | null; /** the value that waits for a second Admin */ waiting?: string | null }
+export const groupName = (g: string): string => (g === 'seo' ? 'SEO' : label(g));
+export function settingField(r: Setting): FieldDef {
+  const has = (v: unknown) => v !== null && v !== undefined && v !== '', shown = has(r.value) ? String(r.value) : '';
+  const limits = [has(r.min) && has(r.max) ? `From ${r.min} to ${r.max}` : has(r.min) ? `At least ${r.min}` : has(r.max) ? `At most ${r.max}` : '', (r.hint ?? '').replace(/\.$/, ''), r.money ? 'A second Admin approves a change' : ''].filter(Boolean).join('. ');
+  const base = { key: 'value', label: r.label, ...(limits ? { hint: `${limits}.` } : {}) };
+  if (r.kind === 'switch') return { ...base, kind: 'select', as: 'j', options: [['true', 'On'], ['false', 'Off']], init: String(r.value === true) };
+  if (r.kind === 'list') return { ...base, kind: 'long', as: 'j', init: JSON.stringify(r.value ?? []) };
+  const options = (Array.isArray(r.choices) ? r.choices : []).map((c): [string, string] => {
+    const o = (c && typeof c === 'object' && !Array.isArray(c) ? c : null) as { value?: unknown; label?: unknown } | null, v = Array.isArray(c) ? c[0] : o ? o.value ?? '' : c, l = Array.isArray(c) ? c[1] ?? c[0] : o ? o.label ?? v : c;
+    return [String(v), label(String(l)) || 'Not set'];
+  });
+  if (options.length) return { ...base, kind: 'select', options: options.some(([v]) => v === shown) ? options : [[shown, shown || 'Choose'], ...options], init: shown, ...(r.kind === 'number' ? { as: 'n' as const } : {}) };
+  if (r.kind === 'number') return { ...base, kind: 'digits', as: 'n', required: true, init: shown };
+  return { ...base, kind: r.kind === 'longtext' ? 'long' : r.kind === 'url' ? 'url' : 'text', init: shown };
+}
+
 const T = 'America/Toronto';
 /** The team's one clock: Toronto time, 24 hours, the same words as the Team pages ("Dec 24, 09:05"). A day alone stays that day. */
 export function when(iso: unknown): string {
@@ -41,6 +59,10 @@ export function when(iso: unknown): string {
   if (Number.isNaN(t.getTime())) return '';
   return t.toLocaleString('en-CA', dayOnly ? { timeZone: 'UTC', month: 'short', day: 'numeric' } : { timeZone: T, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 }
+/** An amount in cents of any currency, as the site's books write it: "1,234.56 CAD". */
+export const money = (cents: number, cur: string): string => `${cents < 0 ? '-' : ''}${(Math.abs(cents) / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`;
+/** Today in Toronto, the day the books go by: "2026-12-26". */
+export const today = (now = new Date()): string => new Intl.DateTimeFormat('en-CA', { timeZone: T, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 export const usd = (cents: number | string | null | undefined): string => {
   const c = Number(cents ?? 0);
   return `${c < 0 ? '-' : ''}$${(Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -50,6 +72,25 @@ export const APPROVAL: Record<string, string> = { adjust: 'Balance correction', 
 /** The issuer's decline codes in plain words, the same as on the site (src/features/card/format.ts). */
 const DECLINES: Record<string, string> = { mcc_blocked_user: 'Kind of shop blocked by the person', mcc_blocked_program: 'Kind of shop the card does not support', merchant_blocked: 'Shop blocked by the person', channel_disabled: 'Way of paying switched off by the person', '3ds_failed': 'Online check not approved' };
 export const declineWord = (code: string): string => DECLINES[code] ?? label(code);
+/** The part of a page an address asks for (?view=), when the page has it. */
+export const partOf = (parts: Array<[string, string]>, asked: string | undefined, first: string): string => (parts.some(([k]) => k === asked) ? asked! : first);
+/** What a write answers, as the website says it: the database's own words, a wait for a second Admin, or the words of the button. */
+export function saidBy(data: unknown, done: string): string {
+  const o = (data && typeof data === 'object' ? data : {}) as { waiting?: unknown; say?: unknown; notice?: unknown };
+  return o.waiting === true ? 'Waiting for a second Admin. Nothing changes until they approve it.' : typeof o.say === 'string' ? o.say : typeof o.notice === 'string' ? o.notice : done;
+}
+/** One line of a report: a number and its name are one title ("1010 Bank account"), the amounts stand under it with their headings. */
+export function ledgerLine(head: string[], r: string[]): { title: string; detail?: string } {
+  const n = /^(Name|What)$/.test(head[1] ?? '') ? 2 : 1;
+  return { title: r.slice(0, n).filter(Boolean).join(' '), detail: r.slice(n).map((c, k) => (c && head[n + k] ? `${head[n + k]}: ${c}` : c)).filter(Boolean).join(', ') || undefined };
+}
+/** One line of the audit log in words; the site has the same in src/features/card/format.ts. A write through the team's door is named by what it did. */
+const DID: Record<string, string> = { row_insert: 'Added', row_update: 'Changed', row_delete: 'Removed' };
+export function auditWords(r: { action: string; target_kind: string | null; target_id: string | null }): { did: string; on: string } {
+  const words = (s: string | null) => (s ?? '').replace(/_/g, ' ');
+  if (r.target_kind === 'door') return { did: label(r.target_id), on: '' };
+  return { did: DID[r.action] ?? label(r.action), on: [words(r.target_kind), words(r.target_id)].filter(Boolean).join(' ') };
+}
 export const label = (s: string | null | undefined): string => (s ? s.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : '');
 /** "12 USDT, 3 BTC" from { USDT: '12', BTC: '3' } */
 export const sums = (o: Record<string, string> | null | undefined): string => Object.entries(o ?? {}).map(([t, v]) => `${Number(v)} ${t}`).join(', ') || '0';

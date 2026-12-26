@@ -1050,6 +1050,13 @@ try {
   ok('the Admin page of the bot shows its groups', page.status === 200 && page.body.includes('Test group'), String(page.status));
   r = await submit('/admin/telegram', page.body, (f) => f.includes('Set it now'), {});
   ok('one button writes the bot profile to Telegram', r.body.includes('are set') && readFileSync(TG_LOG, 'utf8').includes('"kind":"profile"'), r.body.replace(/<[^>]+>/g, ' ').slice(0, 200));
+  { // the same button and the passkeys page in the phone app
+    const app = async (path, body = {}, auth = `Bearer ${jar.get('pb_staff_dev')}`) => JSON.parse((await get(`/api/m/v1/${path}`, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', authorization: auth, 'x-pb-build': '99', cookie: '' } })).body);
+    const set = await app('admin/telegram/setup'), keys = await app('staff/passkeys'), gone = await app('staff/passkeys/remove', { id: 'none' });
+    ok('the app writes the bot profile too', set.ok === true && set.data.say.includes('are set'), JSON.stringify(set).slice(0, 160));
+    ok('the app lists my passkeys and refuses to remove one that is not mine', keys.ok === true && Array.isArray(keys.data.keys) && gone.ok === false, JSON.stringify([keys, gone]).slice(0, 200));
+    ok('nothing of it without a sign-in', (await app('admin/telegram/setup', {}, '')).code === 'auth' && (await app('staff/passkeys', {}, '')).code === 'auth');
+  }
   page = await get('/staff/inbox?show=all&open=telegram:555010200');
   const photoAt = /\/staff\/inbox\/file\/[0-9a-f-]{36}/.exec(page.body)?.[0];
   r = await get(photoAt ?? '/staff/inbox/file/none');
@@ -1236,6 +1243,13 @@ try {
   ok('a campaign has its preview, and no send button for growth', page.body.includes('Preview of Desk news') && !page.body.includes('value="campaign_set"'));
   await submit(`${G}?view=campaigns`, page.body, (f) => f.includes(cid) && f.includes('Send a test to me'), {});
   ok('the test email goes to the person who asked and nobody else', sql(`select string_agg(to_address, ',') from pb.notification_outbox where code = 'campaign_test'`) === 'owner@example.test');
+  { // the desk in the phone app: the holidays of the site's calendar, the test email, and no bot page for the growth role
+    const app = async (path, body) => JSON.parse((await get(`/api/m/v1/${path}`, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', authorization: `Bearer ${jar.get('pb_staff_dev')}`, 'x-pb-build': '99', cookie: '' } })).body);
+    const desk = await app('staff/read', { tier: 'staff', name: 'growth', p: { view: 'campaigns' } }), test = await app('staff/growth/campaign-test', { id: cid });
+    ok('the app shows the holidays ahead and the days of care', desk.ok === true && desk.data.ahead.length > 0 && desk.data.care.length > 0 && desk.data.campaigns.length > 0, JSON.stringify(desk).slice(0, 160));
+    ok('the app sends the test email to the person who asked', test.ok === true && test.data.say.includes('owner@example.test'), JSON.stringify(test).slice(0, 160));
+    ok('the app keeps the bot page from the growth role', (await app('admin/telegram/setup', {})).ok === false);
+  }
   sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
   // channel links: the click, the cookie and the landing; an unknown one just lands on the home page
   let ch = await fetch(`${BASE}/r/ref_x`, { redirect: 'manual', headers: { 'user-agent': UA } });

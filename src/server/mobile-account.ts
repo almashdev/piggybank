@@ -8,6 +8,9 @@ import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import { botLink } from '@/integrations/telegram';
 import { addressFrom, sealAddress } from '@/features/card/address';
+import { details, type Req } from '@/features/concierge/request';
+import { salesByMonth, type Inv } from '@/features/business/sales';
+import { businessInvoicePdf } from './business-invoice';
 import { statementCsv, statementPdf, type Statement } from '@/features/card/statement';
 import { finishEmailChange, finishPinReset, prove, proofNeed, proveFirst, Refusal, removePassword, setPassword, startEmailChange, startPinReset } from './account-security';
 import { accountOptions, clientSeen, hDo, hGet, issuerState, tgCode, type Holder } from './account';
@@ -180,8 +183,13 @@ export const accountRoutes: Ext = async (req, path, body) => {
     }
     case 'business': {
       const h = await holder(req);
-      const [home, invoices] = await Promise.all([call('biz_home', { p_sid: h.sid }), call('biz_invoices', { p_sid: h.sid })]);
-      return { home, invoices };
+      const [home, invoices] = await Promise.all([call<{ requests: Req[] }>('biz_home', { p_sid: h.sid }), call<Inv[]>('biz_invoices', { p_sid: h.sid })]);
+      return { home: { ...home, requests: home.requests.map((r) => ({ ...r, details: details(r) })) }, invoices, sales: salesByMonth(invoices) };
+    }
+    case 'business/invoice': {
+      const h = await holder(req), f = await businessInvoicePdf(h.sid, str(body.id, 40));
+      if (!f) throw new ApiRefusal('not_found', 'That invoice was not found.', 404);
+      return { name: f.name, type: 'application/pdf', data: b64(f.pdf) };
     }
     case 'business/act': {
       const h = await writer(req), a = str(body.action, 20);
@@ -189,6 +197,7 @@ export const accountRoutes: Ext = async (req, path, body) => {
       else if (a === 'decline') await call('biz_decline', { p_sid: h.sid, p_request: str(body.request, 40) });
       else if (a === 'quote') {
         const [tok, network] = str(body.route, 40).split('/'), amount = Number(body.amount);
+        if (amount > 1_000_000) throw bad('That price is above 1,000,000. Check the amount.');
         if (!Number.isFinite(amount)) throw bad('Enter an amount above zero.');
         const q = await call<{ email: string | null; pay_amount: string; token: string; network: string; offer: string; business_id?: string }>('biz_quote', { p_sid: h.sid, p_request: str(body.request, 40), p_amount: amount, p_token: tok, p_network: network });
         if (q.email) await queueEmail('concierge_quote', q.email, { offer: q.offer, amount: `${q.pay_amount} ${q.token}`, network: q.network }, undefined, q.business_id);

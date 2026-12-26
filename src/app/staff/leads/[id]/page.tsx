@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, Do, Head, Table, waited, when } from '@/features/portal/ui';
 import { label } from '@/features/card/format';
-import { read } from '@/lib/server/session';
+import { isAdmin, read, requireStaff } from '@/lib/server/session';
 import { emailLead } from '@/server/actions/portal';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
@@ -13,7 +13,7 @@ interface Detail { lead: Lead; chat: string | null; notes: Array<{ at: string; b
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const d = await read<Detail | null>('staff', 'lead', { id });
+  const [me, d] = await Promise.all([requireStaff(`/staff/leads/${id}`), read<Detail | null>('staff', 'lead', { id })]);
   if (!d) notFound();
   const l = d.lead, path = `/staff/leads/${id}`;
   return (<>
@@ -28,7 +28,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       {l.has_telegram && <p>Telegram{l.telegram_username ? `: @${l.telegram_username}` : ''}. {d.chat ? <Link href={`/staff/inbox?open=telegram:${d.chat}`}>Open the chat to reply</Link> : <Link href="/staff/inbox?channel=telegram&show=all">Open the inbox to reply</Link>}</p>}
       {l.message && <p className="bubble">{l.message}</p>}
       <div className="row">
-        {!l.owner_id ? <Do name="lead_claim" path={path} set={{ id }} submit="Claim this lead" /> : <Do name="lead_release" path={path} set={{ id }} submit="Release" />}
+        {!l.owner_id ? <Do name="lead_claim" path={path} set={{ id }} submit="Claim this lead" /> : (l.owner_id === me.staff_id || isAdmin(me)) && <Do name="lead_release" path={path} set={{ id }} submit="Release" done="Released. Anyone can claim it now." />}
         <Do name="lead_set_status" path={path} set={{ id }} submit="Set status">
           <select className="input" name="status" aria-label="Status" defaultValue={l.status}>{['new', 'contacted', 'qualified', 'won', 'lost', 'spam'].map((s) => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}</select>
         </Do>

@@ -1,19 +1,23 @@
 import { useState } from 'react';
-import { Button, H1, Note, P, Screen } from '../../ui/ui';
+import { Button, H1, H2, Note, P, Screen } from '../../ui/ui';
 import { door } from '../../session';
+import { useAuth } from '../../auth';
+import { useLoad } from '../../load';
 import { useNav } from '../../nav';
+import { clip, dayAt, dayOf, weekOf } from '../../desk';
 import { label, left, usd, when } from '../../staff';
-import { Bubble, DoForm, Head, Page, Section, StaffList, Status, Tabs, Tap, Tiles } from './kit';
+import { Bubble, DoForm, Head, Page, ReplyForm, Section, StaffList, Status, Tabs, Tap, Tiles, useGo } from './kit';
 import { FileLink, MediaPicker } from './files';
+import { PersonFold, useDesk, type From } from './desk';
 import { ACTION_WORDS, SOCIAL_EMPTY, STATE_WORDS, channelName, dayName, formatName, monthName, planSummary, postActions, type SocialPlan } from '@almash/kit/social/model';
 
-// The Social module for the team: the approval queue with each channel's exact preview, a new post, channels, the inbox of
-// comments and messages, and the monthly results. Nothing is published without an approval record for the exact text (the
+// The Social module for the team: the approval queue with each channel's exact preview, a new post, channels, what the automatic
+// answers said, and the monthly results. Nothing is published without an approval record for the exact text (the
 // database enforces it). Paid requests stay with Admins.
 interface Finding { code: string; msg: string }
 interface V { id: string; post: string; title: string; pillar: string; format: string; kind: string; channel: string; channel_name: string; caption: string; hashtags: string; alt_text: string | null;
   final_text: string; hash: string; chars: number; max: number; lint: { errors: Finding[]; warnings: Finding[] }; disclaimers: string[]; second_needed: boolean; status: string; at: string; media_brief: string | null;
-  media: { type: 'image' | 'video'; bytes: number; secs: number | null } | null; signups: number; url: string | null; mine_approved: boolean;
+  media: { type: 'image' | 'video'; bytes: number; secs: number | null } | null; signups: number; url: string | null; mine_approved: boolean; approve_why?: string | null; thread?: string[]; more?: Array<{ id: string }>;
   approvals: Array<{ by: string; decision: string; second: boolean; note: string | null; at: string; current: boolean }> }
 interface Msg { id: string; channel: string; channel_name: string; kind: 'comment' | 'dm'; author: string; body: string; at: string; route: 'auto' | 'staff'; why: string; status: string; reply_text: string | null; auto: boolean;
   by: string | null; replied_at: string | null; due_at: string | null; mins_left: number | null; error: string | null }
@@ -25,33 +29,52 @@ interface Report { month: string; published: number; signups: number; topups: nu
 const PILLARS: Array<[string, string]> = [['product', 'Product and how-to'], ['rewards', 'Rewards and perks'], ['trust', 'Trust and transparency'], ['culture', 'Culture and the pig'], ['community', 'Community and referral']];
 const CHANNELS: Array<[string, string]> = [['x', 'X'], ['telegram_channel', 'Telegram channel'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['threads', 'Threads'], ['tiktok', 'TikTok']];
 const STATUSES: Array<[string, string]> = [['open', 'Waiting'], ['scheduled', 'Scheduled'], ['manual_task', 'Post by hand'], ['published', 'Published'], ['failed', 'Failed'], ['missed', 'Missed'], ['all', 'All']];
-const VIEWS: Array<[string, string]> = [['queue', 'Approval queue'], ['plan', 'Monthly plan'], ['new', 'New post'], ['channels', 'Channels'], ['inbox', 'Inbox'], ['report', 'Results']];
+const VIEWS: Array<[string, string]> = [['queue', 'Approval queue'], ['plan', 'Monthly plan'], ['new', 'New post'], ['channels', 'Channels'], ['answers', 'AI answers'], ['report', 'Results']];
 
-export function StaffSocial({ view: first, id, msg, month }: { view?: string; status?: string; id?: string; msg?: string; month?: string }) {
-  const [view, setView] = useState(VIEWS.some(([v]) => v === first) ? first! : 'queue');
-  if (id) return <PostCard id={id} />;
-  if (msg) return <MessageCard id={msg} />;
-  const tabs = <Tabs value={view} options={VIEWS} onChange={setView} />;
-  if (view === 'new') return <Screen><Head title="Social" purpose="The posting calendar. Nothing posts without an approval of its exact text." />{tabs}<NewPost /></Screen>;
-  if (view === 'report') return <Report tabs={tabs} />;
-  if (view === 'plan') return <Plan tabs={tabs} first={month} />;
-  if (view === 'channels') return <Channels tabs={tabs} />;
-  if (view === 'inbox') return <Inbox tabs={tabs} />;
-  return <Queue tabs={tabs} onNew={() => setView('new')} />;
+const PURPOSE = 'The posting calendar. Nothing posts without an approval of its exact text.';
+/** May this person approve posts and answer messages? The database decides; this only keeps buttons that would be refused off the screen. Null until it is known. */
+function useApprover(): boolean | null {
+  const { data } = useLoad(() => door.read<{ social?: boolean }>('staff', 'whoami'));
+  return data ? data.social ?? false : null;
 }
 
-function Queue({ tabs, onNew }: { tabs: React.ReactNode; onNew: () => void }) {
-  const [status, setStatus] = useState('open');
+export function StaffSocial({ view: first, status, id, msg, month, week, from }: { view?: string; status?: string; id?: string; msg?: string; month?: string; week?: string; from?: From }) {
+  const asked = first === 'inbox' ? 'answers' : first;   // the old address of the messages
+  const [view, setView] = useState(VIEWS.some(([v]) => v === asked) ? asked! : 'queue');
+  const approver = useApprover();
+  if (id) return <PostCard id={id} approver={approver} />;
+  if (msg) return <MessageCard id={msg} from={from} />;
+  const tabs = <Tabs name="Social" value={view} options={VIEWS} onChange={setView} />;
+  if (view === 'new') return <Screen><Head title="Social" purpose={PURPOSE} />{tabs}<NewPost /></Screen>;
+  if (view === 'report') return <Report tabs={tabs} />;
+  if (view === 'plan') return <Plan tabs={tabs} first={month} approver={approver} />;
+  if (view === 'channels') return <Channels tabs={tabs} />;
+  if (view === 'answers') return <Answers tabs={tabs} approver={approver} />;
+  return <Queue tabs={tabs} approver={approver} status={status} week={week} onNew={() => setView('new')} />;
+}
+
+// One week at a time, as on the website, each day under its name.
+function Queue({ tabs, approver, status: first, week: at0, onNew }: { tabs: React.ReactNode; approver: boolean | null; status?: string; week?: string; onNew: () => void }) {
+  const [status, setStatus] = useState(STATUSES.some(([k]) => k === first) ? first! : 'open');
+  const [week, setWeek] = useState(at0 ?? '');
+  const [all, setAll] = useState<string[]>([]);
   const { push } = useNav();
+  const weekly = (xs: string[]) => { const w = [...new Set(xs)].sort(); return { w, at: w.includes(week) ? week : w[0] ?? '' }; };
+  const { w, at } = weekly(all), i = w.indexOf(at);
   return (
-    <StaffList title="Social" purpose="The posting calendar. Nothing posts without an approval of its exact text." topics={['social']} deps={[status]}
-      load={() => door.read<V[]>('staff', 'social_queue', { status })} empty={status === 'open' ? 'No posts waiting for approval.' : 'Nothing here.'}
-      more={{ title: 'Status', value: status, options: STATUSES, onChange: setStatus }} actions={[{ id: 'new', label: 'New post' }]} onAction={(a) => { if (a === 'new') onNew(); }} extra={tabs}
-      rows={(rows) => rows.map((v) => ({ id: v.id, title: `${v.channel_name} · ${when(v.at)} · ${label(v.status)}`, detail: `${v.title} · ${v.final_text}`, trailing: `${v.chars}/${v.max}`, onPress: () => push('StaffSocial', { id: v.id }) }))} />
+    <StaffList title="Social" purpose={PURPOSE} topics={['social']} deps={[status]}
+      load={async () => { const r = await door.read<V[]>('staff', 'social_queue', { status }); if (r.ok) setAll(r.data.map((v) => weekOf(v.at))); return r; }} empty={status === 'open' ? 'No posts waiting for approval.' : 'Nothing here.'}
+      more={{ title: 'Status', value: status, options: STATUSES, onChange: setStatus }} actions={[{ id: 'new', label: 'New post' }]} onAction={(a) => { if (a === 'new') onNew(); }}
+      extra={<>{tabs}
+        {approver === false ? <P quiet>You can read and edit the queue. Admins and social approvers approve the posts.</P> : null}
+        {at ? <><H2>{`Week of ${dayOf(at)}`}</H2><P quiet>{`${all.filter((x) => x === at).length} of ${all.length} posts`}</P></> : null}
+        {i > 0 ? <Button title="Earlier week" kind="quiet" onPress={() => setWeek(w[i - 1]!)} /> : null}{i >= 0 && i < w.length - 1 ? <Button title="Later week" kind="quiet" onPress={() => setWeek(w[i + 1]!)} /> : null}</>}
+      rows={(rows) => { const here = weekly(rows.map((v) => weekOf(v.at))).at; return rows.filter((v) => weekOf(v.at) === here).sort((a, b) => a.at.localeCompare(b.at)).map((v) => ({ id: v.id, group: dayOf(dayAt(v.at), true), title: `${v.channel_name} · ${when(v.at)}`,
+        detail: `${v.title} · ${clip(v.final_text.replace(/\s+/g, ' '), 120)}${v.second_needed ? '\nNeeds two approvals' : ''}${v.lint.errors.length && !['publishing', 'published'].includes(v.status) ? '\nFix first' : ''}`, lines: 5, trailing: label(v.status), onPress: () => push('StaffSocial', { id: v.id }) })); }} />
   );
 }
 
-function PostCard({ id }: { id: string }) {
+function PostCard({ id, approver }: { id: string; approver: boolean | null }) {
   return (
     <Page<V[]> load={() => door.read<V[]>('staff', 'social_queue', { status: 'all', id })} topics={['social']} empty={{ title: 'That post was not found.' }}>
       {(rows, reload) => {
@@ -63,24 +86,29 @@ function PostCard({ id }: { id: string }) {
           <Status s={v.status} />
           <P quiet>{`${v.title} · ${label(v.pillar)} · ${label(v.format)}${v.kind === 'paid' ? ' · paid' : ''}${v.second_needed ? ' · needs a second approval (owner or compliance)' : ''}`}</P>
           <Bubble out body={v.final_text} meta={`What ${v.channel_name} shows · ${v.chars} of ${v.max} characters`} />
+          {v.thread?.map((t, i) => <Bubble key={`t${i}`} out body={t} meta={`Post ${i + 2} of ${v.thread!.length + 1}`} />)}
           {v.disclaimers.map((d) => <Note key={d} kind="warn">{`Disclaimer: ${label(d)}`}</Note>)}
           {v.media_brief ? <P quiet>{`Media brief: ${v.media_brief}`}</P> : null}
           {v.format === 'image' || v.format === 'video' || v.media ? <Section title={v.format === 'video' ? 'Video' : v.format === 'image' ? 'Image' : 'Image or video'}>
             {v.media ? <><P quiet>{`${label(v.media.type)}, ${(v.media.bytes / 1048576).toFixed(1)} MB${v.media.secs ? `, ${v.media.secs} seconds` : ''}.`}</P><FileLink kind="social" id={v.post} title={v.media.type === 'video' ? 'Open or save the video' : 'View the image'} /></>
-              : <Note kind="bad">{`No file yet. This post stays blocked until the ${v.format === 'video' ? 'video' : 'image'} is added.`}</Note>}
+              : ['publishing', 'published'].includes(v.status) ? <P quiet>No file was kept with this post.</P> : <Note kind="bad">{`No file yet. This post stays blocked until the ${v.format === 'video' ? 'video' : 'image'} is added.`}</Note>}
+            {v.more?.length ? <P quiet>{`A carousel of ${v.more.length + 1} files. The website shows the others and adds or removes them.`}</P> : null}
             {open ? <MediaPicker postId={v.post} hasFile={!!v.media} onDone={reload} /> : null}
           </Section> : null}
           {v.status === 'published' ? <P quiet>{`Sign-ups from this post: ${v.signups}`}</P> : null}
-          {v.lint.errors.map((e, i) => <Note key={`e${i}`} kind="bad">{e.msg}</Note>)}
+          {['publishing', 'published'].includes(v.status) ? null : v.lint.errors.map((e, i) => <Note key={`e${i}`} kind="bad">{e.msg}</Note>)}
           {v.lint.warnings.map((w, i) => <P key={`w${i}`} quiet>{`Note: ${w.msg}`}</P>)}
           {v.approvals.map((a, i) => <P key={i} quiet>{`${a.by} ${a.decision === 'approve' ? (a.second ? 'gave the second approval' : 'approved') : `asked for changes: ${a.note ?? ''}`} ${when(a.at)}${a.current ? '' : ' (an earlier text)'}`}</P>)}
-          {['draft', 'review', 'changes'].includes(v.status) ? <>
-            {!v.mine_approved ? <Tap title={v.approvals.some((a) => a.current && a.decision === 'approve') ? 'Give the second approval' : 'Approve this text'} name="social_decide" set={{ id: v.id, hash: v.hash, decision: 'approve' }} done="Approved." kind="primary" confirm="You approve this exact text." onDone={reload} /> : null}
+          {approver === false && ['draft', 'review', 'changes'].includes(v.status) ? <P quiet>Waiting for an Admin or a social approver.</P> : null}
+          {approver && ['draft', 'review', 'changes'].includes(v.status) ? <>
+            {!v.mine_approved && v.approve_why ? <P quiet>{v.approve_why}</P> : null}
+            {!v.mine_approved && !v.approve_why ? <Tap title={v.approvals.some((a) => a.current && a.decision === 'approve') ? 'Give the second approval' : 'Approve this text'} name="social_decide" set={{ id: v.id, hash: v.hash, decision: 'approve' }} done="Approved." kind="primary" confirm="You approve this exact text." onDone={reload} /> : null}
             <Section title="Ask for changes"><DoForm name="social_decide" set={{ id: v.id, decision: 'changes' }} fields={[{ name: 'note', label: 'What to change', required: true, min: 3, max: 400 }]} submit="Ask for changes" done="Sent back to the writer." onDone={reload} /></Section>
           </> : null}
           {open ? <Section title={`Edit${['approved', 'scheduled'].includes(v.status) ? ' (sends it back to review)' : ''}`} hint="Disclaimers are added for you and only the compliance role can remove one.">
             <DoForm name="social_edit" set={{ id: v.id, submit: true }} submit="Save and send for review" done="Saved." reset={false} onDone={reload}
-              fields={[{ name: 'caption', label: 'Caption', kind: 'long', required: true, max: 5000, initial: v.caption }, { name: 'hashtags', label: 'Hashtags (comma separated, without #)', max: 300, initial: v.hashtags }, { name: 'alt_text', label: 'Alt text', max: 500, initial: v.alt_text ?? '' }]} /></Section> : null}
+              fields={[{ name: 'caption', label: 'Caption', kind: 'long', required: true, max: 5000, initial: v.caption },
+                ...(['x', 'threads'].includes(v.channel) && v.thread ? [{ name: 'thread', label: 'The rest of the thread (put --- on its own line between posts, empty for one post)', kind: 'long' as const, max: 6000, initial: v.thread.join('\n---\n') }] : []), { name: 'hashtags', label: 'Hashtags (comma separated, without #)', max: 300, initial: v.hashtags }, { name: 'alt_text', label: 'Alt text', max: 500, initial: v.alt_text ?? '' }]} /></Section> : null}
           {v.status === 'manual_task' ? <Section title="Post it by hand" hint="Download the media from the brief above. Copy the caption exactly as shown. Check the music rights. Switch on the promotional-content disclosure. Post it, then paste the link here.">
             <DoForm name="social_manual_done" set={{ id: v.id }} fields={[{ name: 'url', kind: 'url', label: 'Link of the live post', required: true, placeholder: 'https://' }]} submit="Mark as posted" done="Marked posted." onDone={reload} /></Section> : null}
           {v.url ? <P>{`Live post: ${v.url}`}</P> : null}
@@ -92,9 +120,9 @@ function PostCard({ id }: { id: string }) {
 
 // The monthly plan from the shared kit (REQ-008): the same words and actions as the website. An approved post moves to
 // the approval queue, where its exact text is approved before it is published; only a post by hand is marked posted here.
-type PlanData = Omit<SocialPlan, 'rows'> & { rows: Array<SocialPlan['rows'][number] & { by_hand: boolean }> };
+type PlanData = Omit<SocialPlan, 'rows'> & { next_made: boolean; rows: Array<SocialPlan['rows'][number] & { by_hand: boolean }> };
 const PLAN_INTRO = 'On the 20th next month\'s posts are written for each channel. Edit, write again, approve or set aside each one. An approved post moves to the approval queue, where its exact text is approved before it goes out.';
-function Plan({ tabs, first }: { tabs: React.ReactNode; first?: string }) {
+function Plan({ tabs, first, approver }: { tabs: React.ReactNode; first?: string; approver: boolean | null }) {
   const [month, setMonth] = useState(first);
   return (
     <Page<PlanData> load={() => door.read<PlanData>('staff', 'social_plan', month ? { month } : {})} topics={['social']} deps={[month]}>
@@ -102,16 +130,17 @@ function Plan({ tabs, first }: { tabs: React.ReactNode; first?: string }) {
         const drafts = plan.rows.filter((r) => r.status === 'draft');
         return (<>
           <Head title="Social" purpose={PLAN_INTRO} />{tabs}
+          {approver === false ? <P quiet>You can read the plan here. Admins and social approvers approve, edit and set posts aside.</P> : null}
           <Section title={monthName(plan.month)} hint={planSummary(plan)}>
-            <Tap title="Make next month's calendar" name="social_generate" done="Made. The posts wait for review below." onDone={reload} />
+            {!approver ? null : plan.next_made ? <P quiet>The calendar of next month is made.</P> : <Tap title="Make next month's calendar" name="social_generate" done="Made. The posts wait for review below." onDone={reload} />}
             {plan.months.length > 1 ? plan.months.map((m) => <Button key={m} title={monthName(m)} kind={m === plan.month ? 'primary' : 'quiet'} onPress={() => setMonth(m)} />) : null}
-            {drafts.length > 1 ? <Tap kind="primary" title={`Approve all ${drafts.length} drafts`} name="social_plan_decide" set={{ id: drafts[0]!.id, do: 'approve_all' }} done="Approved." confirm="Approve every draft of this month?" onDone={reload} /> : null}
+            {approver && drafts.length > 1 ? <Tap kind="primary" title={`Approve all ${drafts.length} drafts`} name="social_plan_decide" set={{ id: drafts[0]!.id, do: 'approve_all' }} done="Approved." confirm="Approve every draft of this month?" onDone={reload} /> : null}
           </Section>
           {plan.rows.length ? null : <P quiet>{SOCIAL_EMPTY}</P>}
           {plan.rows.map((r) => {
-            const acts = postActions(r.status).filter((a) => a !== 'posted' || r.by_hand);
+            const acts = approver ? postActions(r.status).filter((a) => a !== 'posted' || r.by_hand) : [];
             return (
-              <Section key={r.id} title={`${dayName(r.day)} at ${r.time}, ${channelName(r.channel)}`} hint={`${formatName(r.format)}, ${r.pillar}, ${STATE_WORDS[r.status] ?? r.status}${r.by ? ` by ${r.by}` : ''}`}>
+              <Section key={r.id} title={`${dayName(r.day)} at ${r.time}, ${channelName(r.channel === 'telegram' ? 'Telegram' : r.channel)}`} hint={`${formatName(r.format)}, ${r.pillar}, ${STATE_WORDS[r.status] ?? r.status}${r.by ? ` by ${r.by}` : ''}`}>
                 {acts.includes('save') ? <DoForm name="social_plan_decide" set={{ id: r.id, do: 'save' }} fields={[{ name: 'caption', label: 'Caption', kind: 'long', required: true, min: 10, max: 2200, initial: r.caption }]} submit={ACTION_WORDS.save} kind="quiet" reset={false} onDone={reload} /> : <P>{r.caption}</P>}
                 {acts.filter((a) => a === 'approve' || a === 'regenerate' || a === 'reject').map((a) => <Tap key={a} kind={a === 'approve' ? 'primary' : 'quiet'} title={ACTION_WORDS[a]} name="social_plan_decide" set={{ id: r.id, do: a }} done="Saved." onDone={reload} />)}
                 {acts.includes('posted') ? <DoForm name="social_plan_decide" set={{ id: r.id, do: 'posted' }} fields={[{ name: 'url', kind: 'url', label: 'Link to the post', required: true, placeholder: 'https://' }]} submit={ACTION_WORDS.posted} done="Marked posted." onDone={reload} /> : null}
@@ -127,7 +156,7 @@ function Plan({ tabs, first }: { tabs: React.ReactNode; first?: string }) {
 function NewPost() {
   return (
     <Section title="New post" hint="A post outside the calendar. It goes to review on every channel you pick; each channel is approved on its own.">
-      <DoForm name="social_post_new" submit="Send for review" done="Sent for review. Find it in the approval queue."
+      <DoForm name="social_post_new" submit="Send for review" done="Sent for review. It is in the approval queue, in the week you chose."
         fields={[{ name: 'pillar', label: 'Pillar', kind: 'select', options: PILLARS }, { name: 'kind', label: 'Organic or paid', kind: 'select', options: [['organic', 'Organic'], ['paid', 'Paid (a boost or ad request follows)']] },
           { name: 'format', label: 'Format', kind: 'select', options: [['text', 'Text'], ['image', 'Image or carousel'], ['video', 'Short video'], ['telegram', 'Telegram post or poll']] },
           { name: 'title', label: 'Title (for the team)', max: 120 }, { name: 'caption', label: 'Caption', kind: 'long', required: true, min: 10, max: 5000 },
@@ -141,40 +170,46 @@ function NewPost() {
 function Channels({ tabs }: { tabs: React.ReactNode }) {
   const [tick] = useState(0);
   return (
-    <StaffList title="Social" purpose="Each channel's state, posting mode, last post and spend. Admins pause posting and change the mode." topics={['social']} deps={[tick]} extra={tabs}
+    <StaffList title="Social" purpose="Each channel's state, posting mode, last post and spend. TikTok posts become tasks to post by hand until its audit passes." topics={['social']} deps={[tick]} extra={tabs}
       load={() => door.read<{ paused: string | null; channels: Ch[]; x_cap_usd: number }>('staff', 'social_channels')} empty="No channels."
-      rows={(d) => [{ id: 'kill', title: 'Kill switch', detail: d.paused ? `Scheduled posts are ${d.paused}.` : 'Scheduled posts go out on time. A major outage on the status page pauses them by itself.' },
+      rows={(d) => [{ id: 'kill', title: 'Kill switch', lines: 6, detail: `${d.paused ? `Scheduled posts are ${d.paused}.` : 'Scheduled posts go out on time. A major outage on the status page pauses them by itself.'} Admins pause and resume posting (also /a_social_pause in the bot). X spend this month is checked against the ${usd(d.x_cap_usd * 100)} cap alert.` },
         ...d.channels.map((c) => ({ id: c.id, title: `${c.name}${c.handle ? ` (${c.handle})` : ''}`,
           detail: `${c.status === 'expired' ? 'Token expired: reconnect' : label(c.status)} · ${c.mode === 'manual' || !c.audited ? 'By hand' : 'Automatic'} · last post ${c.last_publish_at ? when(c.last_publish_at) : 'none yet'}${c.quota_left !== null ? ` · quota left ${c.quota_left}` : ''}${c.spend_cents ? ` · spend ${usd(c.spend_cents)}` : ''}${c.last_error ? ` · ${c.last_error}` : ''}` }))]} />
   );
 }
 
-function Inbox({ tabs }: { tabs: React.ReactNode }) {
-  const [status, setStatus] = useState('open');
+// What the automatic answers said. What waits for a person is in the one inbox; a growth person has none, so it stands here.
+function Answers({ tabs, approver }: { tabs: React.ReactNode; approver: boolean | null }) {
   const { push } = useNav();
+  const go = useGo();
+  const { staff } = useAuth();
+  const desk = staff?.role === 'growth';
+  if (!approver) return <Screen><Head title="Social" purpose={PURPOSE} />{tabs}{approver === null ? null : <P quiet>Comments and direct messages are answered by Admins and social approvers. Ask an Admin if you should be one.</P>}</Screen>;
   return (
-    <StaffList title="Social" purpose="Comments and messages from every channel. Basic questions get a ready answer that says it is an AI reply. A message about a person's own balance, card or account is never answered by AI: it waits here for a person, with the time left to reply."
-      topics={['social']} deps={[status]} extra={tabs} load={() => door.read<Msg[]>('staff', 'social_inbox', { status })} empty={status === 'open' ? 'No messages waiting for a reply.' : 'Nothing here.'}
-      filter={{ value: status, options: [['open', 'Waiting for a person'], ['auto', 'Answered by AI'], ['all', 'All']], onChange: setStatus }}
-      rows={(rows) => rows.map((m) => ({ id: m.id, title: `${m.channel_name} · ${m.kind === 'dm' ? 'Direct message' : 'Comment'} · ${m.author}`, detail: m.body,
+    <StaffList title="Social" purpose={`Basic questions about fees, getting a card, top-ups, rewards and whether we are official get a ready answer that says it is an AI reply. A message about a person's own balance, card or account is never answered by AI: it waits for a person${desk ? ', here below' : ' in the inbox'}.`}
+      topics={['social']} deps={[desk]} extra={<>{tabs}{desk ? null : <Button title="Open the inbox" kind="quiet" onPress={() => go('/staff/inbox?channel=social')} />}</>} empty={desk ? 'Nobody is waiting, and no automatic answers yet.' : 'No automatic answers yet.'}
+      load={async () => { const [auto, open] = await Promise.all([door.read<Msg[]>('staff', 'social_inbox', { status: 'auto' }), desk ? door.read<Msg[]>('staff', 'social_inbox', { status: 'open' }) : null]); return auto.ok && open?.ok ? { ok: true as const, data: [...open.data, ...auto.data] } : auto; }}
+      rows={(rows) => rows.map((m) => ({ id: m.id, group: desk ? (m.status === 'open' ? 'Waiting for a person' : 'Automatic answers') : undefined, title: m.author, detail: `${m.channel_name} · ${m.kind === 'dm' ? 'direct message' : 'comment'}\n${clip(m.body, 140)}`,
         trailing: m.status === 'open' && m.mins_left !== null ? left(m.mins_left) : when(m.at), onPress: () => push('StaffSocial', { msg: m.id }) }))} />
   );
 }
 
-function MessageCard({ id }: { id: string }) {
+function MessageCard({ id, from }: { id: string; from?: From }) {
+  const desk = useDesk('social', id, from), { staff } = useAuth();
   return (
     <Page<Msg[]> load={() => door.read<Msg[]>('staff', 'social_inbox', { status: 'all' })} topics={['social']}>
       {(rows, reload) => {
         const m = rows.find((x) => x.id === id);
         if (!m) return <Note kind="bad">That message was not found.</Note>;
         return (<>
-          <H1>{`${m.channel_name} · ${m.kind === 'dm' ? 'Direct message' : 'Comment'} · ${m.author}`}</H1>
-          <P quiet>{`${when(m.at)}${m.status === 'open' && m.mins_left !== null ? ` · Reply by ${when(m.due_at ?? m.at)}, ${left(m.mins_left)}` : ''}`}</P>
+          <H1>{m.author}</H1>
+          <P quiet>{`${m.channel_name}, ${m.kind === 'dm' ? 'direct message' : 'comment'} · ${when(m.at)}${m.status === 'open' && m.mins_left !== null ? ` · Reply by ${when(m.due_at ?? m.at)}, ${left(m.mins_left)}` : ''}`}</P>
+          {staff?.role === 'growth' ? null : <PersonFold p={desk.person} onDone={desk.reload} />}
           <Bubble body={m.body} meta={m.author} />
           {m.status === 'open' ? <>
             <P quiet>{`Why it is here: ${m.why}`}</P>
-            <Section title="Your reply"><DoForm name="social_inbox_reply" set={{ id: m.id }} fields={[{ name: 'body', label: 'Your reply', kind: 'long', required: true, max: 1000 }]} submit="Send the reply" done="Queued. It goes out within a few minutes." onDone={reload} /></Section>
-            <Tap title="No reply needed" name="social_inbox_close" set={{ id: m.id }} done="Closed." onDone={reload} />
+            <Section title="Reply"><ReplyForm who={desk.person?.lead?.name} name="social_inbox_reply" set={{ id: m.id }} fields={[{ name: 'body', label: 'Reply', kind: 'long', required: true, max: 1000 }]} submit="Send reply" done="Sent. It goes out within a few minutes." onDone={reload} next={desk.next} /></Section>
+            <Tap title="Close, no reply needed" name="social_inbox_close" set={{ id: m.id }} done="Closed." onDone={reload} />
           </> : null}
           {m.reply_text ? <Bubble out body={m.reply_text} meta={`${m.auto ? 'AI reply' : `Reply by ${m.by ?? 'staff'}`}${m.replied_at ? `, sent ${when(m.replied_at)}` : ', waiting to be sent'}`} /> : null}
           {m.status === 'closed' && !m.reply_text ? <P quiet>{`Closed by ${m.by ?? 'staff'}, no reply needed.`}</P> : null}

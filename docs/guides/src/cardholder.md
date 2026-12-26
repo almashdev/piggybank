@@ -43,7 +43,7 @@ sort: 12
 2. Download any month, or a whole year, with **Download PDF** or **Download CSV**. Top-ups and fees are included.
 3. Open a payment to see why it was declined and the fix. **Allow it once** lets one payment through for 10 minutes without changing your settings. You can also block the shop or start a dispute. Disputes are free. Choose what happened first: **I did not make this payment** freezes the card at once. The money comes back only if the dispute is won; there is no credit while it is open.
 
-## Rewards and tiers {#rewards}
+## Points and tiers {#rewards}
 1. You earn points on settled card spend: Piglet 1, Truffle 2, Vault 4 points per dollar. One point is worth half a cent on your card balance.
 2. Points become usable 7 days after a purchase settles, and each use is at least 2,000 points. Use them as card balance, at the concierge at 1.25 times their value, or for merch. They are never paid out as crypto or cash.
 3. A refunded purchase takes its points back. A lower tier never takes points away.
@@ -100,7 +100,7 @@ sort: 12
 
 ## Use the phone app {#app}
 1. Install the PiggyBank app, press **Email me a sign-in link** and open the link on the same phone. The app opens signed in.
-2. The **Card**, **Updates**, **Support** and **Settings** tabs match the website. The bar at the top holds Support, Refresh and the actions of the page. Turn on Face ID or fingerprint unlock in **Settings**.
+2. The app does what your account on the website does, under the same names: **Payments**, **Points**, **Help**. Until you are done, **First steps** on the first page shows what is left. **Freeze all cards** is there too. Passkeys are added on the website. Turn on Face ID or fingerprint unlock in **Settings**.
 3. Add the widget. On an iPhone, hold an empty spot on the Home Screen, press Edit, then Add Widget, and choose PiggyBank. On Android, hold an empty spot and press Widgets. It shows a top-up or an order in progress, and what waits for your answer. The iPhone Lock Screen has a small one too.
 4. Choose what it shows. On an iPhone, hold the widget, press Edit Widget and pick **Top-ups**, **New cards**, **Cases** or **Concierge** under Show. Automatic puts what needs you first. The small label in the corner counts what waits for you somewhere else.
 5. Follow a top-up. On an iPhone, a top-up you sent shows on the Lock Screen and in the Dynamic Island while the network confirms it, until it is on your card.

@@ -4,7 +4,8 @@ import { headers } from 'next/headers';
 import { call, dbMessage } from '@/lib/db/repo';
 import { CHECK_FAILED, formGuard as guard } from '../form-guard';
 import { ipHash } from '@/lib/server/session';
-import { dailyKey, statusSubUrl, visitorId } from '../public';
+import { dailyKey, visitorId } from '../public';
+import { askStatusUpdates } from '../status-updates';
 import { queueEmail } from '../mail';
 import { refAttach } from '../referral';
 import type { FormState } from '@/components/client';
@@ -53,7 +54,5 @@ export async function playAction(_: FormState, fd: FormData): Promise<FormState>
 export async function statusSubAction(_: FormState, fd: FormData): Promise<FormState> {
   const bad = await guard(fd);
   if (bad) return { error: bad };
-  const email = String(fd.get('email') ?? '').trim().toLowerCase();
-  try { if (await call<boolean>('status_sub_ask', { p_email: email })) await queueEmail('status_confirm', email, { link: statusSubUrl(email, 'confirm') }); } catch (e) { return { error: dbMessage(e) }; }
-  return { ok: 'Check your email. Open the link in it to start the updates.' };
+  try { return { ok: await askStatusUpdates(String(fd.get('email') ?? '')) }; } catch (e) { return { error: dbMessage(e) }; }
 }

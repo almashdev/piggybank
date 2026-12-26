@@ -8,6 +8,7 @@ import { cancelRequestAction, fakePayAction, promoAction, requestOfferAction, re
 import { ConciergePay, CopyButton } from '@/features/card/client';
 import { Ask, Empty, Fold, Footer, Section } from '@/features/card/ui';
 import { at, label, usd, networkName, routeName } from '@/features/card/format';
+import { REQUEST_WORD } from '@/features/card/words';
 import { CATS, details, STABLE, type Req } from '@/features/concierge/request';
 
 export const metadata = { title: 'Concierge' };
@@ -26,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
     <p className="lead">Partner businesses book it for you. Ask, get a price, then pay from your balance, with points or in crypto.</p>
     {!st.on && <Empty text="Concierge opens soon. Offers from partner businesses will be listed here." />}
     {mine.length > 0 && <Section title="Your requests">{mine.map((r) => { const more = details(r); return <article className={`panel${r.status === 'quoted' ? ' stage' : ''}`} key={r.id} data-testid={`req-${r.status}`}>
-      <div className="between"><h3 style={{ margin: 0 }}>{r.offer}</h3><span className={`badge badge--${r.status === 'paid' ? 'ok' : r.status === 'quoted' ? 'new' : 'off'}`}>{r.status === 'requested' ? 'Waiting for a price' : r.status === 'quoted' ? 'Price ready' : label(r.status)}</span></div>
+      <div className="between"><h3 style={{ margin: 0 }}>{r.offer}</h3><span className={`badge badge--${r.status === 'paid' ? 'ok' : r.status === 'quoted' ? 'new' : 'off'}`}>{REQUEST_WORD[r.status] ?? label(r.status)}</span></div>
       <p className="muted">{r.business} · {at(r.created_at)}{more ? <><br />{more}</> : null}</p>{r.note && <p>{r.note}</p>}
       {r.status === 'requested' && <><p>Waiting for the business to answer with a price. We tell you when it is here.</p>
         {r.promo_code ? <p className="ok-note">Code {r.promo_code} is on this request.</p> : !ro && <Fold title="Add a promo code"><ActionForm action={promoAction} submit="Add code" className="inline" quiet><input type="hidden" name="request" value={r.id} />

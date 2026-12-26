@@ -7,6 +7,7 @@ export { siteBase };
 /** A bug report of the team; the second line comes with one report, not with the list. */
 export type Bug = { id: string; number: string; status: 'new' | 'triaged' | 'fixed' | 'wont_fix'; severity: 'blocks_work' | 'annoying' | 'cosmetic'; page_path: string; happened: string; created_at: string; fixed_in: string | null; screenshot_count: number; reporter: { id: string; name: string } | null;
   expected?: string | null; steps?: string | null; context?: Record<string, unknown>; client_logs?: Array<{ at: string; kind: string; msg: string; status?: number }>; admin_notes?: string | null };
+export type Passkey = { id: string; name: string; created_at: string; last_used_at: string | null };
 export type Clause = { id: string; title: string; body: string };
 /** photo: one a cardholder sent to support; sent: a photo or PDF sent to the bot. */
 export type StaffFile = 'evidence' | 'social' | 'photo' | 'sent';
@@ -14,6 +15,8 @@ export const staffApi = {
   clauses: () => c.get<{ clauses: Clause[] }>('/staff/agreement/clauses'),
   /** inbox_reply sends the Telegram message at once; cardholder_reply emails the person. Any other write goes through door.do. */
   act: (name: 'inbox_reply' | 'cardholder_reply', p: Record<string, unknown>) => c.post<unknown>('/staff/act', { name, p }),
+  /** An email to a lead, in the brand's own look; the server makes it. */
+  leadEmail: (p: { id: string; subject: string; body: string }) => c.post<unknown>('/staff/lead-email', p),
   guides: () => c.get<Guide[]>('/staff/learn/guides'),
   home: () => c.get<Home>('/staff/learn/home'),
   gate: () => c.get<{ gate: boolean; blocked: boolean }>('/staff/learn/gate'),
@@ -25,6 +28,10 @@ export const staffApi = {
   bugReport: (id: string) => c.post<Bug>('/staff/bug-reports', { id }),
   bugSave: (p: { id: string; status: string; note: string; fixed_in: string }) => c.post<unknown>('/staff/bug-reports/save', p),
   bugPicture: (id: string, n: number) => c.post<{ type: string; base64: string }>('/staff/file', { kind: 'bug', id, n }),
+  passkeys: () => c.post<{ keys: Passkey[]; fresh: boolean }>('/staff/passkeys', {}),
+  passkeyRemove: (id: string) => c.post<unknown>('/staff/passkeys/remove', { id }),
+  /** One email of a campaign to the person who asks; the answer says where it went. */
+  campaignTest: (id: string) => c.post<{ say: string }>('/staff/growth/campaign-test', { id }),
   mediaRemove: (id: string) => c.post<{ done: string }>('/staff/social/media', { id, remove: true })
 };
 

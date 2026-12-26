@@ -5,6 +5,7 @@ import { getHolder, hGet } from '@/server/account';
 import { cardAct } from '@/server/actions/card';
 import { Ask, Footer, Money, Op, PinField, Section, type TxJson } from '@/features/card/ui';
 import { at, day, future, label, recent } from '@/features/card/format';
+import { PAY_WORD } from '@/features/card/words';
 
 export const metadata = { title: 'Payment' };
 const REASONS: Array<[string, string]> = [['not_me', 'I did not make this payment'], ['not_received', 'I did not get what I paid for'], ['not_as_described', 'It was not as described'], ['double_charge', 'I was charged twice'], ['wrong_amount', 'The amount is wrong'], ['cancelled_subscription', 'I cancelled, but was still charged']];
@@ -25,7 +26,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <p><Link href="/account/transactions">All payments</Link></p>
     <h1>{t.merchant}</h1>
     <p><Money cents={t.amount_cents} big sign /></p>
-    <dl className="kv"><dt>When</dt><dd>{at(t.at)}</dd>{t.settled_at && <><dt>Settled</dt><dd>{at(t.settled_at)}</dd></>}<dt>Status</dt><dd>{t.status === 'settled' ? 'Paid' : t.status === 'reversed' ? 'Cancelled' : label(t.status)}</dd>
+    <dl className="kv"><dt>When</dt><dd>{at(t.at)}</dd>{t.settled_at && <><dt>Settled</dt><dd>{at(t.settled_at)}</dd></>}<dt>Status</dt><dd>{PAY_WORD[t.status] ?? label(t.status)}</dd>
       {t.card && <><dt>Card</dt><dd>{t.card}</dd></>}<dt>Kind of shop</dt><dd>{t.category}</dd>{t.refunded_cents > 0 && <><dt>Refunded</dt><dd><Money cents={t.refunded_cents} /></dd></>}{t.points > 0 && <><dt>Points</dt><dd>{t.points}</dd></>}</dl>
     {t.decline && <section className="panel stage"><h2>Why it was declined</h2><p>{t.decline.reason}</p><p>{t.decline.fix}</p>
       {!ro && t.decline.action === 'fraud' && <ActionForm action={cardAct} submit="It was me" className="inline"><Op op="fraud_ok" path={path} set={{ tx: t.id }} /></ActionForm>}

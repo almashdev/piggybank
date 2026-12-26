@@ -8,8 +8,9 @@ import { texts, type Block } from '../../server/mobile-public-blocks.ts';
 // The sources behind a part stay with the Admins, as on the website.
 const asOf = (d: string | null | undefined): Block => ({ t: 'text', muted: true, text: `As of ${longDate(d)}. "To confirm" marks a number nobody has confirmed yet.` });
 
-export const docBlocks = (d: Doc): Block[] => [{ t: 'text', lead: true, text: d.lead }, asOf(d.asOf), ...d.parts.flatMap((x): Block[] => [
-  { t: 'heading', level: 2, text: x.h }, ...texts(x.p ?? []), ...(x.list ? [{ t: 'list' as const, items: x.list }] : []), ...(x.table ? [{ t: 'table' as const, head: x.table.head, rows: x.table.rows }] : [])])];
+/** `sources` names the files behind each part: for an Admin, never for an investor. */
+export const docBlocks = (d: Doc, sources = false): Block[] => [{ t: 'text', lead: true, text: d.lead }, asOf(d.asOf), ...d.parts.flatMap((x): Block[] => [
+  { t: 'heading', level: 2, text: x.h }, ...texts(x.p ?? []), ...(x.list ? [{ t: 'list' as const, items: x.list }] : []), ...(x.table ? [{ t: 'table' as const, head: x.table.head, rows: x.table.rows }] : []), ...(sources && x.source ? [{ t: 'text' as const, muted: true, text: `Source: ${x.source}` }] : [])])];
 
 export const deckBlocks = (deck: Deck, updates: FeedItem[]): Block[] => [asOf(deck.asOf), ...deck.slides.flatMap((s, i): Block[] => [
   { t: 'heading', level: 2, text: s.title, kicker: `${i + 1} of ${deck.slides.length}` },

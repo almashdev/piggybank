@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { useSavedFields } from '@almash/kit/native-app/useSavedFields';
-import { View } from 'react-native';
+import { Share, View } from 'react-native';
 import { PullActionsList } from '../../ui/PullActions';
 import { Badge, Button, Card, Empty, Field, H2, Note, P, Reveal, Row, Said, Screen, Sheet, Skeleton, askFirst, success } from '../../ui/ui';
 import { DateField, PickField } from '../../ui/pickers';
@@ -12,36 +12,40 @@ import { FormVoice } from '@almash/kit/native-app/voice-slot';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import { spoken } from '../../voice';
 import { door, type Tier } from '../../session';
+import { CopyButton } from '../account/parts';
 import { Saved, useLoad } from '../../load';
-import { buildParams, initial, label as words, type FieldDef, type Values } from '../../admin-form';
+import { buildParams, initial, saidBy, label as words, type FieldDef, type Values } from '../../admin-form';
 
 // The shared pieces of every Admin screen: a page with pull actions (search, new, filter), tiles, forms that call the
 // same door writes as the website's forms, one-tap actions with a confirmation, and a picker. Nothing here has its own style.
 export type { Tier };
 export const rd = <T,>(name: string, p: Record<string, unknown> = {}, tier: Tier = 'admin') => door.read<T>(tier, name, p);
 
-export interface Block { id: string; node: ReactNode; find?: string }
+export interface Block { id: string; node: ReactNode; find?: string; /** shown only by a search that finds it (another group of a long page) */ away?: boolean }
 type Filter = { title: string; options: Array<[string, string]>; value: string; onChange: (v: string) => void };
 type Newer = { title: string; render: (close: () => void) => ReactNode };
 
 /** A screen of blocks: skeleton while loading, the error (offline too), an empty state, and the pull actions on top. */
-export function Page<T>({ load, deps, blocks, empty, create, filter, intro }: { load: () => Promise<Answer<T>>; deps?: unknown[]; blocks: (d: T, reload: () => Promise<void>) => Block[]; empty?: { title: string; body?: string }; create?: Newer; filter?: Filter; intro?: ReactNode }) {
+export function Page<T>({ load, deps, blocks, empty, create, filter, intro, search = '' }: { /** what an address asks to search for */ search?: string; load: () => Promise<Answer<T>>; deps?: unknown[]; blocks: (d: T, reload: () => Promise<void>) => Block[]; empty?: { title: string; body?: string }; create?: Newer; filter?: Filter; intro?: ReactNode }) {
   const { data, error, busy, reload, at } = useLoad(load, deps);
-  const [q, setQ] = useState('');
-  const [find, setFind] = useState(false);
+  const [q, setQ] = useState(search);
+  const [find, setFind] = useState(!!search);
   const [sheet, setSheet] = useState<null | 'new' | 'filter'>(null);
   const actions: PullAction[] = [...(create ? [{ id: 'new', label: create.title }] : []), ...(filter ? [{ id: 'filter', label: 'Filter' }] : [])];
   const inBar = useUnderBar();
   useBarSearch(inBar ? { placeholder: 'Search this page', value: q, onChange: setQ } : null);
   if (data === null && busy) return <Screen><Skeleton lines={7} /></Screen>;
   const all = data ? blocks(data, reload) : [];
-  const shown = q ? all.filter((b) => b.find === undefined || b.find.toLowerCase().includes(q.toLowerCase())) : all;
+  const want = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = want.length ? all.filter((b) => (b.find === undefined ? !b.away : want.every((w) => b.find!.toLowerCase().includes(w)))) : all.filter((b) => !b.away);
+  // A list with nothing in it says so under its introduction too.
+  const rows = !want.length && empty && shown.length && shown.every((b) => ['intro', 'status', 'which'].includes(b.id)) ? [...shown, { id: 'empty', node: <Empty title={empty.title} body={empty.body} /> }] : shown;
   return (
     <>
-      <PullActionsList data={shown} keyExtractor={(b: Block) => b.id} onRefresh={reload} actions={actions} onAction={(id) => setSheet(id === 'new' ? 'new' : 'filter')} hasSearch={!inBar} onSearch={() => setFind(true)}
+      <PullActionsList data={rows} keyExtractor={(b: Block) => b.id} onRefresh={reload} actions={actions} onAction={(id) => setSheet(id === 'new' ? 'new' : 'filter')} hasSearch={!inBar} onSearch={() => setFind(true)}
         contentContainerStyle={{ padding: space.l, gap: space.m }}
         header={<View style={{ gap: space.m }}>{intro}{filter ? <P quiet>{`${filter.title}: ${filter.options.find(([v]) => v === filter.value)?.[1] ?? filter.value}`}</P> : null}
-          {find ? <Field label="Search" value={q} onChangeText={setQ} autoFocus returnKeyType="search" autoCapitalize="none" /> : null}<Saved at={at} error={error} reload={reload} /></View>}
+          {find && !inBar ? <Field label="Search" value={q} onChangeText={setQ} autoFocus returnKeyType="search" autoCapitalize="none" /> : null}<Saved at={at} error={error} reload={reload} /></View>}
         ListEmptyComponent={data === null ? undefined : <Empty title={empty?.title ?? 'Nothing here yet'} body={empty?.body} />}
         renderItem={({ item, index }: { item: Block; index: number }) => <Reveal i={index}>{item.node}</Reveal>} />
       {create ? <Sheet open={sheet === 'new'} onClose={() => setSheet(null)} title={create.title}>{create.render(() => { setSheet(null); reload(); })}</Sheet> : null}
@@ -52,12 +56,15 @@ export function Page<T>({ load, deps, blocks, empty, create, filter, intro }: { 
 }
 
 export { Tiles } from '../../ui/Tiles';
+export { Fold } from '../../ui/Fold';
 
 export const Section = ({ title, hint, children }: { title: string; hint?: string; children?: ReactNode }) => (
   <Card><H2>{title}</H2>{hint ? <P quiet>{hint}</P> : null}{children}</Card>
 );
-export const Status = ({ s }: { s: string | null | undefined }) => (s ? <Badge kind={/^(ok|active|sent|connected|approved|done|fixed|hired|paid|published|passed|confirmed)$/.test(s) ? 'ok' : /^(failed|bad|refused|cancelled|declined|broken|expired|suspended|mismatch)$/.test(s) ? 'bad' : /^(off|closed|paused|ended)$/.test(s) ? 'warn' : 'accent'}>{words(s)}</Badge> : null);
+export const Status = ({ s }: { s: string | null | undefined }) => (s ? <Badge kind={/^(ok|active|sent|connected|approved|signed|done|fixed|hired|paid|published|passed|confirmed)$/.test(s) ? 'ok' : /^(failed|bad|refused|cancelled|declined|broken|expired|suspended|mismatch)$/.test(s) ? 'bad' : /^(off|closed|paused|ended)$/.test(s) ? 'warn' : 'accent'}>{words(s)}</Badge> : null);
 
+/** A link or a key the server shows once: copy it or pass it on, it is not shown again. */
+export const Once = ({ say, text, share }: { say: string; text: string; share: string }) => <><Note kind="ok">{say}</Note><P>{text}</P><CopyButton text={text} /><Button title={share} kind="quiet" onPress={() => Share.share({ message: text })} /></>;
 /** The answer of a call as a one line note under a form or a button. */
 function useRun() {
   const [busy, setBusy] = useState(false);
@@ -66,7 +73,7 @@ function useRun() {
     setBusy(true); setNote(null);
     const r = await fn();
     setBusy(false);
-    if (r.ok) { success(); setNote({ ok: true, text: done }); then?.(r.data); } else setNote({ ok: false, text: r.error });
+    if (r.ok) { success(); setNote({ ok: true, text: saidBy(r.data, done) }); then?.(r.data); } else setNote({ ok: false, text: r.error });
     return r.ok;
   }, []);
   return { busy, note, run, clear: () => setNote(null) };

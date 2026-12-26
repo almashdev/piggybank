@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import QRCode from 'qrcode-generator';
 import type { ReactNode } from 'react';
+import { PigRelief } from '@/components/pig';
 import { at, day, label, pts, usd } from './format';
+import { PAY_WORD, cardWord } from './words';
 
 export interface CardJson { id: string; kind: string; design: string; colour: string; nickname: string; last4: string | null; label: string; exp: string | null; status: string; frozen_by: string | null;
   per_tx_usd: number | null; daily_usd: number | null; monthly_usd: number | null; online: boolean; in_store: boolean; contactless: boolean; atm: boolean; foreign: boolean;
@@ -13,12 +15,13 @@ export interface TxJson { id: string; at: string; settled_at: string | null; kin
 export function CardFace({ c }: { c: Pick<CardJson, 'design' | 'colour' | 'nickname' | 'last4' | 'exp' | 'status' | 'kind' | 'vault_number'> & Partial<Pick<CardJson, 'lock_on' | 'lock_merchant'>> }) {
   const tone = c.design === 'vault' ? 'vault' : c.colour === 'pink' && c.design === 'piglet' ? 'pink' : c.colour;
   return (
-    <div className={`cardface cardface--${tone}${c.status === 'frozen' ? ' is-frozen' : ''}`} role="img" aria-label={`${c.nickname}, ${c.kind} card ending ${c.last4 ?? 'pending'}, ${c.status}`}>
+    <div className={`cardface cardface--${tone}${c.status === 'frozen' ? ' is-frozen' : ''}`} role="img" aria-label={`${c.nickname}, ${c.kind} card ending ${c.last4 ?? 'not made yet'}, ${cardWord(c.status)}`}>
+      <PigRelief />
       <div className="cardface__meta"><strong>PiggyBank</strong><span>{c.vault_number ? `No. ${String(c.vault_number).padStart(3, '0')}` : label(c.kind)}</span></div>
       {c.lock_on && c.status !== 'frozen' && <span className="cardface__tag">{c.lock_merchant ? 'One shop' : 'Locks to first shop'}</span>}
       <span className="cardface__chip" aria-hidden="true" />
       <span className="cardface__num" translate="no">{`•••• ${c.last4 ?? '····'}`}</span>
-      <div className="cardface__meta"><span>{c.nickname}</span><span>{c.status === 'pending_issue' ? 'Being made' : c.exp ?? ''}</span></div>
+      <div className="cardface__meta"><span>{c.nickname}</span><span>{c.status === 'pending_issue' ? cardWord(c.status) : c.exp ?? ''}</span></div>
     </div>);
 }
 export function Money({ cents, big, sign }: { cents: number; big?: boolean; sign?: boolean }) {
@@ -34,12 +37,11 @@ export function Empty({ text, href, cta }: { text: string; href?: string; cta?: 
 export function Section({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
   return <section className="section" id={id} ><h2>{title}</h2>{children}</section>;
 }
-const TX_STATE: Record<string, string> = { pending: 'Pending', declined: 'Declined', reversed: 'Cancelled', refunded: 'Refunded' };
 /** Payments, one row each: the shop and the amount, then the day, the card and what happened. */
 export function TxRows({ rows, link = true }: { rows: TxJson[]; link?: boolean }) {
   return (<ul className="tx">{rows.map((t) => { const inner = <>
     <strong>{t.merchant}</strong><Money cents={t.amount_cents} sign />
-    <small>{at(t.at)}{t.card ? ` · ${t.card}` : ''}</small><small className={t.status === 'declined' ? 'is-bad' : undefined}>{t.kind === 'refund' ? 'Refund' : TX_STATE[t.status] ?? (t.points ? `+${pts(t.points)} pts` : 'Paid')}</small>
+    <small>{at(t.at)}{t.card ? ` · ${t.card}` : ''}</small><small className={t.status === 'declined' ? 'is-bad' : undefined}>{t.kind === 'refund' ? 'Refund' : t.status === 'settled' && t.points ? `+${pts(t.points)} pts` : PAY_WORD[t.status] ?? PAY_WORD.settled}</small>
     {t.decline && <small className="tx__why">{t.decline.reason}</small>}</>;
     return <li key={t.id}>{link ? <Link className={t.status === 'declined' ? 'tx__row is-off' : 'tx__row'} href={`/account/transactions/${t.id}`}>{inner}</Link> : <div className={t.status === 'declined' ? 'tx__row is-off' : 'tx__row'}>{inner}</div>}</li>; })}</ul>);
 }

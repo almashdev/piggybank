@@ -3,7 +3,7 @@ import { Do, Head, Table, Tiles, when } from '@/features/portal/ui';
 import { BillForm } from '@/features/books/BillForm';
 import { F, day, longDay, money } from '@/features/growth/fields';
 import { torontoToday } from '@/features/growth/holidays';
-import { read } from '@/lib/server/session';
+import { getSession, read } from '@/lib/server/session';
 
 // Bills and rates: receipts with approval, the daily rate each dollar entry is valued at, and the page that puts the card ledger,
 // the issuer, the bank and the wallet beside the books. The reports themselves are on /admin/accounting.
@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
 }
 
 async function BillsView({ status }: { status: string }) {
-  const d = await read<Bills>('admin', 'books', { view: 'bills', status }), path = `${P}?view=bills&status=${status}`, today = torontoToday();
+  const [d, me] = await Promise.all([read<Bills>('admin', 'books', { view: 'bills', status }), getSession()]), owner = me?.role === 'super_admin', path = `${P}?view=bills&status=${status}`, today = torontoToday();
   return (<>
     <Tiles items={[{ k: 'Waiting for approval', v: d.waiting, href: `${P}?view=bills&status=waiting`, warn: d.waiting > 0 }, { k: 'Approved, not paid', v: d.unpaid, href: `${P}?view=bills&status=approved` }]} />
     <section className="panel"><h2>Add a bill or a receipt</h2><p className="hint">A photo or a PDF, up to 15 MB. A second Admin approves it, then it is posted by itself. A bill in another currency waits for the rate of its day.</p>
@@ -43,7 +43,7 @@ async function BillsView({ status }: { status: string }) {
       <ul className="facts-line"><li>{longDay(day(x.bill_on))}</li>{x.bill_no && <li>Number <b>{x.bill_no}</b></li>}<li>{x.account}</li><li>GST/HST <b>{money(x.tax_cents, x.currency)}</b>{x.tax_cents > 0 && !x.tax_claim ? ', not claimed' : ''}</li><li>{x.paid_on ? `Paid ${longDay(day(x.paid_on))} from the ${x.paid_from === '1100' ? 'crypto wallet' : 'bank account'}` : 'Not paid yet'}</li><li>Added by {x.by ?? 'a former member'}</li>{x.decider && <li>Decided by {x.decider}</li>}{x.status === 'approved' && <li>{x.booked ? 'In the books' : 'Goes into the books within a minute, once its rate is known'}</li>}</ul>
       {x.note && <p>{x.note}</p>}{x.decision_note && <p className="hint">Note: {x.decision_note}</p>}
       <div className="row"><a className="btn btn--sm" href={`${P}/file?id=${x.id}`} download>Download the file</a>
-        {x.status === 'waiting' && <><Do tier="admin" name="bill_decide" path={path} set={{ id: x.id, to: 'approved' }} submit="Approve" done="Approved." /><Do tier="admin" name="bill_decide" path={path} set={{ id: x.id, to: 'declined' }} submit="Decline" done="Declined."><input className="input" name="note" aria-label="Why" placeholder="Why" required minLength={3} maxLength={300} /></Do></>}
+        {x.status === 'waiting' && <>{x.mine && !owner ? <p className="hint">Another Admin approves a bill you entered.</p> : <Do tier="admin" name="bill_decide" path={path} set={{ id: x.id, to: 'approved' }} submit="Approve" done="Approved." />}<Do tier="admin" name="bill_decide" path={path} set={{ id: x.id, to: 'declined' }} submit="Decline" done="Declined."><input className="input" name="note" aria-label="Why" placeholder="Why" required minLength={3} maxLength={300} /></Do></>}
         {x.status === 'approved' && !x.paid_on && <Do tier="admin" name="bill_paid" path={path} set={{ id: x.id }} submit="Mark as paid" done="Saved."><select className="input" name="paid_from" aria-label="Paid from"><option value="1010">Bank account</option><option value="1100">Crypto wallet</option></select><input className="input" name="paid_on" type="date" aria-label="Paid on" defaultValue={today} max={today} /></Do>}</div></section>)}
   </>);
 }

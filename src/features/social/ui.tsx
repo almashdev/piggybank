@@ -39,7 +39,7 @@ const PLAN_INTRO = 'On the 20th next month\'s posts are written for each channel
 // approval queue, where its exact text is approved before it is published.
 // Posts go out by themselves once their text is approved: only a post to post by hand (or a failed one) is marked posted here.
 async function PlanView({ base, month, approver }: { base: string; month?: string; approver: boolean }) {
-  const plan = await read<Omit<SocialPlan, 'rows'> & { rows: Array<SocialPlan['rows'][number] & { by_hand: boolean }> }>('staff', 'social_plan', month ? { month } : {});
+  const plan = await read<Omit<SocialPlan, 'rows'> & { next_made: boolean; rows: Array<SocialPlan['rows'][number] & { by_hand: boolean }> }>('staff', 'social_plan', month ? { month } : {});
   const path = `${base}?view=plan&month=${plan.month}`;
   const byHand = new Set(plan.rows.filter((r) => r.by_hand).map((r) => r.id));
   const Form = ({ label, hidden, quiet, children }: SocialFormProps) => (!approver || (hidden.do === 'posted' && !byHand.has(hidden.id)) ? null
@@ -47,7 +47,8 @@ async function PlanView({ base, month, approver }: { base: string; month?: strin
   return (<>
     <section className="panel"><h2>Calendar</h2><p className="hint">{PLAN_INTRO}</p>
       {!approver && <p className="alert is-info">You can read the plan here. Admins and social approvers approve, edit and set posts aside.</p>}
-      {approver && <Do name="social_generate" path={`${base}?view=plan`} submit="Make next month's calendar" done="Made. The posts wait for review below." />}</section>
+      {approver && plan.next_made && <p className="hint">The calendar of next month is made.</p>}
+      {approver && !plan.next_made && <Do name="social_generate" path={`${base}?view=plan`} submit="Make next month's calendar" done="Made. The posts wait for review below." />}</section>
     <SocialPlanView plan={{ ...plan, rows: plan.rows.map((r) => ({ ...r, channel: r.channel === 'telegram' ? 'Telegram' : r.channel })) }} origin={SITE.origin} monthHref={(m) => `${base}?view=plan&month=${m}`} Form={Form} />
   </>);
 }

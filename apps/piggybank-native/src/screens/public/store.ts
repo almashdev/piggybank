@@ -62,7 +62,7 @@ export function useOpen() {
   return (href: string) => {
     const site = sitePath(href), p = site && /^\/(app|account|investor|partners)(\/|\?|$)/.test(site) ? placeOf(site) : null;
     if (p) return go(p);   // the portals open through the same door as a link from outside
-    if (site && /^\/(go|r)\//.test(site)) { Linking.openURL(`${siteBase}${site}`).catch(() => undefined); return; }
+    if (site && /^\/(go|r|transparency\/statement)\//.test(site)) { Linking.openURL(`${siteBase}${site}`).catch(() => undefined); return; }
     const t = routeFor(site ?? href);
     if (t.kind === 'external') Linking.openURL(t.url).catch(() => undefined);
     else nav.push(t.name, t.params);

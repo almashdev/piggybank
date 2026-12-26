@@ -2,6 +2,7 @@ import '@/styles/outside.css';
 import { notFound } from 'next/navigation';
 import { call } from '@/lib/db/repo';
 import { sha256hex } from '@/lib/crypto/enc';
+import { longDate } from '@/lib/dates';
 import { ORIGIN } from '@/lib/site';
 import { ipHash } from '@/lib/server/session';
 
@@ -12,7 +13,6 @@ interface P { name: string; code: string; rate_pct: string; status: string; clic
 export const metadata = { title: 'PiggyBank partner page', robots: { index: false, follow: false }, referrer: 'no-referrer' as const };
 export const dynamic = 'force-dynamic';
 const sums = (o: Record<string, string>) => Object.entries(o).map(([t, v]) => `${Number(v)} ${t}`).join(', ') || '0';
-const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
 export default async function Page({ params }: { params: Promise<{ code: string; key: string }> }) {
   const { code, key } = await params;
   if (!/^[a-z0-9]{4,20}$/.test(code) || !/^[A-Za-z0-9_-]{20,80}$/.test(key)) notFound();
@@ -33,7 +33,7 @@ export default async function Page({ params }: { params: Promise<{ code: string;
       </tbody></table>
       <h2 style={{ marginTop: 32 }}>Commission</h2>
       {p.commissions.length === 0 ? <p className="muted">Nothing yet.</p> : <div className="scroll"><table className="tbl partner-rows"><thead><tr><th scope="col">Date</th><th scope="col">Order value</th><th scope="col">Rate</th><th scope="col">Commission</th><th scope="col">Status</th></tr></thead>
-        <tbody>{p.commissions.map((c) => <tr key={c.id}><td data-label="Date">{day(c.at)}</td><td data-label="Order value">{Number(c.base)} {c.token}</td><td data-label="Rate">{Number(c.rate_pct)}%</td><td data-label="Commission">{Number(c.amount)} {c.token}</td><td data-label="Status">{c.status === 'paid' ? `paid ${day(c.paid_at)}` : 'owed'}</td></tr>)}</tbody></table></div>}
+        <tbody>{p.commissions.map((c) => <tr key={c.id}><td data-label="Date">{longDate(c.at)}</td><td data-label="Order value">{Number(c.base)} {c.token}</td><td data-label="Rate">{Number(c.rate_pct)}%</td><td data-label="Commission">{Number(c.amount)} {c.token}</td><td data-label="Status">{c.status === 'paid' ? `paid ${longDate(c.paid_at)}` : 'owed'}</td></tr>)}</tbody></table></div>}
       <p className="hint">Keep this page link private: anyone who has it can see these numbers. Ask us for a new link if it was shared by mistake.</p>
     </main>
   );

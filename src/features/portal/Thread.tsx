@@ -6,7 +6,7 @@ import { settle } from '@/lib/settle';
 import { label, usd } from '@/features/card/format';
 import { CaseCard, type Case } from './CaseCard';
 import { Composer, type SavedReply } from './Composer';
-import type { Channel } from './inbox';
+import { pageName, type Channel } from './inbox';
 import type { Lead } from './lists';
 import { Badge, Do, when } from './ui';
 
@@ -18,7 +18,7 @@ export interface Person { lead: Lead | null; holder: { id: string; name: string;
 const WHO = { visitor: 'Visitor', staff: 'Team', ai: 'Assistant (automatic)', system: 'Shown to the visitor' };
 const Bubble = ({ out, body, small, children }: { out: boolean; body: string; small: string; children?: ReactNode }) => <p className={`bubble${out ? ' bubble--out' : ''}`}>{body}{children}<small>{small}</small></p>;
 /** Photos a cardholder sent to support, and photos or files sent to the bot: opened from the message itself. */
-export const Photos = ({ ids }: { ids?: string[] }) => (ids?.length ? <span className="bubble-files">{ids.map((id, i) => <a key={id} href={`/staff/support-photo/${id}`}>Open photo {i + 1}</a>)}</span> : null);
+export const Photos = ({ ids }: { ids?: string[] }) => (ids?.length ? <span className="bubble-files">{ids.map((id, i) => <a key={id} href={`/staff/support-photo/${id}`}>{ids.length > 1 ? `Open photo ${i + 1}` : 'Open the photo'}</a>)}</span> : null);
 const Files = ({ files }: { files?: Array<{ id: string; name: string; type: string }> | null }) => (files?.length ? <span className="bubble-files">{files.map((f) => <a key={f.id} href={`/staff/inbox/file/${f.id}`} download>{f.type === 'application/pdf' ? 'Open the PDF' : 'Open the photo'}{f.name === 'photo' ? '' : `: ${f.name}`}</a>)}</span> : null);
 export const first = (n: string | null | undefined) => { const w = (n ?? '').trim(); return !w || w.includes('@') || /^(Telegram|Website) /.test(w) ? 'there' : w.split(/\s+/)[0]!; };
 
@@ -39,7 +39,7 @@ export async function Thread({ channel, id, path, admin, replies, next, person }
   if (channel === 'chat') {
     const t = await read<Web | null>('staff', 'chat', { id });
     if (!t) return gone;
-    return (<><header className="desk__head"><h2>{person?.lead?.name ?? person?.lead?.email ?? 'Website visitor'}</h2><p className="tags"><Badge status="website chat" /><Badge status={t.chat.status} />{t.chat.ai && <Badge status="assistant answering" />}</p><p className="hint">Started {when(t.chat.created_at)} on {t.chat.path ?? 'the site'}. After your first reply the automatic assistant stays out of this chat.</p></header>
+    return (<><header className="desk__head"><h2>{person?.lead?.name ?? person?.lead?.email ?? 'Website visitor'}</h2><p className="tags"><Badge status="website chat" /><Badge status={t.chat.status} />{t.chat.ai && <Badge status="assistant answering" />}</p><p className="hint">Started {when(t.chat.created_at)} on {pageName(t.chat.path, 'the site')}. After your first reply the automatic assistant stays out of this chat.</p></header>
       <div className="desk__log" role="log" aria-label="Messages">{t.messages.map((m) => <Bubble key={m.id} out={m.sender !== 'visitor'} body={m.body} small={`${m.sender === 'staff' ? m.by ?? 'Team' : WHO[m.sender]} · ${when(m.at)}`} />)}</div>
       <Composer {...box} name="chat_reply" set={{ id }} max={2000} submit="Send reply" />
       {t.chat.status === 'open' && <div className="acts"><Do name="chat_close" path={path} set={{ id }} submit="Close chat" done="Closed." /></div>}</>);

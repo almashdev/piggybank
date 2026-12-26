@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { agentState, cutLine, dueDay, formValues, label, leadName, left, stars, usd, wait, when } from './staff.ts';
+import { agentState, cutLine, dueDay, fillReply, firstName, formValues, hasGap, label, leadName, left, torontoStamp, stars, usd, wait, when } from './staff.ts';
 import { decode, htmlBlocks } from './html.ts';
 
 test('wait and left read like the site', () => {
@@ -47,6 +47,10 @@ test('routeFor opens the screen a site link points to', () => {
   assert.deepEqual(routeFor('/staff/inbox?open=telegram:-100123'), { name: 'StaffInboxItem', params: { chat: '-100123' } });
   assert.deepEqual(routeFor('/staff/inbox?show=all&open=chat%3A7f3a'), { name: 'StaffChatItem', params: { id: '7f3a' } });
   assert.deepEqual(routeFor('/staff/inbox?open=support:7f3a'), { name: 'StaffCardholdersItem', params: { id: '7f3a' } });
+  assert.deepEqual(routeFor('/staff/inbox?open=case:7f3a'), { name: 'StaffCases', params: { id: '7f3a' } });
+  assert.deepEqual(routeFor('/staff/inbox?open=social:7f3a'), { name: 'StaffSocial', params: { msg: '7f3a' } });
+  assert.deepEqual(routeFor('/staff/inbox?channel=chat'), { name: 'StaffInbox', params: { channel: 'chat' } });
+  assert.deepEqual(routeFor('/staff/cardholders/7f3a?tab=money'), { name: 'StaffCardholdersItem', params: { id: '7f3a', tab: 'money' } });
   assert.deepEqual(routeFor('/staff/social?view=inbox'), { name: 'StaffSocial', params: { view: 'inbox' } });
   assert.equal(routeFor('/admin/cards'), null); assert.equal(routeFor('/staff'), null); assert.equal(routeFor(null), null);
 });
@@ -64,9 +68,12 @@ test('a growth person sees and opens only the pages of the role', async () => {
   for (const [, page] of web.matchAll(/\['(\/staff\/[a-z-]+)'/g)) { const s = pages[page!]; assert.ok(!s || s.startsWith('none') || GROWTH_SCREENS.includes(s), `${page} ${s}`); }
   assert.equal(mayOpen('growth', 'StaffCardholders'), false); assert.equal(mayOpen('support', 'StaffCardholders'), true);
   const at = (u: string) => { const p = placeOf(u); assert.ok(p?.k === 'go'); return growthPlace(p); };
-  assert.deepEqual(at('/staff'), { k: 'go', portal: 'team', tab: 'social' });
-  assert.deepEqual(at('/staff/leads'), { k: 'go', portal: 'team', tab: 'social' });
+  assert.deepEqual(at('/staff'), { k: 'go', portal: 'team', tab: 'growth' });
+  assert.deepEqual(at('/staff/leads'), { k: 'go', portal: 'team', tab: 'growth' });
   assert.deepEqual(at('/staff/visitors'), { k: 'go', portal: 'team', tab: 'visitors' });
+  assert.deepEqual(at('/staff/growth'), { k: 'go', portal: 'team', tab: 'growth' });
+  assert.deepEqual(at('/staff/growth?view=ai'), { k: 'go', portal: 'team', tab: 'growth', name: 'StaffGrowth', params: { view: 'ai' } });
+  assert.equal(mayOpen('support', 'StaffGrowth'), false); assert.equal(mayOpen('admin', 'StaffGrowth'), true); assert.equal(mayOpen('growth', 'StaffTownhall'), true); assert.equal(mayOpen('growth', 'StaffInbox'), false);
   assert.equal(at('/staff/social?view=inbox').tab, 'social'); assert.equal(at('/staff/guide').tab, 'more');
 });
 test('the live map: one dot a place, counts only, nothing for an unknown place', async () => {
@@ -74,6 +81,15 @@ test('the live map: one dot a place, counts only, nothing for an unknown place',
   const p = (o: object) => ({ lat: 45.5, lng: -73.6, city: 'Montréal', country: 'CA', live: false, level: null, at: '2026-12-24T10:00:00Z', ...o });
   const d = dotsOf([p({}), p({ city: 'Laval', at: '2026-12-22T10:00:00Z' }), p({ live: true, level: 'hot' }), p({ lat: 51.5, lng: -0.1, city: 'London', country: 'GB' }), p({ lat: null, lng: null, city: null })], Date.parse('2026-12-24T12:00:00Z'));
   assert.deepEqual(d.map((x) => [x.name, x.live, x.day, x.hot, Math.round(x.x), Math.round(x.y)]), [['London', 0, 1, 0, 360, 77], ['Montréal', 1, 2, 1, 213, 89]]);
+});
+test('a saved reply goes under what was typed, and an empty part is seen before it is sent', () => {
+  assert.equal(fillReply('', 'Hi {name}, case {case}.', { name: 'Pat', case: 'C-7' }), 'Hi Pat, case C-7.');
+  assert.equal(fillReply('Hello', 'Hi {name}', { name: '$&' }), 'Hello\n\nHi $&');
+  assert.ok(hasGap(fillReply('', 'Case {case}', { name: 'Pat' }))); assert.ok(!hasGap('Use {this}'));
+  assert.deepEqual(['Pat Lee', '', null, 'a@example.test', 'Telegram user'].map(firstName), ['Pat', 'there', 'there', 'there', 'there']);
+});
+test('a moment fills a date field in Toronto time, also at midnight', () => {
+  assert.equal(torontoStamp('2026-12-24T14:30:00Z'), '2026-12-24T09:30'); assert.equal(torontoStamp('2026-07-01T04:00:00Z'), '2026-07-01T00:00');
 });
 test('a due day and a cut message read as words', () => {
   assert.match(dueDay('2026-12-23'), /Dec 23,? 2026/);

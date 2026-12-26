@@ -3,13 +3,13 @@ import { Head, Tiles, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
 import { settle } from '@/lib/settle';
 
-interface H { jobs: Array<{ job: string; ok: boolean }>; owner_steps: Array<{ done_at: string | null; needed_for: string }>; schema: number; audit_chain_ok: boolean }
+interface H { jobs: Array<{ job: string; ok: boolean }>; owner_steps: Array<{ done_at: string | null }>; schema: number; audit_chain_ok: boolean }
 interface S { indexable: number; indexnow_waiting: number; facts: unknown[] }
 interface Light { key: string; name: string; level: 'green' | 'amber' | 'red'; detail: string; at: string | null; href: string }
 const WORD = { green: 'Good', amber: 'Look', red: 'Fix' };
 export default async function Page() {
   const [h, seo, d, lights] = await Promise.all([read<H>('admin', 'health'), read<S>('admin', 'seo'), settle(read<Record<string, number>>('staff', 'dashboard'), {} as Record<string, number>, 'dashboard'), settle(read<Light[]>('admin', 'health_strip'), [], 'health strip')]);
-  const open = h.owner_steps.filter((s) => !s.done_at && s.needed_for === 'R1').length, bad = lights.filter((l) => l.level === 'red').length;
+  const open = h.owner_steps.filter((s) => !s.done_at).length, bad = lights.filter((l) => l.level === 'red').length;
   return (<>
     <Head title="Admin overview" purpose="The state of the business in one look. The daily work list is on Today." topics={['leads', 'inbox', 'alerts', 'seo']} />
     <section aria-label="Health"><h2 className="h-sm">{bad ? `${bad} ${bad === 1 ? 'part needs' : 'parts need'} fixing` : lights.length ? 'Everything runs' : 'Health could not load'}</h2>

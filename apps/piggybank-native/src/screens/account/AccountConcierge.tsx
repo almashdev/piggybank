@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { DateField, PickField } from '../../ui/pickers';
 import { space, type as size, useTheme } from '../../ui/theme';
-import { Button, Card, Empty, Field, H2, Note, P, Reveal } from '../../ui/ui';
+import { Badge, Button, Card, Empty, Field, H2, Note, P, Reveal } from '../../ui/ui';
 import { acct } from '../../account-api';
 import { useNav } from '../../nav';
-import { CATS, STABLE, all, askDetails, at, needsPin, networkName, pinOk, pointsFor, pointsValue, pts, today, usd, type Concierge, type Home, type Offer, type Req, type Rewards } from '../../account';
-import { Choice, CopyLine, Hint, Kv, Page, PinField, Section, Status, useRun } from './parts';
+import { REQUEST_WORD } from '../../words';
+import { CATS, STABLE, all, askDetails, at, label, needsPin, networkName, pinOk, pointsFor, pointsValue, pts, today, usd, type Concierge, type Home, type Offer, type Req, type Rewards } from '../../account';
+import { Choice, CopyLine, Hint, Kv, Page, PinField, Section, useRun } from './parts';
 
 // Concierge: offers from partner businesses, a request with its kind, dates and budget, the quotes (paid from the balance, with
 // points, or in crypto: send exactly this amount to this address), promo codes, the invoice once paid, and a review. The amount is the match key, so it is shown whole.
@@ -17,6 +18,7 @@ type Purse = { points: Rewards; home: Home };
 function Body({ d, purse, reload }: { d: Concierge; purse: Purse; reload: () => Promise<void> }) {
   return (
     <>
+      <Hint>Partner businesses book it for you. Ask, get a price, then pay from your balance, with points or in crypto.</Hint>
       {!d.on ? <Empty title="No offers right now" body="Offers from partner businesses are listed here when there are any." /> : null}
       {d.mine.length ? <Section title="Your requests">{d.mine.map((r, i) => <Reveal key={r.id} i={i}><Request r={r} d={d} purse={purse} reload={reload} /></Reveal>)}</Section> : null}
       {d.on ? <Section title="Offers">{d.offers.length === 0 ? <Empty title="No offers right now" /> : d.offers.map((o) => <OfferCard key={o.id} o={o} reload={reload} />)}</Section> : null}
@@ -81,7 +83,7 @@ function Request({ r, d, purse, reload }: { r: Req; d: Concierge; purse: Purse; 
     <Card>
       <H2>{r.offer}</H2>
       <Hint>{`${r.business} · ${at(r.created_at)}`}</Hint>
-      <Status s={r.status} />
+      <Badge kind={r.status === 'paid' ? 'ok' : r.status === 'quoted' ? 'warn' : 'quiet'}>{REQUEST_WORD[r.status] ?? label(r.status)}</Badge>
       {more ? <P>{more}</P> : null}{r.note ? <P quiet>{r.note}</P> : null}
       {r.status === 'requested' ? <>
         <P>Waiting for the business to answer with a price.</P>

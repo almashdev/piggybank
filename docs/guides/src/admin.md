@@ -13,7 +13,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 | Admin page | What it is for |
 | --- | --- |
 | **Overview** | Seven lights: issuer, top-ups, Telegram, email, jobs, books and social |
-| **Settings** | Wording, limits and switches, with search and one save |
+| **Settings** | Wording, limits and switches, with search. The website saves a group at once, the phone app saves each setting |
 | **SEO and facts** | Facts with their sources, coins and networks, redirects |
 | **Emails** | The catalogue and the outbox |
 | **Concierge** | Businesses, widget origins, receiving addresses, requests |
@@ -46,6 +46,8 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 2. Pick a view (**Trial balance**, **Profit and loss**, **Balance sheet**, **General ledger**, **GST/HST return**, **Payouts owed**, **Manual entries**), set the dates and press **Show**. **Download CSV** and **Download PDF** give the same tables to your accountant.
 3. Under **Manual entries**, write an entry for what the site does not post (a bank fee, GST/HST paid on a bill, a remittance). Debits must equal credits. An entry is never changed: use **Reverse it** with its number.
 4. When a month has ended and matches your records, close it under **Close a month**. On the 1st you get an email titled Books for the month.
+
+> Good to know: The phone app has the same views, with the PDF and the CSV of each one.
 
 ## Bills and rates {#books}
 1. Open **Bills and rates**. Add a bill or a receipt with its file, amount and tax. Another Admin presses **Approve**, then you press **Mark as paid**.
@@ -220,6 +222,8 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 1. Open **Careers**. Under Applications press **Invite**, choose the day, the time in Toronto and a video link or place, and press **Send the invitation**. The person gets an email.
 2. To change it, open **Move or cancel it**. The person is told each time.
 3. After the talk, write your notes, choose the result and press **Save the result**.
+
+> Good to know: In the phone app you invite, move and cancel interviews too, and write down the result.
 
 ## Documents to sign {#documents}
 1. Open **Documents to sign**. Write a document once and press **Publish**. A field in double braces is asked for each time you send it.

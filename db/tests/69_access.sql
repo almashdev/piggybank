@@ -77,7 +77,7 @@ select test.eq('support does not see an Admin to-do', (select count(*) from json
 select test.ok('an Admin does', pg_temp.d('ann', 'staff_read', 'todos') @> '[{"title": "Books do not balance"}]');
 select test.throws('support cannot tick it off', format($$select pg_temp.d('sam', 'staff_do', 'todo_done', '{"id": "%s"}')$$, (select id from pb.todo where dedupe = 'ax:led')), 'for administrators');
 select test.throws('an approval to-do closes with the decision, not by hand', format($$select pg_temp.d('ann', 'staff_do', 'todo_done', '{"id": "%s"}')$$, (select t.id from pb.todo t join pb.card_approval a on t.dedupe = 'appr:' || a.id where a.decided_at is null limit 1)), 'second Admin');
-select test.ok('and the list says why', exists (select 1 from jsonb_array_elements(pg_temp.d('ann', 'staff_read', 'todos')) x where x ->> 'held' like 'Closes when%'));
+select test.ok('and the list says why, to the Admin who can decide it', exists (select 1 from jsonb_array_elements(pg_temp.d('bob', 'staff_read', 'todos')) x where x ->> 'held' like 'Closes when%'));
 
 -- ---------------------------------------------------------------- closing and reopening
 select test.throws('an account with money cannot close', format($$select pg_temp.d('ann', 'admin_do', 'cardholder_close', '{"id": "%s", "confirm": "close"}')$$, pg_temp.c('kim')), 'a balance of \$200.00');
