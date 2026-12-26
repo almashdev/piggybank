@@ -66,17 +66,18 @@ export function Saved({ at, error, reload, always }: { at: { iso: string; copy: 
 
 export type ListRow = { id: string | number; title: string; detail?: string; trailing?: string; state?: string; tone?: 'ok' | 'bad' | 'warn'; lead?: ReactNode; onPress?: () => void; group?: string; /** how many lines the title may take; the words under it get one more */ lines?: number };
 
+export const rowHas = (r: ListRow, q: string): boolean => `${r.title} ${r.detail ?? ''} ${r.state ?? ''}`.toLowerCase().includes(q.toLowerCase());
 /** A list screen: skeleton while loading, the error, an empty state, and PullActionsList (refresh, search, actions). The search stands
  *  in the bar at the top; `find` is a search of the server in its place. Rows with a `group` stand under it. */
-export function ListScreen<T>({ load, rows, empty, actions, onAction, header, deps, keep, search = true, refresh = true, find: ask }: { find?: BarSearch; load: () => Promise<Answer<T>>; rows: (d: T) => ListRow[]; empty: { title: string; body?: string }; actions?: PullAction[]; onAction?: (id: string) => void; header?: ReactNode; deps?: unknown[]; keep?: string; search?: boolean; refresh?: boolean }) {
+export function ListScreen<T>({ load, rows, empty, actions, onAction, header, deps, keep, search = true, refresh = true, find: ask, onSearch }: { find?: BarSearch; /** what is typed in the list's own search */ onSearch?: (q: string) => void; load: () => Promise<Answer<T>>; rows: (d: T) => ListRow[]; empty: { title: string; body?: string }; actions?: PullAction[]; onAction?: (id: string) => void; header?: ReactNode; deps?: unknown[]; keep?: string; search?: boolean; refresh?: boolean }) {
   const { c } = useTheme();
   const { data, error, busy, reload, at } = useLoad(load, deps, keep);
-  const [q, setQ] = useState('');
+  const [q, setText] = useState(''), setQ = (v: string) => { setText(v); onSearch?.(v); };
   const [find, setFind] = useState(false);
   const inBar = useUnderBar() && refresh;
   useBarSearch(ask ?? (inBar && search ? { placeholder: 'Search this list', value: q, onChange: setQ } : null));
   const all = data ? rows(data) : [];
-  const shown = q ? all.filter((r) => `${r.title} ${r.detail ?? ''} ${r.state ?? ''}`.toLowerCase().includes(q.toLowerCase())) : all;
+  const shown = q ? all.filter((r) => rowHas(r, q)) : all;
   const first = data === null && busy;
   if (first && !header) return <Screen><Skeleton rows={6} height={52} /></Screen>;
   return (

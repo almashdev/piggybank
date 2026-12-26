@@ -75,10 +75,11 @@ function Main() {
     return v.id;
   }, []);
   const signedOut = useCallback(async (server: boolean) => {
+    endView();   // first: what follows is about the person's own card account
     if (server) { await dropFiles('card'); await endAlerts(!!now.current.staff); }
     await setToken(null); await forget(); clearBadges('card');
     setCustomer(false); setPid((p) => (p === 'card' ? 'explore' : p));
-  }, []);
+  }, [endView]);
   const staffOut = useCallback(async (server: boolean) => {
     endView(server);
     if (server) { await dropFiles('team'); await removeStaffAlerts().catch(() => {}); await door.signOut().catch(() => null); }
@@ -123,7 +124,7 @@ function Main() {
   const viewAccount = useCallback(async (id: string, name: string) => {
     const r = await door.viewAs(id);
     if (!r.ok) return r.error;
-    turnCopies(); setViewing({ id, name, token: r.data.token }); setView(id);
+    turnCopies(); setViewing({ id, name, token: r.data.token }); setView(id); clearBadges('card');
     setPid('card'); setTarget((o) => ({ portal: 'card', tab: 'card', n: (o?.n ?? 0) + 1 }));
     return null;
   }, []);

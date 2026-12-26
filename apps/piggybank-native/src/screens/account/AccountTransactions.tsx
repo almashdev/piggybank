@@ -6,6 +6,7 @@ import { acct } from '../../account-api';
 import { ListScreen, useLoad } from '../../load';
 import { useNav } from '../../nav';
 import { shareFile } from '../../share';
+import { useReadOnly } from '../../ui/readonly';
 import { MONTHS, day, label, pts, spendChange, statementChoices, txState, usd, type Cards, type Spend } from '../../account';
 import { monthName } from '../../dates';
 import { PAY_WORD } from '../../words';
@@ -36,7 +37,7 @@ export function AccountTransactions(first: Partial<typeof NONE>) {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [cats, setCats] = useState<string[]>([]);
-  const [sheet, setSheet] = useState<null | 'filter' | 'statement'>(null);
+  const [sheet, setSheet] = useState<null | 'filter' | 'statement'>(null), ro = useReadOnly();
   const [month, setMonth] = useState(MONTHS(1)[0]!);
   const [fmt, setFmt] = useState<'csv' | 'pdf'>('pdf');
   const since = useLoad(async () => ({ ok: true as const, data: sheet === 'statement' ? await acct.since() : null }), [sheet]);
@@ -55,7 +56,7 @@ export function AccountTransactions(first: Partial<typeof NONE>) {
         rows={(d) => [...(d.rows ?? []).map((t) => { const s = txState(t); return { id: t.id, group: day(t.at), title: t.merchant, lead: <Dot letter={t.merchant} tone={s.tone === 'bad' ? c.bad : undefined} />, detail: [t.decline?.reason ?? t.category, t.card, t.points ? `${pts(t.points)} ${t.points === 1 ? 'point' : 'points'}` : ''].filter(Boolean).join(' · '), trailing: usd(t.amount_cents), state: s.text, tone: s.tone, onPress: () => nav.push('AccountTransactionsItem', { id: t.id }) }; }),
           ...(more ? [{ id: 'older', title: 'Older payments', detail: `Page ${page} of ${Math.ceil(total / 50)}`, onPress: () => setPage(page + 1) }] : []), ...(page > 1 ? [{ id: 'newer', title: 'Newer payments', onPress: () => setPage(page - 1) }] : [])]}
         empty={plain ? { title: 'No payments yet', body: 'Your first payment shows up here in seconds.' } : { title: 'No payments match', body: 'Change or clear the filter.' }}
-        actions={[{ id: 'filter', label: extra ? 'Filter: on' : 'Filter' }, { id: 'statement', label: 'Statement' }, { id: 'topup', label: 'Top up' }]}
+        actions={[{ id: 'filter', label: extra ? 'Filter: on' : 'Filter' }, ...(ro ? [] : [{ id: 'statement', label: 'Statement' }]), { id: 'topup', label: 'Top up' }]}
         onAction={(id) => { if (id === 'topup') nav.push('AccountTopup'); else { setDraft(f); setSheet(id === 'filter' ? 'filter' : 'statement'); } }}
         header={<><SpendBox /><Choice value={f.status} options={FILTERS} onChange={(status) => { setF({ ...f, status }); setPage(1); }} />
           {extra || f.status ? <><Hint>{`Showing ${[f.status && (PAY_WORD[f.status] ?? label(f.status)), extra].filter(Boolean).join(', ')}.`}</Hint><Button title="Show all" kind="quiet" onPress={() => { setF(NONE); setPage(1); }} /></> : null}</>} />

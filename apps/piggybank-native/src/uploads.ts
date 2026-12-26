@@ -1,3 +1,4 @@
+import { viewing } from './view';
 import { useEffect, useRef, useState } from 'react';
 import * as FileSystem from 'expo-file-system/legacy';
 import { randomUUID } from 'expo-crypto';
@@ -33,6 +34,7 @@ export async function dropFiles(side: Side, before = Infinity): Promise<void> {
 const AGAIN = 'Sign in again, then press Retry.';
 const sure: Partial<Record<Side, string>> = {}, since: Partial<Record<Side, number>> = {};
 const tokenOf = (side: Side) => async (): Promise<string | null> => {
+  if (side === 'card' && viewing()) throw new Error('view');   // the person's own files wait until the view of another account is closed
   const token = await (side === 'team' ? getStaffToken() : getToken());
   if (!token) throw new Refused(AGAIN);
   if (sure[side] !== token) {

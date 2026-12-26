@@ -235,6 +235,7 @@ if (mode === 'record') {
   for (const portal of ['card', 'explore', 'team', 'admin', 'investor']) {
     const g = await open('phone', portal, { route }); for (const t of ROOTS[portal]) await tab(g, t);
     for (const n of NAMES.filter((x) => portalOf(x) === portal && !WHO[x])) await page(g, portal, n);
+    if (portal === 'team') { await tab(g, 'leads'); await g.getByText('Dashboard', { exact: true }).last().click(); await quiet(g); }   // an answer behind a tab of its own
     await g.context().close();
   }
   for (const [n, who] of Object.entries(WHO)) { const g = await open('phone', 'card', { route, who }); await page(g, 'card', n); await g.context().close(); }

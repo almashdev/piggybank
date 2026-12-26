@@ -6,7 +6,7 @@ import { useTheme } from '../../ui/theme';
 import { useNav } from '../../nav';
 import { acct } from '../../account-api';
 import { all, at, future, pinOk, type ProofNeed, type Security, type Sess } from '../../account';
-import { Acts } from '../../ui/readonly';
+import { Acts, useReadOnly } from '../../ui/readonly';
 import { CopyButton, Hint, Page, PinField, Safety, Section, useProof, useRun } from './parts';
 
 // Security: the spending PIN, recovery codes (shown once), low balance alert, sessions, and who viewed card details.
@@ -20,6 +20,7 @@ function Codes({ codes, done }: { codes: string[]; done: () => void }) {
   return <Card><View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 }}>{codes.map((k) => <Text key={k} selectable style={{ minWidth: '50%', color: c.text, fontFamily: 'Courier', fontSize: 16 }}>{k}</Text>)}</View><CopyButton text={codes.join('\n')} title="Copy all codes" /><Button title="I saved them" onPress={done} /></Card>;
 }
 function Body({ s, sessions, need, reload }: { s: Security; sessions: Sess[]; need: ProofNeed; reload: () => Promise<void> }) {
+  const ro = useReadOnly();
   const nav = useNav();
   // the first PIN and the first recovery codes ask for the password where there is one; with a PIN they ask for the PIN
   const first = s.pin_set ? null : need === 'password' ? need : null;
@@ -54,11 +55,12 @@ function Body({ s, sessions, need, reload }: { s: Security; sessions: Sess[]; ne
         {rc.note}
         {codes ? <Codes codes={codes} done={() => setCodes(null)} /> : null}
       </Section>
-      <Acts><Section title="Low balance alert">
+      <Section title="Low balance alert">
+        {ro ? <Hint>{s.low_balance_usd > 0 ? `An alert comes when the balance is under $${s.low_balance_usd}.` : 'It is off.'}</Hint> : null}
         <Field label="Tell me when my balance is under (USD, 0 for off)" value={low} onChangeText={setLow} keyboardType="decimal-pad" />
         <Button title="Save" busy={lb.busy} onPress={() => lb.run(() => acct.act('low_balance', { usd: low }))} />
         {lb.note}
-      </Section></Acts>
+      </Section>
       <Acts><Section title="Passkeys"><Hint>Add or remove a passkey on the website: open piggybank.cards, then Security in your account.</Hint></Section></Acts>
       <Section title="Where you are signed in">
         {sessions.map((x) => <Card key={x.id}><H2>{x.current ? `${x.device} (this phone)` : x.device}</H2><Hint>{`${x.place ? `${x.place}. ` : ''}Signed in ${at(x.created_at)}, last seen ${at(x.last_seen_at)}`}</Hint>

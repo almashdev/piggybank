@@ -119,7 +119,7 @@ function Body({ d, reload }: { d: Home; reload: () => Promise<void> }) {
   );
   return (
     <View style={{ gap: space.l }}>
-      <Acts>{(d.threeds ?? []).map((x) => <Approve key={x.id} x={x} reload={reload} />)}</Acts>
+      {(d.threeds ?? []).map((x) => <Approve key={x.id} x={x} reload={reload} />)}
       {d.deposit ? <Row title={`${d.deposit.amount} is on its way`} lead={<Dot icon="coin" />} detail={d.deposit.status === 'held' ? 'It is on hold and safe. A person checks it.' : d.deposit.status === 'needs_ok' ? 'It needs your answer.' : `${d.deposit.confirmations} of ${d.deposit.needed} confirmations`} onPress={() => nav.push('AccountTopup')} /> : null}
       <Banners d={d} />
       <View key={columns ? 'two' : 'one'} style={{ flexDirection: columns ? 'row' : 'column', gap: columns ? space.xl : space.l }}>{left}{right}</View>

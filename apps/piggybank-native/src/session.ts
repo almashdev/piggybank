@@ -10,7 +10,7 @@ import { startSaved } from '@almash/kit/native-app/saved-files';
 import { KEEP } from './kept';
 import { timed, withHeader } from './net';
 import { demo } from './demo';
-import { cardToken } from './view';
+import { cardToken, endsNow } from './view';
 
 // The tokens live in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked. The
 // customer, the team and the investor each have their own, so one sign-out never touches another.
@@ -59,10 +59,11 @@ const installId = () => (install ??= (async () => {
   return id;
 })());
 const raw = (sample ?? withHeader(fetch as unknown as Parameters<typeof withHeader>[0], 'x-pb-install', installId)) as unknown as Parameters<typeof timed>[0];
-const client = (who: Who | null, token: () => Promise<string | null>) => createClient(apiBase, build, 'x-pb-build', token, timed(raw, who ? () => tell(who) : undefined));
+const cardOver = (_: string, auth: string) => { if (endsNow(auth)) tell('customer'); };
+const client = (who: Who | null, token: () => Promise<string | null>) => createClient(apiBase, build, 'x-pb-build', token, timed(raw, who === 'customer' ? cardOver : who ? () => tell(who) : undefined));
 
 const mine = cardToken(getToken);
-export const api = createApi(apiBase, build, mine, timed(raw, () => tell('customer')));
+export const api = createApi(apiBase, build, mine, timed(raw, cardOver));
 export const http = client('customer', mine);
 /** The public pages kept for a moment without a signal (src/kept.ts). They belong to nobody: the sign-in goes on under the copy. */
 export const pages = sample ? null : startSaved({ base: apiBase, keep: KEEP, version: Constants.expoConfig?.version ?? '0' });

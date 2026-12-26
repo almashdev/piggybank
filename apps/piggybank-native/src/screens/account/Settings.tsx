@@ -21,11 +21,10 @@ import { Acts, useReadOnly } from '../../ui/readonly';
 const CHANNEL = { email: 'Email', push: 'Alert', telegram: 'Telegram' } as const;
 type Msg = { kind: 'ok' | 'bad'; text: string } | null;
 export function Settings() {
-  const ro = useReadOnly();
   return (
     <Screen>
       <Acts><AlertsBox /><LockBox /></Acts>
-      <View pointerEvents={ro ? 'none' : 'auto'}><TopicsBox /></View>
+      <TopicsBox />
       <SignInBox />
       <Acts><DataBox /></Acts>
     </Screen>
@@ -75,6 +74,7 @@ function LockBox() {
   return <Card><SwitchLine title="Unlock with Face ID or fingerprint" on={on} set={async (v) => { const bad = await setBiometric(v); setErr(bad ?? ''); if (!bad) setOn(v); }} />{err ? <Note kind="bad">{err}</Note> : null}</Card>;
 }
 function TopicsBox() {
+  const ro = useReadOnly();
   const { c } = useTheme();
   const { data, error, busy: asking, reload } = useLoad(() => api.notifications());
   const [edit, setEdit] = useState<NotifyPrefs | null>(null);
@@ -89,7 +89,7 @@ function TopicsBox() {
   };
   const hour = (v: string) => (v === '' ? null : Number(v));
   return (
-    <Card>
+    <View pointerEvents={ro ? 'none' : 'auto'}><Card>
       <H2>Notifications</H2>
       <Hint>{p.topics.find((t) => t.locked_note)?.locked_note ?? 'Security, price and payment notices always come at once.'}</Hint>
       {p.topics.map((t) => (
@@ -106,7 +106,7 @@ function TopicsBox() {
       <HourField label="Quiet until" value={p.quiet_to === null ? '' : String(p.quiet_to)} onChange={(v) => setEdit({ ...p, quiet_to: hour(v) })} none="No quiet hours" />
       <Button title="Save notifications" onPress={save} busy={busy} />
       {note}
-    </Card>
+    </Card></View>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
-import { Image } from 'react-native';
+import { Image, View } from 'react-native';
+import { space } from '../../ui/theme';
 import { Button, Note, P, Row } from '../../ui/ui';
 import { adminApi } from '../../admin-api';
 import { label, partOf, usd, when, type FieldDef } from '../../admin-form';
@@ -108,8 +109,7 @@ function Queue({ filter, views, status, only }: { filter: Fl; views: Fl; status:
     create={{ title: 'New post', render: (close) => <><P quiet>{NEW_HINT}</P><PostForm onDone={close} /></> }}
     blocks={({ q, r }, reload) => [
       head(PURPOSE),
-      { id: 'status', node: <Tabs name="Status" value={status} options={STATUSES} onChange={filter.onChange} /> },
-      ...(q.filter(canApprove).length > 1 ? [{ id: 'many', node: <Several posts={q.filter(canApprove)} reload={reload} /> }] : []),
+      { id: 'status', node: <View style={{ gap: space.m }}><Tabs name="Status" value={status} options={STATUSES} onChange={filter.onChange} /><Several posts={q.filter(canApprove)} reload={reload} /></View> },
       ...q.map((v) => ({ id: v.id, find: `${v.title} ${v.channel_name} ${v.final_text}`, node: (
         <Section title={`${v.channel_name}, ${when(v.at)}, ${label(v.status)}`} hint={`${v.title}, ${label(v.pillar)}, ${label(v.format)}${v.kind === 'paid' ? ', paid' : ''}${v.second_needed ? ', needs a second approval (owner or compliance)' : ''}`}>
           <P>{v.final_text}</P>
@@ -135,7 +135,7 @@ function Queue({ filter, views, status, only }: { filter: Fl; views: Fl; status:
 
 function Several({ posts, reload }: { posts: V[]; reload: () => void }) {
   const [open, setOpen] = useState(false);
-  return <><Button title={`Approve several, ${posts.length} are ready`} kind="quiet" onPress={() => setOpen(true)} /><ApproveMany open={open} onClose={() => setOpen(false)} posts={posts} onDone={reload} /></>;
+  return <>{posts.length > 1 ? <Button title={`Approve several, ${posts.length} are ready`} kind="quiet" onPress={() => setOpen(true)} /> : null}<ApproveMany open={open} onClose={() => setOpen(false)} posts={posts} onDone={reload} /></>;
 }
 
 function Channels({ filter }: { filter: Fl }) {

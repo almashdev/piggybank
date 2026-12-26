@@ -17,7 +17,7 @@ export function limitFor(url: string, method: string): { ms: number; write: bool
 /** What a write that got no answer says: it may have arrived, so the person looks before trying again. */
 export const NO_ANSWER = 'No answer yet. Refresh the page to see if it went through before you try again.';
 /** Wraps fetch with the time limit, and tells `ended` when the server says a session that was sent is over. */
-export function timed(raw: Raw, ended?: (url: string) => void, limit: typeof limitFor = limitFor): Fetch {
+export function timed(raw: Raw, ended?: (url: string, auth: string) => void, limit: typeof limitFor = limitFor): Fetch {
   return async (url, init) => {
     const { ms, write } = limit(url, init.method);
     const stop = new AbortController();
@@ -28,7 +28,7 @@ export function timed(raw: Raw, ended?: (url: string) => void, limit: typeof lim
       const work = (async () => { const r = await raw(url, { ...init, signal: stop.signal }); return { status: r.status, body: await r.json().catch(() => null) }; })();
       work.catch(() => undefined);
       const { status, body } = await Promise.race([work, wait]);
-      if (ended && init.headers.authorization && isEnded(url, body)) ended(url);
+      if (ended && init.headers.authorization && isEnded(url, body)) ended(url, init.headers.authorization);
       return { status, json: async () => body };
     } catch (e) {
       if (late && write) return { status: 0, json: async () => ({ ok: false, code: 'offline', error: NO_ANSWER }) };

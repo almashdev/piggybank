@@ -105,11 +105,11 @@ function Request({ r, d, purse, reload }: { r: Req; d: Concierge; purse: Purse; 
       {r.status === 'paid' ? <>
         <Note kind="ok">{`Paid. The business has your order.${r.paid_from && r.paid_from !== 'crypto' ? ` ${[r.paid_cents ? `${usd(r.paid_cents)} from your balance` : '', r.paid_points ? `${pts(r.paid_points)} points` : ''].filter(Boolean).join(' and ')}.` : ''}`}</Note>
         {r.invoice_id ? <Button title="Open the invoice" kind="quiet" onPress={() => nav.push('AccountInvoicesItem', { id: r.invoice_id })} /> : null}
-        {d.reviews_on ? (r.reviewed ? <Hint>Thank you for your review.</Hint> : <>
+        {d.reviews_on ? (r.reviewed ? <Hint>Thank you for your review.</Hint> : <Acts>
           <Button title="Write a review" kind="quiet" onPress={() => setRev(!rev)} />
           {rev ? <><P>Stars</P><Choice value={rating} options={['5', '4', '3', '2', '1'].map((s) => [s, s] as [string, string])} onChange={setRating} />
             <Field label="How did it go? In your own words." value={text} onChangeText={setText} multiline maxLength={2000} style={{ minHeight: 90, textAlignVertical: 'top' }} />
-            <Button title="Send review" busy={x.busy} onPress={() => act({ action: 'review', rating: Number(rating), body: text })} /></> : null}</>) : null}</> : null}
+            <Button title="Send review" busy={x.busy} onPress={() => act({ action: 'review', rating: Number(rating), body: text })} /></> : null}</Acts>) : null}</> : null}
       {['paid', 'expired', 'cancelled', 'declined'].includes(r.status) && d.offers.some((o) => o.id === r.offer_id) ? (ro ? null : !again ? <Button title="Order it again" kind="quiet" onPress={() => setAgain({ from: '', to: '' })} /> : <>
         <DateField label="From (optional)" value={again.from} min={today()} onChange={(from) => setAgain({ ...again, from })} /><DateField label="To (optional)" value={again.to} min={again.from || today()} onChange={(to) => setAgain({ ...again, to })} />
         <Hint>Your note and budget are sent again.</Hint>
