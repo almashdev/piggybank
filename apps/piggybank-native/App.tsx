@@ -17,7 +17,7 @@ import type { Meta } from './src/api';
 import { acct } from './src/account-api';
 import { clearBadges, setBadges } from './src/badges';
 import { androidTaps, iosTaps } from './src/taps';
-import { forget } from './src/offline';
+import { forget, sweep } from './src/offline';
 import { covered, onAppState, type Away } from './src/lock';
 import { placeOf, type Place } from './src/links';
 import { endAlerts, prepareAlerts, refreshAlerts, registerStaffAlerts, removeStaffAlerts } from './src/push';
@@ -130,6 +130,7 @@ function Main() {
     if (ok) { away.current = { since: null }; setLocked(false); }
   }, []);
   // start: what the phone knows first, the server after
+  useEffect(sweep, []);
   useEffect(() => {
     const start = async () => {
       prepareAlerts().catch(() => {});

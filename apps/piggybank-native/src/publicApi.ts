@@ -6,10 +6,11 @@ export interface Client { get: <T>(path: string) => Promise<Answer<T>>; post: <T
 export interface SearchHit { path: string; title: string; snippet: string; kind: string }
 export interface ChatMsg { id: number; at: string; sender: 'visitor' | 'staff' | 'ai' | 'system'; body: string }
 
-export function createPublicApi(c: Client) {
+/** `kept`: the client whose pages open again without a signal. */
+export function createPublicApi(c: Client, kept: Client = c) {
   return {
-    page: (path: string) => c.get<PageOut>(path === '/' ? '/page' : `/page${path}`),
-    shell: () => c.get<Shell>('/public/shell'),
+    page: (path: string) => kept.get<PageOut>(path === '/' ? '/page' : `/page${path}`),
+    shell: () => kept.get<Shell>('/public/shell'),
     search: (q: string) => c.get<{ q: string; hits: SearchHit[]; limited: boolean }>(`/public/search?q=${encodeURIComponent(q)}`),
     key: () => c.post<{ key: string }>('/public/key', {}),
     lead: (b: { form: string; email: string; name?: string; message?: string; consent_marketing: boolean; path: string; vid: string | null }) => c.post<{ message: string }>('/public/lead', b),

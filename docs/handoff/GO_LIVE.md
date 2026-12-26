@@ -63,6 +63,7 @@ Each line starts when the owner step in brackets is done. Commands run on the se
 | K | (10) Bot: nothing to run. Within 15 minutes the site sets the bot's commands and address by itself | Send `/start` to the bot: a lead appears at https://piggybank.cards/staff/leads |
 | L | `pb backup run`, `pb backup files`, `pb health`; then the GitHub workflow `restore-test` | `pb health` ends without a FAULT; the workflow restores every database from the bucket |
 | M | (12) Submit the sitemap in Search Console and Bing | Search Console shows the sitemap as read |
+| M2 | Voice in the phone app: a Cloudflare token that may only use Workers AI; `pb secret set piggybank/AI_API_KEY` and `piggybank/AI_API_BASE` (`.env.example` shows the form) | Signed in on a phone, **Speak instead of typing** stands under the support box |
 | N | A free outside monitor on `https://piggybank.cards/api/health` | A test alert arrives |
 | O | A full look at every page on a phone and a computer, signed in as each role | A list with what was looked at; anything wrong is fixed first |
 

@@ -2,14 +2,16 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AppState, Text, View } from 'react-native';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import type { BarSearch } from '@almash/kit/native-app/bar';
+import { FormVoice } from '@almash/kit/native-app/voice-slot';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
-import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Pressy, Screen, Sheet, Skeleton, success } from '../../ui/ui';
+import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Pressy, Said, Screen, Sheet, Skeleton, success } from '../../ui/ui';
 import { radius, space, type, useTheme } from '../../ui/theme';
 import { door, type Tier } from '../../session';
 import { ListScreen, Saved, useFocused, useLoad, type ListRow } from '../../load';
 import { Chip } from '../../ui/PullActions';
 import { DateField, PickField } from '../../ui/pickers';
 import { formValues, label, routeFor, type Fld } from '../../staff';
+import { spoken } from '../../voice';
 import { useNav } from '../../nav';
 import { useAuth } from '../../auth';
 import { placeOf, sitePath } from '../../links';
@@ -134,6 +136,7 @@ export function DoForm({ tier = 'staff', name, via, set = {}, fields = [], submi
   const ask = confirm ? { title: submit, body: confirm, yes: submit } : undefined;
   return (
     <View style={{ gap: space.m }}>
+      <FormVoice fields={spoken(fields, (f) => f.name)} values={v} onFill={(got) => setV((o) => ({ ...o, ...got }))} />
       {fields.map((f) => {
         const set1 = (x: string) => setV((o) => ({ ...o, [f.name]: x }));
         if (f.kind === 'select') return <Choice key={f.name} label={f.label} value={v[f.name] ?? ''} options={f.options ?? []} onChange={set1} />;
@@ -147,7 +150,7 @@ export function DoForm({ tier = 'staff', name, via, set = {}, fields = [], submi
         );
       })}
       <Button title={submit} kind={kind} busy={busy} confirm={ask} onPress={run} />
-      {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
+      {msg ? <Said ok={msg.kind === 'ok'}>{msg.text}</Said> : null}
     </View>
   );
 }

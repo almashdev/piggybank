@@ -1,4 +1,4 @@
--- 0110 (REQ-112): find, filter and sort above every list of the team, and late cases on Today.
+-- 0111 (REQ-112): find, filter and sort above every list of the team, and late cases on Today.
 --   app.list_sort keeps the order each person chose for each list.
 --   A case is late by one rule (app._case_late): Today and Cards count it, and Cases lists it under Late.
 -- Test: db/tests/99_list_sorts.sql.
@@ -53,4 +53,4 @@ select pg_temp.patch_fn('app._dashboard(uuid, jsonb)'::regprocedure, $o$    'own
     'owner_steps_open',$n$);
 select pg_temp.patch_fn('app._adm_card_overview(uuid, jsonb)'::regprocedure, $o$(select count(*) from pb.card_case where status in ('open', 'waiting_on_you') and ((first_reply_at is null and first_reply_due < now()) or decision_due < now()))$o$, $n$(select count(*) from pb.card_case k where app._case_late(k))$n$);
 
-update app.schema_marker set version = 110, applied_at = now();
+update app.schema_marker set version = 111, applied_at = now();

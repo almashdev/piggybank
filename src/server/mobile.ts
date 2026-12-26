@@ -11,6 +11,7 @@ import { evidenceLimits } from './public';
 import { powChallenge, powOk } from '@/lib/auth/pow';
 import { ApiRefusal, API_VERSION, MIN_BUILD, appSeen, bad, holder, obj, str } from './mobile-core';
 import { extensions } from './mobile-ext';
+import { VOICE_BODY } from './mobile-voice';
 import { rateKey, STORE_LINKS } from './mobile-limits';
 import { queueEmail } from './mail';
 
@@ -31,7 +32,7 @@ export async function handle(req: Request, path: string[]): Promise<{ status: nu
     // version sends it as text: 45 MB.
     const type = req.headers.get('content-type') ?? '', form = req.method === 'POST' && /^multipart\/form-data\b/i.test(type);
     if (form && !bearerSid(req)) throw new ApiRefusal('auth', 'Sign in again.', 401);
-    const raw = req.method === 'POST' ? await readBody(req, (form ? 66 : 45) * 1048576).catch(() => Buffer.alloc(0)) : Buffer.alloc(0);
+    const raw = req.method === 'POST' ? await readBody(req, route === 'POST /voice' ? VOICE_BODY : (form ? 66 : 45) * 1048576).catch(() => Buffer.alloc(0)) : Buffer.alloc(0);
     if (!raw) throw new ApiRefusal('refused', 'That file is too large.', 413);
     let sent: unknown = null;
     try { sent = form ? Object.fromEntries(await new Response(new Uint8Array(raw), { headers: { 'content-type': type } }).formData()) : JSON.parse(raw.toString('utf8')); } catch { sent = null; }
