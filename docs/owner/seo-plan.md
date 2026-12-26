@@ -4,6 +4,8 @@ description: Full SEO plan for Non-KYC crypto card, online: keywords, page types
 ---
 # PiggyBank SEO plan (Dec 5, 2026)
 
+> Dec 26 2026: no gate holds a page back any more. Every page that answers is offered to search; see `docs/seo-grid.md`.
+
 Owner ask (Dec 5): an extremely thorough SEO plan for PiggyBank (piggybank.cards), a non-KYC crypto card, online. REQ-070 and REQ-071.
 Method: real data only, no invented facts, no invented search volumes. Volumes come from Search Console after Connect; until then the order below uses page-type reach, not guesses.
 

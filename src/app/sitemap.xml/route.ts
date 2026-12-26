@@ -1,17 +1,10 @@
-import { sitemapIndex } from '@almash/kit/src/seo/sitemap.ts';
+import { indexResponse } from '@almash/kit/src/seo/page-files.ts';
 import { ORIGIN } from '@/lib/site';
 import { call } from '@/lib/db/repo';
 import { guarded } from '@/lib/sitemap-guard';
-import { familyFiles } from '@/lib/seo-grid/grid';
-import { gridFamilies } from '@/server/seo-grid';
-import { sitemapFiles } from '@/lib/seo-grid/crypto';
+import { FIRST_FILES, seoParts } from '@/server/seo-grid';
 
-// /sitemap.xml is an index (REQ-071): the fixed, career and base programmatic pages that pass the quality gate (/sitemaps/pages.xml, as
-// before), the grid's files by family at 50,000 addresses each, and the hubs of reviewed places. A page is listed only while it passes the gate.
+// The first sitemap index (REQ-071, REQ-112): the site's own pages and base pages (pages.xml), then every page of the grids, the strongest
+// files first. One index names at most 50,000 files; the next ones are /sitemaps/index-2.xml and on, each named in robots.txt.
 export const dynamic = 'force-dynamic';
-export const GET = () => guarded(async () => {
-  const fam = await gridFamilies();
-  const files = [{ path: '/sitemaps/pages.xml' }, ...(fam.scope.places.length ? [{ path: '/sitemaps/places.xml' }] : []),
-    ...(['spend', 'compare'] as const).flatMap((k) => Array.from({ length: familyFiles(fam[k], fam.scope) }, (_, i) => ({ path: `/sitemaps/${k}-${i + 1}.xml` }))), ...Array.from({ length: sitemapFiles() }, (_, i) => ({ path: `/sitemaps/crypto-${i + 1}.xml` }))];
-  return new Response(sitemapIndex(ORIGIN, files), { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
-}, '/sitemap.xml', (path, reason) => call('site_error_log', { p: { kind: 'server', path: '/sitemap.xml', message: `Sitemap file ${path} failed: ${reason}` } }));
+export const GET = () => guarded(async () => indexResponse(ORIGIN, await seoParts(), 1, { first: FIRST_FILES }), '/sitemap.xml', (path, reason) => call('site_error_log', { p: { kind: 'server', path: '/sitemap.xml', message: `Sitemap file ${path} failed: ${reason}` } }));

@@ -30,7 +30,7 @@ export function parseCompare(segs: readonly string[]): CompareAddr | null {
   if (k === 'networks') { const p = pair(y); return p && x && SLUG.test(x) ? { kind: k, a: p[0], b: p[1], coin: x, base: `/compare/networks/${x}/${y}`, rest } : null; }
   return null;
 }
-/** The comparison bases the pages that pass the gate support: both sides must pass. */
+/** The comparison pages of the coins and routes that are switched on: both sides must be pages. */
 export function compareBases(coins: readonly string[], pairs: ReadonlyArray<{ coin: string; network: string }>): string[] {
   const cs = [...coins].sort(), out: string[] = [];
   for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) out.push(`/compare/coins/${cs[i]}-vs-${cs[j]}`);
@@ -39,28 +39,8 @@ export function compareBases(coins: readonly string[], pairs: ReadonlyArray<{ co
   return out;
 }
 
-// ---- sitemap addresses and the addressable count ----------------------------------------------------------------
-export const FILE_SIZE = 50_000;
-export interface Scope { cats: readonly string[]; places: readonly string[] }
-const combos = (cats: readonly string[]) => { const out: Mods[] = []; for (const c of [null, ...cats]) for (const u of [null, ...USES.map((x) => x.slug)]) out.push({ cat: c, use: u, place: null }); return out; };
-/** How many indexed addresses one base page has: its variants with no place, then every variant in every reviewed place. */
-export const perBase = (s: Scope, withCats: boolean): number => { const c = combos(withCats ? s.cats : []).length; return (c - 1) + c * s.places.length; };
-/** The k-th indexed variant of a base: the path to append to it. */
-export function variantAt(k: number, s: Scope, withCats: boolean): string {
-  const c = combos(withCats ? s.cats : []);
-  if (k < c.length - 1) return modPath(c[k + 1]!);
-  const j = k - (c.length - 1);
-  return modPath({ ...c[j % c.length]!, place: s.places[Math.floor(j / c.length)]! });
-}
-export interface Family { name: string; bases: string[]; cats: boolean }
-export const familyTotal = (f: Family, s: Scope): number => f.bases.length * perBase(s, f.cats);
-export const familyFiles = (f: Family, s: Scope): number => Math.ceil(familyTotal(f, s) / FILE_SIZE);
-export function familyUrl(f: Family, i: number, s: Scope): string {
-  const per = perBase(s, f.cats);
-  return `${f.bases[Math.floor(i / per)]}${variantAt(i % per, s, f.cats)}`;
-}
-/** Everything the grammar can serve (indexed or not): spend bases x category and use variants, comparison bases x use variants, each in no place or any place. */
-export function addressable(o: { spend: number; compare: number; places: number }): number {
-  const sp = (1 + CATEGORIES.length) * (1 + USES.length), cp = 1 + USES.length;
-  return (o.spend * sp + o.compare * cp) * (1 + o.places);
-}
+// ---- the variants of a base page ----------------------------------------------------------------------------------------
+const paths = (cats: ReadonlyArray<string | null>): string[] => cats.flatMap((cat) => [null, ...USES].map((u) => modPath({ cat, use: u?.slug ?? null, place: null })));
+/** What a spend page and a comparison page can be extended with, the page itself first (''). */
+export const SPEND_VARIANTS: readonly string[] = paths([null, ...CATEGORIES.map((c) => c.slug)]);
+export const USE_VARIANTS: readonly string[] = paths([null]);

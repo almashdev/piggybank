@@ -3,7 +3,7 @@ import { CoinDot } from '@/components/coin';
 import { CoinFinder } from '@/components/coin-finder';
 import { Shell, TelegramButton } from '@/components/site';
 import { meta } from '@/features/site/content';
-import { LETTERS, MAJOR, coinBySlug, indexableCoins } from '@/lib/seo-grid/crypto';
+import { LETTERS, MAJOR, coinBySlug, allCoins } from '@/lib/seo-grid/crypto';
 
 // The front door of the coin grid (REQ-080): a finder, the coins people hold most, and every other coin by first letter.
 const path = '/crypto';
@@ -13,7 +13,7 @@ export default function Page() {
     <Shell path={path} trail={[['Home', '/'], ['Find your coin']]}>
       <div className="wrap narrow page">
         <h1>Can I spend my coin?</h1>
-        <p className="lead">Look it up. Each page says whether the coin tops up the card today, and what to do if it does not. We list {indexableCoins().length.toLocaleString('en-US')} coins and tokens.</p>
+        <p className="lead">Look it up. Each page says whether the coin tops up the card today, and what to do if it does not. We list {allCoins().length.toLocaleString('en-US')} coins and tokens.</p>
         <CoinFinder />
         <h2>The ones most people hold</h2>
         <ul className="majors">{MAJOR.map((s) => coinBySlug(s)).filter((c) => !!c).map((c) => <li key={c!.slug}><Link href={`/crypto/${c!.slug}`}><CoinDot symbol={c!.symbol} />{c!.name}</Link></li>)}</ul>

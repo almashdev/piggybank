@@ -14361,7 +14361,7 @@
      "key": "own",
      "have": 3,
      "need": 8,
-     "note": "3 of 8 facts. Below 8 the page stays out of search.",
+     "note": "3 of 8 facts. The page is live without the rest.",
      "path": "/fees",
      "title": "Fees and compare pages",
      "labels": [
@@ -14380,7 +14380,7 @@
      "key": "coin:usdt",
      "have": 4,
      "need": 8,
-     "note": "4 of 8 facts. Below 8 the page stays out of search.",
+     "note": "4 of 8 facts. The page is live without the rest.",
      "path": "/spend/usdt",
      "title": "USDT page",
      "labels": [
