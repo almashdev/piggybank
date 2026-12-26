@@ -4,7 +4,7 @@
 //   node look.mjs --kind duo|iphone|ipad --app <App.app> --people http://127.0.0.1:3133 --out <folder> [--only cardholder,admin]
 // `by-hand` is one more person: a tester who types and signs in, as a cardholder with the emailed link and as the team with a
 // password and a code. `proofs` is the cardholder once more, for what a picture alone does not prove: a photo sent through a form and
-// kept by the site, the lowest field and the chat above the keyboard, and pages opened again without a signal. The run fails when the app stopped, a page shows an error, a press found nothing or a picture is
+// kept by the site, the lowest field and the chat above the keyboard, a signature and a slider that keep the finger, and pages opened again without a signal. The run fails when the app stopped, a page shows an error, a press found nothing or a picture is
 // missing; result.json says which. What it could not press it still opens by its link, so one fault never costs the other pictures.
 import { start, sleep, why, KINDS } from './device.mjs';
 import { join } from 'node:path';
@@ -123,6 +123,17 @@ async function proofs(shape) {
   if (blind) { d.note(`${n}: not done, it needs a reader of the screen`); return; }
   await d.step(`${n}: the chat above the keyboard`, async () => { await d.open('account/support', 5000); await low(`${n}-chat`, 'Your message'); }, { twice: true });
   await d.step(`${n}: the lowest field above the keyboard`, async () => { await d.launch(); await d.open('account/support', 5000); await low(`${n}-lowest-field`, 'What do they show? (optional)'); }, { twice: true });
+  await d.step(`${n}: the points slider moves and the page stays`, async () => {
+    await d.launch(); await d.open('account/rewards', 5000); await bring('How many points');
+    const at = spot(d.tree(), 'How many points'), all = words(d.tree()).match(/Use [\d,]+ points/)?.[0]; d.swipe(at.x + 60, at.y, at.x - 60, at.y); await sleep(1500); await look(`${n}-slider`);
+    const now = words(d.tree()).match(/Use [\d,]+ points/)?.[0]; if (!now || now === all) throw new Error(`the slider went from "${all}" to "${now}"`);
+  }, { twice: true });
+  await d.step(`${n}: a signature keeps its strokes`, async () => {
+    await ask('/person?who=starter'); await d.launch(); await d.open('staff/agreement', 5000); await bring('Signature box');
+    const at = spot(d.tree(), 'Signature box'); d.swipe(at.x - 60, at.y - 45, at.x - 60, at.y + 45); await sleep(1000); d.swipe(at.x - 100, at.y, at.x + 100, at.y); await sleep(1500); await look(`${n}-signature`);
+    const t = d.tree(), now = spot(t, 'Signature box'); if (!now || Math.abs(now.y - at.y) > 3 || !/Signature drawn/.test(words(t))) throw new Error('the page moved or went away under a stroke');
+  }, { twice: true });
+  await ask('/person?who=cardholder');
   if (kind !== 'iphone') return;
   await d.step(`${n}: a photo is sent and kept`, async () => {
     d.photo(join(import.meta.dirname, '../../assets/icon.png')); const { photos } = await ask('/stored'), kept = async (tries) => { for (let i = 0; i < tries; i++) { if ((await ask('/stored')).photos > photos) return true; await sleep(3000); } return false; };

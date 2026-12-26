@@ -1,5 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, View } from 'react-native';
+import { NavigationContext } from '@react-navigation/native';
+import { noSwipeBack } from '@almash/kit/native-app/hold-page';
 import { HIT, useTheme } from './theme';
 import { usePullHold } from './hold';
 
@@ -8,6 +10,8 @@ export function Slider({ label, text, min, max, value, onChange }: { label: stri
   const { c } = useTheme();
   const [w, setW] = useState(0), [on, setOn] = useState(false);
   usePullHold(on);
+  const nav = useContext(NavigationContext);
+  useEffect(() => noSwipeBack(nav), [nav]);   // an iPhone goes back on a sideways drag anywhere on the page
   const now = useRef({ w, min, max, onChange, from: 0 });
   now.current = { ...now.current, w, min, max, onChange };
   const put = (v: number) => onChange(Math.max(min, Math.min(max, Math.round(v))));
