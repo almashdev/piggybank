@@ -13,3 +13,4 @@ Investor update: Every message from a customer now has a clock: after an hour th
 - A second copy of the backups can be kept at another company.
 
 Change records: `docs/changes/2026-12-26-0120_waiting_and_late_messages.md` and `docs/changes/2026-12-26-0122_reply_reach.md` (REQ-090), `docs/changes/2026-12-26-0124_agents_always_answer.md` (REQ-050).
+- An agent that says "we have passed your question on" also gives a person the To do.
