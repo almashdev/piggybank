@@ -45,8 +45,7 @@ test('variant text: no forbidden claim, no acceptance claim, no filler, no long 
     assert.ok(!/undefined|null|NaN|\{\w+\}|\[object|\$\s| {2}/.test(all), all.slice(0, 200)); assert.ok(!new RegExp('[\\u2014\\u2013]').test(all));
     if (pl) assert.ok(/offered worldwide/.test(all), 'place says offered worldwide');
     assert.ok(blocks.length === [cat, use, pl].filter((x) => x !== null).length);
-    const t = variantTitle(sub, c), key = `${sub.short}|${cat}|${use}|${pl}`; assert.ok(t.length >= 20 && (t.length <= 60 || c.place?.names.some((n) => t.includes(n) && t.length <= n.length + 40)), t);   // longer only with the whole name of its place
-     assert.ok((cat !== null && sub.short.includes(' vs ')) || !titles.has(t), // a card comparison has no kinds of spending
+    const t = variantTitle(sub, c), key = `${sub.short}|${cat}|${use}|${pl}`; assert.ok(t.length >= 20 && t.length <= 60, t); assert.ok((cat !== null && sub.short.includes(' vs ')) || !titles.has(t), // a card comparison has no kinds of spending
        `${t} twice: ${key} and ${titles.get(t)}`); titles.set(t, key); assert.ok(variantH1('X', c).length > 1); n++;
   }
   assert.ok(n > 1000);
