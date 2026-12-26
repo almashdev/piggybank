@@ -24,6 +24,7 @@ create table pb.lead_capture (
   visitor    text,                             -- the daily key of an address, for the limits only
   lead_id    uuid references pb.lead (id) on delete cascade,
   made       boolean not null default false,   -- this row made that lead; another browser's contact only joined it
+  retired    boolean not null default false,   -- closed because another person used the form or the lead was over: never sent
   created_at timestamptz not null default now(),
   typed_at   timestamptz not null default now(),
   sent_at    timestamptz,
@@ -32,7 +33,6 @@ create table pb.lead_capture (
 create unique index lead_capture_open on pb.lead_capture (browser, form) where sent_at is null;
 create index lead_capture_waiting on pb.lead_capture (typed_at) where sent_at is null;
 create index lead_capture_lead on pb.lead_capture (lead_id);
-create index lead_capture_new on pb.lead_capture (created_at);
 alter table pb.lead_capture enable row level security;
 revoke all on pb.lead_capture from public, anon, authenticated;
 
@@ -100,10 +100,10 @@ begin
   if o.id is not null then
     v_other := case when v_email is not null and o.email is not null then v_email <> o.email else coalesce(v_phone <> o.phone, false) end;
     v_over := exists (select 1 from pb.lead l where l.id = o.lead_id and l.status not in ('new', 'contacted', 'qualified', 'quoted'));
-    if o.lead_id is not null and (v_other or v_over) then update pb.lead_capture set sent_at = now() where id = o.id; o := null; v_other := false; end if;
+    if o.lead_id is not null and (v_other or v_over) then update pb.lead_capture set sent_at = now(), retired = true where id = o.id; o := null; v_other := false; end if;
   end if;
   -- a new row: at most ten a day from one address and 300 a day in all, so nobody fills the list of leads
-  if o.id is null and ((select count(*) from pb.lead_capture x where x.created_at > now() - interval '1 day' and x.visitor = p ->> 'visitor') >= 10 or (select count(*) from pb.lead_capture x where x.created_at > now() - interval '1 day') >= 300) then
+  if o.id is null and not ((nullif(p ->> 'visitor', '') is null or app.rate_check('lead_new:' || (p ->> 'visitor'), 10, '1 day')) and app.rate_check('lead_new', 300, '1 day')) then
     return jsonb_build_object('ok', false);
   end if;
   insert into pb.lead_capture as t (browser, form, about, name, email, phone, visitor) values (v_browser, p ->> 'form', left(p ->> 'about', 200), v_name, v_email, v_phone, p ->> 'visitor')
@@ -134,8 +134,8 @@ end $$;
 create function app.lead_forget(p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_leads uuid[]; v_lead uuid;
 begin
-  with gone as (delete from pb.lead_capture where browser = (p ->> 'browser')::uuid and (sent_at is null or made) returning lead_id, made) select array_agg(distinct lead_id) into v_leads from gone where made;
-  for v_lead in delete from pb.lead o where o.id = any(v_leads) and o.source = 'unfinished_form' and o.status = 'new' and not (o.owner_id is not null) and not exists (select 1 from pb.lead_capture y where y.lead_id = o.id and y.sent_at is null) returning o.id loop
+  with gone as (delete from pb.lead_capture where browser = (p ->> 'browser')::uuid and (sent_at is null or retired) returning lead_id, made) select array_agg(distinct lead_id) into v_leads from gone where made;
+  for v_lead in delete from pb.lead o where o.id = any(v_leads) and o.source = 'unfinished_form' and o.status = 'new' and not (o.owner_id is not null) and not exists (select 1 from pb.lead_capture y where y.lead_id = o.id and not y.retired and (y.sent_at is null or y.made or y.browser = (p ->> 'browser')::uuid)) returning o.id loop
     perform app.lead_todo(v_lead, null);
   end loop;
   return jsonb_build_object('ok', true);

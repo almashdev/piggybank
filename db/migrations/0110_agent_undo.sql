@@ -1,4 +1,4 @@
--- 0110 What every agent changed, and undo for an Admin (REQ-112). See docs/changes/2026-12-26-0110_agent_undo.md. From the kit 0.88.2, sql/agent-undo.sql.tmpl.
+-- 0110 What every agent changed, and undo for an Admin (REQ-112). See docs/changes/2026-12-26-0110_agent_undo.md. From the kit 0.92.1, sql/agent-undo.sql.tmpl.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
