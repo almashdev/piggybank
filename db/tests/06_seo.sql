@@ -6,7 +6,7 @@ select test.eq('nothing is in the sitemap before facts exist', jsonb_array_lengt
 select pg_temp.adm('seo_term_set', '{"kind":"coin","slug":"usdt","on":true}');
 select pg_temp.adm('seo_term_set', jsonb_build_object('kind', 'pair', 'slug', 'usdt', 'network', n, 'on', true)) from unnest(array['trc20', 'erc20', 'bep20', 'solana']) n;
 select test.eq('an accepted pair answers ok', app.seo_page('spend_pair', 'usdt', 'trc20') ->> 'status', 'ok');
-select test.eq('every page that is on is in the sitemap, with no fact yet (0114): the coin and its four routes', (select string_agg(x ->> 'path', ' ' order by x ->> 'path') from jsonb_array_elements(app.seo_sitemap()) x), '/spend/usdt /spend/usdt/bep20 /spend/usdt/erc20 /spend/usdt/solana /spend/usdt/trc20');
+select test.eq('every page that is on is in the sitemap, with no fact yet (0117): the coin and its four routes', (select string_agg(x ->> 'path', ' ' order by x ->> 'path') from jsonb_array_elements(app.seo_sitemap()) x), '/spend/usdt /spend/usdt/bep20 /spend/usdt/erc20 /spend/usdt/solana /spend/usdt/trc20');
 select test.eq('a pair that does not exist is gone', app.seo_page('spend_pair', 'sol', 'trc20') ->> 'status', 'gone');
 select test.eq('a synonym redirects in one hop', app.seo_page('spend_pair', 'tether', 'tron') ->> 'to', '/spend/usdt/trc20');
 select test.eq('upper case redirects to the lower case page', app.seo_page('spend_coin', 'USDT') ->> 'to', '/spend/usdt');

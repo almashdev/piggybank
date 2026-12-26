@@ -1,4 +1,4 @@
--- 0114: every page a person can open is offered to search (REQ-112; owner, Dec 26: "offering every single page").
+-- 0117: every page a person can open is offered to search (REQ-112; owner, Dec 26: "offering every single page").
 -- A page is no longer held back for too few facts, too few links, a family switch or a kind of spending without card payments: what is
 -- missing is left out of the page, and Admin > SEO and facts lists it. A coin, route, wallet or card that is switched off still has no
 -- page, a synonym still redirects, and a place where the card is not offered stays out. "indexable" stays in the answer, always true,
@@ -30,4 +30,4 @@ delete from pb.setting where key in ('seo_quality_gate', 'seo_index_spend', 'seo
 update pb.setting set label = 'Facts a coin page should have (SEO and facts lists the pages with fewer)' where key = 'seo_min_facts';
 select count(app._indexnow_add(k.path)) from app._seo_candidates() k; -- the pages that were held back go to IndexNow
 
-update app.schema_marker set version = 114, applied_at = now();
+update app.schema_marker set version = 117, applied_at = now();

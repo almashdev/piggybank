@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, Do, Head, Table, waited, when } from '@/features/portal/ui';
+import { label } from '@/features/card/format';
 import { read } from '@/lib/server/session';
 import { emailLead } from '@/server/actions/portal';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
@@ -18,7 +19,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <Head title={who(l)} purpose="One lead: who they are, what they did on the site, and your notes." topics={['leads']}>
       <p className="tags"><Badge status={l.status} /><Badge status={l.level} /></p>
       {l.why && <p>{l.why}{l.last_signal_at ? `, ${waited(l.last_signal_at)} ago` : ''}. <span className="hint">Interest {l.score}, it cools down with time.</span></p>}
-      <p className="hint">From {l.source} · {when(l.created_at)}{l.owner ? ` · owner ${l.owner}` : ' · no owner'}</p>
+      {l.source === 'unfinished_form' && !['won', 'lost', 'spam'].includes(l.status) && <p>They left their contact in a form and did not send it. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.</p>}
+      <p className="hint">From {label(l.source)} · {when(l.created_at)}{l.owner ? ` · owner ${l.owner}` : ' · no owner'}</p>
     </Head>
     <div className="panel"><h2>Contact</h2>
       {l.email && <LeadEmailBox to={l.email} send={emailLead.bind(null, id)} />}

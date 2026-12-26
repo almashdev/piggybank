@@ -436,7 +436,7 @@ How to use this file:
 
 ### REQ-089 Every page is offered to search (platform REQ-112)
 - Status: done in code; live with the next release of this site
-- Proof: src/lib/seo-grid/parts.ts, src/app/sitemaps/[file]/route.ts, db/migrations/0114_every_page_offered.sql
+- Proof: src/lib/seo-grid/parts.ts, src/app/sitemaps/[file]/route.ts, db/migrations/0117_every_page_offered.sql
 - Test: src/lib/seo-grid/retired.test.ts (every file, every address answers, under 5 billion), db/tests/06_seo.sql, tests/lint/smoke.mjs part 3 (random addresses of every file)
 - Asked: Dec 26 2026
 - Owner: "Make sure [another brand] is offering every single page, then use the same rules for the other [...] builds."

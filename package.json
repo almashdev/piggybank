@@ -45,6 +45,7 @@
     "axe-core": "^4.14.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.6",
+    "pdfjs-dist": "4.10.38",
     "typescript": "^5.9.3"
   }
 }

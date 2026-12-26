@@ -4,6 +4,8 @@ import { Button, Card, Field, Note, Said } from '../../ui/ui';
 import { space, type, useTheme } from '../../ui/theme';
 import { Icon } from '../../icons';
 import { pub, visitorId } from './store';
+import { useUnsentForm } from '@almash/kit/leads/app';
+import { unsent } from './unsent';
 import { FormVoice } from '@almash/kit/native-app/voice-slot';
 import type { VoiceField } from '@almash/kit/src/dictation/spoken.ts';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
@@ -31,17 +33,18 @@ function useForm(send: () => Promise<{ ok: true; data: { message: string } } | {
 /** The email form of the home page and the contact page (withMessage). */
 export function LeadForm({ form, path, withMessage }: { form: string; path: string; withMessage?: boolean }) {
   const [email, setEmail] = useState(''); const [name, setName] = useState(''); const [message, setMessage] = useState(''); const [news, setNews] = useState(false);
+  const keep = useUnsentForm(unsent, form, path, { name, email });
   const f = useForm(async () => pub.lead({ form, email: email.trim(), name, message, consent_marketing: news, path, vid: await visitorId() }));
   const submit = async () => {
     const missing = [!EMAIL.test(email.trim()) && 'Email', withMessage && !message.trim() && 'Your question'].filter(Boolean);
     if (missing.length) return f.fail(`Check: ${missing.join(', ')}.`);
-    if (await f.run()) { setEmail(''); setName(''); setMessage(''); }
+    if (await f.run()) { keep.sent(); setEmail(''); setName(''); setMessage(''); }
   };
   return (
     <Card>
-      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
+      <Field label="Email" value={email} onChangeText={setEmail} onBlur={keep.left} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
       {isAppleRelay(email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
-      {withMessage ? <><Field label="Name (optional)" value={name} onChangeText={setName} autoComplete="given-name" maxLength={120} /><Field label="Your question" value={message} onChangeText={setMessage} multiline maxLength={2000} style={{ minHeight: 96 }} /></> : null}
+      {withMessage ? <><Field label="Name (optional)" value={name} onChangeText={setName} onBlur={keep.left} autoComplete="given-name" maxLength={120} /><Field label="Your question" value={message} onChangeText={setMessage} multiline maxLength={2000} style={{ minHeight: 96 }} /></> : null}
       <Check on={news} set={setNews} label="Also send me PiggyBank news by email. Optional." />
       {f.msg ? <Said ok={f.msg.kind === 'ok'}>{f.msg.text}</Said> : null}
       <Button title="Send" onPress={submit} busy={f.busy} />

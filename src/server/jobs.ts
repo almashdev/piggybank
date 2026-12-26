@@ -214,6 +214,7 @@ const JOBS: Job[] = [
   { name: 'signed_copies', every: 1, run: makeSignedCopies },
   { name: 'payments', every: 1, run: watchPayments },
   { name: 'leads_unassigned', every: 1, run: () => call('job_leads_unassigned') },
+  { name: 'lead_follow', every: 5, run: () => call('lead_follow') },   // forms left unfinished (0114)
   { name: 'push', every: 1, run: sendPush },
   { name: 'phone_push', every: 1, run: sendNativePush },
   { name: 'glance', every: 1, run: runGlance },

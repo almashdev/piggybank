@@ -4,6 +4,7 @@ import { Button, Card, Field, Note, Pressy, Sheet } from '../../ui/ui';
 import { radius, space, type, useTheme } from '../../ui/theme';
 import type { ChatMsg } from '../../publicApi';
 import { chatKey, pub, setConsent, useConsent, useOpen } from './store';
+import { unsent } from './unsent';
 
 // What the site wraps round every page: the cookie question (Accept or Decline, asked once), and the chat when the site's chat
 // is on. The question stands in the page, never over it. The chat and the sign-in are buttons in the bar at the top (src/shell.tsx).
@@ -16,7 +17,7 @@ export function ConsentCard() {
     <Card>
       <Text style={{ color: c.text, fontSize: type.body, lineHeight: 23 }}>May we count your visits? We use our own visitor id only: no ad trackers, nothing shared.</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-        <View style={{ flexGrow: 1 }}><Button title="Accept" onPress={() => setConsent('yes')} /></View><View style={{ flexGrow: 1 }}><Button title="Decline" kind="quiet" onPress={() => setConsent('no')} /></View>
+        <View style={{ flexGrow: 1 }}><Button title="Accept" onPress={() => setConsent('yes')} /></View><View style={{ flexGrow: 1 }}><Button title="Decline" kind="quiet" onPress={() => { void setConsent('no'); void unsent.forget(); }} /></View>
       </View>
       <Pressy role="link" label="Read about cookies" onPress={() => open('/legal/cookies')}><Text style={{ color: c.ink, fontWeight: '600' }}>Read about cookies</Text></Pressy>
     </Card>
