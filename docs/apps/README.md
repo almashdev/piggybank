@@ -94,12 +94,14 @@ gh workflow run apps-native-look.yml --ref main -f devices=all -f only=
   repository variable `APPLE_RUNNER`, or the label `xcode-27`. That Mac is scarce, and a job that waits about 15 minutes for it is
   dropped: start the Duo again alone with `devices=duo`. The other devices do not wait for it.
 - `only`: people with commas, empty for all: `visitor`, `partner`, `cardholder`, `business`, `investor`, `owner`, `admin`,
-  `support`, `growth`, `by-hand`.
+  `support`, `growth`, `by-hand`, `proofs`.
 
 A Linux job builds the site, fills it with the smoke test's people and keeps the database as a file (`demo-site`). Each Mac
 starts Postgres and that site (`stack.mjs`). For each person the app starts signed in, a finger moves the page, presses every tab
 and changes the portal, and the inner pages open by their links. `by-hand` signs in the way a person does: a cardholder with a
-one-time link, a team member by typing email, password and a recovery code.
+one-time link, a team member by typing email, password and a recovery code. `proofs` types in the lowest field and in the chat and
+checks that they stand above the keyboard and, on the iPhone, sends a photo that the site must keep and opens pages again without a
+signal. The two pictures ending in `not-kept` say "No connection" on purpose: card details and security are never kept on the phone.
 
 What comes back, one artifact for each device (`look-iphone`, `look-ipad`, `look-duo`): `<person>-<shape>-<page>.png`,
 `<person>-video.mp4` and `result.json` with every fault. A run fails when the app stopped, a page shows an error, a tab was not

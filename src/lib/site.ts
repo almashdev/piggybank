@@ -43,5 +43,3 @@ export const FIXED_PAGES: ReadonlyArray<{ path: string; name: string; note: stri
   { path: '/legal/cancellation', name: 'Cancellation', note: 'How to cancel and when money goes back', changed: '2026-11-26', words: 'refund cancel money back' },
   { path: '/legal/cookies', name: 'Cookies', note: 'The cookies this site sets', changed: '2026-12-24', words: 'tracking consent' }
 ];
-/** Programmatic prefixes: outside the core crawl scope until Admin opens the scope. */
-export const PROGRAMMATIC = /^\/(spend|top-up|compare|alternatives)\/./;

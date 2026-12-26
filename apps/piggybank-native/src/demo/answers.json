@@ -62,7 +62,7 @@
      "body": "Your spending PIN is set. If this was not you, freeze your cards and message support.",
      "link": "/account/security",
      "read": false,
-     "title": "Security: Your spending PIN is set.",
+     "title": "Security notice",
      "urgent": true
     },
     {
@@ -98,7 +98,7 @@
      "body": "The change of your email address was stopped and every browser was signed out. If this was not you, freeze your cards and message support.",
      "link": "/account/security",
      "read": false,
-     "title": "Security: The change of your email address was stopped and every browser was sig",
+     "title": "Security notice",
      "urgent": true
     },
     {
@@ -1353,7 +1353,7 @@
      "body": "Your spending PIN is set. If this was not you, freeze your cards and message support.",
      "link": "/account/security",
      "read": false,
-     "title": "Security: Your spending PIN is set.",
+     "title": "Security notice",
      "urgent": true
     },
     {
@@ -1389,7 +1389,7 @@
      "body": "The change of your email address was stopped and every browser was signed out. If this was not you, freeze your cards and message support.",
      "link": "/account/security",
      "read": false,
-     "title": "Security: The change of your email address was stopped and every browser was sig",
+     "title": "Security notice",
      "urgent": true
     },
     {

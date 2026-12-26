@@ -40,7 +40,7 @@ export async function start({ kind, app, out }) {
   const axe = (...a) => {
     for (let i = 0; ; i++) try { return sh('axe', [...a.map(String), '--udid', id], { timeout: 60_000 }); } catch (e) {
       const m = why(e), lock = /nothing was sent.* delete (\/\S+\.quarantine\.json)/s.exec(m)?.[1];
-      if (i === 5 || !(lock || /No input was sent/.test(m))) throw e;
+      if (i === 8 || !(lock || /No input was sent/.test(m))) throw e;
       if (lock) { say('taps were blocked after one that was cut off, allowed again'); rmSync(lock, { force: true }); }
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000 * (i + 1));
     }
@@ -108,6 +108,8 @@ export async function start({ kind, app, out }) {
         say(`once more from the start: ${why(e)}`); await sleep(20_000);
       }
     },
+    /** A picture in the phone's Photos, for a form that asks for one. */
+    photo: (file) => sim('addmedia', id, file),
     /** What is on the screen, as VoiceOver would read it. */
     tree: () => JSON.parse(axe('describe-ui')),
     tapAt: (x, y) => (kind === 'duo' ? duo('tap', x, y) : axe('tap', '-x', x, '-y', y)),
