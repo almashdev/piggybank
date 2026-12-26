@@ -20120,7 +20120,7 @@
     },
     {
      "slug": "forecast",
-     "title": "Financial forecast, template",
+     "title": "Financial forecast",
      "lead": "The lines and the sums of the forecast. Known prices are filled in. Every other cell says to confirm until a real number is agreed.",
      "asOf": "2026-12-25"
     },
@@ -21034,7 +21034,7 @@
  "POST /investor/read {\"slug\":\"forecast\"}": {
   "ok": true,
   "data": {
-   "title": "Financial forecast, template",
+   "title": "Financial forecast",
    "blocks": [
     {
      "t": "text",

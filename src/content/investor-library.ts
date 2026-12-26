@@ -26,7 +26,7 @@ export const PLAN: Doc = {
   ]
 };
 export const FORECAST: Doc = {
-  slug: 'forecast', title: 'Financial forecast, template', kind: 'Financial forecast', asOf: AS_OF, lead: 'The lines and the sums of the forecast. Known prices are filled in. Every other cell says to confirm until a real number is agreed.',
+  slug: 'forecast', title: 'Financial forecast', kind: 'Financial forecast', asOf: AS_OF, lead: 'The lines and the sums of the forecast. Known prices are filled in. Every other cell says to confirm until a real number is agreed.',
   parts: [
     { h: 'Known prices', table: { head: ['Item', 'Value'], rows: [['Fee on a top-up', '4 percent'], ['Truffle', '$99 a year'], ['Vault', '$799 once, with 12 months'], ['Physical replacement card', '$15'], ['Cost of one point when used as balance', '$0.005']] }, source: `${SPEC} section 8` },
     { h: 'Numbers to agree', table: { head: ['Input', 'Month 1', 'Month 12', 'Month 24'], rows: ['New cardholders in the month', 'Active cardholders', 'Average top-up per active cardholder', 'Share on Truffle', 'Vault cards sold', 'Concierge orders', 'Average margin on an order', 'Licensees', 'Monthly licence'].map((k) => [k, C, C, C]) } },
