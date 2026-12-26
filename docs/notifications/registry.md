@@ -29,6 +29,7 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 | `review_request` | cardholder | transactional | Some days after a concierge order is paid, once, when it has no review | yes |
 | `campaign_test` | staff | staff | A person sends a campaign to themselves as a test | yes |
 | `marketing_campaign` | people who agreed to news | marketing | An Admin sends a campaign | yes |
+| `holiday_greeting` | people who agreed to news | marketing | On a holiday, once, while an Admin has greetings switched on | yes |
 | `concierge_quote` | cardholder | transactional | A business answers a concierge request with a price | yes |
 | `concierge_paid` | cardholder | transactional | A concierge payment reaches the set confirmations | yes |
 | `staff_invite` | staff | staff | The super admin invites a team member | yes |

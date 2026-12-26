@@ -1,4 +1,4 @@
--- 0108 Pages people found in search stay in search (REQ-112)
+-- 0110 Pages people found in search stay in search (REQ-112)
 -- pb.gsc_page_totals is the table the daily Search Console read fills.
 -- A business keeps weak pages out of search with a gate (seo/quality.ts). A page search already showed people is not kept
 -- out by it: a click, or 5 showings at average place 20 or better, puts the page here for good (seo/earned.ts EARNED_RULE).
@@ -40,4 +40,4 @@ $$;
 revoke all on function app._seo_earned_keep(), app.seo_earned_paths() from public, anon, authenticated;
 grant execute on function app.seo_earned_paths() to service_role;
 
-update app.schema_marker set version = 108, applied_at = now();
+update app.schema_marker set version = 110, applied_at = now();
