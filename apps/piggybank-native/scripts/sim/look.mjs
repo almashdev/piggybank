@@ -101,12 +101,13 @@ async function bring(want, how = {}) {
   for (let i = 0; i < 12; i++) { const t = d.tree(), at = spot(t, want, how), h = t[0].frame.height; if (at && at.y > h * 0.15 && at.y < h * 0.75) return; d.swipe(...drag(t)); await sleep(1500); }
   throw new Error(`"${want}" did not come up`);
 }
-/** Types in a field low on a page, and looks whether it stands above the keyboard. */
+/** Presses a field low on a page, looks whether it stands above the keyboard, and types in it. */
 async function low(name, field) {
-  await bring(field, { field: true }); await write(field, 'Made up words'); await sleep(1500); await look(name);
+  await bring(field, { field: true }); await press(field, { field: true }, 2500); await look(name);   // before a letter is typed: AXe types as a keyboard on the desk does, and iOS then hides its own
   const t = d.tree(), at = spot(t, field, { field: true }), keys = keysTop(t);
   if (!keys) d.note(`${name}: the keyboard is not in what the screen tells, so its place is judged from the picture`);
   else if (!at || at.y >= keys) throw new Error(`"${field}" is under the keyboard`);
+  d.type('Made up words'); await sleep(1500); await look(`${name}-typed`);
 }
 /** Waits for a page without a signal to say what it should, and never what it should not. */
 async function without(name, says, never) {
@@ -120,8 +121,8 @@ async function proofs(shape) {
   const n = `proofs-${shape}`;
   await ask('/person?who=cardholder'); await begin(people.cardholder.tabs[0]);
   if (blind) { d.note(`${n}: not done, it needs a reader of the screen`); return; }
-  await d.step(`${n}: the chat above the keyboard`, async () => { await d.open('account/support', 5000); await low(`${n}-chat-typed`, 'Your message'); }, { twice: true });
-  await d.step(`${n}: the lowest field above the keyboard`, async () => { await d.launch(); await d.open('account/support', 5000); await low(`${n}-lowest-field-typed`, 'What do they show? (optional)'); }, { twice: true });
+  await d.step(`${n}: the chat above the keyboard`, async () => { await d.open('account/support', 5000); await low(`${n}-chat`, 'Your message'); }, { twice: true });
+  await d.step(`${n}: the lowest field above the keyboard`, async () => { await d.launch(); await d.open('account/support', 5000); await low(`${n}-lowest-field`, 'What do they show? (optional)'); }, { twice: true });
   if (kind !== 'iphone') return;
   await d.step(`${n}: a photo is sent and kept`, async () => {
     d.photo(join(import.meta.dirname, '../../assets/icon.png')); const { photos } = await ask('/stored'), kept = async (tries) => { for (let i = 0; i < tries; i++) { if ((await ask('/stored')).photos > photos) return true; await sleep(3000); } return false; };
@@ -146,7 +147,8 @@ async function proofs(shape) {
 const walk = (w, shape) => (w === 'by-hand' ? byHand(shape) : w === 'proofs' ? proofs(shape) : tour(w, shape));
 
 for (const w of who) {
-  if (kind !== 'duo') { await d.step(w, () => d.film(`${w}-video`, () => walk(w, 'tall'))); continue; }
+  // no video of the proofs: a Mac that records as well refuses taps
+  if (kind !== 'duo') { await d.step(w, () => w === 'proofs' ? walk(w, 'tall') : d.film(`${w}-video`, () => walk(w, 'tall'))); continue; }
   await d.step(`${w} folded`, async () => { await d.fold('close'); await walk(w, 'folded'); });
   await d.step(`${w} opened with the last page up`, async () => { await d.fold('open', '--duration', 1); await look(`${w}-opened-same-page`); });
   if (people[w]) await d.step(`${w}: the first page while the phone folds and opens`, async () => {

@@ -40,7 +40,7 @@ export async function start({ kind, app, out }) {
   const axe = (...a) => {
     for (let i = 0; ; i++) try { return sh('axe', [...a.map(String), '--udid', id], { timeout: 60_000 }); } catch (e) {
       const m = why(e), lock = /nothing was sent.* delete (\/\S+\.quarantine\.json)/s.exec(m)?.[1];
-      if (i === 5 || !(lock || /No input was sent/.test(m))) throw e;
+      if (i === 8 || !(lock || /No input was sent/.test(m))) throw e;
       if (lock) { say('taps were blocked after one that was cut off, allowed again'); rmSync(lock, { force: true }); }
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 4000 * (i + 1));
     }
@@ -129,8 +129,6 @@ export async function start({ kind, app, out }) {
   sim('install', id, app);
   // without this the first link shows "Open in PiggyBank?" over every picture
   spawnSync('xcrun', ['simctl', 'spawn', id, 'defaults', 'write', 'com.apple.launchservices.schemeapproval', `com.apple.CoreSimulator.CoreSimulatorBridge-->${SCHEME}`, BUNDLE]);
-  // AXe types as a keyboard on the desk does, and iOS then hides its own: it must stay, to see what stands above it
-  spawnSync('xcrun', ['simctl', 'spawn', id, 'defaults', 'write', 'com.apple.keyboard.preferences', 'AutomaticMinimizationEnabled', '-bool', 'false']);
   sim('status_bar', id, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100');
   return d;
 }

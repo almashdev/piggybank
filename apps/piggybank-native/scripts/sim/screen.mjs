@@ -22,7 +22,7 @@ export const trouble = (tree) => { for (const n of flat(tree)) for (const t of [
 /** Everything the screen says, one line for each thing. */
 export const words = (tree) => flat(tree).flatMap((n) => [n.AXLabel, n.AXValue]).filter((t) => typeof t === 'string').join('\n');
 /** Where the keyboard starts, from its letter keys, or null when none is up. */
-export const keysTop = (tree) => { const k = flat(tree).filter((n) => n.frame?.height > 0 && /^[a-z]$/i.test(n.AXLabel ?? '')); return k.length > 9 ? Math.min(...k.map((n) => n.frame.y)) : null; };
+export const keysTop = (tree) => { const k = flat(tree).filter((n) => n.frame?.height > 0 && n.frame.y + n.frame.height <= size(tree).height && /^[a-z]$/i.test(n.AXLabel ?? '')); return k.length > 9 ? Math.min(...k.map((n) => n.frame.y)) : null; };
 /** The middle of the page, a drag of half its height: a finger that moves the list up. */
 export const drag = (tree) => { const { width, height } = size(tree); return [Math.round(width * 0.6), Math.round(height * 0.7), Math.round(width * 0.6), Math.round(height * 0.3)]; };
 /** Where a tab of the iPhone Duo stands, in points: along the bottom when folded (466 by 678, 84 free at the right), down the left side
