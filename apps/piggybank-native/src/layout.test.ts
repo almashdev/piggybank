@@ -80,7 +80,7 @@ test('the bar at the top never holds an empty button, and nothing floats over a 
   for (const f of code.filter((x) => /src\/(screens|shell|nav)/.test(x))) assert.doesNotMatch(read(f), /position: 'absolute'[^}]*bottom: (?!0)[^}]*right:|position: 'absolute'[^}]*right: [^}]*bottom: (?!0)/, f);
 });
 test('the parts that come from the kit whole have their colours: without them the app did not open', () => {
-  assert.match(read('src/ui/theme.tsx'), /<KitTheme theme=\{KIT\}>\{children\}<\/KitTheme>/);
+  assert.match(read('src/ui/theme.tsx'), /<KitTheme theme=\{kit\}>\{children\}<\/KitTheme>/);
   assert.match(read('App.tsx'), /<ThemeProvider>[\s\S]*<Main \/>[\s\S]*<\/ThemeProvider>/);
 });
 test('the live map asks for itself while it is open, and a bug report leaves with the team sign-out', () => {
