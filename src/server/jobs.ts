@@ -6,7 +6,8 @@ import { FIXED_PAGES } from '@/lib/site';
 import { seoSitemap } from './seo';
 import { sendMail } from '@/integrations/mail';
 import { env } from '@/lib/server/env';
-import { queueAdmins, queueAsked, queueEmail } from './mail';
+import { queueAdmins, queueAsked, queueEmail, queueGreeting } from './mail';
+import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 import { licenseeFrom } from '../../emails/src/licensee.ts';
 import { checkLinks, fxSync, growthTick, licenceInvoices } from './growth';
 import { explorerFor } from '@/integrations/explorer';
@@ -153,6 +154,10 @@ async function sendCampaigns(): Promise<number> {
   return batch.length;
 }
 
+/** Holiday greetings (REQ-088): the database says if today has one and who gets it. Fewer a minute than the outbox sends, and before
+ *  the outbox, so one that was held back is stopped on the next day before it can leave. */
+const sendGreetings = () => runGreetings({ open: () => call('greeting_open'), next: (n) => call<GreetingRow[]>('greeting_next', { p_limit: n }), queue: queueGreeting }, 15);
+
 /** Digest emails for cardholders who chose daily or weekly: one email listing what was held, once. */
 async function sendDigests(): Promise<number> {
   const due = await call<Array<{ to: string; count: number; titles: string; day: string }>>('notify_digest_due');
@@ -204,6 +209,7 @@ const JOBS: Job[] = [
   { name: 'bot_digest', every: 15, run: () => call('job_bot_digest') },
   { name: 'bot_profile', every: 15, run: syncBotProfile },
   { name: 'bot_files', every: 1440, run: purgeBotFiles },
+  { name: 'greetings', every: 1, run: sendGreetings },
   { name: 'email', every: 1, run: sendEmailQueue },
   { name: 'signed_copies', every: 1, run: makeSignedCopies },
   { name: 'payments', every: 1, run: watchPayments },

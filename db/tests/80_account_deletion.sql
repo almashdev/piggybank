@@ -26,6 +26,8 @@ insert into pb.lead (name, email, telegram_user_id, telegram_username, message, 
 insert into pb.chat (key_hash, visitor) values (repeat('7', 64), 'zqxolovisitor');
 insert into pb.chat_message (chat_id, sender, body) select id, 'visitor', 'zqxolo chat words' from pb.chat where visitor = 'zqxolovisitor';
 insert into pb.consent (subject, channel, status) values ('zqxolo@example.test', 'email', 'granted');
+insert into pb.greeting_run (code, on_date) values ('nowruz', '2036-03-20');
+insert into pb.greeting_send (run_id, email, name) select id, 'zqxolo@example.test', 'Zqxolo' from pb.greeting_run where on_date = '2036-03-20';
 insert into pb.card (id, cardholder_id, issuer_card_id, kind, design, colour, nickname, last4, status) values (test.id('zcard'), pg_temp.z('h')::uuid, 'card_zref_1', 'physical', 'piglet', 'pink', 'Zqxolo card', '4321', 'active');
 insert into pb.card_shipment (card_id, status, address_enc, tracking, country) values (test.id('zcard'), 'shipped', 'v1.zqxoloaddress.aa.bb', 'zqxolotracking1', 'CA');
 insert into pb.card_tx (id, cardholder_id, card_id, auth_id, issuer_tx_id, kind, status, amount_cents, settled_cents, settled_at, merchant_name)
