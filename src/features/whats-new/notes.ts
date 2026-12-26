@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-agents-answer', date: '2026-12-26', summary: 'Everybody who writes gets a word at once, also when a person must answer.',
+    items: [
+      'When an agent gives a conversation to you, the person has already heard that we have the message and that a person replies.',
+      'Write your decision in Agents and the agent tells them in its own words. Or answer yourself: that closes the To do.',
+      'An agent that says a person will reply always leaves a To do for that person.'
+    ] },
   { release: 'p2026-12-26-photos', date: '2026-12-26', summary: 'The app shows the photos and PDFs people send you.',
     items: [
       'Open a cardholder or a Telegram chat in the app: a photo or PDF has its own button in the message, as on the website.',

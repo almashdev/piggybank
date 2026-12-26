@@ -149,7 +149,7 @@ For a super admin: open **Team**.
 1. Open **Agents**. Each staff role has one agent: Support, Growth, Admin and Super admin. Each starts off, and each line says what is still missing: its key, or its academy.
 2. Press **Switch on** when it is ready. **Switch off** stops new work at once.
 3. Under Extra instructions write what the agent of that role must know this week, and press **Save**. Do not write prices there: it reads them from the settings.
-4. What the agents did lists each run with its steps and its result. **Needs a person** means that you or the team must act. **Run again** starts it once more, **Cancel** stops one that waits.
+4. What the agents did lists each run with its steps and its result. **Needs a person** means that you or the team must act. **Run again** starts it once more, **Cancel** stops one that waits. Under a conversation you can also write what you decided, so the agent tells the person, or press **Only a person writes to them**.
 5. **What the agents changed** lists each change with a link to the record and what it was before. **Undo** puts it back once. Without a button the line says why: a message is already sent, a note stays, or somebody changed the record since.
 
 The Support agent answers people. The Growth, Admin and Super admin agents only prepare: they show you the text or the change, and you do it.
