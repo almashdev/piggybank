@@ -3,6 +3,7 @@ import { StaffBugReport, StaffGuide } from '@/features/guide-me/Help';
 import Link from 'next/link';
 import { Suspense, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import { PageSeen } from '@almash/kit/alerts/seen';
+import { KeepPlace } from '@almash/kit/src/ui/keep-place.ts';
 import { listData, type ListOptions } from '@almash/kit/list';
 import { ListRows, ListTools, SortPrefs } from '@almash/kit/list/tools';
 import '@almash/kit/list/list.css';
@@ -36,7 +37,7 @@ export async function PortalShell({ s, children }: { s: Session; children: React
           <SignOutForm as="staff" action={signOutAction} small />
         </PortalMenu>
       </aside>
-      <main className="main" id="main"><SortPrefs saved={sorts}>{children}</SortPrefs></main>
+      <main className="main" id="main"><SortPrefs saved={sorts}>{children}</SortPrefs></main><KeepPlace />
       {s.role !== 'growth' && <Suspense fallback={null}><PageSeen seen={seeAlerts} /></Suspense>}
     </div>
   );
