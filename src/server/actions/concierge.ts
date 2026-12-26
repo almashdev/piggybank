@@ -30,6 +30,7 @@ export const bizDeclineAction = async (_: FormState, fd: FormData) => run(B, 'De
 export const bizQuoteAction = async (_: FormState, fd: FormData) => run(B, 'Quote sent to the cardholder.', async (sid) => {
   const [token, network] = String(fd.get('route') ?? '/').split('/');
   const amount = Number(fd.get('amount'));
+  if (amount > 1_000_000) throw Object.assign(new Error('That price is above 1,000,000. Check the amount.'), { code: '22023' });
   if (!Number.isFinite(amount)) throw Object.assign(new Error('Enter an amount above zero.'), { code: '22023' });
   const q = await call<{ email: string | null; pay_amount: string; token: string; network: string; offer: string; business_id?: string }>('biz_quote', { p_sid: sid, p_request: String(fd.get('request')), p_amount: amount, p_token: token, p_network: network });
   // a person who joined in Telegram has no email address: the database sends the price to the chat

@@ -41,7 +41,7 @@ sort: 12
 ## Payments, statements and disputes {#payments}
 1. **Payments** lists every payment with search and filters. **Spending** shows any month by kind of shop and the fees you paid this year. **Subscriptions** shows what repeats and when a price went up.
 2. Download any month, or a whole year, with **Download PDF** or **Download CSV**. Top-ups and fees are included.
-3. Open a payment to see why it was declined and the fix. **Allow it once** lets one payment through for 10 minutes without changing your settings. You can also block the shop or start a dispute. Disputes are free. The money comes back only if the dispute is won; there is no credit while it is open.
+3. Open a payment to see why it was declined and the fix. **Allow it once** lets one payment through for 10 minutes without changing your settings. You can also block the shop or start a dispute. Disputes are free. Choose what happened first: **I did not make this payment** freezes the card at once. The money comes back only if the dispute is won; there is no credit while it is open.
 
 ## Rewards and tiers {#rewards}
 1. You earn points on settled card spend: Piglet 1, Truffle 2, Vault 4 points per dollar. One point is worth half a cent on your card balance.
@@ -54,7 +54,7 @@ sort: 12
 
 ## Physical card {#physical}
 1. In Cards press **Order a physical card**. You get your tier's numberless card; Vault cards are black metal with your engraved number.
-2. Enter the address and press **Order my card**. We seal the address at once and delete it 90 days after delivery. You hear from us at each step.
+2. Enter the address and press **Order my card**. The postal code is checked before you pay. We seal the address at once and delete it 90 days after delivery. You hear from us at each step.
 3. When it arrives, open **Cards**, switch on **I hold the card**, enter your PIN and press **Activate my card**.
 
 ## The referral leaderboard {#leaderboard}

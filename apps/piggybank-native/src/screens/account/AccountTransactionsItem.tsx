@@ -16,7 +16,7 @@ function Body({ t, reload }: { t: TxJson; reload: () => Promise<void> }) {
   const nav = useNav();
   const { c } = useTheme();
   const st = txState(t);
-  const [reason, setReason] = useState('not_me');
+  const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
   const [once, setOnce] = useState(false);
   const [pin, setPin] = useState('');
@@ -44,7 +44,7 @@ function Body({ t, reload }: { t: TxJson; reload: () => Promise<void> }) {
           <Choice value={reason} options={REASONS} onChange={setReason} />
           <Field label="Details (dates, order number, what the merchant said)" value={details} onChangeText={setDetails} multiline maxLength={4000} style={{ minHeight: 90, textAlignVertical: 'top' }} />
           <Hint>"I did not make this payment" also freezes the card at once. You can get a new card in Cards.</Hint>
-          <Button title="Send the dispute" busy={busy} onPress={() => run(() => acct.act('dispute_open', { tx: t.id, reason, details }))} />
+          <Button title={reason ? 'Send the dispute' : 'Choose what happened first'} disabled={!reason} busy={busy} onPress={() => run(() => acct.act('dispute_open', { tx: t.id, reason, details }))} />
         </Card>
       ) : null}
       <Button title="Ask support about this payment" kind="quiet" busy={busy} onPress={() => run(() => acct.act('support_open', { tx: t.id, body: 'Please help with this payment.' }))} />
