@@ -1,5 +1,7 @@
 # PiggyBank SEO pages (programmatic)
 
+> Dec 26 2026: the quality rule and the stages below are history. Every page that answers is offered to search; see `docs/seo-grid.md`.
+
 Crypto card (piggybank.cards), standalone build. Not local: pages answer "pay for <merchant> with <coin>", "spend <coin> on <network>", "use crypto to pay in <country/city>" and card comparisons. Financial and regulated topic: the gate is stricter than any other platform site.
 
 Read first: `docs/handoff/SEO_STRATEGY.md` in the platform repo (shared approach, the shared place set in `@almash/kit/places`, the shared generator `@almash/kit/seo-pages`, cross-site linking rules, the totals of every business).
