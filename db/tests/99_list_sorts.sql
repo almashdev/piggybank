@@ -1,4 +1,4 @@
--- 0111: each person's order of each list, and one rule for a late case: the number on Today is the list behind it.
+-- 0112: each person's order of each list, and one rule for a late case: the number on Today is the list behind it.
 select test.suite('list_sorts');
 select app.list_sort_save('person-a', 'stays', 'az'), app.list_sort_save('person-a', 'stays', 'oldest'), app.list_sort_save('person-b', 'tasks-sales', 'newest');
 select test.eq('one sort for each list, the last one', app.list_sorts('person-a'), '{"stays": "oldest"}'::jsonb);

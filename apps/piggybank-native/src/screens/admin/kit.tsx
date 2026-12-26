@@ -1,9 +1,9 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { PullActionsList } from '../../ui/PullActions';
 import { Badge, Button, Card, Empty, Field, H2, Note, P, Reveal, Row, Said, Screen, Sheet, Skeleton, askFirst, success } from '../../ui/ui';
 import { DateField, PickField } from '../../ui/pickers';
-import { space, type, useTheme } from '../../ui/theme';
+import { space } from '../../ui/theme';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import { useBarSearch } from '@almash/kit/native-app/bar';
 import { useUnderBar } from '../../bar';
@@ -50,22 +50,7 @@ export function Page<T>({ load, deps, blocks, empty, create, filter, intro }: { 
   );
 }
 
-export function Tiles({ items }: { items: Array<{ k: string; v: string | number; warn?: boolean; onPress?: () => void }> }) {
-  const { c } = useTheme();
-  const { fontScale } = useWindowDimensions();   // an amount keeps its line: with large text the tiles stand one under another
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-      {items.map((t) => (
-        <View key={t.k} style={{ flexBasis: '48%', flexGrow: 1, minWidth: Math.min(140 * fontScale, 300) }}>
-          <Card onPress={t.onPress}>
-            <Text numberOfLines={/\s/.test(String(t.v)) ? undefined : 1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: type.h2, fontWeight: '700', color: t.warn ? c.warn : c.text }}>{String(t.v)}</Text>
-            <Text style={{ fontSize: type.small, color: c.text2 }}>{t.k}</Text>
-          </Card>
-        </View>
-      ))}
-    </View>
-  );
-}
+export { Tiles } from '../../ui/Tiles';
 
 export const Section = ({ title, hint, children }: { title: string; hint?: string; children?: ReactNode }) => (
   <Card><H2>{title}</H2>{hint ? <P quiet>{hint}</P> : null}{children}</Card>
