@@ -37,4 +37,10 @@ export async function holder(req: Request): Promise<Holder> {
   if (!sid || !h) throw new ApiRefusal('auth', 'Sign in again.', 401);
   return { ...h, sid };
 }
+/** The person themselves: a team member's read-only view changes nothing. */
+export async function owner(req: Request): Promise<Holder> {
+  const h = await holder(req);
+  if (h.view_as) throw new ApiRefusal('refused', 'This is a read-only view. Nothing was changed.', 403);
+  return h;
+}
 

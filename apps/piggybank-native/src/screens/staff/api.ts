@@ -9,8 +9,8 @@ export type Bug = { id: string; number: string; status: 'new' | 'triaged' | 'fix
   expected?: string | null; steps?: string | null; context?: Record<string, unknown>; client_logs?: Array<{ at: string; kind: string; msg: string; status?: number }>; admin_notes?: string | null };
 export type Passkey = { id: string; name: string; created_at: string; last_used_at: string | null };
 export type Clause = { id: string; title: string; body: string };
-/** photo: one a cardholder sent to support; sent: a photo or PDF sent to the bot. */
-export type StaffFile = 'evidence' | 'social' | 'photo' | 'sent';
+/** photo: one a cardholder sent to support; more: another file of a social post; sent: a photo or PDF sent to the bot. */
+export type StaffFile = 'evidence' | 'social' | 'photo' | 'sent' | 'more';
 export const staffApi = {
   clauses: () => c.get<{ clauses: Clause[] }>('/staff/agreement/clauses'),
   /** inbox_reply sends the Telegram message at once; cardholder_reply emails the person. Any other write goes through door.do. */
@@ -32,7 +32,9 @@ export const staffApi = {
   passkeyRemove: (id: string) => c.post<unknown>('/staff/passkeys/remove', { id }),
   /** One email of a campaign to the person who asks; the answer says where it went. */
   campaignTest: (id: string) => c.post<{ say: string }>('/staff/growth/campaign-test', { id }),
-  mediaRemove: (id: string) => c.post<{ done: string }>('/staff/social/media', { id, remove: true })
+  mediaRemove: (id: string) => c.post<{ done: string }>('/staff/social/media', { id, remove: true }),
+  /** Another file of a post, by its own id. */
+  mediaDrop: (id: string) => c.post<{ done: string }>('/staff/social/media', { id, more: '1', remove: true })
 };
 
 export type Guide = { portal: string; title: string; blurb: string; sections: Array<{ slug: string; kind: string; title: string; blurb: string; html: string }> };

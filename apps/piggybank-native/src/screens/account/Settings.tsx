@@ -16,17 +16,18 @@ import { useLoad } from '../../load';
 import { NOTICE } from '../../words';
 import { space, useTheme } from '../../ui/theme';
 import { APPLE_RELAY_NOTE, isAppleRelay } from '@almash/kit/forms/apple-relay';
+import { Acts, useReadOnly } from '../../ui/readonly';
 
 const CHANNEL = { email: 'Email', push: 'Alert', telegram: 'Telegram' } as const;
 type Msg = { kind: 'ok' | 'bad'; text: string } | null;
 export function Settings() {
+  const ro = useReadOnly();
   return (
     <Screen>
-      <AlertsBox />
-      <LockBox />
-      <TopicsBox />
+      <Acts><AlertsBox /><LockBox /></Acts>
+      <View pointerEvents={ro ? 'none' : 'auto'}><TopicsBox /></View>
       <SignInBox />
-      <DataBox />
+      <Acts><DataBox /></Acts>
     </Screen>
   );
 }
@@ -135,7 +136,7 @@ function SignInForms({ st, load }: { st: SignInSettings; load: () => Promise<voi
         <Field label={st.email ? 'New email address' : 'Your email address'} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" maxLength={254} />
         {isAppleRelay(email) ? <Note kind="warn">{APPLE_RELAY_NOTE}</Note> : null}
         {emProof.field}
-        <Hint>We send a link to the new address. After you confirm it, the change waits a day and your old address can stop it. Money actions wait too. Your cards stay on this account.</Hint>
+        <Acts><Hint>We send a link to the new address. After you confirm it, the change waits a day and your old address can stop it. Money actions wait too. Your cards stay on this account.</Hint></Acts>
         <Button title="Send the confirmation link" busy={em.busy} disabled={!email.trim() || !emProof.ready} onPress={() => em.run(() => acct.settingsAct({ action: 'email', email: email.trim(), ...emProof.send }).finally(emProof.clear))} />
         {em.note}
       </Card>
@@ -157,7 +158,7 @@ function SignInForms({ st, load }: { st: SignInSettings; load: () => Promise<voi
           {st.telegram ? <><Note kind="ok">Telegram is connected. You can sign in through the bot.</Note>{!st.email ? <Hint>Add an email address first if you want to disconnect it. Telegram is your only way to sign in now.</Hint> : <>{tgProof.field}<Button title="Disconnect Telegram" kind="quiet" busy={tg.busy} disabled={!tgProof.ready} confirm={{ title: 'Disconnect Telegram?', body: 'The bot stops answering about this card.', yes: 'Disconnect' }} onPress={() => tg.run(() => acct.settingsAct({ action: 'tg_unlink', ...tgProof.send }).finally(tgProof.clear))} /></>}</>
             : <><Hint>Connect your Telegram account to sign in through our bot. The bot opens: press Start there, then come back.</Hint>
               {tgProof.field}
-              <Button title="Connect Telegram" disabled={!tgProof.ready} onPress={linkBot} /></>}
+              <Acts><Button title="Connect Telegram" disabled={!tgProof.ready} onPress={linkBot} /></Acts></>}
           {tg.note}
         </Card>
       ) : null}

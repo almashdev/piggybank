@@ -35,6 +35,23 @@ export function FileLink({ title, ...from }: { title: string } & ({ kind: StaffF
   );
 }
 
+/** The other files of a post (a carousel): each one to look at or take off, and one more to add, as on the website. */
+export function MoreFiles({ postId, title, files, open, camera, mb, onDone }: { postId: string; title: string; files: Array<{ id: string; type: 'image' | 'video' }>; /** still to be published */ open: boolean; camera?: string; mb?: number; onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const drop = async (id: string) => { setBusy(true); const r = await staffApi.mediaDrop(id); setBusy(false); setErr(r.ok ? '' : r.error); if (r.ok) onDone(); };
+  return (
+    <View style={{ gap: space.s }}>
+      {files.map((f, i) => <View key={f.id} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
+        <FileLink kind="more" id={f.id} title={`${f.type === 'video' ? 'Video' : 'File'} ${i + 2} of ${files.length + 1}`} />
+        {open ? <Button title={`Remove file ${i + 2}`} kind="quiet" busy={busy} confirm={{ title: `Remove file ${i + 2}?`, body: `It comes off ${title}.`, yes: 'Remove' }} onPress={() => drop(f.id)} /> : null}
+      </View>)}
+      {open ? <PostFile more postId={postId} title={`Add another file (a carousel, ${files.length + 1} now)`} camera={camera} mb={mb} onDone={onDone} /> : null}
+      {err ? <Note kind="bad">{err}</Note> : null}
+    </View>
+  );
+}
+
 /** Add or replace a social post's image or video from the photo library, sent while the person carries on; the server checks the type, size and length like the site does. */
 export function MediaPicker({ postId, hasFile, onDone }: { postId: string; hasFile: boolean; onDone: () => void }) {
   const [busy, setBusy] = useState(false);

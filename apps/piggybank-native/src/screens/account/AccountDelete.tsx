@@ -4,6 +4,7 @@ import { acct } from '../../account-api';
 import { useNav } from '../../nav';
 import { at, pts, type DeleteState } from '../../account';
 import { Hint, Page, Section, useRun } from './parts';
+import { Acts } from '../../ui/readonly';
 
 // Delete the account: what is erased, what stays, what is in the way, the day it happens, and the way to stop it.
 const ERASED = ['Your email address, Telegram link, password, PIN and recovery codes', 'Your messages, cases, reviews and the files you sent', 'Your shipping address, devices, sessions and deposit addresses', 'Your cards: they end and the card issuer closes them'];
@@ -24,12 +25,12 @@ function Body({ d, reload }: { d: DeleteState; reload: () => Promise<void> }) {
       <Section title="What is erased">{[...ERASED, d.points > 0 ? `Your points: ${pts(d.points)}. Use them first` : 'Your points'].map((x) => <Bullet key={x}>{x}</Bullet>)}</Section>
       <Section title="What stays"><P>The money records we must keep: top-ups, card payments, balance and points entries and invoices. They hold no name, email, Telegram link or address.</P></Section>
       {inWay}
-      <Card>
+      <Acts><Card>
         <H2>Ask for the deletion</H2>
         <Field label="Type DELETE to confirm" value={word} onChangeText={setWord} autoCapitalize="characters" autoComplete="off" autoCorrect={false} maxLength={10} />
         <Button title="Delete my account" busy={busy} disabled={word.trim().toUpperCase() !== 'DELETE'} onPress={() => run(() => acct.deleteAccount())} />
         {note}
-      </Card>
+      </Card></Acts>
     </>
   );
 }

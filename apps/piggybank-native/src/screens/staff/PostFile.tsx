@@ -7,15 +7,15 @@ import { pickMedia } from '../../attach';
 import { sendFile, uploads, useSaved } from '../../uploads';
 
 /** The one image or video of a post, for the team and for an Admin: sent while the person carries on, with its state here until it arrives. */
-export function PostFile({ postId, title, kinds = ['images', 'videos'], camera, mb = 64, onDone }: { postId: string; title: string; kinds?: Array<'images' | 'videos'>; /** the words of the camera button, when there is one */ camera?: string; mb?: number; onDone: () => void }) {
+export function PostFile({ postId, title, kinds = ['images', 'videos'], camera, mb = 64, more, onDone }: { /** added after the first file (a carousel) */ more?: boolean; postId: string; title: string; kinds?: Array<'images' | 'videos'>; /** the words of the camera button, when there is one */ camera?: string; mb?: number; onDone: () => void }) {
   useUploads(uploads);
-  const group = `social:${postId}`, job = uploads.group(group)[0], w = uploads.words;
+  const group = `social${more ? '-more' : ''}:${postId}`, job = uploads.group(group)[0], w = uploads.words;
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
   useEffect(() => uploads.show(group), [group]);
   useSaved(group, () => { success(); setMsg({ kind: 'ok', text: 'Added. It is checked again before it can be approved.' }); onDone(); });
   const pick = (from: 'library' | 'camera') => async () => {
     setMsg(null);
-    const f = await pickMedia(from, kinds), bad = !f ? null : 'error' in f ? f.error : await sendFile(f, { group, sender: 'social', args: { id: postId }, mb });
+    const f = await pickMedia(from, kinds), bad = !f ? null : 'error' in f ? f.error : await sendFile(f, { group, sender: 'social', args: { id: postId, ...(more ? { more: '1' } : {}) }, mb });
     if (bad) setMsg({ kind: 'bad', text: bad });
   };
   return (

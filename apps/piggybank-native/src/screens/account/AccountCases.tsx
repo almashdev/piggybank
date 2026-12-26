@@ -7,6 +7,7 @@ import { FilePicks } from './FilePicks';
 import { shareFile } from '../../share';
 import { at, day, label, usd, type Case, type Disp, type Ev, type Limits } from '../../account';
 import { Bubble, Hint, Kv, Page, Section, useRun } from './parts';
+import { Acts } from '../../ui/readonly';
 
 // Help: three quick answers, what is restricted and why, the time to a reply and a decision, case messages, disputes with their
 // timeline and evidence files (photos, several at once, or a PDF), and opening a new case.
@@ -58,8 +59,8 @@ function DisputeCard({ x, limits, reload }: { x: Disp; limits: Limits; reload: (
       <Hint>{`${label(x.reason)} · opened ${day(x.created_at)}`}</Hint>
       {x.events.map((e, i) => <P key={i}>{`${at(e.at)}: ${e.note}`}</P>)}
       {files.map((f) => <Button key={f.id} kind="quiet" title={`${f.label} · ${Math.max(1, Math.round(f.bytes / 1024))} KB · ${day(f.at)}`} onPress={async () => { const r = await acct.evidenceFile(f.id); const bad = r.ok ? await shareFile(r.data) : r.error; if (bad) up.setMsg({ kind: 'bad', text: bad }); }} />)}
-      {canAdd ? <FilePicks to="evidence" id={x.id} title="Receipts, chats or tracking pages" ask="What is it? (optional)" askMax={80} max={limits.files} already={x.files} mb={limits.mb}
-        hint={x.files >= limits.files ? `This dispute has its ${limits.files} files.` : `Photos or a PDF, up to ${limits.mb} MB each, ${limits.files} in all. They are sent as soon as you choose them.`} done="Added to the dispute." reload={reload} /> : null}
+      {canAdd ? <Acts><FilePicks to="evidence" id={x.id} title="Receipts, chats or tracking pages" ask="What is it? (optional)" askMax={80} max={limits.files} already={x.files} mb={limits.mb}
+        hint={x.files >= limits.files ? `This dispute has its ${limits.files} files.` : `Photos or a PDF, up to ${limits.mb} MB each, ${limits.files} in all. They are sent as soon as you choose them.`} done="Added to the dispute." reload={reload} /></Acts> : null}
       {up.note}
       {x.status === 'submitted' ? <><Button title="Withdraw the dispute" kind="quiet" busy={wd.busy} confirm={{ title: 'Withdraw the dispute?', body: 'The payment then stands.', yes: 'Withdraw' }} onPress={() => wd.run(() => acct.act('dispute_withdraw', { id: x.id }))} />{wd.note}</> : null}
     </Card>

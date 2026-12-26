@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-app-rest', date: '2026-12-26', summary: 'The last things only the website could do are in the phone app.',
+    items: [
+      'Press the three dots on Leads or To do, then Select several, and do one thing to all of them.',
+      'Approve several social posts at once after you read each text, and add more files to a post.',
+      'Admins: see where leads come from, and open an account as the person sees it, read only.',
+      'The More tab no longer keeps a page of the team when you change to My card.'
+    ] },
   { release: 'p2026-12-26-same', date: '2026-12-26', summary: 'The phone app and the website now show and do the same.',
     items: [
       'Today in the app is the real work list, and its Inbox holds every channel with Send and next.',
@@ -146,6 +153,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2026-12-26-app-rest': ['staff#getting-started', 'staff#leads', 'staff#account-view', 'staff#social', 'admin#social', 'admin#lead-dashboard'],
   'p2026-12-26-same': ['staff#getting-started', 'staff#inbox', 'admin#getting-started', 'growth#getting-started'],
   'p2026-12-26-agents-answer': ['staff#agents', 'admin#agents'],
   'p2026-12-26-photos': ['staff#inbox', 'staff#cardholders', 'growth#social'],

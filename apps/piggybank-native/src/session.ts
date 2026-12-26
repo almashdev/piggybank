@@ -10,6 +10,7 @@ import { startSaved } from '@almash/kit/native-app/saved-files';
 import { KEEP } from './kept';
 import { timed, withHeader } from './net';
 import { demo } from './demo';
+import { cardToken } from './view';
 
 // The tokens live in the Keychain or Keystore only (never AsyncStorage), readable only while the phone is unlocked. The
 // customer, the team and the investor each have their own, so one sign-out never touches another.
@@ -60,11 +61,12 @@ const installId = () => (install ??= (async () => {
 const raw = (sample ?? withHeader(fetch as unknown as Parameters<typeof withHeader>[0], 'x-pb-install', installId)) as unknown as Parameters<typeof timed>[0];
 const client = (who: Who | null, token: () => Promise<string | null>) => createClient(apiBase, build, 'x-pb-build', token, timed(raw, who ? () => tell(who) : undefined));
 
-export const api = createApi(apiBase, build, getToken, timed(raw, () => tell('customer')));
-export const http = client('customer', getToken);
+const mine = cardToken(getToken);
+export const api = createApi(apiBase, build, mine, timed(raw, () => tell('customer')));
+export const http = client('customer', mine);
 /** The public pages kept for a moment without a signal (src/kept.ts). They belong to nobody: the sign-in goes on under the copy. */
 export const pages = sample ? null : startSaved({ base: apiBase, keep: KEEP, version: Constants.expoConfig?.version ?? '0' });
-const open = timed(raw), bearer = async () => { const t = await getToken(); return t ? `Bearer ${t}` : null; };
+const open = timed(raw), bearer = async () => { const t = await mine(); return t ? `Bearer ${t}` : null; };
 export const pageHttp = pages ? createClient(apiBase, build, 'x-pb-build', async () => null, pages.wrap(withHeader(open as unknown as Parameters<typeof withHeader>[0], 'authorization', bearer) as unknown as typeof open)) : http;
 export const staffHttp = client('staff', getStaffToken);
 export const investorApi = client('investor', getInvestorToken);
@@ -101,6 +103,8 @@ export const door = {
   enrolStart: () => staffHttp.post<{ secret: string; uri: string }>('/staff/enrol/start', {}),
   enrolConfirm: (code: string) => staffHttp.post<{ codes: string[] }>('/staff/enrol/confirm', { code }),
   me: () => staffHttp.get<StaffMe>('/staff/me'),
+  /** One cardholder's own pages, read only, for an Admin (src/view.ts). */
+  viewAs: (id: string) => staffHttp.post<{ token: string }>('/staff/view-as', { id }),
   signOut: () => staffHttp.post<Record<string, never>>('/staff/sign-out', {}),
   pushRegister: (token: string, platform: 'ios' | 'android', device: string) => staffHttp.post<Record<string, never>>('/staff/push', { token, platform, device }),
   pushRemove: (token: string | null) => staffHttp.post<Record<string, never>>('/staff/push/remove', { token })

@@ -60,7 +60,7 @@ export function AccountTransactions(first: Partial<typeof NONE>) {
         header={<><SpendBox /><Choice value={f.status} options={FILTERS} onChange={(status) => { setF({ ...f, status }); setPage(1); }} />
           {extra || f.status ? <><Hint>{`Showing ${[f.status && (PAY_WORD[f.status] ?? label(f.status)), extra].filter(Boolean).join(', ')}.`}</Hint><Button title="Show all" kind="quiet" onPress={() => { setF(NONE); setPage(1); }} /></> : null}</>} />
       <Sheet open={sheet === 'filter'} onClose={() => setSheet(null)} title="Filter payments">
-        <Field label="Shop" value={draft.q} onChangeText={(v) => setDraft({ ...draft, q: v })} maxLength={60} autoCorrect={false} placeholder="Part of its name" />
+        <Field label="Shop" value={draft.q} onChangeText={(v) => setDraft({ ...draft, q: v })} maxLength={60} autoCorrect={false} returnKeyType="search" placeholder="Part of its name" />
         <Choice value={draft.status} options={FILTERS} onChange={(v) => setDraft({ ...draft, status: v })} />
         {cats.length ? <PickField label="Kind of shop" value={draft.category} options={[['', 'All'], ...cats.map((x) => [x, x] as [string, string])]} onChange={(v) => setDraft({ ...draft, category: v })} /> : null}
         {cards.length ? <PickField label="Card" value={draft.card} options={[['', 'All'], ...cards.map((x) => [x.id, x.label] as [string, string])]} onChange={(v) => setDraft({ ...draft, card: v })} /> : null}

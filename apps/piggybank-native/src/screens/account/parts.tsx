@@ -15,6 +15,7 @@ import { Chip, ActionBar } from '../../ui/PullActions';
 import { Icon } from '../../icons';
 import { share, label, made, pinOk, type CardJson, type ProofNeed } from '../../account';
 import { cardWord } from '../../words';
+import { useReadOnly } from '../../ui/readonly';
 
 /** A screen that loads one answer: skeleton, the error with a retry, and pull down to refresh or open the action tray. */
 export function Page<T>({ title, load, deps, actions, onAction, keep, stamp, none, children }: { none?: ReactNode; title: string; load: () => Promise<Answer<T>>; deps?: unknown[]; actions?: PullAction[]; onAction?: (id: string) => void; keep?: string; stamp?: boolean; children: (d: T, reload: () => Promise<void>) => ReactNode }) {
@@ -102,13 +103,15 @@ export function useRun(after?: () => void | Promise<unknown>) {
 }
 /** A panel with its own fields and one send button: the site's ActionForm. */
 export function Form({ title, children, submit, onSubmit, busy, note }: { title?: string; children: ReactNode; submit: string; onSubmit: () => void; busy?: boolean; note?: ReactNode }) {
+  if (useReadOnly()) return null;
   return <Card>{title ? <H2>{title}</H2> : null}{children}<Button title={submit} onPress={onSubmit} busy={busy} />{note}</Card>;
 }
 
 /** A setting that is on or off: the words, and the phone's own switch. */
 export function SwitchLine({ title, detail, on, set }: { title: string; detail?: string; on: boolean; set: (v: boolean) => void }) {
   const { c } = useTheme();
-  return <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.m }}><View style={{ flex: 1, minWidth: 0 }}><Text style={{ fontSize: 16, lineHeight: 22, color: c.text }}>{title}</Text>{detail ? <Text style={{ fontSize: type.small, lineHeight: 18, color: c.text2 }}>{detail}</Text> : null}</View><Switch style={{ alignSelf: 'center' }} value={on} onValueChange={set} accessibilityLabel={title} trackColor={{ true: c.ink, false: c.line }} thumbColor="#FFFFFF" /></View>;
+  const off = useReadOnly();
+  return <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.m }}><View style={{ flex: 1, minWidth: 0 }}><Text style={{ fontSize: 16, lineHeight: 22, color: c.text }}>{title}</Text>{detail ? <Text style={{ fontSize: type.small, lineHeight: 18, color: c.text2 }}>{detail}</Text> : null}</View><Switch style={{ alignSelf: 'center' }} value={on} disabled={off} onValueChange={set} accessibilityLabel={title} trackColor={{ true: c.ink, false: c.line }} thumbColor="#FFFFFF" /></View>;
 }
 /** What the person proves before a change of the sign-in settings: the field, the value to send, and whether it is filled in. */
 export function useProof(need: ProofNeed) {

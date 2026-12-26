@@ -7,6 +7,7 @@ import { useNav } from '../../nav';
 import { acct } from '../../account-api';
 import { at, day, future, label, left, needsPin, pinOk, pointsValue, pts, usd, type Rewards } from '../../account';
 import { Bar, Hint, Kv, Page, PinField, Safety, Section, useNow, useRun } from './parts';
+import { Acts } from '../../ui/readonly';
 
 // Points: points ready to use, redeem to card balance (undo for 10 minutes), ask for merch, and what you earned.
 export function AccountRewards() {
@@ -37,15 +38,15 @@ function Body({ r, reload }: { r: Rewards; reload: () => Promise<void> }) {
       {!unlocked && !r.hold ? <Bar value={r.available} max={r.min} text={`${pts(Math.max(r.min - r.available, 0))} points to go. You use ${pts(r.min)} or more at a time, worth ${per(1)}.`} /> : null}
       {unlocked ? (
         <Section title="Use your points">
-          <Use r={r} reload={reload} />
+          <Acts><Use r={r} reload={reload} /></Acts>
           <Card><H2>Worth more on concierge orders</H2><P>{`${pts(r.min)} points are ${per(r.concierge_x)} there, in place of ${per(1)}.`}</P><Button title="See the offers" kind="quiet" onPress={() => nav.push('AccountConcierge')} /></Card>
-          <Card>
+          <Acts><Card>
             <H2>Swap points for merch</H2>
             <Field label="Item" value={item} onChangeText={setItem} placeholder="Pig plush" maxLength={120} />
             <Field label="Points" value={mpts} onChangeText={setMpts} keyboardType="number-pad" />
             <Hint>{`${pts(r.min)} points are worth ${per(r.merch_x)} of merch.`}</Hint>
             <Button title="Ask for it" kind="quiet" busy={busy} onPress={() => run(() => acct.act('redeem_merch', { item, points: Number(mpts) }))} />
-          </Card>
+          </Card></Acts>
           {note}
         </Section>
       ) : null}

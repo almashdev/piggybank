@@ -71,6 +71,7 @@ export function StaffCardholdersItem({ id, tab: first, from }: { id: string; tab
           </> : null}
           {tab === 'notes' ? <Notes id={id} /> : null}
           {tab === 'actions' ? <>
+            {admin && c.status === 'active' ? <ViewIt id={id} name={holderName({ email: c.email, telegram: h?.telegram, erased_at: c.erased_at })} /> : null}
             {part && c.status === 'active' ? <Actions {...part} /> : null}
             {admin && c.status === 'active' && c.delete_due_at ? <Section title="Stop the deletion" hint="The account stays open and the person is told."><Tap tier="admin" title="Stop the deletion" name="cardholder_keep" set={{ id }} done="Kept. The account is open." onDone={reload} /></Section> : null}
             {c.erased_at ? <P quiet>Nothing is left to do here. The person can open a new account.</P> : admin ? <Close c={c} reload={reload} /> : null}
@@ -79,6 +80,15 @@ export function StaffCardholdersItem({ id, tab: first, from }: { id: string; tab
       }}
     </Page>
   );
+}
+
+/** An Admin sees the person's own pages, read only (the website's "View account"). */
+function ViewIt({ id, name }: { id: string; name: string }) {
+  const { viewAccount } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const open = async () => { setBusy(true); const bad = await viewAccount(id, name); setErr(bad); setBusy(false); };
+  return <Section title="View their account" hint="Opens this person's account pages as they see them, read only, for a short time. Card data stays hidden. Each use is in the audit log."><Button title="View account (read only)" busy={busy} onPress={open} />{err ? <Note kind="bad">{err}</Note> : null}</Section>;
 }
 
 function Summary({ h, open }: Part) {
