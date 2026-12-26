@@ -26,19 +26,19 @@ const Fields = ({ j }: { j?: C['postings'][number] }) => (<>
 export default async function Page() {
   const [c, meets] = await Promise.all([read<C>('admin', 'careers'), read<I[]>('admin', 'interviews')]), next = meets.filter((i) => i.status === 'planned'), past = meets.filter((i) => i.status !== 'planned');
   return (<>
-    <Head title="Careers" purpose="Roles shown on the careers page and in the careers feed, and the applications that came in. Pay is never written in a posting: tell applicants directly." topics={['todos']} >
+    <Head title="Careers" purpose="Roles on the careers page and in the careers feed, and the applications." more="Pay is never written in a posting: tell applicants directly." topics={['todos']} >
       <p className="hint">Feed for the central careers page: /careers/feed.json. The central careers page reads it.</p></Head>
     <h2 className="h-sm">Interviews</h2>
     {next.length === 0 && <p className="empty">No interview is planned. Invite someone from the applications below.</p>}
-    {next.map((i) => <section className="panel" key={i.id}><h2>{i.name}</h2><p className="tags"><Badge s={i.title} /><span>{at(i.starts_at)}, Toronto time, {i.minutes} minutes</span></p><p>{/^https:\/\/\S+$/.test(i.place) ? <a href={i.place} target="_blank" rel="noopener noreferrer">{i.place}</a> : i.place}</p>
+    {next.map((i) => <section className="panel" key={i.id}><h2>{i.name}</h2><p className="tags"><Badge status={i.title} /><span>{at(i.starts_at)}, Toronto time, {i.minutes} minutes</span></p><p>{/^https:\/\/\S+$/.test(i.place) ? <a href={i.place} target="_blank" rel="noopener noreferrer">{i.place}</a> : i.place}</p>
       <Do tier="admin" name="interview_result" path={P} set={{ id: i.id }} submit="Save the result" done="Result saved." inline={false}>
         <div className="field"><label className="label" htmlFor={`in-${i.id}`}>Notes</label><textarea className="input" id={`in-${i.id}`} name="notes" maxLength={6000} rows={4} /></div>
         <div className="field"><label className="label" htmlFor={`ir-${i.id}`}>Result</label><select className="input" id={`ir-${i.id}`} name="result" required defaultValue=""><option value="" disabled>Choose</option><option value="yes">Yes, go on with them</option><option value="maybe">Maybe</option><option value="no">No</option></select></div></Do>
       <details className="fold"><summary>Move or cancel it</summary><Meet app={i.application} i={i} /><div className="acts"><ActionForm action={cancelInterview} submit="Cancel the interview" className="inline" small><input type="hidden" name="id" value={i.id} /></ActionForm></div></details></section>)}
-    {past.length > 0 && <details className="fold"><summary>Earlier interviews ({past.length})</summary><Table rows={past} rowKey={(i) => i.id} empty="" cols={[{ label: 'Name', cell: (i) => i.name }, { label: 'Role', cell: (i) => i.title }, { label: 'When', cell: (i) => at(i.starts_at) }, { label: 'Result', cell: (i) => <Badge s={i.result ?? i.status} /> }, { label: 'Notes', cell: (i) => i.notes ?? '' }]} /></details>}
+    {past.length > 0 && <details className="fold"><summary>Earlier interviews ({past.length})</summary><Table rows={past} rowKey={(i) => i.id} empty="" cols={[{ label: 'Name', cell: (i) => i.name }, { label: 'Role', cell: (i) => i.title }, { label: 'When', cell: (i) => at(i.starts_at) }, { label: 'Result', cell: (i) => <Badge status={i.result ?? i.status} /> }, { label: 'Notes', cell: (i) => i.notes ?? '' }]} /></details>}
     <h2 className="h-sm">Roles</h2>
     <details className="fold"><summary>Add a role</summary><section className="panel"><Do tier="admin" name="job_posting_save" path={P} submit="Save role" inline={false}><Fields /></Do></section></details>
-    {c.postings.map((j) => <details className="panel" key={j.id}><summary><strong>{j.title}</strong> <Badge s={j.status} /></summary><Do tier="admin" name="job_posting_save" path={P} set={{ id: j.id }} submit="Save changes" inline={false}><Fields j={j} /></Do></details>)}
+    {c.postings.map((j) => <details className="panel" key={j.id}><summary><strong>{j.title}</strong> <Badge status={j.status} /></summary><Do tier="admin" name="job_posting_save" path={P} set={{ id: j.id }} submit="Save changes" inline={false}><Fields j={j} /></Do></details>)}
     <h2 className="h-sm">Applications</h2>
     <Table rows={c.applications} rowKey={(a) => a.id} empty="No applications yet." cols={[{ label: 'Role', cell: (a) => a.title }, { label: 'Name', cell: (a) => a.name }, { label: 'Email', cell: (a) => <a href={`mailto:${a.email}`}>{a.email}</a> },
       { label: 'Telegram', cell: (a) => a.telegram ?? '' }, { label: 'Note', cell: (a) => a.note ?? '' }, { label: 'When', cell: (a) => when(a.created_at) },

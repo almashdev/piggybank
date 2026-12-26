@@ -8,7 +8,7 @@ import { Animated, StyleSheet, Switch, Text, View } from 'react-native';
 import { PullActionsList } from '../../ui/PullActions';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import type { Answer } from '@almash/kit/native-app/api-core';
-import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Pressy, Reveal, Screen, Skeleton, success } from '../../ui/ui';
+import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Pressy, Reveal, Said, Screen, Skeleton, success } from '../../ui/ui';
 import { FIXED_TEXT, radius, space, type, useTheme } from '../../ui/theme';
 import { Saved, useFocused, useLoad } from '../../load';
 import { Chip, ActionBar } from '../../ui/PullActions';
@@ -92,7 +92,7 @@ export function useRun(after?: () => void | Promise<unknown>) {
     if (r.ok) { success(); setMsg({ kind: 'ok', text: ok ?? r.data.say ?? 'Done.' }); await after?.(); } else setMsg({ kind: 'bad', text: r.error });
     return r.ok;
   };
-  const note = msg?.text ? <Note kind={msg.kind}>{msg.text}</Note> : null;
+  const note = msg?.text ? <Said ok={msg.kind === 'ok'}>{msg.text}</Said> : null;
   return { busy, run, note, setMsg };
 }
 /** A panel with its own fields and one send button: the site's ActionForm. */

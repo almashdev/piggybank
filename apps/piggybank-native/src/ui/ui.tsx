@@ -4,6 +4,8 @@ import * as Haptics from 'expo-haptics';
 import { NavigationContext, useScrollToTop } from '@react-navigation/native';
 import { ScrollOff, useBarScroll } from '@almash/kit/src/native-app/rn/bar-head.ts';
 import { BarTitle, GlideScroll } from '@almash/kit/src/native-app/rn/bar-title.tsx';
+import { Done } from '@almash/kit/native-app/Done';
+import { voice } from '@almash/kit/native-app/voice-slot';
 import { HIT, motion, radius, space, type, useLayout, useTheme } from './theme';
 import { Icon, type IconName } from '../icons';
 import { Cover } from './cover';
@@ -88,6 +90,7 @@ export function Button({ title, onPress, kind = 'primary', busy = false, disable
 }
 
 export function Field(p: TextInputProps & { label: string; error?: string }) {
+  const Speak = voice.parts?.Speak;
   const { c } = useTheme();
   const [on, setOn] = useState(false);
   return (
@@ -95,6 +98,7 @@ export function Field(p: TextInputProps & { label: string; error?: string }) {
       <Text style={[s.label, { color: c.text2 }]}>{p.label}</Text>
       <TextInput placeholderTextColor="#8D8A9C" selectionColor={c.ink} accessibilityLabel={p.label} keyboardAppearance="dark" {...p} onFocus={(e) => { setOn(true); p.onFocus?.(e); }} onBlur={(e) => { setOn(false); p.onBlur?.(e); }}
         style={[s.input, { color: c.text, borderColor: p.error ? c.bad : on ? c.ink : c.line, backgroundColor: c.card }, p.style]} />
+      {Speak && p.multiline && p.value !== undefined && p.onChangeText && p.editable !== false ? <Speak value={p.value} onText={p.onChangeText} max={p.maxLength} /> : null}
       {p.error ? <Text accessibilityLiveRegion="polite" style={{ color: c.bad, fontSize: type.small }}>{p.error}</Text> : null}
     </View>
   );
@@ -155,6 +159,8 @@ export function H2({ children }: { children: ReactNode }) { const { c } = useThe
 export function P({ children, quiet }: { children: ReactNode; quiet?: boolean }) { const { c } = useTheme(); return <Text style={{ fontSize: type.body, lineHeight: 23, color: quiet ? c.text2 : c.text }}>{soft(children)}</Text>; }
 /** The small word over a title, as on the site. */
 export function Kicker({ children }: { children: string }) { const { c } = useTheme(); return <Text style={{ color: c.accentInk, fontWeight: '700', fontSize: type.small, letterSpacing: 1.5 }}>{children.toUpperCase()}</Text>; }
+/** How a job ended: a tick with the words, or what went wrong. */
+export const Said = ({ ok, children }: { ok: boolean; children: string }) => (ok ? <Done tap={false}>{children}</Done> : <Note kind="bad">{children}</Note>);
 export function Note({ kind, children, onClose }: { kind: 'ok' | 'warn' | 'bad'; children: ReactNode; onClose?: () => void }) {
   const { c } = useTheme();
   return (

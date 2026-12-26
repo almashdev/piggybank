@@ -3,8 +3,6 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { retiredSlug } from '@/lib/seo-grid/retired';
 import type { Metadata } from 'next';
 import { call } from '@/lib/db/repo';
-import { found } from '@/server/found';
-import { evidencedCategories } from '@/server/seo';
 import '@almash/kit/seo-viz/viz.css';
 import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
 import { Shell, TelegramButton } from '@/components/site';
@@ -13,7 +11,7 @@ import { meta } from '@/features/site/content';
 import { buildPage, linkLabel, type Family, type SeoRow } from './page';
 import { CATEGORIES, USES, catBySlug, usageBySlug } from '@/lib/seo-grid/dims';
 import { modPath, NO_MODS, type Mods } from '@/lib/seo-grid/grid';
-import { inGrid, isRestricted, isReviewed, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
+import { inGrid, isRestricted, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
 import { restrictedPlaces } from '@/server/site-data';
 import { NotOffered, notOfferedMeta, restrictedRow } from './NotOffered';
 import { gridBlocks, gridFaq, variantH1, variantTitle, type Ctx, type Subject } from '@/lib/seo-grid/text';
@@ -37,30 +35,23 @@ const subjectOf = (family: Family, r: SeoRow): Subject & { title: string } => {
   const sym = r.coin?.symbol ?? '', net = r.network?.name ?? '';
   if (family === 'spend_coin') return { phrase: `spending ${sym}`, short: sym, title: `Spend ${sym} with a card` };
   if (family === 'spend_pair' || family === 'topup') return { phrase: `spending ${sym} on ${net}`, short: `${sym} on ${net}`, title: `Spend ${sym} on ${net} by card` };
-  if (family === 'compare') return { phrase: `choosing between ${r.card!.name} and the PiggyBank card`, short: r.card!.name, title: `${r.card!.name} vs PiggyBank card` };
-  return { phrase: `looking for an alternative to ${r.card!.name}`, short: r.card!.name, title: `${r.card!.name} alternative: PiggyBank` };
+  if (family === 'compare') return { phrase: `choosing between ${r.card!.name} and the PiggyBank card`, short: `${r.card!.name} vs PiggyBank`, title: `${r.card!.name} vs PiggyBank card` };
+  return { phrase: `looking for an alternative to ${r.card!.name}`, short: `${r.card!.name} alternative`, title: `${r.card!.name} alternative: PiggyBank` };
 };
-/** A variant is indexable only when its base page passes the gate, its category has evidence and its place is reviewed (the long-tail gate for a card product). */
-function gridPage(family: Family, r: SeoRow, m: Mods, c: Ctx, evidenced: ReadonlySet<string>) {
+/** Every variant of a page that is switched on is offered to search (REQ-112). */
+function gridPage(family: Family, r: SeoRow, m: Mods, c: Ctx) {
   const p = buildPage(family, r), sub = subjectOf(family, r), grid = !!(c.cat || c.use || c.place);
   const path = `${r.path}${modPath(m)}`;
-  const indexable = r.indexable && (!c.cat || evidenced.has(c.cat.slug)) && (!c.place || isReviewed(c.place.slug));
   const h1 = grid ? variantH1(p.h1, c) : p.h1;
-  return { p, sub, grid, path, indexable, h1, title: grid ? variantTitle(sub.title, c) : p.title, description: (grid ? `${h1}. ${p.description}` : p.description).slice(0, 158) };
+  return { p, sub, grid, path, h1, title: grid ? variantTitle(sub, c) : p.title, description: (grid ? `${h1}. ${p.description}` : p.description).slice(0, 158) };
 }
 
-/** The address of a page the gate keeps out of search, else null (a page that passes, is gone or moved). For the found pages (server/found-urls.ts). */
-export async function seoWeak(family: Family, a: string, b: string | undefined, m: Mods): Promise<string | null> {
-  const r = await load(family, a, b, undefined, m), ctx = gridCtx(m, await restrictedPlaces()); if (!r || !ctx) return null;
-  const g = gridPage(family, r, m, ctx, new Set(await evidencedCategories())); return g.indexable ? null : g.path;
-}
 export async function seoMetadata(family: Family, a: string, b?: string, c?: string, m: Mods = NO_MODS): Promise<Metadata> {
   const cut = await restrictedRow(m.place); if (cut) return notOfferedMeta(cut, `/in/${m.place}`);
   const r = await load(family, a, b, c, m), ctx = gridCtx(m, await restrictedPlaces());
   if (!r || !ctx) return { title: 'Page not found', robots: { index: false, follow: false } };
-  const g = gridPage(family, r, m, ctx, new Set(await evidencedCategories()));
-  // below the quality gate: people can read it, search engines are told not to index it, and it has no canonical
-  return meta({ title: g.title, description: g.description, path: g.path, noindex: !g.indexable && !(await found.has(g.path)) });
+  const g = gridPage(family, r, m, ctx);
+  return meta({ title: g.title, description: g.description, path: g.path, rawTitle: g.grid });
 }
 
 export async function SeoPage({ family, a, b, c, mods = NO_MODS }: { family: Family; a: string; b?: string; c?: string; mods?: Mods }) {
@@ -69,7 +60,7 @@ export async function SeoPage({ family, a, b, c, mods = NO_MODS }: { family: Fam
   const ctx = gridCtx(mods, set);
   if (r && !ctx && mods.place) { const to = retiredSlug(mods.place); if (to) permanentRedirect(`${r.path}${modPath({ ...mods, place: to })}`); }
   if (!r || !ctx) notFound();
-  const g = gridPage(family, r, mods, ctx, new Set(await evidencedCategories())), p = g.p;
+  const g = gridPage(family, r, mods, ctx), p = g.p;
   const extra = g.grid ? gridBlocks(g.sub, r.path, ctx) : [], extraFaq = g.grid ? gridFaq(g.sub, ctx) : [];
   const faq = [...extraFaq, ...p.faq];
   const trail = g.grid ? [...p.trail.slice(0, -1), [p.trail[p.trail.length - 1]![0], r.path] as const, ...[ctx.cat?.name, ctx.use?.name, ctx.place?.name].filter((x): x is string => !!x).map((x) => [x] as const)] : p.trail;

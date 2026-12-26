@@ -43,3 +43,11 @@ select test.eq('who closes the site leaves at once', (select x ->> 'live' from j
 update pb.visit_live set last_seen = now() - interval '9 days' where visitor = 'map-visitor-01';
 select app.job_purge();
 select test.eq('the daily clean-up removes a visit after 8 days', (select count(*) from pb.visit_live where visitor = 'map-visitor-01'), 0::bigint);
+-- a day is a Toronto day (0111), and Today, Visitors and the map give one number for it
+create temp table t_day as select (app._live_map_data() ->> 'today')::int as n;
+insert into pb.visit_live (session, visitor, path, first_seen, last_seen) values
+  ('day-visit-in', 'day-visitor-in', '/', date_trunc('day', now(), 'America/Toronto'), date_trunc('day', now(), 'America/Toronto')),
+  ('day-visit-out', 'day-visitor-out', '/', date_trunc('day', now(), 'America/Toronto') - interval '1 second', date_trunc('day', now(), 'America/Toronto') - interval '1 second');
+select test.eq('a visit just after midnight in Toronto is today, one just before is not', (app._live_map_data() ->> 'today')::int, (select n + 1 from t_day));
+select test.eq('Today and Visitors say the same as the map', (app._dashboard(null, '{}') ->> 'visitors_today') || '|' || (app._visitors(null, '{}') ->> 'today'), (select (n + 1) || '|' || (n + 1) from t_day));
+select test.eq('the report ends on the day it is in Toronto', app._d_reports(null, '{}') -> 0 ->> 'day', (now() at time zone 'America/Toronto')::date::text);

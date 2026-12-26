@@ -37,10 +37,5 @@ export const USES: readonly UseCase[] = [
 export const catBySlug = (s: string | null | undefined): Category | null => CATEGORIES.find((x) => x.slug === s) ?? null;
 export const usageBySlug = (s: string | null | undefined): UseCase | null => USES.find((x) => x.slug === s) ?? null;
 
-// What may be indexed (the long-tail gate for a financial product; docs/handoff/SEO_PAGES.md).
-// Categories: decided by the database (app.seo_evidenced_categories: 3 or more settled card payments in 90 days, settings
-// seo_category_min_payments and seo_category_days), never listed here.
-// Places: the owner stated "Piggybank is worldwide" on 2026-12-05 (the owner, in the project chat). That covers every country, so every
-// country is reviewed and indexable. Canadian neighbourhoods with a census population join them (standing rule: every brand covers
-// every Canadian neighbourhood). Other regions and cities carry no facts of their own: those pages are served (noindex, follow) but not indexed or listed. Narrow this rule if the issuer's list ever excludes a country.
-export const OWNER_STATEMENT = { text: 'Piggybank is worldwide', by: 'owner', on: '2026-12-05', covers: 'country' as const };
+// The owner stated "Piggybank is worldwide" on 2026-12-05 (the owner, in the project chat). Every page of every place is offered to search
+// (REQ-112), except the places on the list where the card is not offered (setting card_restricted_places).

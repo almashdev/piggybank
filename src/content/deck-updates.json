@@ -140,6 +140,20 @@
     ]
   },
   {
+    "id": "2026-12-26",
+    "title": "The app: public pages without a signal, voice for long boxes, and a tick",
+    "date": "2026-12-26",
+    "summary": "The phone app now opens pages without a signal and lets people speak instead of typing.",
+    "points": [
+      "Public pages opened in the last seven days open again without a signal, and say from when they are.",
+      "A cardholder's home, cards, payments, top-ups and updates stay sealed on the phone, as before.",
+      "A copy goes after seven days, and at once on sign-out.",
+      "People speak instead of typing under a long box. The words are shown before anything is sent.",
+      "A finished job shows a tick.",
+      "Secrets, codes and wallet addresses are always typed, never filled by voice."
+    ]
+  },
+  {
     "id": "2026-12-25",
     "title": "Guides, training and investor pages",
     "date": "2026-12-25",

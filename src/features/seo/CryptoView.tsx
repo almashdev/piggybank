@@ -2,14 +2,12 @@ import '@almash/kit/seo-viz/viz.css';
 import { VizBoard, VizFaq } from '@almash/kit/seo-viz';
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
-import { retiredSlug } from '@/lib/seo-grid/retired';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { coinMoved } from '@/lib/seo-grid/retired';
 import { Shell, TelegramButton } from '@/components/site';
 import { meta } from '@/features/site/content';
-import { REASONS, FEATURES, SPEND_SLUG, coinBySlug, coinIndexable, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, featureBySlug, parseCrypto, reasonBySlug, safeBlocks } from '@/lib/seo-grid/crypto';
-import { inGrid, isRestricted, isReviewed, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
-import { found } from '@/server/found';
+import { REASONS, FEATURES, SPEND_SLUG, coinBySlug, cryptoDescription, cryptoH1, cryptoPath, cryptoText, cryptoTitle, featureBySlug, parseCrypto, reasonBySlug, safeBlocks } from '@/lib/seo-grid/crypto';
+import { inGrid, isRestricted, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
 import { seoHub } from '@/server/seo';
 import { restrictedPlaces, siteData } from '@/server/site-data';
 import { TopUpCalc } from '@/features/site/calc';
@@ -18,24 +16,23 @@ import { coinAnswer, routesOf } from './answer';
 import { NotOffered, notOfferedMeta, restrictedRow } from './NotOffered';
 import { factsSection, linkSection, textSection } from './viz';
 
-// The coin grid page (REQ-080): /crypto/<coin>[/<reason>[/<feature>]][/in/<place>], built on demand from the kit coin list. Indexable only
-// when the coin passes the list gate and its place (if any) is reviewed; every other address is served with noindex, follow.
+// The coin grid page (REQ-080): /crypto/<coin>[/<reason>[/<feature>]][/in/<place>], built on demand from the kit coin list. Every page is offered to
+// search (REQ-112), except where the card is not offered.
 export async function cryptoPage(slug: string, rest: string[]) {
   const coin = coinBySlug(slug), m = parseCrypto(rest); if (!coin || !m) return null;
   const row = m.place ? placeBySlug(m.place) : null; if (m.place && !row) return null;
   const reason = reasonBySlug(m.reason), feature = featureBySlug(m.feature), place = row ? placeCtx(row, await restrictedPlaces()) : null;
-  const indexable = coinIndexable(coin.slug) && (!place || isReviewed(place.slug));
-  return { coin, m, reason, feature, place, row, path: cryptoPath(coin.slug, m), indexable };
+  return { coin, m, reason, feature, place, row, path: cryptoPath(coin.slug, m) };
 }
 export async function cryptoMetadata(slug: string, rest: string[]): Promise<Metadata> {
   const cut = await restrictedRow(parseCrypto(rest)?.place); if (cut) return notOfferedMeta(cut, `/in/${parseCrypto(rest)!.place}`);
   const x = await cryptoPage(slug, rest);
   if (!x) return { title: 'Page not found', robots: { index: false, follow: true } };
-  return meta({ title: cryptoTitle(x.coin, x, x.place), description: cryptoDescription(x.coin, x, x.place), path: x.path, noindex: !x.indexable && !(await found.has(x.path)) });
+  return meta({ title: cryptoTitle(x.coin, x, x.place), description: cryptoDescription(x.coin, x, x.place), path: x.path, rawTitle: true });
 }
 export async function CryptoView({ slug, rest }: { slug: string; rest: string[] }) {
   const cut = await restrictedRow(parseCrypto(rest)?.place); if (cut) return <NotOffered row={cut} path={`/in/${parseCrypto(rest)!.place}`} />;
-  const x = await cryptoPage(slug, rest); if (!x) { redirectIfRetired(`/crypto/${slug}/${rest.join('/')}`, retiredSlug); notFound(); }
+  const x = await cryptoPage(slug, rest); if (!x) { const to = coinMoved(slug, rest); if (to) permanentRedirect(to); notFound(); }
   const { coin, reason, feature, place, m } = x, d = await siteData(), set = await restrictedPlaces(), ans = coinAnswer(coin, d), t = cryptoText(coin, reason, feature, place, ans), blocks = safeBlocks(t.blocks);
   const spend = SPEND_SLUG[coin.slug], hubPaths = new Set((await seoHub().catch(() => [])).filter((h) => h.family === 'spend_coin').map((h) => h.path));
   const spendPath = spend && hubPaths.has(`/spend/${spend}`) ? `/spend/${spend}` : null;

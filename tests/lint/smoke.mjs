@@ -2,7 +2,7 @@
 // Smoke, SEO audit and end-to-end against the real standalone build and a fresh database, with no browser:
 //   1. every public page answers 200 with one h1; a missing page answers 404; private pages are closed
 //   2. the kit SEO audit over the sitemap (titles, descriptions, canonicals, JSON-LD, robots, orphans, soft 404)
-//   3. the quality gate on the wire: a gated page is indexable and listed, a page below the gate is noindex and unlisted
+//   3. every page is offered to search: pages with few facts too, and random addresses of every sitemap file answer, say index and name themselves
 //   4. Telegram: the button makes a token, the webhook refuses a wrong secret, /start makes one lead tied to the visit
 //   5. staff sign-in with password and TOTP through the real forms, a reply from the inbox reaches the (fake) bot,
 //      every portal page renders for the role, and a suspended person is out on the next request
@@ -21,6 +21,7 @@ import { accountFlows, accountLayout } from './account-smoke.mjs';
 import { signSid } from '../../src/lib/auth/cookie.ts';
 import { botLife } from './bot-life.mjs';
 import { ADMIN_PAGES, GROWTH_PAGES, STAFF_PAGES, STAFF_POPUPS, crawl, openBrowser, popups } from './portal-crawl.mjs';
+import { lists } from './lists.mjs';
 import { signMediaToken } from '../../src/integrations/social/media.ts';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
@@ -140,35 +141,32 @@ try {
   ok('llms.txt lists the pages', (await get('/llms.txt')).body.includes('/how-it-works'));
 
   // ---------------------------------------------------------------- 2. SEO audit
+  // the audit reads whole files, so it gets the site's own pages and the first files; sitemap-check below draws from every kind of file
+  const few = async (p) => { const r = await get(p); let n = 0; return p === '/sitemap.xml' ? { ...r, body: r.body.replace(/<sitemap>[\s\S]*?<\/sitemap>\s*/g, (x) => (n++ < 2 ? x : '')) } : r; };
   const audit = await runAudit({ base: BASE, siteTypes: ['Organization', 'WebSite'], noindexPaths: ['/sign-in', '/unsubscribe', '/search'], mustDisallow: ['/admin', '/staff', '/api/'],
-    rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }), fetcher: (p) => get(p) });
+    rulesFor: (p) => (p === '/' ? {} : { requireTypes: ['BreadcrumbList'] }), fetcher: few });
   for (const p of audit.problems) console.log(`FAIL seo ${p.where}  ${p.message}`);
   failed += audit.problems.length;
   ok('the audit read the sitemap pages', audit.pages >= 16, `${audit.pages} pages`);
 
-  // ---------------------------------------------------------------- 3. the quality gate on the wire
+  // ---------------------------------------------------------------- 3. every page is offered to search (platform REQ-112)
   const map = (await get('/sitemaps/pages.xml')).body;
-  const gated = await get('/spend/usdt/trc20'), below = await get('/spend/usdt');
-  ok('a gated page is indexable and self-canonical', !/noindex/.test(gated.body) && gated.body.includes(`<link rel="canonical" href="${BASE}/spend/usdt/trc20"`));
-  ok('a gated page shows its facts and FAQ JSON-LD', gated.body.includes('test value trc20 8') && gated.body.includes('FAQPage'));
-  ok('a gated page is in the sitemap', map.includes(`${BASE}/spend/usdt/trc20</loc>`));
-  ok('a page below the gate answers 200 with noindex and no canonical', below.status === 200 && /<meta name="robots" content="noindex, follow"/.test(below.body) && !below.body.includes('rel="canonical"'));
-  ok('a page below the gate is not in the sitemap', !map.includes(`${BASE}/spend/usdt</loc>`));
-  ok('no gated page links to a page below the gate', !/href="\/spend\/usdt"/.test(gated.body.split('aria-label="Related pages"')[1] ?? ''));
-  // the grid (REQ-071): a use-case variant of a gated page is indexed and listed; categories and places wait for evidence or review
-  { const idx = (await get('/sitemap.xml')).body, f1 = (await get('/sitemaps/spend-1.xml')).body;
-    ok('/sitemap.xml is an index with the pages file and the grid files', idx.includes('<sitemapindex') && idx.includes('/sitemaps/pages.xml') && idx.includes('/sitemaps/spend-1.xml'));
-    const use = await get('/spend/usdt/trc20/for/travel'), cat = await get('/spend/usdt/trc20/at/groceries'), place = await get('/spend/usdt/trc20/in/canada'), coin = await get('/spend/usdt/for/travel');
-    ok('a use-case variant of a gated page is indexable and in the grid sitemap', use.status === 200 && !/noindex/.test(use.body) && use.body.includes('Travel with the card') && f1.includes(`${BASE}/spend/usdt/trc20/for/travel</loc>`));
-    ok('a category variant is served noindex and left out of the sitemap until there is evidence', cat.status === 200 && /<meta name="robots" content="noindex, follow"/.test(cat.body) && cat.body.includes('Paying for groceries') && !f1.includes('/at/groceries'));
-    ok('a country variant says the card is offered worldwide, is indexable and is in the grid sitemap', place.status === 200 && !/noindex/.test(place.body) && place.body.includes('offered worldwide') && f1.includes('/spend/usdt/trc20/in/canada</loc>'));
-    const city = await get('/spend/usdt/trc20/in/canada-ontario-toronto');
-    ok('a city variant is served noindex and left out of the sitemap', city.status === 200 && /<meta name="robots" content="noindex, follow"/.test(city.body) && !f1.includes('/in/canada-ontario-toronto'));
-    ok('a variant of a page below the gate is noindex', coin.status === 200 && /<meta name="robots" content="noindex, follow"/.test(coin.body));
+  const offered = (r, p) => r.status === 200 && !/content="noindex/.test(r.body) && r.body.includes(`<link rel="canonical" href="${BASE}${p}"`);
+  const full = await get('/spend/usdt/trc20'), short = await get('/spend/usdt');
+  ok('a page with its facts is offered and shows them, with FAQ JSON-LD', offered(full, '/spend/usdt/trc20') && full.body.includes('test value trc20 8') && full.body.includes('FAQPage'));
+  ok('a page with few facts is offered too', offered(short, '/spend/usdt'));
+  ok('both are in the sitemap', map.includes(`${BASE}/spend/usdt/trc20</loc>`) && map.includes(`${BASE}/spend/usdt</loc>`));
+  { const idx = (await get('/sitemap.xml')).body, f1 = (await get('/sitemaps/spend-1.xml')).body, robots = (await get('/robots.txt')).body;
+    ok('/sitemap.xml is an index with the pages file first and the strongest grid files next', idx.includes('<sitemapindex') && idx.indexOf('/sitemaps/pages.xml') > 0 && idx.indexOf('/sitemaps/pages.xml') < idx.indexOf('/sitemaps/crypto-1.xml') && idx.includes('/sitemaps/spend-1.xml'));
+    ok('robots.txt names every index', robots.includes(`${BASE}/sitemap.xml`) && robots.includes(`${BASE}/sitemaps/index-2.xml`) && (await get('/sitemaps/index-2.xml')).status === 200, robots.slice(-200));
+    ok('a file that is not there answers 404', (await get('/sitemaps/spend-999999.xml')).status === 404);
+    for (const [p, words] of [['/spend/usdt/trc20/for/travel', 'Travel with the card'], ['/spend/usdt/trc20/at/groceries', 'Paying for groceries'], ['/spend/usdt/for/travel', 'Travel']]) { const r = await get(p); ok(`${p} is offered and listed`, offered(r, p) && r.body.includes(words) && f1.includes(`${BASE}${p}</loc>`), String(r.status)); }
+    for (const p of ['/spend/usdt/trc20/in/canada', '/spend/usdt/trc20/in/canada-ontario-toronto', '/in/canada', '/in/canada-ontario-toronto', '/in/canada-alberta-acadia', '/in/antarctica']) { const r = await get(p); ok(`${p} is offered and says the card is offered worldwide`, offered(r, p) && r.body.includes('offered worldwide'), String(r.status)); }
     ok('a wrong order, an unknown category or an unknown place answers 404', (await get('/spend/usdt/trc20/in/canada/for/travel')).status === 404 && (await get('/spend/usdt/trc20/at/nope')).status === 404 && (await get('/spend/usdt/trc20/in/atlantis')).status === 404);
-    { const nb = await get('/in/canada-alberta-acadia'), pm = await get('/sitemaps/places.xml'), cut = await get('/in/canada-alberta-alberta-park-industrial'); ok('a Canadian neighbourhood with a census population is indexable and listed, one outside the grid is redirected to its province and not listed', nb.status === 200 && !/noindex/.test(nb.body) && pm.body.includes('/in/canada-alberta-acadia</loc>') && cut.status === 308 && new URL(cut.headers.get('location') ?? '', BASE).pathname === '/in/canada-alberta' && !pm.body.includes('/in/canada-alberta-alberta-park-industrial</loc>')); }
-    ok('a country hub answers and is indexable, a city hub is not', (await get('/in/canada')).status === 200 && !/noindex/.test((await get('/in/canada')).body) && /noindex/.test((await get('/in/canada-ontario-toronto')).body)); }
-  ok('programmatic pages are cacheable at the edge', (gated.headers.get('cache-control') ?? '').includes('s-maxage=86400'));
+    { const pm = (await get('/sitemaps/places-1.xml')).body, cut = await get('/in/canada-alberta-alberta-park-industrial'); ok('a place outside the grid is redirected to its province and not listed', pm.includes('/in/canada-alberta-acadia</loc>') && cut.status === 308 && new URL(cut.headers.get('location') ?? '', BASE).pathname === '/in/canada-alberta' && !pm.includes('/in/canada-alberta-alberta-park-industrial</loc>')); }
+    const o = await new Promise((res) => { let out = ''; const c = spawn('node', ['node_modules/@almash/kit/bin/sitemap-check.mjs', BASE, '--per-kind=5']); c.stdout.on('data', (d) => { out += d; }); c.stderr.on('data', (d) => { out += d; }); c.on('close', (code) => res({ code, out })); });
+    ok('random sitemap addresses all answer, say index and name themselves', o.code === 0, o.out.slice(-2500)); }
+  ok('programmatic pages are cacheable at the edge', (full.headers.get('cache-control') ?? '').includes('s-maxage=86400'));
 
   // ---------------------------------------------------------------- 4. the public site (REQ-073, REQ-082)
   { const text = async (p) => (await get(p)).body, list = map.match(/<loc>[^<]+/g).map((l) => l.slice(5 + BASE.length) || '/');
@@ -184,11 +182,10 @@ try {
     ok('the fees page shows the fee, a worked sum and the tier prices from the database', ['4%', '$1,041.67', '$99 a year', '$799 once', 'No FX fees'].every((t) => fees.includes(t)) && !fees.includes('being confirmed'));
     for (const p of ['/tiers', '/vault', '/concierge', '/refer', '/guides', '/crypto', '/in', '/crypto/bitcoin', '/crypto/shiba-inu']) { const r = await get(p); ok(`${p} answers 200, one h1, indexable`, r.status === 200 && (r.body.match(/<h1[\s>]/g) ?? []).length === 1 && !/content="noindex/.test(r.body) && list.concat(['/crypto/bitcoin', '/crypto/shiba-inu']).includes(p)); }
     // places without the card: no promise, no index, no list, whatever the shape of the address
-    const places = (await get('/sitemaps/places.xml')).body, countriesPage = await text('/in');
+    const places = (await get('/sitemaps/places-1.xml')).body, countriesPage = await text('/in');
     for (const p of ['/in/cuba', '/in/iran', '/in/north-korea', '/in/syria', '/in/ukraine-crimea', '/in/ukraine-donetsk', '/in/ukraine-luhansk', '/crypto/bitcoin/in/iran', '/spend/usdt/trc20/in/cuba', '/compare/networks/usdt/erc20-vs-trc20/in/syria']) { const r = await get(p), s = p.split('/').pop();
       ok(`${p} says the card is not offered there and stays out of search`, r.status === 200 && r.body.includes('data-testid="not-offered"') && /content="noindex/.test(r.body) && !r.body.includes('rel="canonical"') && !/offered worldwide, and that includes/.test(r.body) && !places.includes(`/in/${s}</loc>`) && !countriesPage.includes(`href="/in/${s}"`), `${r.status}`); }
-    ok('no grid sitemap lists a place without the card, and Ukraine names its exceptions', !/\/in\/(cuba|iran|north-korea|syria)</.test((await get('/sitemaps/spend-1.xml')).body) && /except Crimea/.test(await text('/in/ukraine')));
-    ok('uninhabited places have no page in the lists', !places.includes('/in/antarctica<') && !countriesPage.includes('href="/in/antarctica"'));
+    ok('no grid sitemap lists a place without the card, and Ukraine names its exceptions', !/\/in\/(cuba|iran|north-korea|syria)</.test((await get('/sitemaps/spend-near-1.xml')).body) && /except Crimea/.test(await text('/in/ukraine')));
     // guides
     const guides = [...(await text('/guides')).matchAll(/href="(\/guides\/[a-z0-9-]+)"/g)].map((m) => m[1]).filter((v, i, a) => a.indexOf(v) === i); ok('eight guides are listed', guides.length === 8, guides.join(' '));
     for (const g of guides) { const b = await text(g), main = b.slice(b.indexOf('<main'), b.indexOf('</main>')).replace(/<script[\s\S]*?<\/script>/g, ''); ok(`${g} has its figures filled, article data and an honest date`, !/\{[a-z_0-9]+\}/.test(main) && b.includes('"@type":"Article"') && b.includes('"dateModified"') && map.includes(`${BASE}${g}</loc><lastmod>`), /\{[a-z_0-9]+\}/.exec(main)?.[0]); }
@@ -792,9 +789,9 @@ try {
   }
   // site errors (migration 0042): a crash beacon is kept with no address or number in it, a path that is not a site path is dropped
   const beacon = (b) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': UA }, body: JSON.stringify(b) });
-  await beacon({ kind: 'client_error', path: '/fees', message: 'TypeError: x is undefined for kim@example.test +1 555 0100 12', filename: `${BASE}/_next/static/a.js` });
+  await beacon({ kind: 'client_error', path: '/fees', message: 'TypeError: x is undefined for kim@example.test +1 555 0100 12', filename: `${BASE}/_next/static/a.js`, stack: `TypeError: x\n    at f (${BASE}/_next/static/a.js:1:2)` });
   await beacon({ kind: 'client_error', path: 'https://x.example.test/y', message: 'TypeError: y is undefined' });
-  ok('a browser crash is kept with the address and number masked', sql(`select count(*) from pb.site_error where path = '/fees' and kind = 'crash' and message like '%[email]%' and message like '%[number]%' and message not like '%example.test%'`) === '1');
+  ok('a browser crash is kept with the address and number masked', sql(`select count(*) from pb.site_error where path = '/fees' and kind = 'crash' and message like '%[email]%' and message like '%[number]%' and message not like '%example.test%' and message like '% at %'`) === '1');
   ok('a crash from a path that is not a site path is dropped', sql(`select count(*) from pb.site_error where path like 'http%'`) === '0');
   // our Android app reports its errors with its web library's name, which the bot list holds; any other call of that library is dropped
   const appBeacon = (b) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'okhttp/4.12.0' }, body: JSON.stringify(b) });
@@ -1161,6 +1158,13 @@ try {
       ok(`What's new closes after its end was read at ${width}`, locked && !(await news.isVisible()));
       await c.close();
     }
+    const found = await lists({ browser, base: BASE, cookies });
+    ok('a list is found in, filtered and sorted, and the order is remembered', found.length === 0, found.join(' | '));
+    const keep = (o = {}) => fetch(`${BASE}/api/list-sort`, { method: 'POST', body: JSON.stringify({ list: 'team', sort: 'az' }), ...o, headers: { 'user-agent': UA, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...(o.headers ?? {}) } });
+    ok('only a signed-in person keeps an order, and only a known one', (await keep()).status === 401 && (await keep({ headers: { cookie: cookie() }, body: JSON.stringify({ list: 'team', sort: 'random' }) })).status === 400 && (await keep({ headers: { cookie: cookie() } })).status === 204);
+    sql(`insert into pb.card_case (cardholder_id, type, reason, first_reply_due, decision_due) values ('${amyId}', 'support', 'support', now() - interval '1 hour', now() + interval '1 day')`);
+    const late = Number(/(\d+) cases? (?:is|are) late/.exec((await get('/staff')).body)?.[1] ?? 0), listed = ((await get('/staff/cases?status=late')).body.match(/<article class="panel case"/g) ?? []).length;
+    ok('Today counts the late cases of the list it opens', late > 0 && late === listed, `${late} on Today, ${listed} in the list`);
     for (const o of outsiders) {
       const f = await crawl({ browser, base: BASE, cookies: o.cookies, paths: o.paths, widths: [320, 375, 1440] });
       ok(`every page for ${o.who} opens without a page error or a layout fault`, f.length === 0, `${f.length} faults\n    ${f.slice(0, 40).join('\n    ')}`);

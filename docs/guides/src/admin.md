@@ -232,8 +232,14 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 2. After the call open **Edit, or add the notes**, write what was decided and set the status to done.
 
 ## Lists and exports {#lists}
-1. Every long list has search, filters, sorting and pages. **Save this view** keeps a filter for you.
-2. **Export CSV** downloads the rows you filtered. Every export is in the audit log.
+1. A list with 8 rows or more has tools above it. Type in **Find in this list** to keep only the rows with those words.
+2. Pick a value in a filter, such as Status. The number beside each value says how many rows have it. **Show all** clears the filters; they stay on this device until you do.
+3. Change the order with the last box: **Newest first**, **Oldest first**, **A to Z** or **Usual order**. The site remembers it for you, on every device.
+4. A long list opens with 50 rows. Press the line at the foot, such as Show 20 more, for the rest.
+5. To do, Leads and Cardholders have search, filters, sorting and pages of their own. **Save this view** keeps a filter for you, and **Export CSV** downloads the rows you filtered. Every export is in the audit log.
+6. **Good to know** under the title of a page holds its rules.
+
+> Good to know: When the line above a list says that only the first rows are loaded, older ones exist. Accounting and the reports keep their rows as they are.
 
 ## Investors {#investors}
 1. Open **Investors**. Add a person with their name and email; they get a link to the portal.

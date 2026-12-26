@@ -1,8 +1,11 @@
 import { whenUtc } from '@/lib/dates';
 import { StaffBugReport, StaffGuide } from '@/features/guide-me/Help';
 import Link from 'next/link';
-import { Suspense, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import { PageSeen } from '@almash/kit/alerts/seen';
+import { listData, type ListOptions } from '@almash/kit/list';
+import { ListRows, ListTools, SortPrefs } from '@almash/kit/list/tools';
+import '@almash/kit/list/list.css';
 import { ActionForm, Live } from '@/components/client';
 import { ToastHost } from '@/components/toast';
 import { seeAlerts } from '@/server/actions/alert-opened';
@@ -10,6 +13,7 @@ import { act } from '@/server/actions/portal';
 import { signOutAction } from '@/app/sign-in/actions';
 import { isAdmin, read, type Session } from '@/lib/server/session';
 import { settle } from '@/lib/settle';
+import { sortsOf } from '@/server/list-sorts';
 import { DeskKeys } from './DeskKeys';
 import { longestWord } from './figure';
 import { menuFor } from './menu';
@@ -22,7 +26,7 @@ import { GROWTH_HOME } from '@/features/growth/role';
 
 /** One shell for the staff portal and the Admin portal: the same pages for every role, Admin adds its own entries (menu.ts). */
 export async function PortalShell({ s, children }: { s: Session; children: ReactNode }) {
-  const counts = s.role === 'growth' ? {} : await settle(read<Record<string, number>>('staff', 'menu_counts'), {}, 'menu counts');
+  const [counts, sorts] = await Promise.all([s.role === 'growth' ? {} : settle(read<Record<string, number>>('staff', 'menu_counts'), {}, 'menu counts'), sortsOf(s.staff_id)]);
   return (
     <div className="portal"><ToastHost /><FileTray as="staff" user={s.staff_id} />
       <aside className="side">
@@ -32,26 +36,38 @@ export async function PortalShell({ s, children }: { s: Session; children: React
           <SignOutForm as="staff" action={signOutAction} small />
         </PortalMenu>
       </aside>
-      <main className="main" id="main">{children}</main>
+      <main className="main" id="main"><SortPrefs saved={sorts}>{children}</SortPrefs></main>
       {s.role !== 'growth' && <Suspense fallback={null}><PageSeen seen={seeAlerts} /></Suspense>}
     </div>
   );
 }
 
-export function Head({ title, purpose, topics, children }: { title: string; purpose: string; topics?: string[]; children?: ReactNode }) {
-  return (<header><h1>{title}</h1><p className="purpose">{purpose}</p>{children}{topics && <Live topics={topics} />}</header>);
+/** `more`: what a person needs once, one press away. */
+export function Head({ title, purpose, more, topics, children }: { title: string; purpose: string; more?: string; topics?: string[]; children?: ReactNode }) {
+  return (<header><h1>{title}</h1><p className="purpose">{purpose}</p>{more && <details className="fold fold--more"><summary>Good to know</summary><p className="hint">{more}</p></details>}{children}{topics && <Live topics={topics} />}</header>);
 }
 export const when = (iso: unknown): string => (typeof iso === 'string' ? whenUtc(iso) : '');
-export const Badge = ({ s }: { s: string | null | undefined }) => (s ? <span className={`badge badge--${s}`}>{s.replace(/_/g, ' ')}</span> : null);
+/** `status` is also the word a list is filtered by (the tools read that prop). */
+export const Badge = ({ status: s }: { status: string | null | undefined }) => (s ? <span className={`badge badge--${s}`}>{s.replace(/_/g, ' ')}</span> : null);
 /** How long someone has waited: "12 min", "3 h", "2 days". */
 export const waited = (iso: string | null | undefined): string => { if (!iso) return ''; const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h` : `${Math.floor(m / 1440)} days`; };
 
 export interface Col<T> { label: string; cell: (r: T) => ReactNode }
-export function Table<T>({ rows, cols, empty, rowKey }: { rows: T[]; cols: Array<Col<T>>; empty: string; rowKey: (r: T) => string }) {
+/** Find, filter and sort come above a table of 8 rows or more. `list`: tools false on reports and where the page has its own; find false where it has a search. */
+export function Table<T>({ rows, cols, empty, rowKey, list }: { rows: T[]; cols: Array<Col<T>>; empty: string; rowKey: (r: T) => string; list?: ListOptions }) {
   if (!rows.length) return <div className="scroll"><p className="empty">{empty}</p></div>;
   // on a phone each row is a card: every cell carries its column's name (team.css)
-  return (<div className="scroll scroll--rows" tabIndex={0} role="group" aria-label={`Table: ${cols.map((c) => c.label).filter(Boolean).join(', ')}`}><table className="tbl"><thead><tr>{cols.map((c) => <th key={c.label} scope="col">{c.label}</th>)}</tr></thead>
-    <tbody>{rows.map((r) => <tr key={rowKey(r)} data-row>{cols.map((c) => <td key={c.label} data-label={c.label}><div className="cell">{c.cell(r)}</div></td>)}</tr>)}</tbody></table></div>);
+  const body = rows.map((r) => <tr key={rowKey(r)} data-row>{cols.map((c) => <td key={c.label} data-label={c.label}><div className="cell">{c.cell(r)}</div></td>)}</tr>);
+  return (<ListTools data={listData(body, cols.map((c) => c.label), list)}><div className="scroll scroll--rows" tabIndex={0} role="group" aria-label={`Table: ${cols.map((c) => c.label).filter(Boolean).join(', ')}`}><table className="tbl"><thead><tr>{cols.map((c) => <th key={c.label} scope="col">{c.label}</th>)}</tr></thead>
+    <tbody><ListRows /></tbody></table></div></ListTools>);
+}
+/** A plain list (<li>) with the same tools. The id is short, fixed and its own: the sort is remembered under it. */
+export function Rows({ id, children, ...ul }: { id: string } & ComponentProps<'ul'>) {
+  return <ListTools data={listData(children, [], { id })}><ul {...ul}><ListRows /></ul></ListTools>;
+}
+/** A list whose rows are cards of their own. */
+export function Cards({ id, children }: { id: string; children: ReactNode }) {
+  return <ListTools data={listData(children, [], { id })}><ListRows /></ListTools>;
 }
 export function Tabs({ base, name, value, options }: { base: string; name: string; value: string; options: Array<[string, string]> }) {
   return <nav className="tabs" aria-label="Filter">{options.map(([v, l]) => <Link key={v} href={`${base}?${name}=${v}`} aria-current={v === value ? 'page' : undefined}>{l}</Link>)}</nav>;

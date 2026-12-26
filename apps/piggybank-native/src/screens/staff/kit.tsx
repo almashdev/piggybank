@@ -2,14 +2,16 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AppState, Text, View } from 'react-native';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import type { BarSearch } from '@almash/kit/native-app/bar';
+import { FormVoice } from '@almash/kit/native-app/voice-slot';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
-import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Pressy, Screen, Sheet, Skeleton, success } from '../../ui/ui';
+import { Badge, Button, Card, Empty, Field, H1, H2, Note, P, Said, Screen, Sheet, Skeleton, success } from '../../ui/ui';
 import { radius, space, type, useTheme } from '../../ui/theme';
 import { door, type Tier } from '../../session';
 import { ListScreen, Saved, useFocused, useLoad, type ListRow } from '../../load';
 import { Chip } from '../../ui/PullActions';
 import { DateField, PickField } from '../../ui/pickers';
 import { formValues, label, routeFor, type Fld } from '../../staff';
+import { spoken } from '../../voice';
 import { useNav } from '../../nav';
 import { useAuth } from '../../auth';
 import { placeOf, sitePath } from '../../links';
@@ -55,23 +57,7 @@ export function Tabs({ value, options, onChange, name }: { value: string; option
   );
 }
 
-/** The site's Tiles: a number and what it counts; a tile with onPress opens that page. */
-export function Tiles({ items }: { items: Array<{ k: string; v: string | number; warn?: boolean; onPress?: () => void }> }) {
-  const { c } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
-      {items.map((t) => {
-        const body = (
-          <View style={{ minWidth: 150, flexGrow: 1, padding: space.m, borderRadius: radius.outer, borderWidth: 1, borderColor: t.warn ? c.warn : c.line, backgroundColor: c.card, gap: 2 }}>
-            <Text style={{ color: t.warn ? c.warn : c.text, fontSize: type.h1, fontWeight: '700' }}>{t.v}</Text>
-            <Text style={{ color: c.text2, fontSize: type.small }}>{t.k}</Text>
-          </View>
-        );
-        return t.onPress ? <Pressy key={t.k} onPress={t.onPress} label={`${t.k}: ${t.v}`} role="link" style={{ flexGrow: 1 }}>{body}</Pressy> : <View key={t.k} style={{ flexGrow: 1 }}>{body}</View>;
-      })}
-    </View>
-  );
-}
+export { Tiles } from '../../ui/Tiles';
 
 /** A message bubble: the other person's on the left, the team's on the right. */
 export function Bubble({ out, body, meta }: { out?: boolean; body: string; meta: string }) {
@@ -134,6 +120,7 @@ export function DoForm({ tier = 'staff', name, via, set = {}, fields = [], submi
   const ask = confirm ? { title: submit, body: confirm, yes: submit } : undefined;
   return (
     <View style={{ gap: space.m }}>
+      <FormVoice fields={spoken(fields, (f) => f.name)} values={v} onFill={(got) => setV((o) => ({ ...o, ...got }))} />
       {fields.map((f) => {
         const set1 = (x: string) => setV((o) => ({ ...o, [f.name]: x }));
         if (f.kind === 'select') return <Choice key={f.name} label={f.label} value={v[f.name] ?? ''} options={f.options ?? []} onChange={set1} />;
@@ -147,7 +134,7 @@ export function DoForm({ tier = 'staff', name, via, set = {}, fields = [], submi
         );
       })}
       <Button title={submit} kind={kind} busy={busy} confirm={ask} onPress={run} />
-      {msg ? <Note kind={msg.kind}>{msg.text}</Note> : null}
+      {msg ? <Said ok={msg.kind === 'ok'}>{msg.text}</Said> : null}
     </View>
   );
 }

@@ -2,7 +2,7 @@
 
 ## 0. Which page answers which search
 
-One page per group. A new page needs a row here first, so that two pages never compete for one search. "Waits for facts" = the page works, and stays out of search until an Admin enters 8 sourced facts. Admin, SEO and facts, lists what is missing and links to the form; one To-do points there until the list is empty.
+One page per group. A new page needs a row here first, so that two pages never compete for one search. "Waits for facts" = the page is live and offered to search, and shows more once an Admin enters its sourced facts. Admin, SEO and facts, lists what is missing and links to the form; one To-do points there until the list is empty.
 
 | Keyword group | What the person wants | Page | State |
 |---|---|---|---|

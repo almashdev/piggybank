@@ -15,7 +15,7 @@ import { buildPage, linkLabel, type Family, type SeoRow } from '@/features/seo/p
 import { factsSection, linkSection, stepsSection, textSection } from '@/features/seo/viz';
 import { FIXED_PAGES } from '@/lib/site';
 import { CATEGORIES, USES, catBySlug, usageBySlug } from '@/lib/seo-grid/dims';
-import { LETTERS, REASONS, FEATURES, MAJOR, SPEND_SLUG, coinBySlug, cryptoH1, cryptoPath, cryptoText, featureBySlug, indexableCoins, parseCrypto, reasonBySlug, safeBlocks, coinsByLetter } from '@/lib/seo-grid/crypto';
+import { LETTERS, REASONS, FEATURES, MAJOR, SPEND_SLUG, coinBySlug, cryptoH1, cryptoPath, cryptoText, featureBySlug, allCoins, parseCrypto, reasonBySlug, safeBlocks, coinsByLetter } from '@/lib/seo-grid/crypto';
 import { modPath, NO_MODS, parseCompare, parseMods, type Mods } from '@/lib/seo-grid/grid';
 import { anyPlace, childrenOf, countries, inGrid, isRestricted, nearby, placeBySlug, placeCtx, type WorldPlace } from '@/lib/seo-grid/places';
 import { compareText, gridBlocks, gridFaq, unsafe, variantH1, type Ctx, type Subject } from '@/lib/seo-grid/text';
@@ -335,7 +335,7 @@ async function sitePage(segs: string[], query: URLSearchParams): Promise<PageOut
     case 'unsubscribe': return page(path, 'Unsubscribe', [HOME, ['Unsubscribe']], [...head('Email', 'Unsubscribe')], true);
     case 'crypto': {
       if (!b) return page(path, 'Spend Crypto With a Card, by Coin', [HOME, ['Crypto']], [
-        ...head('', 'Can I spend my coin?', `Look it up. Each page says whether the coin tops up the card today, and what to do if it does not. We list ${indexableCoins().length.toLocaleString('en-US')} coins and tokens. The coins and networks that top up the card are on ${link('coins and networks', '/spend')}.`),
+        ...head('', 'Can I spend my coin?', `Look it up. Each page says whether the coin tops up the card today, and what to do if it does not. We list ${allCoins().length.toLocaleString('en-US')} coins and tokens. The coins and networks that top up the card are on ${link('coins and networks', '/spend')}.`),
         { t: 'heading', level: 2, text: 'The ones most people hold' }, chips(MAJOR.map((s) => coinBySlug(s)).filter((x) => !!x).map((x) => ({ label: x!.name, path: `/crypto/${x!.slug}` }))),
         { t: 'heading', level: 2, text: 'Every coin, by first letter' }, chips(LETTERS.map((l) => ({ label: letterLabel(l), path: `/crypto-list/${l}` }))), tg]);
       return cryptoPage(b, [c, d, ...rest].filter((x): x is string => !!x));

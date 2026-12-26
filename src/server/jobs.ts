@@ -12,6 +12,7 @@ import { licenseeFrom } from '../../emails/src/licensee.ts';
 import { checkLinks, fxSync, growthTick, licenceInvoices } from './growth';
 import { explorerFor } from '@/integrations/explorer';
 import { phoneAlertsRefused } from '@almash/kit/push';
+import { spreadOf } from '@almash/kit/src/platform/tick.ts';
 import { push } from '@/integrations/push';
 import { nativePushSender } from '@/integrations/push/native';
 import { runGlance } from './mobile-glance';
@@ -267,7 +268,8 @@ export async function runTick(now = new Date(), all = false): Promise<Array<{ na
   const minute = Math.floor(now.getTime() / 60_000);
   const out: Array<{ name: string; ok: boolean; ms: number; error?: string }> = [];
   for (const j of JOBS) {
-    if (!all && minute % j.every !== 0) continue;
+    // the jobs of every N minutes each have a minute of their own, so they do not all start together
+    if (!all && (minute - spreadOf(j.name, j.every, 'piggybank')) % j.every !== 0) continue;
     const t = Date.now();
     let ok = true, error: string | undefined;
     try { await j.run(now, all); } catch (e) { ok = false; error = (e as Error).message.slice(0, 300); }

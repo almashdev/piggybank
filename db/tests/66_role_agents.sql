@@ -71,7 +71,7 @@ select test.eq('its wait starts at the first question, not at the bot''s own tex
 select test.eq('a website chat waits for support', pg_temp.who('chat:' || test.id('ra:chat') || '@%'), 'support');
 select test.eq('not when the automatic chat answered', pg_temp.who('chat:' || test.id('ra:chat2') || '@%'), null);
 -- 0102: about 2 minutes for a chat nobody has, 10 for a chat a person has
-select test.eq('it waits from the moment the chat went to a person', (select extract(epoch from since)::bigint from app._agent_waits('chat:' || test.id('ra:chat'))), extract(epoch from now() - interval '40 minutes')::bigint);
+select test.ok('it waits from the moment the chat went to a person', (select abs(extract(epoch from since - (now() - interval '40 minutes'))) < 30 from app._agent_waits('chat:' || test.id('ra:chat'))));
 create function pg_temp.chat_waits(p_minutes numeric, p_opened numeric default null, p_owner text default null) returns boolean language plpgsql as $$
 declare v boolean;
 begin

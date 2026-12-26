@@ -58,7 +58,7 @@ async function tabs(n, list) {
     await look(name);
     // pressed without a reader: the picture is the proof that the press did something
     if (place) { const p = d.print(name); if (p === last) throw new Error('the press changed nothing'); last = p; }
-  });
+  }, { twice: true });
 }
 /** One person: signs in, presses every tab, moves the first page with a finger, changes portal, then opens the main pages. */
 async function tour(w, shape) {
@@ -66,7 +66,7 @@ async function tour(w, shape) {
   await ask(`/person?who=${w}`); await begin(p.tabs[0]); if (p.first) await d.open(p.first);
   await look(`${n}-start`);
   if (w === 'visitor') await d.step(`${n}: the cookie question`, () => press('Decline'));
-  if (p.tabs.length) await d.step(`${n}: a finger moves the page`, async () => { await scroll(); await look(`${n}-scrolled`); });
+  if (p.tabs.length) await d.step(`${n}: a finger moves the page`, async () => { await scroll(); await look(`${n}-scrolled`); }, { twice: true });
   await tabs(n, p.tabs);
   if (p.portal) await d.step(`${n}: the portal ${p.portal.to}`, async () => { if (blind) await d.open(p.portal.link, 4000); else try { await press(`${p.portal.from}`, { }, 1500); await look(`${n}-portals`); await press(p.portal.to); } catch (e) { if (kind !== 'duo') throw e; d.note(`${n}: ${why(e)}. Opened by its link`); await d.open(p.portal.link, 4000); } await tabs(`${n}-${slug(p.portal.to)}`, p.portal.tabs); });
   for (const path of p.pages) await d.step(`${n}: ${slug(path)}`, async () => { await d.open(path, 4500); await look(`${n}-${slug(path)}`); });
@@ -80,17 +80,19 @@ async function tour(w, shape) {
 async function byHand(shape) {
   await ask('/person?who=visitor'); await d.launch(); await eyes();
   if (blind) { d.note(`by-hand-${shape}: not done, typing needs a reader of the screen`); return; }
-  const n = `by-hand-${shape}`, h = await ask('/hand');
+  const n = `by-hand-${shape}`;
   await d.step(`${n}: a cardholder signs in`, async () => {
+    const h = await ask('/hand');
     await ask('/person?who=visitor'); await d.launch(); await press('Decline'); await press('Sign in'); await write('Email', 'someone@example.test'); await look(`${n}-email-typed`);
     await d.open(h.link, 7000); await look(`${n}-cardholder-in`);
-  });
+  }, { twice: true });
   await d.step(`${n}: the team signs in`, async () => {
+    const h = await ask('/hand');
     await ask('/person?who=visitor'); await d.launch(); await d.open('staff', 3000); await look(`${n}-team-sign-in`);
     await write('Email', h.team.email); await write('Password', h.team.password); if (!blind) d.enter(); await sleep(5000);
     await write('Code from your authenticator app', h.team.code); if (!blind) d.enter(); await sleep(6000); await look(`${n}-team-in`);
     if (!blind && !spot(d.tree(), 'Today', { tab: true })) throw new Error('the Team portal did not open');
-  });
+  }, { twice: true });
 }
 const walk = (w, shape) => (w === 'by-hand' ? byHand(shape) : tour(w, shape));
 
@@ -109,6 +111,6 @@ if (kind === 'iphone' && who.includes('cardholder')) await d.step('a top-up outs
   await ask('/topup'); await ask('/person?who=cardholder'); await d.launch(); await sleep(4000);
   d.home(); await sleep(3000); await d.picture('cardholder-island');
   await d.lock(); await d.picture('cardholder-lock-screen');
-});
+}, { twice: true });
 await d.step('errors the app reported', async () => { for (const e of await ask('/errors')) d.fault(`${e.kind} on ${e.path}: ${e.message}`); });
 d.finish();

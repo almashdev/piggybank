@@ -433,3 +433,12 @@ How to use this file:
 - Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." / "Implement that across all businesses and for all holidays."
 - Rule: one greeting a person and holiday, on the day, only to cardholders who agreed to news; never without the postal address and an unsubscribe link. Points go once, only to someone who uses the card, and never count toward a tier or keep old points longer. No code: a promo code here has no limit in dollars and no limit of one use for each person. A day of remembrance has the words only.
 - Done when: greetings are on, the first holiday went out once to each person who agreed, and the points show on their points page.
+
+### REQ-089 Every page is offered to search (platform REQ-112)
+- Status: done in code; live with the next release of this site
+- Proof: src/lib/seo-grid/parts.ts, src/app/sitemaps/[file]/route.ts, db/migrations/0114_every_page_offered.sql
+- Test: src/lib/seo-grid/retired.test.ts (every file, every address answers, under 5 billion), db/tests/06_seo.sql, tests/lint/smoke.mjs part 3 (random addresses of every file)
+- Asked: Dec 26 2026
+- Owner: "Make sure [another brand] is offering every single page, then use the same rules for the other [...] builds."
+- Rule: a page that answers says index and is in one sitemap file; nothing is held back for few facts, a small place or a far one. Out: what is switched off, private pages, synonyms (one redirect) and places where the card is not offered. This replaces the gate parts of REQ-070 and REQ-071; the 5 billion cap stays.
+- Done when: random addresses from every kind of sitemap file on the live site answer 200, say index and name themselves.

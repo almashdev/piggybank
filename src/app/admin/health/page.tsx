@@ -6,11 +6,11 @@ import { SCHEMA_MARKER } from '@/lib/schema-marker';
 interface Job { job: string; at: string; ok: boolean; ms: number; error: string | null }
 interface H { jobs: Job[]; owner_steps: Array<{ n: number; title: string; needed_for: string; how: string; done_at: string | null }>; schema: number; audit_chain_ok: boolean }
 const P = '/admin/health';
-const Jobs = ({ rows, empty }: { rows: Job[]; empty: string }) => <Table rows={rows} rowKey={(j) => j.job} empty={empty} cols={[{ label: 'Job', cell: (j) => j.job.replace(/_/g, ' ') }, { label: 'Last run', cell: (j) => when(j.at) }, { label: 'Result', cell: (j) => <Badge s={j.ok ? 'ok' : 'failed'} /> }, { label: 'Took', cell: (j) => `${j.ms} ms` }, { label: 'Problem', cell: (j) => j.error ?? '' }]} />;
+const Jobs = ({ rows, empty }: { rows: Job[]; empty: string }) => <Table rows={rows} rowKey={(j) => j.job} empty={empty} cols={[{ label: 'Job', cell: (j) => j.job.replace(/_/g, ' ') }, { label: 'Last run', cell: (j) => when(j.at) }, { label: 'Result', cell: (j) => <Badge status={j.ok ? 'ok' : 'failed'} /> }, { label: 'Took', cell: (j) => `${j.ms} ms` }, { label: 'Problem', cell: (j) => j.error ?? '' }]} />;
 export default async function Page() {
   const h = await read<H>('admin', 'health'), failed = h.jobs.filter((j) => !j.ok), open = h.owner_steps.filter((s) => !s.done_at), done = h.owner_steps.filter((s) => s.done_at);
   return (<>
-    <Head title="Health and owner steps" purpose="Background jobs and the steps only the owner can do. Bug reports from the team have their own page." topics={['alerts']}>
+    <Head title="Health and owner steps" purpose="Background jobs and the steps only the owner can do." more="Bug reports from the team have their own page." topics={['alerts']}>
       <p className="hint">Site built for schema {Number(SCHEMA_MARKER)}, database at {h.schema}. Audit log chain: {h.audit_chain_ok ? 'intact' : 'broken, look at the audit log now'}.</p>
       <p><Link className="btn btn--sm" href="/staff/bug-reports">Open bug reports</Link></p></Head>
     <h2>Background jobs</h2>

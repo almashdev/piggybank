@@ -24,6 +24,7 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "PiggyBank never asks where you are. The team's map shows only where visits to the website come from.",
         "NSFaceIDUsageDescription": "PiggyBank uses Face ID to unlock your account on this phone.",
         "UISupportedInterfaceOrientations": [
           "UIInterfaceOrientationPortrait",
@@ -76,6 +77,14 @@
           }
         ],
         "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeAudioData",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          },
           {
             "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeEmailAddress",
             "NSPrivacyCollectedDataTypeLinked": true,
@@ -181,12 +190,13 @@
         "POST_NOTIFICATIONS"
       ],
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.READ_MEDIA_IMAGES",
         "android.permission.READ_MEDIA_VIDEO",
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
       ],
       "intentFilters": [
         {
@@ -488,15 +498,22 @@
         "expo-image-picker",
         {
           "photosPermission": "PiggyBank reads a photo or video only when you pick one, for a social post, a bug report or dispute evidence.",
-          "cameraPermission": "PiggyBank uses the camera only when you take a photo as dispute evidence.",
-          "microphonePermission": false
+          "cameraPermission": "PiggyBank uses the camera only when you take a photo as dispute evidence."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "PiggyBank uses the microphone when you press Speak instead of typing or Fill by voice.",
+          "enableBackgroundPlayback": false
         }
       ],
       "expo-document-picker",
       "expo-system-ui",
       "./plugins/withAlertLook",
       "expo-quick-actions",
-      "@almash/kit/native-app/bar-plugin"
+      "@almash/kit/native-app/bar-plugin",
+      "@maplibre/maplibre-react-native"
     ],
     "extra": {
       "apiBase": "https://piggybank.cards/api/m/v1",

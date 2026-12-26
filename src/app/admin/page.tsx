@@ -16,8 +16,9 @@ export default async function Page() {
       <ul className="lights" data-guide="health-strip">{lights.map((l) => <li key={l.key}><Link href={l.href} className={`light light--${l.level}`}><span className="light__top"><strong>{l.name}</strong><span className="light__word">{WORD[l.level]}</span></span><span>{l.detail}</span><small className="hint">{l.at ? `Last: ${when(l.at)}` : 'Nothing on record yet'}</small></Link></li>)}</ul></section>
     <Tiles items={[
       { k: 'People waiting for a reply', v: d.unanswered ?? 0, href: '/staff/inbox', warn: (d.unanswered ?? 0) > 0 }, { k: 'Leads without an owner', v: d.leads_unowned ?? 0, href: '/staff/leads?status=new&owner=none' },
-      { k: 'Owner steps still open', v: open, href: '/admin/health#steps', warn: open > 0 }, { k: 'Search pages in the sitemap', v: seo.indexable, href: '/admin/seo' }, { k: 'Facts entered', v: seo.facts.length, href: '/admin/seo', warn: seo.facts.length === 0 },
+      { k: 'Owner steps still open', v: open, href: '/admin/health#steps', warn: open > 0 },
       { k: 'Audit log chain', v: h.audit_chain_ok ? 'Intact' : 'Broken', href: '/admin/audit', warn: !h.audit_chain_ok }]} />
+    <p><Link href="/admin/seo">Search pages in the sitemap: {seo.indexable}. Facts entered: {seo.facts.length}</Link></p>
     {seo.facts.length === 0 && <p className="alert">No fees, limits or accepted coins are entered yet, so the fees page says the schedule is being confirmed and no coin page is public. <Link href="/admin/seo">Enter the issuer-approved facts</Link>.</p>}
   </>);
 }

@@ -105,8 +105,19 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 1. Open **Alerts** and press **Mark all as seen** when you have read them. Alerts about the same person stand on one card, the oldest line first. An alert also goes away once you open it or its page, on every device you use. When one of the team opens a conversation, its alert goes away for everybody until the person writes again.
 2. Something broken? Press **Report a bug** on the page it is about. Say what happened, add up to 6 pictures at once, and press **Send report**. The pictures are sent while you carry on. In the phone app it stands behind the three dots of the bar at the top. **Bug reports** shows where each one stands, with its pictures.
 3. On your phone, add the PiggyBank widget to the Home Screen: people who wait for an answer, your to-dos and new leads. Admins see approvals too. On an iPhone, hold the widget and press Edit Widget to put **To do** or **New leads** first, or **Approvals** if you are an Admin. Hold the app icon for a short menu. After 30 quiet minutes the widget asks you to sign in again.
+4. In the phone app, press **Speak instead of typing** under a long box, or **Fill by voice** on a form with four fields or more. Read the words before you save. Secrets, codes and wallet addresses are always typed. Team pages need a signal: they are never kept on the phone.
 
 > Good to know: A phone with both sign-ins shows your own card on the widget, not the team's work.
+
+## Find, filter and sort a list {#lists}
+> blurb: The tools above each list, and the order that stays yours.
+
+1. A list with 8 rows or more has tools above it. Type in **Find in this list** to keep only the rows with those words.
+2. Pick a value in a filter, such as Status. The number beside each value says how many rows have it. **Show all** clears the filters; they stay on this device until you do.
+3. Change the order with the last box: **Newest first**, **Oldest first**, **A to Z** or **Usual order**. The site remembers it for you, on every device.
+4. A long list opens with 50 rows. Press the line at the foot, such as Show 20 more, for the rest.
+
+> Good to know: When the line above a list says that only the first rows are loaded, older ones exist. To do, Leads and Cardholders have their own search, and there you can save a view.
 
 ## Work with the agents {#agents}
 > blurb: What the agent of your role does, and what always comes to you.
@@ -151,7 +162,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 ## Cases {#cases}
 > blurb: The account-action promise: a case card at once, a reply in 24 hours, a decision in 5 business days.
 
-1. Open **Cases**, or answer them in the **Inbox**. Late ones are marked; you also get a to-do an hour before a first reply is due.
+1. Open **Cases**, or answer them in the **Inbox**. Late ones are marked, and **Late** lists only those. **Today** says how many cases are late and opens that list; you also get a to-do an hour before a first reply is due.
 2. Write your reply and press **Send reply**. The bot delivers it with your first name.
 3. If you need something, open **Say what we need from them** before you send, and say whether the next step is theirs.
 4. An Admin decides: restored, balance returned, legal hold or resolved. The person sees the decision at once.

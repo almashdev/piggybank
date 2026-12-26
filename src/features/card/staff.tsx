@@ -28,23 +28,23 @@ export function CardSummary({ h }: { h: H }) {
 export function CardMoney({ h, admin, path }: { h: H; admin: boolean; path: string }) {
   return (<>
     <h2>Top-ups</h2>
-    <Table rows={h.deposits} rowKey={(d) => d.id} empty="No top-ups." cols={[{ label: 'When', cell: (d) => when(d.at) }, { label: 'Sent', cell: (d) => `${d.amount} ${d.asset}` }, { label: 'Status', cell: (d) => <Badge s={d.status} /> }, { label: 'Check', cell: (d) => label(d.screening) },
+    <Table rows={h.deposits} rowKey={(d) => d.id} empty="No top-ups." cols={[{ label: 'When', cell: (d) => when(d.at) }, { label: 'Sent', cell: (d) => `${d.amount} ${d.asset}` }, { label: 'Status', cell: (d) => <Badge status={d.status} /> }, { label: 'Check', cell: (d) => label(d.screening) },
       { label: 'Added', cell: (d) => (d.status === 'held' && d.waiting ? 'Waiting for a second Admin' : admin && d.status === 'held' ? <Do tier="admin" name="card_deposit_release" path={path} set={{ id: d.id }} submit="Ask to release it" done="Waiting for a second Admin." confirm="A second Admin confirms the release. The money is added to the balance only then."><label className="label" htmlFor={`rate-${d.id}`}>Rate in USD (empty: the market rate stored with it)</label><input className="input" id={`rate-${d.id}`} name="rate" inputMode="decimal" placeholder="Market rate" /></Do> : d.net_cents ? usd(d.net_cents) : '') }]} />
     <h2>Recent payments</h2>
-    <Table rows={h.txs.slice(0, 30)} rowKey={(t) => t.id} empty="No payments." cols={[{ label: 'When', cell: (t) => when(t.at) }, { label: 'Where', cell: (t) => `${t.merchant}${t.mcc ? ` (${t.mcc})` : ''}` }, { label: 'Amount', cell: (t) => usd(t.amount_cents) }, { label: 'Status', cell: (t) => (t.decline_code ? <>{<Badge s="declined" />} {declineWord(t.decline_code)}</> : <Badge s={t.status} />) }]} />
+    <Table rows={h.txs.slice(0, 30)} rowKey={(t) => t.id} empty="No payments." cols={[{ label: 'When', cell: (t) => when(t.at) }, { label: 'Where', cell: (t) => `${t.merchant}${t.mcc ? ` (${t.mcc})` : ''}` }, { label: 'Amount', cell: (t) => usd(t.amount_cents) }, { label: 'Status', cell: (t) => (t.decline_code ? <>{<Badge status="declined" />} {declineWord(t.decline_code)}</> : <Badge status={t.status} />) }]} />
     <h2>Balance movements, 90 days</h2>
     <Table rows={h.ledger.slice(0, 100)} rowKey={(l) => l.at + l.memo + l.cents} empty="No movements." cols={[{ label: 'When', cell: (l) => when(l.at) }, { label: 'What', cell: (l) => l.memo }, { label: 'Amount', cell: (l) => usd(l.cents) }]} />
   </>);
 }
 export function CardCards({ h }: { h: H }) {
-  return <Table rows={h.cards} rowKey={(c) => c.id} empty="No cards yet." cols={[{ label: 'Card', cell: (c) => c.label }, { label: 'Kind', cell: (c) => label(c.kind) }, { label: 'Status', cell: (c) => <><Badge s={c.status} />{c.frozen_by ? ` by ${label(c.frozen_by).toLowerCase()}` : ''}</> }, { label: 'Spent today', cell: (c) => usd(c.spent_today) }]} />;
+  return <Table rows={h.cards} rowKey={(c) => c.id} empty="No cards yet." cols={[{ label: 'Card', cell: (c) => c.label }, { label: 'Kind', cell: (c) => label(c.kind) }, { label: 'Status', cell: (c) => <><Badge status={c.status} />{c.frozen_by ? ` by ${label(c.frozen_by).toLowerCase()}` : ''}</> }, { label: 'Spent today', cell: (c) => usd(c.spent_today) }]} />;
 }
 export function CardCases({ h }: { h: H }) {
   return (<>
     <h2>Cases</h2>
-    <Table rows={h.cases} rowKey={(k) => k.id} empty="No cases." cols={[{ label: 'Case', cell: (k) => <Link href={`/staff/cases?id=${k.id}`}>{k.number}</Link> }, { label: 'Type', cell: (k) => label(k.type) }, { label: 'Status', cell: (k) => <Badge s={k.status} /> }, { label: 'Reason', cell: (k) => label(k.reason) }]} />
+    <Table rows={h.cases} rowKey={(k) => k.id} empty="No cases." cols={[{ label: 'Case', cell: (k) => <Link href={`/staff/cases?id=${k.id}`}>{k.number}</Link> }, { label: 'Type', cell: (k) => label(k.type) }, { label: 'Status', cell: (k) => <Badge status={k.status} /> }, { label: 'Reason', cell: (k) => label(k.reason) }]} />
     <h2>Disputes</h2>
-    <Table rows={h.disputes} rowKey={(d) => d.id} empty="No disputes." cols={[{ label: 'Dispute', cell: (d) => <Link href={`/staff/disputes?id=${d.id}`}>{usd(d.amount_cents)} at {d.merchant}</Link> }, { label: 'Status', cell: (d) => <Badge s={d.status} /> }]} />
+    <Table rows={h.disputes} rowKey={(d) => d.id} empty="No disputes." cols={[{ label: 'Dispute', cell: (d) => <Link href={`/staff/disputes?id=${d.id}`}>{usd(d.amount_cents)} at {d.merchant}</Link> }, { label: 'Status', cell: (d) => <Badge status={d.status} /> }]} />
   </>);
 }
 /** Freeze (every team member), points hold and balance correction (Admins). The page puts them under Account actions. */

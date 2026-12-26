@@ -12,7 +12,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   const [rules, sp] = await Promise.all([read<Rule[]>('admin', 'staff_alerts'), searchParams]);
   const role = ROLES.some(([r]) => r === sp.role) ? sp.role! : 'support';
   return (<>
-    <Head title="Staff alerts" purpose="What each role hears about, and how. In quiet hours an alert waits as a to-do and is sent when they end. An alert always becomes a to-do, whatever is chosen here." />
+    <Head title="Staff alerts" purpose="What each role hears about, and how." more="In quiet hours an alert waits as a to-do and is sent when they end. An alert always becomes a to-do, whatever is chosen here." />
     <Tabs base="/admin/alerts" name="role" value={role} options={ROLES} />
     <div className="alert-rules">{rules.filter((r) => r.role === role).map((r) => <section key={`${role}-${r.event}`} className="panel"><h2>{r.label}</h2>
       <Do tier="admin" name="staff_alert_set" path="/admin/alerts" set={{ event: r.event, role }} submit="Save" done={`Saved: ${r.label}.`} inline={false}>

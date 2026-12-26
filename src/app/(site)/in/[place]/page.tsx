@@ -2,25 +2,25 @@ import '@almash/kit/seo-viz/viz.css';
 import { VizBoard } from '@almash/kit/seo-viz';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { placeTitle } from '@almash/kit/src/seo/place-titles.ts';
 import { redirectIfRetired } from '@almash/kit/src/seo/removed-pages-next.ts';
 import { retiredSlug } from '@/lib/seo-grid/retired';
 import { Shell, TelegramButton } from '@/components/site';
 import { meta } from '@/features/site/content';
-import { childrenOf, inGrid, isReviewed, isRestricted, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
+import { childrenOf, inGrid, isRestricted, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
 import { NotOffered, notOfferedMeta, restrictedRow } from '@/features/seo/NotOffered';
-import { found } from '@/server/found';
 import { restrictedPlaces } from '@/server/site-data';
 import { seoHub } from '@/server/seo';
 
-// A place hub (REQ-071): the pages of the card for that place, its places inside and near it. Availability is coming soon until the
-// issuer's list has been checked for the place (REVIEWED_PLACES); until then the hub is served noindex, follow.
+// A place hub (REQ-071): the pages of the card for that place, its places inside and near it. Every hub is offered to
+// search (REQ-112), except where the card is not offered.
 type P = { params: Promise<{ place: string }> };
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: P) {
   const s = (await params).place, cut = await restrictedRow(s); if (cut) return notOfferedMeta(cut, `/in/${s}`);
   const row = placeBySlug(s); if (!row) return { title: 'Page not found', robots: { index: false, follow: false } };
   const p = placeCtx(row);
-  return meta({ title: `The PiggyBank card in ${p.label}`.slice(0, 46), path: `/in/${row.slug}`, noindex: !isReviewed(row.slug) && !(await found.has(`/in/${row.slug}`)), description: `PiggyBank is offered worldwide, including ${p.label}. Pages for coins and networks, with the numbers that apply, and what to ask in the bot.`.slice(0, 158) });
+  return meta({ title: placeTitle(['The PiggyBank Crypto Card', 'The PiggyBank Card', 'PiggyBank Card'], p.names, ' | PiggyBank'), rawTitle: true, path: `/in/${row.slug}`, description: `PiggyBank is offered worldwide, including ${p.label}. Pages for coins and networks, with the numbers that apply, and what to ask in the bot.`.slice(0, 158) });
 }
 export default async function Page({ params }: P) {
   const slug = (await params).place, cut = await restrictedRow(slug); if (cut) return <NotOffered row={cut} path={`/in/${slug}`} />;

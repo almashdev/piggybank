@@ -10,16 +10,15 @@ import { linkSection, textSection } from './viz';
 import { meta } from '@/features/site/content';
 import { USES, usageBySlug } from '@/lib/seo-grid/dims';
 import { modPath, parseCompare, parseMods } from '@/lib/seo-grid/grid';
-import { inGrid, isRestricted, isReviewed, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
+import { inGrid, isRestricted, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
 import { compareText, unsafe } from '@/lib/seo-grid/text';
 import type { SeoRow } from './page';
-import { found } from '@/server/found';
 import { restrictedPlaces } from '@/server/site-data';
 import { NotOffered, notOfferedMeta, restrictedRow } from './NotOffered';
 
 const placeOf = (segs: string[]): string | null => { const c = parseCompare(segs); return (c && parseMods(c.rest, { cats: false })?.place) ?? null; };
 
-// Comparisons of two coins and of two networks (REQ-071): every figure is a sourced fact of the base pages being compared; the page is indexable only when both pass the gate.
+// Comparisons of two coins and of two networks (REQ-071): every figure is a sourced fact of the base pages being compared.
 const SLUG = /^[a-z0-9-]{2,40}$/;
 async function read(family: 'spend_coin' | 'spend_pair', a: string, b?: string): Promise<SeoRow | null> {
   if (!SLUG.test(a) || (b && !SLUG.test(b))) return null;
@@ -37,13 +36,13 @@ export async function comparePage(segs: string[]) {
   const through = c.kind === 'networks' ? x.coin!.symbol : '';
   const text = compareText(c.kind, side(x, c.kind === 'coins' ? x.coin!.symbol : x.network!.name), side(y, c.kind === 'coins' ? y.coin!.symbol : y.network!.name), { use, place }, through);
   const path = `${c.base}${modPath(m)}`;
-  return { c, m, x, y, text, place, use, path, indexable: x.indexable && y.indexable && (!place || isReviewed(place.slug)), bad: unsafe(text.blocks, text.faq) };
+  return { c, m, x, y, text, place, use, path, bad: unsafe(text.blocks, text.faq) };
 }
 export async function compareMetadata(segs: string[]): Promise<Metadata> {
   const cut = await restrictedRow(placeOf(segs)); if (cut) return notOfferedMeta(cut, `/in/${placeOf(segs)}`);
   const b = await comparePage(segs);
-  if (!b) return { title: 'Page not found', robots: { index: false, follow: false } };
-  return meta({ title: b.text.title, description: b.text.description, path: b.path, noindex: b.bad || (!b.indexable && !(await found.has(b.path))) });
+  if (!b || b.bad) return { title: 'Page not found', robots: { index: false, follow: false } };
+  return meta({ title: b.text.title, description: b.text.description, path: b.path, rawTitle: true });
 }
 export async function CompareCoins({ segs }: { segs: string[] }) {
   const cut = await restrictedRow(placeOf(segs)); if (cut) return <NotOffered row={cut} path={`/in/${placeOf(segs)}`} />;
