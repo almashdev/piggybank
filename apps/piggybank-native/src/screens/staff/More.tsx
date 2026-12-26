@@ -12,7 +12,7 @@ const MENU: Array<[string, string, string]> = [
   ['StaffShipments', 'Physical cards', 'Where each physical card order is'], ['StaffReviews', 'Reviews', 'Publish or hide cardholder reviews'], ['StaffVisitors', 'Visitors', 'Who is on the site and what they looked at'],
   ['StaffTodos', 'To do', 'Things that need a person'], ['StaffAgents', 'Agents', 'Ask the agent of your role and see what it did'], ['StaffAlerts', 'Alerts', 'What the site noticed'], ['StaffActivity', 'Activity', 'What happened, and who did it'], ['StaffSearch', 'Search', 'Find a lead, cardholder, request or chat'],
   ['StaffSocial', 'Social', 'Posts, approvals, channels and results'], ['StaffAcademy', 'Academy', 'Short lessons and quizzes for your role'], ['StaffGuide', 'Guide', 'How to use the portal'], ['StaffAgreement', 'Staff agreement', 'Read and sign'],
-  ['StaffNotifications', 'My notifications', 'Push, daily email and quiet hours'], ['StaffBug', 'Report a bug', 'Something broken or confusing'], ['StaffBugReports', 'My bug reports', 'What you sent and whether it is fixed']
+  ['StaffNotifications', 'My notifications', 'Push, daily email and quiet hours'], ['StaffBug', 'Report a bug', 'Something broken or confusing'], ['StaffBugReports', 'Bug reports', 'What was sent and where it stands']
 ];
 
 export function More() {

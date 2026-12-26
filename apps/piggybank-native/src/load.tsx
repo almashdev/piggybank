@@ -1,6 +1,8 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { NavigationContext } from '@react-navigation/native';
+import { useBarSearch, type BarSearch } from '@almash/kit/native-app/bar';
+import { useUnderBar } from './bar';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import { PullActionsList } from './ui/PullActions';
@@ -64,18 +66,21 @@ export function Saved({ at, error, reload, always }: { at: { iso: string; copy: 
 
 export type ListRow = { id: string | number; title: string; detail?: string; trailing?: string; state?: string; tone?: 'ok' | 'bad' | 'warn'; lead?: ReactNode; onPress?: () => void; group?: string };
 
-/** A list screen: skeleton while loading, the error, an empty state, and PullActionsList (refresh, search, actions). Rows with a `group` stand under it. */
-export function ListScreen<T>({ load, rows, empty, actions, onAction, header, deps, keep, search = true, refresh = true }: { load: () => Promise<Answer<T>>; rows: (d: T) => ListRow[]; empty: { title: string; body?: string }; actions?: PullAction[]; onAction?: (id: string) => void; header?: ReactNode; deps?: unknown[]; keep?: string; search?: boolean; refresh?: boolean }) {
+/** A list screen: skeleton while loading, the error, an empty state, and PullActionsList (refresh, search, actions). The search stands
+ *  in the bar at the top; `find` is a search of the server in its place. Rows with a `group` stand under it. */
+export function ListScreen<T>({ load, rows, empty, actions, onAction, header, deps, keep, search = true, refresh = true, find: ask }: { find?: BarSearch; load: () => Promise<Answer<T>>; rows: (d: T) => ListRow[]; empty: { title: string; body?: string }; actions?: PullAction[]; onAction?: (id: string) => void; header?: ReactNode; deps?: unknown[]; keep?: string; search?: boolean; refresh?: boolean }) {
   const { c } = useTheme();
   const { data, error, busy, reload, at } = useLoad(load, deps, keep);
   const [q, setQ] = useState('');
   const [find, setFind] = useState(false);
+  const inBar = useUnderBar() && refresh;
+  useBarSearch(ask ?? (inBar && search ? { placeholder: 'Search this list', value: q, onChange: setQ } : null));
   const all = data ? rows(data) : [];
   const shown = q ? all.filter((r) => `${r.title} ${r.detail ?? ''} ${r.state ?? ''}`.toLowerCase().includes(q.toLowerCase())) : all;
   const first = data === null && busy;
   if (first && !header) return <Screen><Skeleton rows={6} height={52} /></Screen>;
   return (
-    <PullActionsList data={shown} keyExtractor={(r: ListRow) => String(r.id)} onRefresh={reload} actions={actions} onAction={onAction ?? (() => {})} hasSearch={search} onSearch={() => setFind(true)} bar={refresh}
+    <PullActionsList data={shown} keyExtractor={(r: ListRow) => String(r.id)} onRefresh={reload} actions={actions} onAction={onAction ?? (() => {})} hasSearch={search && !inBar} onSearch={() => setFind(true)} bar={refresh}
       contentContainerStyle={{ padding: space.l }}
       header={<View style={{ gap: space.m }}>{header}{find ? <Field label="Search this list" value={q} onChangeText={setQ} autoFocus autoCapitalize="none" returnKeyType="search" /> : null}<Saved at={at} error={error} reload={reload} /></View>}
       ListEmptyComponent={first ? <View style={{ paddingTop: space.l }}><Skeleton rows={6} height={52} /></View> : data === null ? undefined : q ? <Empty title="Nothing matches" body="Try another word, or clear the search." /> : <Empty title={empty.title} body={empty.body} />}

@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { PullActionsList } from '../../ui/PullActions';
+import { barAct, PullActionsList } from '../../ui/PullActions';
+import { useBarActs } from '@almash/kit/native-app/bar';
 import type { PullAction } from '@almash/kit/native-app/pull-actions';
 import { Button, Empty, Field, Note, Pressy, Reveal, Screen, Skeleton } from '../../ui/ui';
 import { space, type, useLayout, useTheme } from '../../ui/theme';
@@ -79,8 +80,9 @@ export function PageScreen({ path: start }: { path: string }) {
     const acts = all[0]?.t === 'hero' ? all.slice(1, n) : [], shown = acts.length ? [all[0]!, ...all.slice(n)] : all;
     return [...(page.trail.length ? [{ id: 'crumbs', kind: 'crumbs' as const, crumbs: page.trail }] : []), ...shown.map((block, i) => ({ id: `b${i}`, kind: 'block' as const, block, acts: i === 0 ? acts : undefined, i })), { id: 'footer', kind: 'footer' as const }];
   }, [page, q]);
-  if (!page) return busy ? <Screen><Skeleton lines={8} /></Screen> : <Screen><Note kind="bad">{error ?? 'Something went wrong.'}</Note><Button title="Try again" onPress={load} /></Screen>;
   const onAction = (id: string) => { if (id === 'bot') tg(); else if (id === 'search') open('/search'); else open('/contact'); };
+  useBarActs([{ key: 'page', item: { label: 'Find on this page', icon: 'search', sf: 'doc.text.magnifyingglass', onPress: () => setFind(true) } }, ...ACTIONS.filter((a) => a.id !== 'search').map((a) => barAct(a, () => onAction(a.id)))]);
+  if (!page) return busy ? <Screen><Skeleton lines={8} /></Screen> : <Screen><Note kind="bad">{error ?? 'Something went wrong.'}</Note><Button title="Try again" onPress={load} /></Screen>;
   return (
     <PullActionsList data={rows} keyExtractor={(r: Row) => r.id} onRefresh={load} actions={ACTIONS} onAction={onAction} hasSearch onSearch={() => setFind(true)}
       contentContainerStyle={{ padding: space.l, gap: space.l }}

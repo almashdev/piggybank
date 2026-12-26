@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-25-bar', date: '2026-12-25', summary: 'A faster live map, pictures in bug reports and a clearer bar in the phone app.',
+    items: [
+      'Visitors: a new visitor shows on the map within a few seconds, on the website and in the phone app.',
+      'Report a bug takes up to 6 pictures at once, on the website and in the phone app. They are sent while you carry on.',
+      'Phone app, after the next app update: every page has one bar at the top with its search, your alerts with their number, and the rest behind the three dots.',
+      'Phone app: open a report in Bug reports to see its pictures. Admins set its status there.'
+    ] },
   { release: 'p2026-12-25-todos', date: '2026-12-25', summary: 'To dos close by themselves, and a bug that comes back opens again.',
     items: [
       'The same fault makes one To do, not one for each person who meets it. It opens again if the fault comes back after the fix.',
@@ -87,6 +94,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2026-12-25-bar': ['staff#visitors', 'staff#alerts', 'growth#visitors', 'admin#health'],
   'p2026-12-25-todos': ['staff#getting-started', 'staff#alerts'],
   'p2026-12-25-uploads': ['staff#social', 'growth#social', 'cardholder#evidence', 'cardholder#support'],
   'p2026-12-25-map': ['staff#visitors', 'staff#alerts', 'growth#visitors'],

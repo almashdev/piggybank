@@ -1,7 +1,7 @@
 // Adds what the smoke data lacks to the LOCAL sample database, and gives back the ids and sign-ins the render needs. Made-up
 // names only. It refuses any database that is not on this machine.
 import { execFileSync } from 'node:child_process';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 export async function fixtures(s) {
@@ -38,10 +38,15 @@ export async function fixtures(s) {
   const made = await act('card_new', { kind: 'virtual', nickname: 'Subscriptions', lock: true, monthly_usd: '40' });
   if (made.ok) sql(`update pb.card set status = 'active', last4 = '4417', lock_merchant_id = 'm_render_Streamwell', lock_merchant_name = 'Streamwell' where cardholder_id = ${ben} and nickname = 'Subscriptions' and status <> 'terminated'`);
   if (sql(`select count(*) from pb.support_photo where cardholder_id = ${ben}`) === '0') await post('/account/support/photo', { data: readFileSync(new URL('../../assets/icon.png', import.meta.url)).toString('base64'), body: 'This is the page I see.' }, card);
+  if (sql(`select count(*) from app.bug_report where happened like 'The filter%'`) === '0') {   // a bug report with a picture, sent as the app sends it
+    const team = async (fields, key) => { const fd = new FormData(); for (const [k, v] of Object.entries(fields)) fd.set(k, v); const r = await (await fetch(`${s.base}/api/m/v1/staff/bug-report`, { method: 'POST', body: fd, headers: { 'x-pb-build': '1', 'cf-connecting-ip': '192.0.2.79', 'idempotency-key': key, authorization: `Bearer ${s.staff.pb_staff_dev}` } })).json(); if (!r.ok) throw new Error(`bug report: ${JSON.stringify(r)}`); return r.data; };
+    const group = randomUUID(), { shot } = await team({ group, shot: new Blob([readFileSync(new URL('../../assets/icon.png', import.meta.url))], { type: 'image/png' }) }, randomUUID());
+    await team({ report: JSON.stringify({ happened: 'The filter on Leads does not stay after I open a lead.', severity: 'annoying', page: '/staff/leads', portal: 'staff', group, stored: [shot] }) }, randomUUID());
+  }
   const one = (q) => sql(q).split('\n')[0] || null;
   const id = {
     tx: one(`select id from pb.card_tx where cardholder_id = ${ben} and merchant_name = 'Corner Grocer'`), txBad: one(`select id from pb.card_tx where cardholder_id = ${ben} and status = 'declined' limit 1`), card: one(`select id from pb.card where cardholder_id = ${ben} and kind = 'virtual' and status = 'active' limit 1`) ?? one(`select id from pb.card where cardholder_id = ${ben} limit 1`),
-    invoice: one(`select id from pb.invoice where cardholder_id = (select id from pb.cardholder where email = 'amy@example.test') limit 1`), update: one(`select id from pb.holder_notice where cardholder_id = ${ben} order by created_at desc limit 1`), holder: one(`select ${ben}`), lead: one(`select id from pb.lead order by created_at desc limit 1`), chat: one(`select id from pb.chat order by created_at desc limit 1`), tg: one(`select chat_id from pb.tg_chat limit 1`), job: one(`select slug from pb.job_posting limit 1`)
+    invoice: one(`select id from pb.invoice where cardholder_id = (select id from pb.cardholder where email = 'amy@example.test') limit 1`), update: one(`select id from pb.holder_notice where cardholder_id = ${ben} order by created_at desc limit 1`), holder: one(`select ${ben}`), lead: one(`select id from pb.lead order by created_at desc limit 1`), chat: one(`select id from pb.chat order by created_at desc limit 1`), tg: one(`select chat_id from pb.tg_chat limit 1`), bug: one(`select id from app.bug_report order by number desc limit 1`), job: one(`select slug from pb.job_posting limit 1`)
   };
   const lessons = await (await fetch(`${s.base}/api/m/v1/staff/learn/home`, { headers: { 'x-pb-build': '1', authorization: `Bearer ${s.staff.pb_staff_dev}` } })).json();
   return { card, biz, amy: await signIn('amy@example.test'), investor: use.data.token, partner: { code: 'render1', secret: part }, id, lesson: JSON.stringify(lessons).match(/"slug":"([a-z0-9-]+)"/)?.[1] ?? null, sql };

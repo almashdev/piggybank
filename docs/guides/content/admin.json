@@ -157,8 +157,8 @@
       "kind": "chapter",
       "title": "Health and owner steps",
       "blurb": "",
-      "body_md": "1. Open **Health and owner steps**. Owner steps still open are listed; press **Mark done** when one is done, **Undo** if not.\n2. Jobs that failed are listed first. Each one tries again by itself.\n3. Bug reports have their own page: press **Open bug reports**.",
-      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Health and owner steps</b>. Owner steps still open are listed; press <b class=\"gd-ui\">Mark done</b> when one is done, <b class=\"gd-ui\">Undo</b> if not.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Jobs that failed are listed first. Each one tries again by itself.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Bug reports have their own page: press <b class=\"gd-ui\">Open bug reports</b>.</div></li></ol></div>"
+      "body_md": "1. Open **Health and owner steps**. Owner steps still open are listed; press **Mark done** when one is done, **Undo** if not.\n2. Jobs that failed are listed first. Each one tries again by itself.\n3. Bug reports have their own page: press **Open bug reports**. In the phone app you open a report there too, see its pictures and set its status.",
+      "html": "<div class=\"gd-stepblock\"><ol class=\"gd-ol\"><li><span class=\"gd-n\" aria-hidden=\"true\">1</span><div class=\"gd-t\">Open <b class=\"gd-ui\">Health and owner steps</b>. Owner steps still open are listed; press <b class=\"gd-ui\">Mark done</b> when one is done, <b class=\"gd-ui\">Undo</b> if not.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">2</span><div class=\"gd-t\">Jobs that failed are listed first. Each one tries again by itself.</div></li><li><span class=\"gd-n\" aria-hidden=\"true\">3</span><div class=\"gd-t\">Bug reports have their own page: press <b class=\"gd-ui\">Open bug reports</b>. In the phone app you open a report there too, see its pictures and set its status.</div></li></ol></div>"
     },
     {
       "slug": "self-healing",

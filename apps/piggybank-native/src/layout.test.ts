@@ -69,12 +69,26 @@ test("the native code of the app's own modules is in the repository and in the s
   for (const f of ['.gitignore', '.easignore']) assert.doesNotMatch(read(f), /^(ios|android)\/?$/m, f);
 });
 test('the bar at the top never holds an empty button, and nothing floats over a page', () => {
-  // iOS 26 draws a round glass button round every bar item: one that draws nothing showed as an empty circle
+  // iOS 26 draws a round glass button round every bar item: one that draws nothing showed as an empty circle. A button this person
+  // does not have is null, and the bar leaves it out (bar-map.test.ts)
   const shell = read('src/shell.tsx');
-  assert.match(shell, /right=\{more \|\| ports \? right : undefined\}/);
-  assert.doesNotMatch(shell, /portals\.length < 2\) return null/);
-  assert.match(read('src/nav.tsx'), /\.\.\.\(right \? \{ headerRight: right \} : \{\}\)/);
+  assert.match(shell, /side \|\| portals\.length < 2 \? null : \{/);
   // the chat is a button in that bar: a round button over the page would cover words and the arrows of rows
-  assert.match(read('src/screens/public/Chrome.tsx'), /on: \(\) => .*chat_on \|\| !customer/);
+  assert.match(shell, /signin: customer \? null : \{/); assert.match(shell, /chat: chatOn \? \{[^}]+\} : null/);
+  // one bar a page: no second one from the phone's own navigation
+  assert.match(read('src/nav.tsx'), /screenOptions=\{\{ headerShown: false/); assert.doesNotMatch(read('src/nav.tsx') + shell, /headerRight|headerLeft/);
   for (const f of code.filter((x) => /src\/(screens|shell|nav)/.test(x))) assert.doesNotMatch(read(f), /position: 'absolute'[^}]*bottom: (?!0)[^}]*right:|position: 'absolute'[^}]*right: [^}]*bottom: (?!0)/, f);
+});
+test('the parts that come from the kit whole have their colours: without them the app did not open', () => {
+  assert.match(read('src/ui/theme.tsx'), /<KitTheme theme=\{kit\}>\{children\}<\/KitTheme>/);
+  assert.match(read('App.tsx'), /<ThemeProvider>[\s\S]*<Main \/>[\s\S]*<\/ThemeProvider>/);
+});
+test('the live map asks for itself while it is open, and a bug report leaves with the team sign-out', () => {
+  assert.match(read('src/screens/staff/StaffVisitors.tsx'), /ask=\{askMap\}/);
+  const u = read('src/uploads.ts');
+  assert.match(u, /'bug-shot': 'team'/); assert.match(u, /if \(side === 'team'\) for \(const f of uploads\.finishes\.filter\(\(x\) => x\.kind === 'bug-report'/);
+});
+test('a page on top of another always has its way back: asked as a state, never once while the page opens', () => {
+  assert.match(read('src/nav.tsx'), /const over = useNavigationState\(\(s\) => s\.routes\[0\]\?\.key !== route\.key\)/);
+  assert.doesNotMatch(read('src/nav.tsx'), /deep = [^;]*canGoBack\(/);
 });

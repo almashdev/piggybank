@@ -15,6 +15,7 @@ import { saveSocialFile, type MediaRules } from './social-file';
 import { once } from './uploads';
 import type { Ext } from './mobile-ext';
 import { fileStore } from './files';
+import { bugPicture, bugReportRoute } from './bug-report';
 import { sendTelegramQueue } from './jobs';
 import { queueEmail } from './mail';
 import { clearSharedReads } from '@almash/kit/src/db/index.ts';
@@ -141,10 +142,34 @@ export const staffRoutes: Ext = async (req, path, body) => {
       return learn.attempt((await sess(req)).sid, str(body.slug, 61), answers);
     }
     case 'POST /learn/seen': return learn.seen((await sess(req)).sid, str(body.lesson, 40));
+    // Report a bug: the website's route, with this session in place of the cookie. A picture comes ahead of its report.
+    case 'POST /bug-report': {
+      const s = await sess(req), form = new FormData();
+      for (const [k, v] of Object.entries(body)) if (typeof v === 'string' || v instanceof File) form.append(k, v);
+      const h = new Headers(req.headers);
+      h.delete('content-type'); h.delete('content-length');
+      const r = await bugReportRoute(async () => ({ id: s.staff_id, sid: s.sid }))(new Request(req.url, { method: 'POST', headers: h, body: form }));
+      const j = obj(await r.json());
+      if (j.ok !== true) throw new ApiRefusal(r.status === 429 ? 'rate' : 'refused', str(j.message, 300) || 'The report was not sent.', r.status);
+      return j.data;
+    }
+    // The bug reports: everyone reads their own, an Admin reads and triages all. The database decides.
+    case 'POST /bug-reports': {
+      const s = await sess(req), id = str(body.id, 40);
+      const r = obj(await call('staff_call', { p_sid: s.sid, p_fn: 'bug_reports_read', p: id ? { id } : {} }));
+      if (id && s.role !== 'admin' && s.role !== 'super_admin') delete r.admin_notes;   // the notes are for Admins, as on the website
+      return r;
+    }
+    case 'POST /bug-reports/save': return call('staff_call', { p_sid: (await sess(req)).sid, p_fn: 'bug_report_update', p: { id: str(body.id, 40), status: str(body.status, 20), note: str(body.note, 8000), fixed_in: str(body.fixed_in, 40) } });
     // A private file (a dispute's evidence, a social post's image or video) as base64: the team sees it after the same permission check.
     case 'POST /file': {
       const s = await sess(req);
       const kind = str(body.kind, 10), id = str(body.id, 40);
+      if (kind === 'bug') {
+        const f = await bugPicture(s.sid, id, Number(body.n));
+        if (!f) throw new ApiRefusal('not_found', 'That file was not found.', 404);
+        return { type: f.type, name: 'picture', base64: Buffer.from(f.body).toString('base64') };
+      }
       if ((kind !== 'evidence' && kind !== 'social') || !/^[0-9a-f-]{36}$/.test(id)) throw bad('That file was not found.');
       const r = await call<{ key: string; type: string; label?: string; title?: string } | null>('door', { p_sid: s.sid, p_call: 'staff_read', p_name: kind === 'evidence' ? 'card_evidence_file' : 'social_media_file', p: { id } });
       const f = r ? await fileStore().get(r.key) : null;

@@ -1,21 +1,25 @@
-import { useCallback, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Icon, type IconName } from './icons';
 import { TabStack, Wordmark, navRef, openIn, type Beside } from './nav';
+import { ButtonsCtx, type Buttons } from './bar';
+import { sideOf } from './bar-map';
+import { useAuth } from './auth';
 import { useBadges } from './badges';
+import { mayOpen } from './growthRole';
+import { Chat } from './screens/public/Chrome';
+import { useShell } from './screens/public/store';
 import { colors } from './theme';
 import { FIXED_TEXT, HIT, space, useLayout, useTheme } from './ui/theme';
 import { RAIL, SIDE } from './ui/frame';
-import { Count, Pressy, Row, Sheet } from './ui/ui';
+import { Count, Pressy } from './ui/ui';
 
 // The frame of the app: one portal at a time (Explore, My card, Team, Admin, Investor), each with its own tabs. A narrow
 // window gets a tab bar with icons and badges, an open folding phone or a tablet a column of the same icons, and a very wide
 // window a side bar with names (src/ui/frame.ts). Every tab stays mounted and keeps its place, also when the window changes.
-export type TabDef = { id: string; label: string; icon: IconName; root: ComponentType<any>; title?: string; mark?: boolean; beside?: Beside; right?: Right };
-/** What a tab adds to the bar at the top. `on` says whether it draws anything now: iOS 26 puts a round glass button round every bar item, also round an empty one. */
-export type Right = { on: () => boolean; Buttons: ComponentType };
+export type TabDef = { id: string; label: string; icon: IconName; root: ComponentType<any>; title?: string; beside?: Beside };
 export type PortalDef = { id: string; label: string; tabs: TabDef[]; wrap?: ComponentType<{ children: ReactNode }> };
 export type Target = { portal: string; tab: string; name?: string; params?: Record<string, unknown>; n: number };
 
@@ -23,18 +27,31 @@ const LEFT = { position: 'absolute', left: 0, top: 0, bottom: 0 } as const;
 const Tabs = createBottomTabNavigator<any>();
 type Switch = { portals: PortalDef[]; portal: PortalDef; choose: (id: string) => void };
 
-/** The name of the open portal, as a button that lists the others. The bar has it only for a person who has more than one. */
-function PortalButton({ portals, portal, choose }: Switch) {
-  const { c } = useTheme();
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Pressy label={`${portal.label}. Change portal`} onPress={() => setOpen(true)}>
-        <View style={{ minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space.m, borderRadius: 999, borderWidth: 1, borderColor: c.line }}><Text maxFontSizeMultiplier={FIXED_TEXT} style={{ color: c.text, fontSize: 14, fontWeight: '700' }}>{portal.label}</Text><Icon name="down" size={14} color={c.text2} /></View>
-      </Pressy>
-      <Sheet open={open} onClose={() => setOpen(false)} title="Go to">{portals.map((p) => <Row key={p.id} title={p.label} trailing={p.id === portal.id ? 'Open' : undefined} onPress={() => { setOpen(false); choose(p.id); }} />)}</Sheet>
-    </>
-  );
+/** What the buttons of the bar at the top do, for the person who is signed in (bar-map.ts says where each one stands). One that this
+ *  person does not have is null. The change of portal is there for who has more than one, unless the side bar lists them. */
+function useButtons(sw: Switch, side: boolean): { buttons: Buttons; chat: ReactNode } {
+  const { staff, customer, askSignIn } = useAuth();
+  const site = useShell(), alerts = useBadges()['team.today'] ?? 0;
+  const [chat, setChat] = useState(false);
+  const chatOn = !!site?.chat_on;
+  const buttons = useCallback<Buttons>((at, push): ReturnType<Buttons> => {
+    const s = sideOf(at), { portals, portal, choose } = sw;
+    const ports = side || portals.length < 2 ? null : { label: `${portal.label}. Change portal`, icon: 'swap' as const, sf: 'arrow.left.arrow.right', items: portals.map((p) => ({ label: p.label, on: p.id === portal.id, onPress: () => choose(p.id) })) };
+    const team = (screen: string, item: { label: string; icon: 'tasks' | 'bell' | 'search' | 'help' | 'pencil'; sf: string; badge?: number }, p?: Record<string, unknown>) => (staff && mayOpen(staff.role, screen) ? { ...item, onPress: () => push(screen, p) } : null);
+    if (s === 'team') return { portals: ports,
+      todo: team('StaffTodos', { label: 'To do', icon: 'tasks', sf: 'checklist' }),
+      alerts: team('StaffAlerts', { label: 'Alerts', icon: 'bell', sf: 'bell', badge: alerts || undefined }),
+      search: team('StaffSearch', { label: 'Find anything', icon: 'search', sf: 'magnifyingglass' }),
+      help: team('StaffGuide', { label: 'Guide', icon: 'help', sf: 'questionmark.circle' }),
+      bug: team('StaffBug', { label: 'Report a bug', icon: 'pencil', sf: 'ladybug' }, { page: 'tab' in at ? `/${at.tab.replace(':', '/')}` : at.path }) };
+    if (s === 'card') return { portals: ports, help: { label: 'Support', icon: 'help', sf: 'questionmark.circle', onPress: () => push('Support') } };
+    if (s === 'site') return { portals: ports,
+      signin: customer ? null : { label: 'Sign in', onPress: () => askSignIn('customer') },
+      chat: chatOn ? { label: 'Chat with us', icon: 'chat', sf: 'message', onPress: () => setChat(true) } : null,
+      search: { label: 'Search the site', icon: 'search', sf: 'magnifyingglass', onPress: () => push('Search', { path: '/search' }) } };
+    return { portals: ports };
+  }, [sw, side, staff, customer, askSignIn, alerts, chatOn]);
+  return { buttons, chat: chat && site ? <Chat greeting={site.chat_greeting} onClose={() => setChat(false)} /> : null };
 }
 
 function press(props: BottomTabBarProps, key: string, name: string, on: boolean) {
@@ -104,18 +121,16 @@ export function Shell({ portals, pid, choose, target }: { portals: PortalDef[]; 
   // window for a moment, and lists would lose their place each time the phone opens or folds.
   const free = tabs === 'bar' ? 0 : (tabs === 'side' ? SIDE : RAIL) + edges.left;
   const Wrap = portal.wrap ?? Plain;
+  const { buttons, chat } = useButtons(sw, tabs === 'side');
   return (
+    <ButtonsCtx.Provider value={buttons}>
     <Wrap key={portal.id}>
       <Tabs.Navigator tabBar={bar} backBehavior="firstRoute" screenOptions={{ headerShown: false, lazy: true, sceneStyle: { paddingLeft: free, backgroundColor: colors.bg } }}>
-        {portal.tabs.map((t) => <Tabs.Screen key={t.id} name={t.id} options={{ title: t.label }}>{() => <Tab t={t} sw={sw} side={tabs === 'side'} />}</Tabs.Screen>)}
+        {portal.tabs.map((t) => <Tabs.Screen key={t.id} name={t.id} options={{ title: t.label }}>{() => <TabStack id={t.id} place={`${portal.id}:${t.id}`} root={t.root} title={t.title ?? t.label} beside={t.beside} />}</Tabs.Screen>)}
       </Tabs.Navigator>
     </Wrap>
+    {chat}
+    </ButtonsCtx.Provider>
   );
 }
-const never = () => false;
 const Plain = ({ children }: { children: ReactNode }) => <>{children}</>;
-function Tab({ t, sw, side }: { t: TabDef; sw: Switch; side: boolean }) {
-  const more = (t.right?.on ?? never)(), Buttons = more ? t.right!.Buttons : null, ports = !side && sw.portals.length > 1;
-  const right = useCallback(() => <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>{Buttons ? <Buttons /> : null}{ports ? <PortalButton {...sw} /> : null}</View>, [Buttons, ports, sw]);
-  return <TabStack id={t.id} root={t.root} title={t.title ?? t.label} mark={t.mark && !side} right={more || ports ? right : undefined} beside={t.beside} />;
-}
