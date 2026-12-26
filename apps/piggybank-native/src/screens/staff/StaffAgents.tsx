@@ -5,7 +5,8 @@ import { DoForm, Head, Page, Section, Status } from './kit';
 
 interface Role { role: string; label: string; enabled: boolean; has_key: boolean; preview_only: boolean; note: string | null; waiting: number | null; academy: { sections: number; passed: number; trained: boolean }; done_7d: number; handed_back_7d: number; failed_7d: number }
 interface Item { id: string; number: string; role: string; title: string; status: 'queued' | 'running' | 'done' | 'handed_back' | 'failed' | 'cancelled'; outcome: string | null; created_at: string; finished_at: string | null; asked_by: string | null; calls: unknown[] | null }
-interface D { admin: boolean; roles: Role[]; items: Item[] }
+interface Change { id: string; meta: string; what: string; label: string | null; lines: string[]; undo: boolean; end: string | null }
+interface D { admin: boolean; roles: Role[]; items: Item[]; changes?: Change[] }
 const WORDS = { queued: 'waiting', running: 'working', done: 'done', handed_back: 'needs a person', failed: 'failed', cancelled: 'cancelled' } as const;
 
 // The site's Agents page (/staff/agents and /admin/agents): a person asks the agent of their role, an Admin sees every agent, switches it
@@ -35,6 +36,14 @@ export function StaffAgents() {
               {i.outcome ? <P>{i.outcome}</P> : null}
               {i.status === 'queued' || i.status === 'running' ? <DoForm name="agents_do" set={{ action: 'cancel', id: i.id }} submit="Cancel" kind="quiet" onDone={reload} /> : null}
               {d.admin && (i.status === 'failed' || i.status === 'handed_back') ? <DoForm name="agents_do" set={{ action: 'retry', id: i.id }} submit="Run again" kind="quiet" onDone={reload} /> : null}
+            </Section>))}
+          {d.admin && d.changes ? <Head title="What the agents changed" /> : null}
+          {d.admin && d.changes?.length === 0 ? <P quiet>No changes yet.</P> : null}
+          {d.changes?.map((c) => (
+            <Section key={c.id} title={c.label ? `${c.what}: ${c.label}` : c.what} hint={c.meta}>
+              {c.lines.map((x) => <P key={x}>{x}</P>)}
+              {c.end ? <P quiet>{c.end}</P> : null}
+              {c.undo ? <DoForm name="agents_do" set={{ action: 'undo', id: c.id }} submit="Undo" done="Put back." kind="quiet" onDone={reload} /> : null}
             </Section>))}
         </>);
       }}

@@ -2,7 +2,7 @@ import 'server-only';
 import { compareBases } from '@/lib/seo-grid/grid';
 import { seoHub } from './seo';
 
-/** Every comparison page there is, from the coin and network pages that pass the quality gate: card pages, networks of one coin, coins. */
+/** Every comparison page there is, from the coin and network pages that are switched on: card pages, networks of one coin, coins. */
 export interface Compared { path: string; label: string }
 export async function compareGroups(): Promise<{ cards: Compared[]; networks: Compared[]; coins: Compared[] }> {
   const hub = await seoHub(), symbol = new Map<string, string>(), net = new Map<string, string>();

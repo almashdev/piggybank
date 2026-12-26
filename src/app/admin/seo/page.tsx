@@ -11,14 +11,14 @@ interface Seo {
   coins: Array<{ slug: string; symbol: string; name: string; accepted: boolean }>; pairs: Array<{ coin: string; network: string; accepted: boolean }>;
   wallets: Array<{ slug: string; name: string; kind: string; listed: boolean }>; cards: Array<{ slug: string; name: string; listed: boolean }>;
   facts: Array<{ id: number; subject: string; label: string; value: string; source: string; as_of: string }>; redirects: Array<{ from_path: string; to_path: string; code: number }>;
-  missing: Miss[]; pages: Array<{ path: string; facts: number }>; indexable: number; indexnow_waiting: number;
+  missing: Miss[]; pages: Array<{ path: string; facts: number }>; indexable: number; wanted: number; indexnow_waiting: number;
 }
 const P = '/admin/seo';
 export default async function Page({ searchParams }: { searchParams: Promise<{ gsc?: string; subject?: string; label?: string }> }) {
   const [s, g, q, terms] = await Promise.all([read<Seo>('admin', 'seo'), read<Gsc>('admin', 'gsc'), searchParams, read<Array<{ q: string; n: number; hits: number }>>('admin', 'search_terms')]);
   return (<>
-    <Head title="SEO and facts" purpose="Which coins, networks, wallets and cards have pages, and the facts on them." more="A page is public once its terms are on, and indexable once it has enough facts. Enter only numbers the card issuer has confirmed." topics={['seo']} />
-    <Tiles items={[{ k: 'Pages in the sitemap', v: s.indexable }, { k: 'Pages passing the fact count', v: s.pages.length }, { k: 'Facts', v: s.facts.length }, { k: 'Waiting for IndexNow', v: s.indexnow_waiting }]} />
+    <Head title="SEO and facts" purpose="Which coins, networks, wallets and cards have pages, and the facts on them." more="A page is public and in the sitemap once its terms are on. Enter only numbers the card issuer has confirmed." topics={['seo']} />
+    <Tiles items={[{ k: 'Pages in the sitemap', v: s.indexable }, { k: 'Pages with every fact', v: s.pages.filter((p) => p.facts >= s.wanted).length }, { k: 'Facts', v: s.facts.length }, { k: 'Waiting for IndexNow', v: s.indexnow_waiting }]} />
     <section id="missing"><h2>Facts still missing{s.missing.length ? ` (${s.missing.length})` : ''}</h2>
       {s.missing.length === 0 ? <p className="ok-note">Every public page has the facts it needs.</p> : <><p className="hint">Each page waits for facts from the card issuer or from you. Press a fact to fill it in below: enter only what is confirmed, with its source.</p>
         <Table rows={s.missing} rowKey={(m) => m.key} empty="" cols={[

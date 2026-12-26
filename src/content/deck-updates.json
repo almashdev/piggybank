@@ -154,6 +154,34 @@
     ]
   },
   {
+    "id": "2026-12-26-follow-up",
+    "title": "December 26, 2026: sales follow-up and undo for agents",
+    "date": "2026-12-26",
+    "summary": "Fewer interested people are lost: unfinished forms become leads, and the team can undo what an agent changed.",
+    "points": [
+      "A visitor who types an email address in a form and leaves is a lead after ten minutes.",
+      "A person reaches out once and offers to help. Nothing is sent by itself.",
+      "What was typed goes after 90 days, and at once when the visitor declines the cookie or deletes the account.",
+      "Somebody who unsubscribed is never such a lead.",
+      "An Admin sees every change an agent made and can undo it, once.",
+      "All agents stay off until an Admin switches them on."
+    ]
+  },
+  {
+    "id": "2026-12-26-every-page",
+    "title": "December 26, 2026: every page is offered to search",
+    "date": "2026-12-26",
+    "summary": "More people can find the card: every coin and place page is now offered to search engines, each with a title of its own.",
+    "points": [
+      "Every coin, network and place page can be found in search. Before, many waited for more facts.",
+      "The strongest pages come first in the list that search engines read.",
+      "No two pages have the same title or the same short description.",
+      "A page says less that another page already says.",
+      "Another name of a coin leads to the one page of that coin.",
+      "The Search pages screen of an Admin counts the pages with every fact; no page waits for them."
+    ]
+  },
+  {
     "id": "2026-12-25",
     "title": "Guides, training and investor pages",
     "date": "2026-12-25",

@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { loadCoins, type Coin } from '@almash/kit/crypto-coins';
+import { placeTitle } from '@almash/kit/src/seo/place-titles.ts';
 import type { PlaceCtx } from './places.ts';
 import { FORBIDDEN } from './text.ts';
 
@@ -60,23 +61,33 @@ const NATIVE_OK = new Set(['bitcoin', 'ripple', 'cardano', 'dogecoin', 'tron', '
 export const SPEND_SLUG: Readonly<Record<string, string>> = { bitcoin: 'btc', ethereum: 'eth', solana: 'sol', tron: 'trx', binancecoin: 'bnb', litecoin: 'ltc', dai: 'dai', 'the-open-network': 'ton', tether: 'usdt', 'usd-coin': 'usdc' };
 const dir = () => join(process.cwd(), 'node_modules', '@almash', 'kit', 'data', 'crypto-coins');
 const WORDS = /\b(guarantee[ds]?|anonymous|untraceable|risk[- ]free|tax[- ]free|moon|pump|rug|\d+x)\b/i;
-let cache: { rows: Coin[]; by: Map<string, Coin>; indexable: Coin[]; ok: Set<string>; letters: Map<string, Coin[]> } | null = null;
+let cache: { rows: Coin[]; by: Map<string, Coin>; twins: Map<string, string>; names: Map<string, number>; symbols: Map<string, number>; letters: Map<string, Coin[]> } | null = null;
 /** A coin is served only when its name and symbol read as plain words: no promise, no price claim, no banned wording. */
 export const cleanName = (c: Coin): boolean => !FORBIDDEN.test(`${c.name} ${c.symbol}`) && !WORDS.test(c.name) && /^[\p{L}\p{N} .,'&+()\-:/]+$/u.test(c.name) && /^[\p{L}\p{N}.\-$]+$/u.test(c.symbol);
+/** The coins with a network of their own (every NATIVE_OK coin except POL, which is a token on several). */
+const ownNetwork = (c: Coin): boolean => NATIVE_OK.has(c.slug) && c.slug !== 'matic-network';
 function index() {
   if (cache) return cache;
-  const rows = loadCoins(dir()).all().filter(cleanName), seen = new Set<string>(), indexable: Coin[] = [];
-  for (const c of rows) { const key = `${c.name.toLowerCase()}|${c.symbol.toLowerCase()}`; if ((c.networks.length > 0 || NATIVE_OK.has(c.slug)) && !seen.has(key)) { seen.add(key); indexable.push(c); } }
-  const letters = new Map<string, Coin[]>(); for (const c of indexable) { const l = letterOf(c.slug); (letters.get(l) ?? letters.set(l, []).get(l)!).push(c); }
-  return (cache = { rows, by: new Map(rows.map((c) => [c.slug, c])), indexable, ok: new Set(indexable.map((c) => c.slug)), letters });
+  const listed = loadCoins(dir()).all().filter(cleanName), kept = new Map<string, Coin>(), twins = new Map<string, string>();
+  // the list names a few coins twice (one name and one symbol, a bridged copy): one page each, the entry with its own network or the most networks
+  const strong = (c: Coin) => (NATIVE_OK.has(c.slug) ? 1000 : 0) + c.networks.length, twinKey = (c: Coin) => `${c.name.toLowerCase()}|${c.symbol.toLowerCase()}`;
+  for (const c of listed) { const o = kept.get(twinKey(c)); if (!o || strong(c) > strong(o)) kept.set(twinKey(c), c); }
+  const rows = listed.filter((c) => kept.get(twinKey(c)) === c); for (const c of listed) { const o = kept.get(twinKey(c))!; if (o !== c) twins.set(c.slug, o.slug); }
+  const letters = new Map<string, Coin[]>(), names = new Map<string, number>(), symbols = new Map<string, number>(), more = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1);
+  for (const c of rows) { const l = letterOf(c.slug); (letters.get(l) ?? letters.set(l, []).get(l)!).push(c); more(names, c.name.toLowerCase()); more(symbols, c.symbol.toLowerCase()); }
+  return (cache = { rows, by: new Map(rows.map((c) => [c.slug, c])), twins, names, symbols, letters });
 }
 export const letterOf = (slug: string): string => (/^[a-z]/.test(slug) ? slug[0]! : '0');
 export const LETTERS = [...'abcdefghijklmnopqrstuvwxyz', '0'];
 export const coinBySlug = (s: string): Coin | null => (/^[a-z0-9]+(-[a-z0-9]+)*$/.test(s) && s.length <= 60 ? index().by.get(s) ?? null : null);
-export const indexableCoins = (): readonly Coin[] => index().indexable;
+/** The slug a coin the list names twice is served under, or null when this is the served one. */
+export const coinTwin = (slug: string): string | null => index().twins.get(slug) ?? null;
+/** Every coin that has pages, in the order of the list. */
+export const allCoins = (): readonly Coin[] => index().rows;
+/** The same coins, those with a network of their own first, then those on the most networks: the order of the sitemap files. */
+export const coinsByReach = (): Coin[] => [...index().rows].sort((a, b) => Number(ownNetwork(b)) - Number(ownNetwork(a)) || b.networks.length - a.networks.length || (a.slug < b.slug ? -1 : 1));
 export const coinsByLetter = (l: string): readonly Coin[] => index().letters.get(l) ?? [];
 export const coinCount = (): number => index().rows.length;
-export const coinIndexable = (slug: string): boolean => index().ok.has(slug);
 
 // ---- grammar -------------------------------------------------------------------------------------------------------
 export interface CMods { reason: string | null; feature: string | null; place: string | null }
@@ -89,49 +100,41 @@ export function parseCrypto(rest: readonly string[]): CMods | null {
 }
 export const cryptoPath = (coin: string, m: CMods): string => `/crypto/${coin}${m.reason ? `/${m.reason}` : ''}${m.feature ? `/${m.feature}` : ''}${m.place ? `/in/${m.place}` : ''}`;
 
-// ---- counts and sitemap addresses ------------------------------------------------------------------------------------
-/** Pages of one coin with no place: its hub, every reason, every reason with every feature. */
-export const PER_COIN = 1 + REASONS.length * (1 + FEATURES.length);
-export const FILE_SIZE = 50_000;
-export const cryptoAddressable = (coins: number, places: number): number => coins * PER_COIN * (1 + places);
-export const sitemapTotal = (): number => index().indexable.length * PER_COIN;
-export const sitemapFiles = (): number => Math.ceil(sitemapTotal() / FILE_SIZE);
-/** The k-th address of the sitemap: coins in list order, each with its PER_COIN variants (no place). */
-export function sitemapAt(k: number): string {
-  const c = index().indexable[Math.floor(k / PER_COIN)]!, j = k % PER_COIN;
-  if (j === 0) return `/crypto/${c.slug}`;
-  const r = Math.floor((j - 1) / (1 + FEATURES.length)), f = (j - 1) % (1 + FEATURES.length);
-  return cryptoPath(c.slug, { reason: REASONS[r]!.slug, feature: f === 0 ? null : FEATURES[f - 1]!.slug, place: null });
-}
+// ---- counts ------------------------------------------------------------------------------------------------------------
+/** Every page of one coin with no place, as the choices it makes: its hub, every reason, every reason with every feature. */
+const CHOICES: ReadonlyArray<Pick<CMods, 'reason' | 'feature'>> = [{ reason: null, feature: null }, ...REASONS.flatMap((r) => [null, ...FEATURES].map((f) => ({ reason: r.slug, feature: f?.slug ?? null })))];
+export const PER_COIN = CHOICES.length;
+/** The j-th page of a coin, in a place or in none. */
+export const coinPageAt = (coin: string, j: number, place: string | null = null): string => cryptoPath(coin, { ...CHOICES[j]!, place });
 
 // ---- titles ----------------------------------------------------------------------------------------------------------
-const within = (t: string) => t.length >= 20 && t.length <= 46;
-const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}`);
-function fit(cands: string[], head?: string, tail?: string): string {
-  for (const t of cands) if (within(t)) return t;
-  if (head !== undefined && tail !== undefined && tail.length < 30) return `${cut(head, 46 - tail.length).trimEnd()}${tail}`.padEnd(20, '.');
-  return cut(cands[cands.length - 1]!, 46).padEnd(20, '.');
-}
 type M = { reason: Reason | null; feature: Feature | null };
+/** What a title may call a coin, the fullest first. Two coins of one name carry their symbol; a symbol stands alone only when one coin has
+ *  it; a very long name keeps its first words and its symbol. */
+function coinNames(c: Coin): string[] {
+  const x = index(), s = c.symbol.toLowerCase(), full = x.names.get(c.name.toLowerCase())! > 1 ? `${c.name} (${c.symbol})` : c.name;
+  const first = c.name.slice(0, 15).replace(/\s+\S*$/, '');
+  return [full, ...(x.symbols.get(s) === 1 && !x.names.has(s) ? [c.symbol] : full.length > 20 && c.symbol.length <= 10 ? [`${first} (${c.symbol})`] : [])];
+}
+/** The search title of a coin page, 20 to 60 characters, its own for each address: the coin, the reason, the feature and the place. */
 export function cryptoTitle(c: Coin, m: M, place: PlaceCtx | null): string {
-  const N = c.name, S = c.symbol, P = place ? ` in ${place.name}` : '';
-  if (!m.reason) return fit([`Spend ${N} With a Crypto Card${P}`, `Spend ${N} by Card${P}`, `Spend ${S} by Card${P}`], `Spend ${N}`, P);
-  const r = m.reason.short;
-  if (!m.feature) return fit([`${N} Card for ${r}${P}`, `${S} Card for ${r}${P}`, `${S} Card: ${r}${P}`], `${S} Card: ${r}`, P);
-  const f = m.feature.short;
-  return fit([`${N} Card for ${r}: ${f}${P}`, `${S} Card for ${r}: ${f}${P}`, `${S} Card, ${r}: ${f}${P}`], `${S} Card, ${r}`, `: ${f}${P}`);
+  const r = m.reason?.short, f = m.feature?.short, names = coinNames(c);
+  const say = (n: string): string[] => (!r ? [`Spend ${n} With a Crypto Card`, `Spend ${n} by Card`] : f ? [`${n} Card for ${r}: ${f}`] : [`${n} Card for ${r}`]);
+  const tight = names.map((n) => (!r ? `${n} Card` : `${n}: ${r}${f ? `, ${f}` : ''}`));
+  return placeTitle([...names.flatMap(say), ...tight], place?.names ?? null, ' | PiggyBank');
 }
 export const cryptoH1 = (c: Coin, m: M, place: PlaceCtx | null): string => {
   const tail = place ? ` in ${place.label}` : '';
   if (!m.reason) return `Spending ${c.name} (${c.symbol}) with a crypto card${tail}`;
   return `${m.reason.title} with ${c.name} (${c.symbol})${m.feature ? `, with ${m.feature.with}` : ''}${tail}`;
 };
+/** The search description, 70 to 160 characters. The first form that fits, so the coin, the reason, the feature and the place are never cut off. */
 export function cryptoDescription(c: Coin, m: M, place: PlaceCtx | null): string {
-  const tail = place ? ` in ${place.name}` : '';
-  const t = !m.reason ? `How to plan a PiggyBank card top-up if you hold ${c.name} (${c.symbol})${tail}: what to check, the steps, and where the sourced coin and fee pages are.`
-    : `${m.reason.title.replace(/^\w/, (x) => x.toLowerCase())} with ${c.name} (${c.symbol})${tail}: ${m.reason.steps.slice(0, 2).join(' and ')}${m.feature ? `, with ${m.feature.with}` : ''}.`;
-  const s = t.length > 158 ? `${t.slice(0, 157).replace(/\s+\S*$/, '')}.` : t;
-  return s.length >= 70 ? s : `${s} PiggyBank is offered worldwide and states no fee or limit that is not sourced.`.slice(0, 158);
+  const tail = place ? ` in ${place.name}` : '', r = m.reason, f = m.feature, w = f ? `, with ${f.with}` : '';
+  const forms = !r ? [`How to plan a PiggyBank card top-up if you hold ${c.name} (${c.symbol})${tail}: what to check, the steps, and where the sourced coin and fee pages are.`, `How to plan a PiggyBank card top-up if you hold ${c.name} (${c.symbol})${tail}.`]
+    : [...[`${c.name} (${c.symbol})`, c.name].flatMap((n) => [2, 1, 0].map((k) => `${r.title} with ${n}${tail}${w}${k ? `: ${r.steps.slice(0, k).join(' and ')}` : ''}.`)), `${r.title} with ${c.name}${tail}${f ? `: ${f.short}` : ''}.`];
+  const t = forms.find((x) => x.length <= 158) ?? `${forms.at(-1)!.slice(0, 157).replace(/\s+\S*$/, '')}.`;
+  return t.length >= 70 ? t : `${t} PiggyBank is offered worldwide and states no fee or limit that is not sourced.`.slice(0, 158);
 }
 
 // ---- text ------------------------------------------------------------------------------------------------------------
@@ -194,5 +197,5 @@ export const MAJOR: readonly string[] = ['bitcoin', 'ethereum', 'tether', 'usd-c
 export function findCoins(q: string, n = 8): Coin[] {
   const w = q.trim().toLowerCase(); if (!w) return [];
   const score = (c: Coin): number => { const s = c.symbol.toLowerCase(), m = c.name.toLowerCase(), base = m === w || s === w ? 100 : m.startsWith(w) || s.startsWith(w) ? 50 : m.includes(w) ? 20 : 0; return base && base + (MAJOR.includes(c.slug) ? 40 : 0); };
-  return index().indexable.map((c) => [score(c), c] as const).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0] || a[1].name.length - b[1].name.length || (a[1].slug < b[1].slug ? -1 : 1)).slice(0, n).map(([, c]) => c);
+  return index().rows.map((c) => [score(c), c] as const).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0] || a[1].name.length - b[1].name.length || (a[1].slug < b[1].slug ? -1 : 1)).slice(0, n).map(([, c]) => c);
 }

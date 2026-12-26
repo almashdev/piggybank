@@ -49,7 +49,7 @@ telegram (send queued bot messages), email (send the outbox), leads_unassigned, 
 - `concierge_on`: off by default. `payments_mode`: fake (test chain) or live.
 - `account_password_on`, `telegram_login_on` (both on), `view_as_minutes`, `reminders_on`, `digest_on` and the reminder timings.
 - R3: `chat_on` (on), `chat_ai_on` (off), `chat_ai_mode` (fake), `push_on` (off), `reviews_on` (on), `referrals_on` (on), the `usage_*_daily_max` ceilings.
-- `games_on`, `seo_quality_gate`, `site_closed_to_search`.
+- `games_on`, `site_closed_to_search`.
 
 ## Rules that are easy to break
 

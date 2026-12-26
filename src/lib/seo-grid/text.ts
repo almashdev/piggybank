@@ -1,4 +1,5 @@
 import { USES, type Category, type UseCase } from './dims.ts';
+import { placeTitle } from '@almash/kit/src/seo/place-titles.ts';
 import type { PlaceCtx } from './places.ts';
 
 // The writing of the grid pages (REQ-071). A variant page keeps everything its base page says and adds sections for its merchant
@@ -19,18 +20,14 @@ const list = (xs: readonly string[]) => (xs.length <= 1 ? xs.join('') : `${xs.sl
 /** Wording a generated page may never carry (the same list as the base builder). */
 export const FORBIDDEN = /\b(legal in|no id (required|needed)|no kyc|guarantee[ds]?|anonymous|untraceable|tax[- ]free|risk[- ]free)\b/i;
 
-/** A title of 20 to 46 characters (the brand suffix makes 60), unique for its address: the natural form, a compact one, then the short subject with the tail cut. */
-export function variantTitle(subject: string, c: Ctx): string {
-  const tail = [c.cat?.name, c.use ? c.use.name : null, c.place?.name].filter((x): x is string => !!x);
-  if (!tail.length) return subject;
-  const natural = `${subject}${c.cat ? ` for ${lc(c.cat.name)}` : ''}${c.use ? `${c.cat ? ', ' : ' for '}${lc(c.use.name)}` : ''}${c.place ? ` in ${c.place.name}` : ''}`;
-  if (natural.length <= 46) return natural;
-  const short = subject.replace(/^Spend /, '').replace(/ by card$/, ''), end = tail.join(', ');
-  for (const lead of [subject, short]) { const compact = `${lead}: ${end}`; if (compact.length <= 46) return compact; }
-  // too long even then: keep the whole tail, which tells the pages apart, and cut the lead instead
-  const room = 46 - end.length - 2;
-  if (room >= 6) return `${short.slice(0, room).replace(/[\s,]+\S*$/, (m, o) => (o === 0 ? m : ''))}: ${end}`;
-  return end.slice(0, 46).replace(/[\s,]+\S*$/, '');
+const AFTER = ' | PiggyBank';
+/** A category or a use in as few letters as still tell it from the others: "marketplaces", "shopping". */
+const tightName = (x: { slug: string }): string => { const t = x.slug.replace(/^(online|public|daily)-/, '').replaceAll('-', ' '); return t === 'atm' ? 'ATM' : t; };
+/** The title of a variant, 20 to 60 characters, its own for each address: the subject, the kind of spending, the use and the place. */
+export function variantTitle(s: Pick<Subject, 'short'> & { title: string }, c: Ctx): string {
+  const said = `${c.cat ? ` for ${lc(c.cat.name)}` : ''}${c.use ? `${c.cat ? ', ' : ' for '}${lc(c.use.name)}` : ''}`, full = [c.cat, c.use].filter((x) => !!x).map((x) => x!.name).join(', ');
+  const tight = [c.cat, c.use].filter((x) => !!x).map((x) => tightName(x!)).join(', '), first = s.short.replace(/ (One|Smart Chain)$/, '');
+  return placeTitle([`${s.title}${said}`, ...(full ? [`${s.short}: ${full}`, `${s.short}: ${tight}`, `${first}: ${tight}`] : [`${s.short} by card`, `${first} card`])], c.place?.names ?? null, AFTER);
 }
 export const variantH1 = (base: string, c: Ctx): string => `${base}${c.cat ? ` to pay for ${lc(c.cat.phrase)}` : ''}${c.use ? `${c.cat ? ', for ' : ' for '}${lc(c.use.phrase)}` : ''}${c.place ? ` in ${c.place.label}` : ''}`;
 
@@ -77,14 +74,14 @@ export function compareText(kind: 'coins' | 'networks', a: Side, b: Side, c: { u
   const key = `${kind}|${a.name}|${b.name}|${c.use?.slug ?? ''}|${c.place?.slug ?? ''}`;
   const h1 = kind === 'coins' ? `${a.name} or ${b.name} to top up the card${tail}` : `${through} on ${a.name} or ${b.name}${tail}`;
   const t0 = kind === 'coins' ? `${a.name} vs ${b.name}: top up the card` : `${through}: ${a.name} vs ${b.name}`;
-  const short = (x: string) => (x.length <= 46 ? x : '');
-  const t = short(`${t0}${c.use ? ` for ${lc(c.use.name)}` : ''}${c.place ? ` in ${c.place.name}` : ''}`) || short(`${t0}${c.use ? ` for ${lc(c.use.name)}` : ''}`) || short(`${t0} in ${c.place?.name ?? ''}`) || t0;
+  const pair = kind === 'coins' ? `${a.name} vs ${b.name}` : `${through}: ${a.name} vs ${b.name}`;
+  const title = placeTitle(c.use ? [`${t0} for ${lc(c.use.name)}`, `${pair} for ${lc(c.use.name)}`, `${pair}, ${tightName(c.use)}`] : [t0, pair], c.place?.names ?? null, AFTER);
   const blocks: Block[] = [
     { heading: '', paragraphs: [pick(key, 'i', [`This page sets ${a.name} and ${b.name} side by side${kind === 'networks' ? ` for ${through}` : ''}${tail}, using only the figures we have on file, each with its source and date.`, `${a.name} or ${b.name}${tail}? The table shows what we hold for each, with where each figure comes from. A figure that is not on file says so.`])] },
     { heading: 'What to weigh', paragraphs: [kind === 'coins'
       ? `Look at which networks each coin can arrive on, what your wallet charges to send it, and how long the transfer takes to confirm. The right choice depends on what you already hold and which wallet you use, not on a ranking.`
       : `The network decides the fee your wallet charges and how long the transfer waits for confirmation. Send only on the network the bot shows for your address, because a transfer on another network does not arrive.`,
       `We make no statement about which is cheaper or faster beyond the sourced figures in the table, and fees change with how busy a network is.`] }];
-  return { h1, title: t.length <= 46 ? t : t.slice(0, 46).replace(/\s+\S*$/, ''), description: `${a.name} and ${b.name} side by side${kind === 'networks' ? ` for ${through}` : ''}${tail}: the fees, limits and steps we hold for each, with their sources and dates.`.slice(0, 158), head: [a.name, b.name], rows, blocks,
+  return { h1, title, description: `${a.name} and ${b.name} side by side${kind === 'networks' ? ` for ${through}` : ''}${tail}: the fees, limits and steps we hold for each, with their sources and dates.`.slice(0, 158), head: [a.name, b.name], rows, blocks,
     faq: [{ question: `Which should I choose, ${a.name} or ${b.name}?`, answer: `It depends on what you hold and which wallet you use. Compare the sourced figures in the table, and ask in the bot if you are unsure.` }] };
 }

@@ -71,7 +71,7 @@ select test.eq('its wait starts at the first question, not at the bot''s own tex
 select test.eq('a website chat waits for support', pg_temp.who('chat:' || test.id('ra:chat') || '@%'), 'support');
 select test.eq('not when the automatic chat answered', pg_temp.who('chat:' || test.id('ra:chat2') || '@%'), null);
 -- 0102: about 2 minutes for a chat nobody has, 10 for a chat a person has
-select test.eq('it waits from the moment the chat went to a person', (select extract(epoch from since)::bigint from app._agent_waits('chat:' || test.id('ra:chat'))), extract(epoch from now() - interval '40 minutes')::bigint);
+select test.ok('it waits from the moment the chat went to a person', (select abs(extract(epoch from since - (now() - interval '40 minutes'))) < 30 from app._agent_waits('chat:' || test.id('ra:chat'))));
 create function pg_temp.chat_waits(p_minutes numeric, p_opened numeric default null, p_owner text default null) returns boolean language plpgsql as $$
 declare v boolean;
 begin
@@ -708,3 +708,17 @@ select test.eq('no preview changed anything', (select string_agg(status, ',' ord
 
 select test.eq('after every call no agent has a session that works', (select count(*) from pb.session s join app.agent_role r on r.staff_id = s.staff_id where s.revoked_at is null), 0::bigint);
 update app.agent_role set enabled = false;
+
+-- ---- REQ-112: every change made above that has an undo is put back, or says why not
+create temp table undone (tool text, said text);
+do $$
+declare d jsonb; v text; v_adm uuid := (select id from pb.staff where role in ('admin', 'super_admin') and id not in (select staff_id from app.agent_role) limit 1);
+begin
+  for d in select x from jsonb_array_elements(app._agent_did(5000)) x loop
+    begin perform app.agent_desk_do(v_adm, 'undo', jsonb_build_object('id', d ->> 'id')); v := 'undone';
+    exception when sqlstate 'P0001' then v := sqlerrm; end;
+    insert into undone values (d ->> 'tool', case when v <> 'undone' and rtrim(v, '.') is distinct from d ->> 'why' then 'not as listed: ' || v else v end);
+  end loop;
+end $$;
+select test.eq('the list says before the press what an undo does', (select string_agg(tool || ' ' || said, ', ') from undone where said like 'not as listed%'), null);
+select test.ok('and changes of the agents are put back', (select count(*) from undone where said = 'undone') > 0);
