@@ -21,7 +21,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
   const accounts = Array.isArray(d?.accounts) ? (d.accounts as Array<{ code: string; name: string }>) : [];
   const periods = Array.isArray(d?.periods) ? (d.periods as Array<{ month: string; closed_at: string; by: string | null }>) : [];
   return (<>
-    <Head title="Accounting" purpose={`PiggyBank keeps its own books. Every concierge invoice, referral commission and commission payment is posted as a balanced entry within a minute, once. Amounts are in ${String(d?.currency ?? 'CAD')}. Dates are Toronto dates.`} />
+    <Head title="Accounting" purpose={`PiggyBank keeps its own books, in ${String(d?.currency ?? 'CAD')} and by Toronto dates.`} more="Every concierge invoice, referral commission and commission payment is posted as a balanced entry within a minute, once." />
     <nav className="tabs" aria-label="Accounting views">{Object.entries(VIEWS).map(([k, label]) => <Link key={k} href={`${P}?${qs(k)}`} aria-current={k === view ? 'page' : undefined}>{label}</Link>)}</nav>
     <form className="row row--form" method="get" action={P}>
       <input type="hidden" name="view" value={view} />
@@ -35,10 +35,10 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
     {error ? <p className="note" role="alert">{error}</p> : null}
     {d && view === 'journal' && Number(d.problems) > 0 ? <p className="note" role="alert">{Number(d.problems)} money events could not be posted. They are on the to do list.</p> : null}
     {d ? ledgerTables(d, false, { party: 'Partner', payee: 'Partner' }).map((x) => <section key={x.title}><h2>{x.title}</h2>
-      <Table rows={x.rows} rowKey={(r) => r.join('|')} empty="Nothing in this period." cols={x.head.map((h, i) => ({ label: h || ' ', cell: (r: string[]) => r[i] ?? '' }))} /></section>) : null}
+      <Table list={{ tools: false }} rows={x.rows} rowKey={(r) => r.join('|')} empty="Nothing in this period." cols={x.head.map((h, i) => ({ label: h || ' ', cell: (r: string[]) => r[i] ?? '' }))} /></section>) : null}
     {d && view === 'journal' ? <>
       <h2>Write a manual entry</h2>
-      <p className="hint">For what the site does not post itself: bank or wallet fees, GST/HST paid on bills (account 1300), a remittance to the CRA, an opening balance. Debits must equal credits. Entries are never changed; reverse one instead.</p>
+      <p className="hint">For bank or wallet fees, GST/HST paid on bills (account 1300), a remittance to the CRA or an opening balance. Debits must equal credits. To correct an entry, reverse it.</p>
       <Do tier="admin" name="ledger_entry" path={`${P}?view=journal`} submit="Post the entry" done="Posted." inline={false}>
         <div className="row"><label className="field"><span>Date</span><input className="input" type="date" name="posted_on" /></label>
           <label className="field"><span>What it is for</span><input className="input" name="memo" required minLength={2} maxLength={300} /></label>
@@ -51,7 +51,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
       <h2>Close a month</h2>
       <p className="hint">A closed month takes no manual entries; anything the site posts for it lands on the first open day after. Close a month once the wallet and bank records match.</p>
       <Do tier="admin" name="ledger_period" path={`${P}?view=journal`} submit="Close the month" done="Closed." confirm="Entries dated in a closed month are refused until an Admin opens it again."><label className="field"><span>Month (any day in it)</span><input className="input" type="date" name="month" required /></label></Do>
-      <Table rows={periods} rowKey={(p) => p.month} empty="No month is closed yet." cols={[{ label: 'Month', cell: (p) => String(p.month).slice(0, 7) }, { label: 'Closed', cell: (p) => String(p.closed_at).slice(0, 10) }, { label: 'By', cell: (p) => p.by ?? '' }]} />
+      <Table list={{ tools: false }} rows={periods} rowKey={(p) => p.month} empty="No month is closed yet." cols={[{ label: 'Month', cell: (p) => String(p.month).slice(0, 7) }, { label: 'Closed', cell: (p) => String(p.closed_at).slice(0, 10) }, { label: 'By', cell: (p) => p.by ?? '' }]} />
       {periods.length ? <Do tier="admin" name="ledger_period" path={`${P}?view=journal`} set={{ action: 'reopen' }} submit="Reopen">
         <label className="field"><span>Month</span><select className="input" name="month">{periods.map((p) => <option key={p.month} value={p.month}>{String(p.month).slice(0, 7)}</option>)}</select></label></Do> : null}
     </> : null}

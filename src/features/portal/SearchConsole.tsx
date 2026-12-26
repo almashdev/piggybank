@@ -26,7 +26,7 @@ export function SearchConsole({ gsc, saved }: { gsc: Gsc; saved?: string }) {
       <section className="panel"><h2>Google Search Console</h2>
         {connected ? (
           <>
-            <p><Badge s="active" /> {gsc.link.property ?? 'Property not picked yet'}, as {gsc.link.account_email ?? 'a Google account'}.</p>
+            <p><Badge status="active" /> {gsc.link.property ?? 'Property not picked yet'}, as {gsc.link.account_email ?? 'a Google account'}.</p>
             <p className="hint">{gsc.link.clicks.toLocaleString('en-CA')} clicks, {gsc.link.impressions.toLocaleString('en-CA')} shown, click rate {pct(gsc.link.ctr) || '0%'}, average position {pos(gsc.link.position) || 'none'}.
               {gsc.link.last_sync_at ? ` Last read ${when(gsc.link.last_sync_at)}, for ${gsc.link.window_start} to ${gsc.link.window_end}.` : ' Not read yet: the first read happens within an hour.'}{gsc.link.sitemap_at ? ` Sitemap sent ${when(gsc.link.sitemap_at)}.` : ''}</p>
             {gsc.link.last_error && <p className="error">{gsc.link.last_error}</p>}
@@ -49,7 +49,7 @@ export function SearchConsole({ gsc, saved }: { gsc: Gsc; saved?: string }) {
           </section>
           <section className="panel"><h2>Top pages</h2><Table rows={gsc.pages} rowKey={(p) => p.path} empty="No figures yet." cols={[{ label: 'Page', cell: (p) => p.path }, { label: 'Clicks', cell: (p) => p.clicks }, { label: 'Shown', cell: (p) => p.impressions }, { label: 'Click rate', cell: (p) => pct(p.ctr) }, { label: 'Position', cell: (p) => pos(p.position) }]} /></section>
           <section className="panel"><h2>Top searches</h2><Table rows={gsc.queries} rowKey={(p) => `${p.page}|${p.query}`} empty="No figures yet." cols={[{ label: 'Search', cell: (p) => p.query }, { label: 'Page', cell: (p) => p.page }, { label: 'Clicks', cell: (p) => p.clicks }, { label: 'Shown', cell: (p) => p.impressions }, { label: 'Position', cell: (p) => pos(p.position) }]} /></section>
-          <section className="panel"><h2>Pages worth writing again</h2><Table rows={gsc.rewrite} rowKey={(p) => p.path} empty="None right now. A page lands here when it ranks at position 8 to 20, or is shown often and rarely clicked." cols={[{ label: 'Page', cell: (p) => p.path }, { label: 'Why', cell: (p) => rewriteReasonText(p.reason) }, { label: 'Shown', cell: (p) => p.impressions }, { label: 'Searches', cell: (p) => p.queries.map((x) => x.query).join(', ') }]} /></section>
+          <section className="panel"><h2>Pages worth writing again</h2><Table rows={gsc.rewrite} rowKey={(p) => p.path} empty="None now. Pages at place 8 to 20, or often shown and rarely clicked, come here." cols={[{ label: 'Page', cell: (p) => p.path }, { label: 'Why', cell: (p) => rewriteReasonText(p.reason) }, { label: 'Shown', cell: (p) => p.impressions }, { label: 'Searches', cell: (p) => p.queries.map((x) => x.query).join(', ') }]} /></section>
         </>)}
     </>
   );

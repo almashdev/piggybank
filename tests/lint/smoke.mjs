@@ -21,6 +21,7 @@ import { accountFlows, accountLayout } from './account-smoke.mjs';
 import { signSid } from '../../src/lib/auth/cookie.ts';
 import { botLife } from './bot-life.mjs';
 import { ADMIN_PAGES, GROWTH_PAGES, STAFF_PAGES, STAFF_POPUPS, crawl, openBrowser, popups } from './portal-crawl.mjs';
+import { lists } from './lists.mjs';
 import { signMediaToken } from '../../src/integrations/social/media.ts';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
@@ -792,9 +793,9 @@ try {
   }
   // site errors (migration 0042): a crash beacon is kept with no address or number in it, a path that is not a site path is dropped
   const beacon = (b) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': UA }, body: JSON.stringify(b) });
-  await beacon({ kind: 'client_error', path: '/fees', message: 'TypeError: x is undefined for kim@example.test +1 555 0100 12', filename: `${BASE}/_next/static/a.js` });
+  await beacon({ kind: 'client_error', path: '/fees', message: 'TypeError: x is undefined for kim@example.test +1 555 0100 12', filename: `${BASE}/_next/static/a.js`, stack: `TypeError: x\n    at f (${BASE}/_next/static/a.js:1:2)` });
   await beacon({ kind: 'client_error', path: 'https://x.example.test/y', message: 'TypeError: y is undefined' });
-  ok('a browser crash is kept with the address and number masked', sql(`select count(*) from pb.site_error where path = '/fees' and kind = 'crash' and message like '%[email]%' and message like '%[number]%' and message not like '%example.test%'`) === '1');
+  ok('a browser crash is kept with the address and number masked', sql(`select count(*) from pb.site_error where path = '/fees' and kind = 'crash' and message like '%[email]%' and message like '%[number]%' and message not like '%example.test%' and message like '% at %'`) === '1');
   ok('a crash from a path that is not a site path is dropped', sql(`select count(*) from pb.site_error where path like 'http%'`) === '0');
   // our Android app reports its errors with its web library's name, which the bot list holds; any other call of that library is dropped
   const appBeacon = (b) => fetch(`${BASE}/api/track`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'okhttp/4.12.0' }, body: JSON.stringify(b) });
@@ -1161,6 +1162,13 @@ try {
       ok(`What's new closes after its end was read at ${width}`, locked && !(await news.isVisible()));
       await c.close();
     }
+    const found = await lists({ browser, base: BASE, cookies });
+    ok('a list is found in, filtered and sorted, and the order is remembered', found.length === 0, found.join(' | '));
+    const keep = (o = {}) => fetch(`${BASE}/api/list-sort`, { method: 'POST', body: JSON.stringify({ list: 'team', sort: 'az' }), ...o, headers: { 'user-agent': UA, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...(o.headers ?? {}) } });
+    ok('only a signed-in person keeps an order, and only a known one', (await keep()).status === 401 && (await keep({ headers: { cookie: cookie() }, body: JSON.stringify({ list: 'team', sort: 'random' }) })).status === 400 && (await keep({ headers: { cookie: cookie() } })).status === 204);
+    sql(`insert into pb.card_case (cardholder_id, type, reason, first_reply_due, decision_due) values ('${amyId}', 'support', 'support', now() - interval '1 hour', now() + interval '1 day')`);
+    const late = Number(/(\d+) cases? (?:is|are) late/.exec((await get('/staff')).body)?.[1] ?? 0), listed = ((await get('/staff/cases?status=late')).body.match(/<article class="panel case"/g) ?? []).length;
+    ok('Today counts the late cases of the list it opens', late > 0 && late === listed, `${late} on Today, ${listed} in the list`);
     for (const o of outsiders) {
       const f = await crawl({ browser, base: BASE, cookies: o.cookies, paths: o.paths, widths: [320, 375, 1440] });
       ok(`every page for ${o.who} opens without a page error or a layout fault`, f.length === 0, `${f.length} faults\n    ${f.slice(0, 40).join('\n    ')}`);

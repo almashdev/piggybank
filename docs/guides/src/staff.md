@@ -108,6 +108,16 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 
 > Good to know: A phone with both sign-ins shows your own card on the widget, not the team's work.
 
+## Find, filter and sort a list {#lists}
+> blurb: The tools above each list, and the order that stays yours.
+
+1. A list with 8 rows or more has tools above it. Type in **Find in this list** to keep only the rows with those words.
+2. Pick a value in a filter, such as Status. The number beside each value says how many rows have it. **Show all** clears the filters; they stay on this device until you do.
+3. Change the order with the last box: **Newest first**, **Oldest first**, **A to Z** or **Usual order**. The site remembers it for you, on every device.
+4. A long list opens with 50 rows. Press the line at the foot, such as Show 20 more, for the rest.
+
+> Good to know: When the line above a list says that only the first rows are loaded, older ones exist. To do, Leads and Cardholders have their own search, and there you can save a view.
+
 ## Work with the agents {#agents}
 > blurb: What the agent of your role does, and what always comes to you.
 
@@ -151,7 +161,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 ## Cases {#cases}
 > blurb: The account-action promise: a case card at once, a reply in 24 hours, a decision in 5 business days.
 
-1. Open **Cases**, or answer them in the **Inbox**. Late ones are marked; you also get a to-do an hour before a first reply is due.
+1. Open **Cases**, or answer them in the **Inbox**. Late ones are marked, and **Late** lists only those. **Today** says how many cases are late and opens that list; you also get a to-do an hour before a first reply is due.
 2. Write your reply and press **Send reply**. The bot delivers it with your first name.
 3. If you need something, open **Say what we need from them** before you send, and say whether the next step is theirs.
 4. An Admin decides: restored, balance returned, legal hold or resolved. The person sees the decision at once.

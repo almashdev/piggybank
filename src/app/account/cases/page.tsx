@@ -60,6 +60,7 @@ async function Body({ h }: { h: Holder }) {
         {!h.view_as && d.status === 'submitted' && <div style={{ marginTop: 12 }}><ActionForm action={cardAct} submit="Withdraw the dispute" className="inline" quiet><Op op="dispute_withdraw" path={P} set={{ id: d.id }} /></ActionForm></div>}
       </article>) : <p className="muted">No disputes. Start one from a payment in <Link href="/account/transactions">Payments</Link>. They are free.</p>}
     </Section>
-    <p className="hint" style={{ marginTop: 28 }}>If we or the card issuer ever restrict your account, you see it here at once: what is restricted, why, what we need, and when you hear back. A person decides within 5 business days, or writes to you with the reason it takes longer. Your remaining balance goes back to you unless a legal order stops it.</p>
+    <p className="hint" style={{ marginTop: 28 }}>If we or the card issuer ever restrict your account, you see it here at once: what is restricted, why, what we need, and when you hear back.</p>
+    <p className="hint">A person decides within 5 business days, or writes to you with the reason it takes longer. Your remaining balance goes back to you unless a legal order stops it.</p>
   </>);
 }

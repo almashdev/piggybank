@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2026-12-26-lists', date: '2026-12-26', summary: 'Find, filter and sort every list, and late cases on Today.',
+    items: [
+      'A list with 8 rows or more has a box to find a row, filters such as Status, and the order. The site remembers your order on every device.',
+      'Today says how many cases are late. Press it for the list, which is also the new tab Late in Cases.',
+      'Pages are calmer: one short line at the top, and the rules of the page under Good to know.'
+    ] },
   { release: 'p2026-12-25-bar', date: '2026-12-25', summary: 'A faster live map, pictures in bug reports and a clearer bar in the phone app.',
     items: [
       'Visitors: a new visitor shows on the map within a few seconds, on the website and in the phone app.',
@@ -94,6 +100,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2026-12-26-lists': ['staff#lists', 'admin#lists', 'growth#lists', 'staff#cases'],
   'p2026-12-25-bar': ['staff#visitors', 'staff#alerts', 'growth#visitors', 'admin#health'],
   'p2026-12-25-todos': ['staff#getting-started', 'staff#alerts'],
   'p2026-12-25-uploads': ['staff#social', 'growth#social', 'cardholder#evidence', 'cardholder#support'],

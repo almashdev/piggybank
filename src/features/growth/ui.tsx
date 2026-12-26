@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Do, Head, Table, Tabs, Tiles, when } from '@/features/portal/ui';
+import { Cards, Do, Head, Rows, Table, Tabs, Tiles, when } from '@/features/portal/ui';
 import { label } from '@/features/card/format';
 import { botLink } from '@/integrations/telegram';
 import { getSession, read } from '@/lib/server/session';
@@ -34,8 +34,8 @@ async function Week() {
       { k: 'Posts to approve', v: d.counts.waiting, href: `${P}?view=community` }, { k: 'Holiday drafts', v: d.counts.drafts, href: `${P}?view=campaigns` }]} />
     <section className="panel"><h2>Jobs of the week of {longDay(day(d.week))}</h2>
       <p className="hint">{left ? `${left} to do.` : 'All done.'} The usual jobs come back every Monday. Business profile last checked {d.profile_last ? longDay(day(d.profile_last)) : 'never'}, AI answers {d.ai_last ? longDay(day(d.ai_last)) : 'never'}.</p>
-      {d.jobs.length ? <ul className="jobs">{d.jobs.map((j) => <li key={j.id} className={j.done_at ? 'is-done' : undefined}><div><strong>{j.title}</strong>{!j.done_at && j.week !== d.week && <> {b('warm', 'from an earlier week')}</>}{j.note && <p className="hint">{j.note}</p>}{j.done_at && <p className="hint">Done {when(j.done_at)}{j.done_by ? ` by ${j.done_by}` : ''}</p>}</div>
-        <span className="row">{j.url && !j.done_at && <Link className="btn btn--sm" href={j.url}>Open</Link>}<Do name="growth_job_done" path={P} set={{ id: j.id, done: !j.done_at }} submit={j.done_at ? 'Not done yet' : 'Mark as done'} done="Saved." /></span></li>)}</ul>
+      {d.jobs.length ? <Rows id="growth-jobs" className="jobs">{d.jobs.map((j) => <li key={j.id} className={j.done_at ? 'is-done' : undefined}><div><strong>{j.title}</strong>{!j.done_at && j.week !== d.week && <> {b('warm', 'from an earlier week')}</>}{j.note && <p className="hint">{j.note}</p>}{j.done_at && <p className="hint">Done {when(j.done_at)}{j.done_by ? ` by ${j.done_by}` : ''}</p>}</div>
+        <span className="row">{j.url && !j.done_at && <Link className="btn btn--sm" href={j.url}>Open</Link>}<Do name="growth_job_done" path={P} set={{ id: j.id, done: !j.done_at }} submit={j.done_at ? 'Not done yet' : 'Mark as done'} done="Saved." /></span></li>)}</Rows>
         : <p className="empty">No jobs yet. The list of the week is made within 15 minutes.</p>}
       <details><summary>Add a job</summary><Do name="growth_job_save" path={P} submit="Add the job" done="Added." inline={false}><div className="gf"><F id="gj-t" label="What to do"><input className="input" name="title" required minLength={3} maxLength={200} /></F><F id="gj-n" label="Note (optional)"><input className="input" name="note" maxLength={500} /></F></div></Do></details></section>
   </>);
@@ -65,12 +65,12 @@ async function Links({ status }: { status: string }) {
     <p className="hint">The site looks at every live link once a week and says when it is gone. Spent so far: {Object.entries(d.spent).map(([c, n]) => money(n, c)).join(', ') || 'nothing'}.</p>
     <section className="panel"><details><summary>Add a site</summary><Do name="growth_link_save" path={path} submit="Add the site" done="Added." inline={false}><LinkFields staff={d.staff} /></Do></details></section>
     {!d.rows.length && <p className="empty">{st === 'all' ? 'No sites yet. Add the first directory, article or listing above.' : 'No sites with this status.'}</p>}
-    {d.rows.map((l) => <section className="panel" key={l.id}><h2>{l.site} {b(LT[l.status] ?? 'off', LS.find(([v]) => v === l.status)?.[1] ?? l.status)}</h2>
+    <Cards id="growth-links">{d.rows.map((l) => <section className="panel" key={l.id}><h2>{l.site} {b(LT[l.status] ?? 'off', LS.find(([v]) => v === l.status)?.[1] ?? l.status)}</h2>
       <ul className="facts-line"><li>{label(l.kind)}</li><li>Owner: <b>{l.owner ?? 'nobody yet'}</b></li><li>Cost: <b>{l.cost_cents ? money(l.cost_cents, l.currency) : 'free'}</b></li>{l.address && <li><Ext href={l.address}>Where to ask</Ext></li>}{l.live_url && <li><Ext href={l.live_url}>Page with our link</Ext></li>}</ul>
       {l.live_url && <p className="row">{l.check_state ? b(CT[l.check_state]?.[0] ?? 'off', CT[l.check_state]?.[1] ?? l.check_state) : b('queued', 'Check waiting')}<span className="hint">{l.checked_at ? `${l.check_note ?? ''} Checked ${when(l.checked_at)}.` : 'The first check runs within the hour.'}</span></p>}
       {l.notes && <p>{l.notes}</p>}
       <div className="row">{l.live_url && <Do name="growth_link_recheck" path={path} set={{ id: l.id }} submit="Check again" done="It is checked within the hour." />}</div>
-      <details><summary>Edit</summary><Do name="growth_link_save" path={path} set={{ id: l.id }} submit="Save" done="Saved." inline={false}><LinkFields l={l} staff={d.staff} /></Do></details></section>)}
+      <details><summary>Edit</summary><Do name="growth_link_save" path={path} set={{ id: l.id }} submit="Save" done="Saved." inline={false}><LinkFields l={l} staff={d.staff} /></Do></details></section>)}</Cards>
   </>);
 }
 
@@ -108,8 +108,8 @@ async function Ai() {
         <F id="ga-e" label="Asked in"><select className="input" name="engine">{ENGINES.map((e) => <option key={e}>{e}</option>)}</select></F><F id="ga-d" label="Day"><input className="input" type="date" name="on_day" defaultValue={torontoToday()} max={torontoToday()} required /></F>
         <F id="ga-a" label="Are we named"><select className="input" name="appears"><option value="no">No</option><option value="yes">Yes</option></select></F><F id="ga-p" label="Place in the list (optional)"><input className="input" name="place" inputMode="numeric" pattern="[0-9]{1,2}" /></F>
         <F id="ga-u" label="Page it cites (optional)"><input className="input" name="cited_url" type="url" inputMode="url" placeholder="https://" maxLength={500} /></F><F id="ga-n" label="Note" wide><input className="input" name="note" maxLength={1000} /></F></div></Do> : <p className="empty">Add a question first.</p>}</section>
-    <section className="panel"><h2>Questions</h2>{d.questions.length ? <ul className="jobs">{d.questions.map((q) => <li key={q.id} className={q.active ? undefined : 'is-done'}><div><strong>{q.question}</strong><p className="hint">{q.latest.length ? q.latest.map((x) => `${x.engine}: ${x.appears ? (x.place ? `named, place ${x.place}` : 'named') : 'not named'}`).join('. ') : 'Not asked yet.'}</p></div>
-      <Do name="growth_question_save" path={path} set={{ id: q.id, active: !q.active }} submit={q.active ? 'Stop asking' : 'Ask again'} done="Saved." /></li>)}</ul> : <p className="empty">No questions yet.</p>}
+    <section className="panel"><h2>Questions</h2>{d.questions.length ? <Rows id="growth-questions" className="jobs">{d.questions.map((q) => <li key={q.id} className={q.active ? undefined : 'is-done'}><div><strong>{q.question}</strong><p className="hint">{q.latest.length ? q.latest.map((x) => `${x.engine}: ${x.appears ? (x.place ? `named, place ${x.place}` : 'named') : 'not named'}`).join('. ') : 'Not asked yet.'}</p></div>
+      <Do name="growth_question_save" path={path} set={{ id: q.id, active: !q.active }} submit={q.active ? 'Stop asking' : 'Ask again'} done="Saved." /></li>)}</Rows> : <p className="empty">No questions yet.</p>}
       <details><summary>Add a question</summary><Do name="growth_question_save" path={path} submit="Add the question" done="Added." inline={false}><F id="gq-n" label="Question, in the words a person would use"><input className="input" name="question" required minLength={5} maxLength={300} /></F></Do></details></section>
     <h2>Answers over time</h2>
     <Table rows={d.rows} rowKey={(r) => r.id} empty="No answers logged yet." cols={[{ label: 'Day', cell: (r) => <span className="num">{day(r.on_day)}</span> }, { label: 'Assistant', cell: (r) => r.engine }, { label: 'Question', cell: (r) => <span className="cell-text">{r.question}</span> },
@@ -132,7 +132,7 @@ async function Community({ admin }: { admin: boolean }) {
     <section className="panel"><h2>Plan a post</h2><p className="hint">For Reddit, forums and groups. An Admin approves the exact text, then a person posts it by hand from our own account. We always say who we are, and one answer that helps is worth more than five adverts.</p>
       <details><summary>Write a post</summary><Do name="growth_post_save" path={path} submit="Send for approval" done="Sent for approval." inline={false}><PostFields /></Do></details></section>
     {!rows.length && <p className="empty">No posts planned yet.</p>}
-    {rows.map((p) => <section className="panel" key={p.id}><h2>{p.title} {b(PS[p.status]?.[0] ?? 'off', PS[p.status]?.[1] ?? p.status)}</h2>
+    <Cards id="growth-posts">{rows.map((p) => <section className="panel" key={p.id}><h2>{p.title} {b(PS[p.status]?.[0] ?? 'off', PS[p.status]?.[1] ?? p.status)}</h2>
       <ul className="facts-line"><li>{label(p.place)}: <b>{p.community}</b></li><li>{p.plan_on ? `Planned for ${longDay(day(p.plan_on))}` : 'No day set'}</li><li>By {p.by ?? 'a former member'}</li>{p.decider && <li>Decided by {p.decider}</li>}{p.live_url && <li><Ext href={p.live_url}>Open the live post</Ext></li>}</ul>
       <p className="bubble">{p.body}</p>{p.decision_note && <p className="hint">Note from the approver: {p.decision_note}</p>}
       {admin && p.status === 'waiting' && <div className="row"><Do tier="admin" name="growth_post_decide" path={path} set={{ id: p.id, to: 'approved' }} submit="Approve this text" done="Approved." />
@@ -140,7 +140,7 @@ async function Community({ admin }: { admin: boolean }) {
       {p.status === 'approved' && <Do name="growth_post_posted" path={path} set={{ id: p.id }} submit="Mark as posted" done="Saved." inline={false}><F id={`pu-${p.id.slice(0, 8)}`} label="Link of the live post"><input className="input" name="url" type="url" inputMode="url" placeholder="https://" required /></F></Do>}
       {['waiting', 'changes', 'approved'].includes(p.status) && <><details><summary>Edit (it goes back for approval)</summary><Do name="growth_post_save" path={path} set={{ id: p.id }} submit="Save and send for approval" done="Sent for approval." inline={false}><PostFields p={p} /></Do></details>
         <div className="row"><Do name="growth_post_posted" path={path} set={{ id: p.id, drop: true }} submit="Drop it" done="Dropped." /></div></>}
-    </section>)}
+    </section>)}</Cards>
   </>);
 }
 
@@ -150,12 +150,12 @@ async function ChannelStats({ days }: { days: string }) {
   return (<>
     <nav className="tabs" aria-label="Time">{([['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['all', 'All time']] as const).map(([v, l]) => <Link key={v} href={`${P}?view=channels&days=${v}`} aria-current={v === dv ? 'page' : undefined}>{l}</Link>)}</nav>
     <p>{sum ? `${sum} ${sum === 1 ? 'sign-up' : 'sign-ups'} in this time, by where they came from.` : 'No sign-ups in this time yet.'}</p>
-    <Table rows={d.rows} rowKey={(r) => r.label} empty="Nothing measured yet." cols={[{ label: 'Channel', cell: (r) => <span className="cell-text">{r.label}</span> }, { label: 'Link clicks', cell: (r) => num(r.clicks) }, { label: 'Visitors', cell: (r) => num(r.visitors) }, { label: 'Leads', cell: (r) => num(r.leads) },
+    <Table list={{ tools: false }} rows={d.rows} rowKey={(r) => r.label} empty="Nothing measured yet." cols={[{ label: 'Channel', cell: (r) => <span className="cell-text">{r.label}</span> }, { label: 'Link clicks', cell: (r) => num(r.clicks) }, { label: 'Visitors', cell: (r) => num(r.visitors) }, { label: 'Leads', cell: (r) => num(r.leads) },
       { label: 'Telegram sign-ups', cell: (r) => num(r.tg_signups) }, { label: 'Email sign-ups', cell: (r) => num(r.email_signups) }, { label: 'Topped up', cell: (r) => num(r.topped_up) }]} />
     <p className="hint">The first channel of a person counts. &quot;Direct or not known&quot; is everybody who came without a channel link, a tagged link or another website.</p>
     <section className="panel"><h2>Channel links</h2><p className="hint">Use the site link where people read, the bot link where they already use Telegram.</p>
-      <ul className="jobs">{d.channels.map((c) => <li key={c.code} className={c.active ? undefined : 'is-done'}><div><strong>{c.name}</strong><p className="hint mono">{SITE.origin}/r/<wbr />{c.code}</p>{d.bot && <p className="hint mono">{botLink(d.bot, '')}<wbr />?start=<wbr />{c.code}</p>}<p className="hint">Opens {c.landing === '/' ? 'the home page' : c.landing}{c.utm_source ? `, also counts utm_source=${c.utm_source}` : ''}</p></div>
-        <Do name="growth_channel_save" path={path} set={{ code: c.code, active: !c.active }} submit={c.active ? 'Switch off' : 'Switch on'} done="Saved." /></li>)}</ul>
+      <Rows id="growth-channels" className="jobs">{d.channels.map((c) => <li key={c.code} className={c.active ? undefined : 'is-done'}><div><strong>{c.name}</strong><p className="hint mono">{SITE.origin}/r/<wbr />{c.code}</p>{d.bot && <p className="hint mono">{botLink(d.bot, '')}<wbr />?start=<wbr />{c.code}</p>}<p className="hint">Opens {c.landing === '/' ? 'the home page' : c.landing}{c.utm_source ? `, also counts utm_source=${c.utm_source}` : ''}</p></div>
+        <Do name="growth_channel_save" path={path} set={{ code: c.code, active: !c.active }} submit={c.active ? 'Switch off' : 'Switch on'} done="Saved." /></li>)}</Rows>
       <details><summary>Add a channel</summary><Do name="growth_channel_save" path={path} submit="Save the channel" done="Saved." inline={false}><div className="gf"><F id="gc-n" label="Name"><input className="input" name="name" required maxLength={60} /></F><F id="gc-c" label="Code (ref_ and up to 16 letters or digits)"><input className="input" name="code" placeholder="ref_podcast" required pattern="ref_[a-z0-9]{1,16}" /></F><F id="gc-l" label="Page it opens"><input className="input" name="landing" defaultValue="/" pattern="/[^ ]*" /></F></div></Do></details></section>
   </>);
 }

@@ -22,7 +22,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const c = d.cardholder, path = `/staff/cardholders/${id}`, admin = !!me && isAdmin(me), name = holderName({ email: c.email, telegram: h?.telegram ?? null, erased_at: c.erased_at });
   return (<>
     <Head title={name} purpose="One cardholder: the account at a glance, then money, cards, cases and notes." topics={['support', 'cases']}>
-      <p className="tags"><Badge s={c.erased_at ? 'deleted' : c.status} />{h && !c.erased_at && <Badge s={h.tier} />}</p>
+      <p className="tags"><Badge status={c.erased_at ? 'deleted' : c.status} />{h && !c.erased_at && <Badge status={h.tier} />}</p>
       <p className="hint">Joined {when(c.created_at)} · last sign-in {when(c.last_sign_in_at) || 'never'} · terms {c.terms_accepted ?? 'not accepted'}{d.lead_id ? <> · <Link href={`/staff/leads/${d.lead_id}`}>their lead</Link></> : null}</p>
       {c.erased_at && <p className="ok-note">This account was deleted on {when(c.erased_at)}. Only its money records are left.</p>}
       {c.delete_due_at && !c.erased_at && <div className="alert" role="status"><p>{c.status === 'closed' ? 'Closed.' : `Deletion asked ${when(c.deletion_requested_at)}.`} The cards end and everything personal is erased on {when(c.delete_due_at)}, by itself.</p>

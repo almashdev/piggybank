@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Do, Head, Table, Tabs, Tiles, when } from '@/features/portal/ui';
+import { Do, Head, Rows, Table, Tabs, Tiles, when } from '@/features/portal/ui';
 import { read } from '@/lib/server/session';
 import { APPROVAL, future, label, pts, usd, declineWord } from '@/features/card/format';
 import { ActionForm } from '@/components/client';
@@ -20,7 +20,7 @@ interface Tiers { tiers: Array<Record<string, unknown>>; exclusions: Array<{ mcc
 export default async function Page({ searchParams }: { searchParams: Promise<{ view?: string; q?: string }> }) {
   const sp = await searchParams, view = sp.view ?? 'overview', path = '/admin/cards';
   return (<>
-    <Head title="Cards" purpose="The card program: balances, approvals, declines, cases, referral payouts, tiers and rules. Rules that move money or change tiers need a second Admin." topics={['cases', 'settings']}>
+    <Head title="Cards" purpose="Balances, approvals, declines, cases, referral payouts, tiers and rules." more="Rules that move money or change tiers need a second Admin." topics={['cases', 'settings']}>
       <p><Link href="/admin/cards/simulator">Issuer simulator</Link> · <Link href="/admin/status">Status page</Link> · <Link href="/staff/cases">Cases</Link> · <Link href="/staff/disputes">Disputes</Link></p></Head>
     <Tabs base={path} name="view" value={view} options={[['overview', 'Overview'], ['approvals', 'Approvals'], ['referrals', 'Referral payouts'], ['leaderboard', 'Leaderboard'], ['broadcasts', 'Broadcasts'], ['shipments', 'Physical cards'], ['redemptions', 'Redemptions'], ['rules', 'Tiers and rules']]} />
     {view === 'overview' && <Overview q={sp.q ?? ''} />}
@@ -35,32 +35,36 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
 }
 
 async function Overview({ q }: { q: string }) {
-  const o = await read<O>('admin', 'card_overview', { q });
+  const o = await read<O>('admin', 'card_overview', { q }), faults = o.referrals_due + o.deposits_held + o.issuer_failed + o.events_failed + (o.shipments_open ?? 0);
   return (<>
     {o.issuer_mode !== 'live' && <p className="alert">Issuer mode is {o.issuer_mode}. {o.issuer_mode === 'fake' ? 'Everything is test data from the test issuer.' : 'Card features are off.'} The live issuer connection starts once its API is shared.</p>}
-    <Tiles items={[{ k: 'Cardholders', v: o.holders }, { k: 'Sign-ups today', v: o.signups_today }, { k: 'Balances', v: usd(o.balances_cents) }, { k: 'Held for payments', v: usd(o.holds_cents) },
+    <Tiles items={[{ k: 'Cardholders', v: o.holders }, { k: 'Balances', v: usd(o.balances_cents) }, { k: 'Late cases', v: o.cases_late, href: '/staff/cases?status=late', warn: o.cases_late > 0 }, { k: 'Waiting for a second Admin', v: o.approvals_open, href: '/admin/cards?view=approvals', warn: o.approvals_open > 0 }]} />
+    <details className="fold" open={faults > 0}><summary>More numbers</summary>
+    {/* density-allow: the other figures of the card program, one press away */}
+    <Tiles items={[{ k: 'Sign-ups today', v: o.signups_today }, { k: 'Held for payments', v: usd(o.holds_cents) },
       { k: 'Top-ups today', v: usd(o.topups_today_cents) }, { k: 'Spend today', v: usd(o.volume_today_cents) }, { k: 'Approved today', v: o.approval_pct === null ? 'none yet' : `${o.approval_pct}%` }, { k: 'Funding fees earned', v: usd(o.fees_cents) },
-      { k: 'Open cases', v: o.cases_open, href: '/staff/cases', warn: o.cases_late > 0 }, { k: 'Late cases', v: o.cases_late, href: '/staff/cases', warn: o.cases_late > 0 },
-      { k: 'Referral payouts due soon', v: o.referrals_due, href: '/admin/cards?view=referrals', warn: o.referrals_due > 0 }, { k: 'Waiting for a second Admin', v: o.approvals_open, href: '/admin/cards?view=approvals', warn: o.approvals_open > 0 },
+      { k: 'Open cases', v: o.cases_open, href: '/staff/cases', warn: o.cases_late > 0 },
+      { k: 'Referral payouts due soon', v: o.referrals_due, href: '/admin/cards?view=referrals', warn: o.referrals_due > 0 },
       { k: 'Deposits on hold', v: o.deposits_held, warn: o.deposits_held > 0 }, { k: 'Issuer commands failed', v: o.issuer_failed, warn: o.issuer_failed > 0 }, { k: 'Issuer events failed', v: o.events_failed, warn: o.events_failed > 0 },
-      { k: 'Vault cards left', v: o.vault_left }, { k: 'Physical cards to send', v: o.shipments_open ?? 0, href: '/admin/cards?view=shipments', warn: (o.shipments_open ?? 0) > 0 }]} />
+      { k: 'Vault cards left', v: o.vault_left }, { k: 'Physical cards to send', v: o.shipments_open ?? 0, href: '/admin/cards?view=shipments', warn: (o.shipments_open ?? 0) > 0 }]} /></details>
     <p className="hint">Cards: {Object.entries(o.cards).map(([k, v]) => `${label(k)} ${v}`).join(' · ') || 'none'} · Last reconciliation: {o.last_recon ? `${when(o.last_recon.at)}, ${o.last_recon.mismatches} mismatches` : 'not run yet'}</p>
+    {/* density-allow: the sections of eight views; one view shows at a time */}
     <section className="panel"><h2>Declines (7 days)</h2><Table rows={o.declines} rowKey={(d) => d.code ?? 'x'} empty="No declines." cols={[{ label: 'Reason', cell: (d) => declineWord(d.code ?? '') }, { label: 'Count', cell: (d) => d.n }]} />
       <h3>Decline rate by kind of shop (30 days)</h3><Table rows={o.declines_by_mcc} rowKey={(d) => String(d.mcc)} empty="Not enough payments yet." cols={[{ label: 'MCC', cell: (d) => `${d.mcc} ${d.category}` }, { label: 'Declined', cell: (d) => `${d.pct}% of ${d.n}` }]} /></section>
     <section className="panel"><h2>Cardholders</h2>
       <form method="get" className="row"><input type="hidden" name="view" value="overview" /><label className="sr" htmlFor="q">Search</label><input className="input" id="q" name="q" defaultValue={q} placeholder="email, @handle, code or id" /><button className="btn btn--sm" type="submit">Search</button></form>
-      <Table rows={o.holders_list} rowKey={(h) => h.id} empty="No cardholders yet." cols={[{ label: 'Who', cell: (h) => <Link href={`/staff/cardholders/${h.id}`}>{h.name}</Link> }, { label: 'Tier', cell: (h) => label(h.tier) }, { label: 'Balance', cell: (h) => usd(h.balance_cents) },
+      <Table list={{ find: false }} rows={o.holders_list} rowKey={(h) => h.id} empty="No cardholders yet." cols={[{ label: 'Who', cell: (h) => <Link href={`/staff/cardholders/${h.id}`}>{h.name}</Link> }, { label: 'Tier', cell: (h) => label(h.tier) }, { label: 'Balance', cell: (h) => usd(h.balance_cents) },
         { label: 'Joined', cell: (h) => when(h.created_at) }, { label: 'Note', cell: (h) => (h.restricted ? <span className="badge badge--hot">Restricted</span> : '') }]} /></section>
   </>);
 }
 async function Approvals({ path }: { path: string }) {
   const rows = await read<Appr[]>('admin', 'card_approvals');
-  return (<section className="panel"><h2>Waiting for a second Admin</h2><p className="hint">Balance corrections, returned balances, refunds and leaderboard prizes above the limit (added up over 24 hours), held deposits, tier rules, broadcasts and settings about money. The Admin who asked cannot approve.</p>
-    {rows.length === 0 ? <p className="empty">Nothing is waiting.</p> : <ul className="acc-list">{rows.map((a) => <li key={a.id} className="acc-row"><div>
+  return (<section className="panel"><h2>Waiting for a second Admin</h2><p className="hint">Corrections, returns, refunds and prizes above the limit (24 hours added up), held deposits, tier rules, broadcasts and money settings. The Admin who asked cannot approve.</p>
+    {rows.length === 0 ? <p className="empty">Nothing is waiting.</p> : <Rows id="card-approvals" className="acc-list">{rows.map((a) => <li key={a.id} className="acc-row"><div>
       <p><span className="badge">{APPROVAL[a.kind] ?? label(a.kind)}</span> {a.summary}{a.holder && <> <Link href={`/staff/cardholders/${a.holder}`}>Open the cardholder</Link></>}</p>
       {a.diff.length > 0 && <ul className="acc-diff">{a.diff.map((d) => <li key={d.label}>{d.label}: <del>{d.old}</del> to <strong>{d.new}</strong></li>)}</ul>}
       <p className="hint">Asked by {a.by}, {when(a.at)}{a.decided_at ? `. ${a.approved ? 'Approved' : 'Refused'} by ${a.decider}` : a.mine ? '. Another Admin decides' : ''}</p></div>
-      {!a.decided_at && !a.mine && <span className="row"><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: true }} submit="Approve" done="Approved and applied." confirm={`${a.summary}. This is applied at once.`} /><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: false }} submit="Refuse" done="Refused." confirm="The change is dropped. The Admin who asked has to ask again." /></span>}</li>)}</ul>}</section>);
+      {!a.decided_at && !a.mine && <span className="row"><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: true }} submit="Approve" done="Approved and applied." confirm={`${a.summary}. This is applied at once.`} /><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: false }} submit="Refuse" done="Refused." confirm="The change is dropped. The Admin who asked has to ask again." /></span>}</li>)}</Rows>}</section>);
 }
 async function Referrals({ path }: { path: string }) {
   const rows = await read<Ref[]>('admin', 'card_referrals');
@@ -107,7 +111,7 @@ async function Leaderboard({ path }: { path: string }) {
   return (<><section className="panel"><h2>Referral leaderboard, {d.month}</h2><p className="hint">Opt-in only, under the names people chose. {z.text} Social posts may name only these people.</p>
     <Table rows={d.rows} rowKey={(r) => r.holder} empty="Nobody has opted in with an active friend this month." cols={[{ label: 'Rank', cell: (r) => r.rank }, { label: 'Name', cell: (r) => r.name }, { label: 'Active friends', cell: (r) => r.active },
       { label: 'Earned', cell: (r) => r.earned }, { label: 'Account', cell: (r) => <Link href={`/staff/cardholders/${r.holder}`}>Cardholder</Link> }]} /></section>
-    <section className="panel"><h2>Prizes</h2><p className="hint">Made on the first of each month for the month before. Nothing is paid until you approve it here; then it lands on the card balance within a minute. Above the limit of one Admin (added up over 24 hours) a second Admin approves it too. The amounts are the setting &quot;Leaderboard prizes&quot;.</p>
+    <section className="panel"><h2>Prizes</h2><p className="hint">Made on the first of each month for the month before. Once you approve a prize here, it lands on the card balance within a minute.</p><details><summary>Limits and amounts</summary><p className="hint">Above the limit of one Admin (added up over 24 hours) a second Admin approves it too. The amounts are the setting &quot;Leaderboard prizes&quot;.</p></details>
       <Table rows={z.rows} rowKey={(r) => r.id} empty="No prizes yet. The first list is made after a month with someone on the board." cols={[{ label: 'Month', cell: (r) => r.month }, { label: 'Place', cell: (r) => r.place }, { label: 'Name', cell: (r) => <Link href={`/staff/cardholders/${r.holder}`}>{r.name}</Link> },
         { label: 'Friends', cell: (r) => r.active }, { label: 'Prize', cell: (r) => usd(r.cents) }, { label: 'Check', cell: (r) => r.flag ?? 'Clear' },
         { label: 'Status', cell: (r) => (r.waiting ? <Link href="/admin/cards?view=approvals">Waiting for a second Admin</Link> : r.status === 'waiting' ? <span className="acts"><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: true }} submit="Approve" done="Approved. It is paid within a minute." confirm={`${usd(r.cents)} goes to the card balance of ${r.name} within a minute. Above the limit of one Admin, a second Admin decides first.`} /><Do tier="admin" name="card_prize_decide" path={path} set={{ id: r.id, approve: false }} submit="Decline" done="Declined." confirm={`${r.name} gets no prize for ${r.month}.`} /></span>
@@ -116,7 +120,7 @@ async function Leaderboard({ path }: { path: string }) {
 async function Broadcasts({ path }: { path: string }) {
   const rows = await read<Bc[]>('admin', 'card_broadcasts');
   return (<>
-    <section className="panel"><h2>New broadcast</h2><p className="hint">A Telegram message to cardholders who switched news on. See the audience and the exact text first; a second Admin approves it; it goes out at the per-minute cap. Three a day at most. The same works in the bot: /a_broadcast.</p>
+    <section className="panel"><h2>New broadcast</h2><p className="hint">A Telegram message to cardholders who switched news on, three a day at most. Preview it first; a second Admin approves it, then it goes out in steps. In the bot: /a_broadcast.</p>
       <Do tier="admin" name="card_broadcast_new" path={path} submit="Ask a second Admin to approve" done="Waiting for a second Admin." inline={false}>
         <label className="label" htmlFor="bc-aud">Audience</label><select className="input" id="bc-aud" name="audience" defaultValue="all">{AUDIENCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         <label className="label" htmlFor="bc-body">Message (10 to 1,500 characters)</label><textarea className="input" id="bc-body" name="body" required minLength={10} maxLength={1500} rows={5} />

@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const [d, risk, s] = await Promise.all([read<D>('admin', 'licensees'), read<Risk[]>('staff', 'risk'), getSession()]);
   const open = d.invoices.filter((i) => i.status === 'open'), late = open.filter((i) => i.due_at && day(i.due_at) < torontoToday());
   return (<>
-    <Head title="Licensing" purpose="The businesses that run the concierge under their own name: brand, plan, API keys, monthly invoices and buyers to look at. Businesses and their members are added on the Concierge page." />
+    <Head title="Licensing" purpose="The businesses that run the concierge under their own name." more="Each has its brand, plan, API keys, monthly invoices and buyers to look at. Businesses and their members are added on the Concierge page." />
     <Tiles items={[{ k: 'Active licensees', v: d.businesses.filter((b) => b.status === 'active').length }, { k: 'On the white-label plan', v: d.businesses.filter((b) => b.white_label).length }, { k: 'Open invoices', v: open.length, href: `${P}?view=invoices` }, { k: 'Late invoices', v: late.length, href: `${P}?view=invoices`, warn: late.length > 0 }]} />
     <Tabs base={P} name="view" value={view} options={[['licensees', 'Licensees'], ['invoices', 'Invoices'], ['risk', `Buyers to look at (${risk.length})`]]} />
     {view === 'licensees' && <>
