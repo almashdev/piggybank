@@ -56,7 +56,7 @@ export async function start({ kind, app, out, hand = false }) {
   const launch = async ({ finger = false } = {}) => { if (finger ? typed : apple) return restart(); sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(9000); };
   const bar = () => sim('status_bar', id, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100');
   const boot = () => { sim('boot', id); sh('xcrun', ['simctl', 'bootstatus', id, '-b'], { timeout: 900_000 }); };
-  const restart = async () => { sim('shutdown', id); boot(); await sleep(20_000); bar(); apple = typed = false; for (const how of shape) duo(...how); await launch(); };
+  const restart = async () => { sim('shutdown', id); boot(); await sleep(20_000); bar(); apple = typed = false; for (const how of shape) { await again(() => duo(...how)); await sleep(2500); } await launch(); };
   let hangs = 0;
   /** Two seconds of what the app's threads do, and the busiest calls of its first thread in the log. */
   const stuck = () => {

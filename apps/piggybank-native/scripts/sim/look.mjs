@@ -127,8 +127,8 @@ const low = (name, field, shape) => d.hand([['type', field, SAID, name]], shape 
 /** A half-filled form while the phone opens and folds again and again: the words stay, and the app stays open. */
 const kept = (n) => d.step(`${n}: a form keeps its words while the phone folds and opens`, async () => {
   await ask('/person?who=cardholder'); await d.launch(); await d.open('account/support', 5000); await bring('Your message', { field: true }); await write('Your message', SAID);
-  for (const [i, how] of ['open', 'close', 'open', 'close', 'open'].entries()) { await d.fold(how, '--duration', 1); await look(`${n}-form-${i + 1}-${how}`); if (!words(d.tree()).includes(SAID)) throw new Error(`the words are gone after ${i + 1} turns`); }
-  await d.fold('close');
+  try { for (const [i, how] of ['open', 'close', 'open', 'close', 'open'].entries()) { await d.fold(how, '--duration', 1); await look(`${n}-form-${i + 1}-${how}`); if (!words(d.tree()).includes(SAID)) throw new Error(`the words are gone after ${i + 1} turns`); }
+  } finally { await d.fold('close'); }
 });
 /** Waits for a page without a signal to say what it should, and never what it should not. */
 async function without(name, says, never) {
@@ -194,7 +194,7 @@ async function onPhone(n) {
 const walk = (w, shape) => (w === 'by-hand' ? byHand(shape) : w === 'proofs' ? proofs(shape) : tour(w, shape));
 
 for (const w of who) {
-  await d.fresh();
+  await d.step(`${w}: both hands ready`, () => d.fresh());
   // no video of the proofs: a Mac that records as well refuses taps
   if (kind !== 'duo') { await d.step(w, () => w === 'proofs' ? walk(w, 'tall') : d.film(`${w}-video`, () => walk(w, 'tall'))); continue; }
   await d.step(`${w} folded`, async () => { await d.fold('close'); await d.fold('rotate', 'portrait'); await walk(w, 'folded'); });
@@ -202,7 +202,7 @@ for (const w of who) {
   if (people[w]) await d.step(`${w}: the first page while the phone folds and opens`, async () => {
     await begin(people[w].tabs[0]); await d.fold('close', '--duration', 1); await look(`${w}-start-folds`); await d.fold('open', '--duration', 1); await look(`${w}-start-opens`);
   });
-  await d.step(`${w} open`, async () => { await d.fresh(); const film = w === 'proofs' ? (_, run) => run() : d.film; await film(`${w}-video`, async () => { await d.fold('open'); await d.fold('rotate', 'landscape'); await walk(w, 'open'); await d.fold('rotate', 'portrait'); await look(`${w}-turned-same-page`); await d.fold('rotate', 'landscape'); }); });
+  await d.step(`${w} open`, async () => { await d.fresh(); const film = w === 'proofs' ? (_, run) => run() : d.film; await film(`${w}-video`, async () => { await d.fold('open'); await d.fold('rotate', 'landscape'); await walk(w, 'open'); if (w === 'proofs') return; await d.fold('rotate', 'portrait'); await look(`${w}-turned-same-page`); await d.fold('rotate', 'landscape'); }); });
 }
 // The card on the Lock Screen and in the Dynamic Island, last because it leaves the phone locked. Apple's simctl cannot put a widget on
 // the Home Screen, so the widget is looked at by hand (docs/apps/native-publish.md, step 4).
