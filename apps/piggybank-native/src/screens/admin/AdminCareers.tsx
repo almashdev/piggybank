@@ -26,7 +26,7 @@ export function AdminCareers() {
     blocks={({ c, meets }, reload) => {
       const next = meets.filter((i) => i.status === 'planned'), past = meets.filter((i) => i.status !== 'planned');
       return [
-        { id: 'intro', node: <Section title="Careers" hint="Roles on the careers page and in the careers feed, and the applications. Pay is never written in a posting: tell applicants directly. Open roles also show on the Almash careers page." /> },
+        { id: 'intro', node: <Section title="Careers" hint="Roles on the careers page and in the careers feed, and the applications. Pay is never written in a posting: tell applicants directly. Open roles also show on the company careers page." /> },
         { id: 'meet-h', node: <Section title="Interviews" hint={next.length ? undefined : 'No interview is planned. Invite someone from the applications below.'} /> },
         ...next.map((i) => ({ id: `i-${i.id}`, find: `${i.name} ${i.title}`, node: (
           <Section title={i.name} hint={`${i.title}. ${when(i.starts_at)}, Toronto time, ${i.minutes} minutes`}>
