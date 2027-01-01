@@ -9,7 +9,7 @@ name: apps-native-look
 on:
   workflow_dispatch:
     inputs:
-      devices: { description: Which devices, type: choice, options: [all, iphone and ipad, duo, widgets], default: all }
+      devices: { description: Which devices, type: choice, options: [all, iphone and ipad, iphone and duo, duo, widgets], default: all }
       mac: { description: The Mac for iPhone and iPad, type: choice, options: [macos-26, macos-26-intel], default: macos-26 }
       only: { description: 'People with commas, empty for all: visitor,partner,cardholder,business,investor,owner,admin,support,growth,starter,by-hand,proofs', type: string, default: '' }
 permissions: { contents: read }
@@ -52,9 +52,9 @@ jobs:
     needs: demo-site
     if: inputs.devices != 'duo'
     uses: ./.github/workflows/apps-native-mac.yml
-    with: { runner: '${{ inputs.mac }}', devices: "${{ inputs.devices == 'widgets' && '[\"widgets\"]' || inputs.devices == 'all' && '[\"iphone\",\"ipad\",\"widgets\"]' || '[\"iphone\",\"ipad\"]' }}", group: iphone-ipad, only: '${{ inputs.only }}' }
+    with: { runner: '${{ inputs.mac }}', devices: "${{ inputs.devices == 'widgets' && '[\"widgets\"]' || inputs.devices == 'all' && '[\"iphone\",\"ipad\",\"widgets\"]' || inputs.devices == 'iphone and duo' && '[\"iphone\"]' || '[\"iphone\",\"ipad\"]' }}", group: iphone-ipad, only: '${{ inputs.only }}' }
   duo:
     needs: demo-site
-    if: inputs.devices == 'all' || inputs.devices == 'duo'
+    if: contains(fromJSON('["all","iphone and duo","duo"]'), inputs.devices)
     uses: ./.github/workflows/apps-native-mac.yml
     with: { runner: "${{ vars.APPLE_RUNNER || 'xcode-27' }}", devices: '["duo"]', group: duo, only: '${{ inputs.only }}' }
