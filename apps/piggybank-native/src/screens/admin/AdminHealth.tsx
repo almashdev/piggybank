@@ -13,7 +13,7 @@ export function AdminHealth() {
     return [
       { id: 'intro', node: <Section title="Health and owner steps" hint="Background jobs and the steps only the owner can do. Bug reports from the team have their own page."><P>{`Database at schema ${h.schema}. Audit log chain: ${h.audit_chain_ok ? 'intact' : 'broken, look at the audit log now'}.`}</P>
         <Button title="Open bug reports" kind="quiet" onPress={() => push('StaffBugReports')} /></Section> },
-      { id: 'jobs', node: <Section title="Background jobs" hint={!h.jobs.length ? 'No job has run yet. The minute tick starts with the server.' : failed.length ? `${failed.length === 1 ? '1 job failed' : `${failed.length} jobs failed`} on the last run. Each one tries again by itself.` : `All ${h.jobs.length} jobs ran well.`}>
+      { id: 'jobs', node: <Section title="Background jobs" hint={!h.jobs.length ? 'No job has run yet. Jobs start within a minute of the server.' : failed.length ? `${failed.length === 1 ? '1 job failed' : `${failed.length} jobs failed`} on the last run. Each one tries again by itself.` : `All ${h.jobs.length} jobs ran well.`}>
         {failed.map((j) => <JobRow key={j.job} j={j} />)}
         {h.jobs.length ? <Fold title={`Every job (${h.jobs.length})`}>{() => h.jobs.map((j) => <JobRow key={j.job} j={j} />)}</Fold> : null}</Section> },
       { id: 'steps', node: <Section title="Owner steps" hint={open.length ? undefined : 'Every owner step is done.'} /> },

@@ -13,7 +13,7 @@ const qFields = (q?: Q): FieldDef[] => [{ key: 'prompt', label: 'Question', requ
   { key: 'answer', label: 'Right option (its number in the list)', kind: 'digits', required: true, init: String(q ? q.answer + 1 : 1) }, { key: 'explain', label: 'Why (shown after a try)', init: q?.explain ?? '' }];
 export function AdminAcademy() {
   return <Page load={() => adminApi.post<D>('/admin/academy')} empty={{ title: 'Nothing yet' }} blocks={(d, reload) => [
-    { id: 'intro', node: <Section title="Academy setup" hint="The lessons and quizzes come from the repository (docs/academy). An edit here is kept when new content arrives; the section then shows Edited here." /> },
+    { id: 'intro', node: <Section title="Academy setup" hint="The lessons and quizzes come with each release. An edit here is kept when new content arrives; the section then shows Edited here." /> },
     { id: 'settings', node: <Section title="Pass mark and gate"><Form call={(p) => save({ op: 'settings', ...p })} fields={[{ key: 'pass_pct', label: 'Pass mark (%)', kind: 'digits', required: true, init: String(Math.round(d.settings.pass_bps / 100)) },
       { key: 'gate', label: 'Gate: staff open only the academy and the guide until they pass their path', kind: 'select', options: [['on', 'On'], ['', 'Off']], init: d.settings.gate ? 'on' : '' }]} submit="Save settings" reset={false} onDone={reload} /></Section> },
     { id: 'prog-h', node: <Section title="Progress" /> },

@@ -14,7 +14,7 @@ export default async function Page() {
       <p className="hint">Site built for schema {Number(SCHEMA_MARKER)}, database at {h.schema}. Audit log chain: {h.audit_chain_ok ? 'intact' : 'broken, look at the audit log now'}.</p>
       <p><Link className="btn btn--sm" href="/staff/bug-reports">Open bug reports</Link></p></Head>
     <h2>Background jobs</h2>
-    {!h.jobs.length ? <p className="empty">No job has run yet. The minute tick starts with the server.</p> : failed.length ? <><p className="alert">{failed.length === 1 ? '1 job failed' : `${failed.length} jobs failed`} on the last run. Each one tries again by itself.</p><Jobs rows={failed} empty="" /></> : <p className="ok-note">All {h.jobs.length} jobs ran well.</p>}
+    {!h.jobs.length ? <p className="empty">No job has run yet. Jobs start within a minute of the server.</p> : failed.length ? <><p className="alert">{failed.length === 1 ? '1 job failed' : `${failed.length} jobs failed`} on the last run. Each one tries again by itself.</p><Jobs rows={failed} empty="" /></> : <p className="ok-note">All {h.jobs.length} jobs ran well.</p>}
     {h.jobs.length > 0 && <details className="fold"><summary>Every job ({h.jobs.length})</summary><Jobs rows={h.jobs} empty="" /></details>}
     <h2 id="steps">Owner steps</h2>
     <Table rows={open} rowKey={(s) => String(s.n)} empty="Every owner step is done." cols={[{ label: 'Step', cell: (s) => <strong>{s.title}</strong> }, { label: 'For', cell: (s) => s.needed_for }, { label: 'What to do', cell: (s) => s.how }, { label: 'Done', cell: (s) => <Do tier="admin" name="owner_step_done" path={P} set={{ n: s.n, done: true }} submit="Mark done" done="Marked done." /> }]} />
