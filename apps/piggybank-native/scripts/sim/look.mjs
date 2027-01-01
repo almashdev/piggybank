@@ -16,7 +16,7 @@ if (!KINDS.includes(kind) || !app || !out || !from) { console.error('usage: see 
 const ask = async (path) => { const r = await fetch(`${from}${path}`); if (!r.ok) throw new Error(`the demo stack said ${r.status} to ${path}`); return r.json(); };
 const people = await ask('/people'), names = [...Object.keys(people), 'by-hand', 'proofs'], who = names.filter((n) => !only.length || only.includes(n));
 if (only.some((n) => !names.includes(n))) { console.error(`--only knows: ${names.join(', ')}`); process.exit(2); }
-const d = await start({ kind, app, out });
+const d = await start({ kind, app, out, hand: who.includes('by-hand') });
 
 // The reader of the screen can fail on a busy Mac. Each person starts with a new try; after three it is given up for that person: the
 // pages open by their links, and on the iPhone Duo the tabs are pressed by their place (tabSpot), which needs no reader.
@@ -85,7 +85,7 @@ async function tour(w, shape) {
   // the page beside the list is closed: a first page that was up all the time takes the whole room (two halves only: iPad and the open Duo)
   if (p.pages.length && (kind === 'ipad' || shape === 'open')) await d.step(`${n}: the page beside closes`, async () => {
     const [t] = p.tabs; if (p.first) await d.open(p.first); else if (p.portal) await begin(t); if (t) await press(t, { tab: true });
-    await d.open(p.pages[0], 4500); await press('Close this page'); await look(`${n}-beside-closed`);
+    await d.open(p.pages[0], 4500); await press('Back'); await look(`${n}-beside-closed`);
   });
 }
 /** A tester with an empty phone: the cookie question, the cardholder's sign-in, then the team's. */
@@ -101,14 +101,22 @@ async function byHand(shape) {
   await d.step(`${n}: the team signs in`, async () => {
     const h = await ask('/hand');
     await ask('/person?who=visitor'); await d.launch(); await d.open('staff', 3000); await look(`${n}-team-sign-in`);
-    await write('Email', h.team.email); await write('Password', h.team.password); if (!blind) d.enter(); await sleep(5000);
+    await write('Email', h.team.email); if (!blind) d.enter(); await sleep(2000);   // the keyboard goes, so the page stands still before the next box is touched
+    await write('Password', h.team.password); if (!blind) d.enter(); await sleep(5000);
     await write('Code from your authenticator app', h.team.code); if (!blind) d.enter(); await sleep(6000); await look(`${n}-team-in`);
     if (!blind && !spot(d.tree(), 'Today', { tab: true })) throw new Error('the Team portal did not open');
   }, { twice: true });
 }
-/** Moves the page with a finger until this stands in its upper three quarters. */
+/** Moves the page with a finger until this stands clear of the bar and in its upper three quarters. At the end of the page it goes back up: a quick finger can pass it. */
 async function bring(want, how = {}) {
-  for (let i = 0; i < 12; i++) { const t = d.tree(), at = spot(t, want, how), h = t[0].frame.height; if (at && at.y > h * 0.15 && at.y < h * 0.75) return; d.swipe(...drag(t)); await sleep(1500); }
+  let up = true, last = '';
+  for (let i = 0; i < 20; i++) {
+    const t = d.tree(), at = spot(t, want, how), h = t[0].frame.height, now = JSON.stringify(t), top = Math.max(h * 0.15, 150);
+    if (at && at.y > top && at.y < h * 0.75) return;
+    if (at) up = at.y >= h * 0.75; else if (now === last) up = !up;
+    last = now;
+    const [x, y1, , y2] = drag(t); d.swipe(...(up ? [x, y1, x, y2] : [x, y2, x, y1])); await sleep(1500);
+  }
   throw new Error(`"${want}" did not come up`);
 }
 /** Presses a field low on a page, looks whether it stands above the keyboard, and types in it. */
@@ -117,10 +125,12 @@ async function low(name, field) {
   const t = d.tree(), at = spot(t, field, { field: true }), keys = keysTop(t);
   if (!keys) d.note(`${name}: the keyboard is not in what the screen tells, so its place is judged from the picture`);
   else if (!at || at.bottom > keys + 1) throw new Error(`"${field}" is under the keyboard`);
-  // a finger on the keys of the phone, so the keyboard is in the picture; without them in what the screen tells, axe types
-  if (keys) for (const k of 'hello') { const s = spot(d.tree(), k) ?? spot(d.tree(), k.toUpperCase()); if (s) d.tapAt(s.x, s.y); await sleep(300); } else d.type('Made up words');
+  // a finger on the keys of the phone, so the keyboard is in the picture
+  // not in what the screen tells (Xcode 26): five places among the letters are pressed. axe's own typing is a keyboard on the desk: it hides the phone's
+  const { width, height } = t[0].frame;
+  for (const [i, k] of [...'hello'].entries()) { const s = keys ? spot(d.tree(), k) ?? spot(d.tree(), k.toUpperCase()) : { x: Math.round(width * (0.25 + i * 0.1)), y: Math.round(height - (kind === 'ipad' ? 230 : 215)) }; if (s) d.tapAt(s.x, s.y); await sleep(500); }
   await sleep(1500); await look(`${name}-typed`);
-  if (!keysTop(d.tree())) d.fault(`${name}: no keyboard on the screen while typing`);
+  const now = spot(d.tree(), field, { field: true }); if (!now?.value.trim() || now.value === at?.value) throw new Error(`the keys of the phone wrote nothing in "${field}"`);
 }
 /** Waits for a page without a signal to say what it should, and never what it should not. */
 async function without(name, says, never) {
@@ -139,13 +149,20 @@ async function proofs(shape) {
   await d.step(`${n}: a long box low on a page stands whole above the keyboard`, async () => { await d.launch(); await d.open('account', 5000); await low(`${n}-long-box`, 'Ask support'); }, { twice: true });
   await d.step(`${n}: the points slider moves and the page stays`, async () => {
     await d.launch(); await d.open('account/rewards', 5000); await bring('How many points');
-    const at = spot(d.tree(), 'How many points'), all = words(d.tree()).match(/Use [\d,]+ points/)?.[0]; d.swipe(at.x + 60, at.y, at.x - 60, at.y); await sleep(1500); await look(`${n}-slider`);
-    const now = words(d.tree()).match(/Use [\d,]+ points/)?.[0]; if (!now || now === all) throw new Error(`the slider went from "${all}" to "${now}"`);
+    const at = spot(d.tree(), 'How many points'), all = words(d.tree()).match(/(?:Use|for) [\d,]+ points/)?.[0]; d.swipe(at.x + 60, at.y, at.x - 60, at.y); await sleep(1500); await look(`${n}-slider`);
+    const now = words(d.tree()).match(/(?:Use|for) [\d,]+ points/)?.[0]; if (!now || now === all) throw new Error(`the slider went from "${all}" to "${now}"`);
   }, { twice: true });
   await d.step(`${n}: a signature keeps its strokes`, async () => {
     await ask('/person?who=starter'); await d.launch(); await d.open('staff/agreement', 5000); await bring('Signature box');
     const at = spot(d.tree(), 'Signature box'); d.swipe(at.x - 60, at.y - 45, at.x - 60, at.y + 45); await sleep(1000); d.swipe(at.x - 100, at.y, at.x + 100, at.y); await sleep(1500); await look(`${n}-signature`);
     const t = d.tree(), now = spot(t, 'Signature box'); if (!now || Math.abs(now.y - at.y) > 3 || !/Signature drawn/.test(words(t))) throw new Error('the page moved or went away under a stroke');
+  }, { twice: true });
+  // the parts that were on the website only (REQ-092), as an Admin
+  await d.step(`${n}: where leads come from`, async () => { await ask('/person?who=owner'); await d.launch(); await d.open('staff/leads', 5000); await press('Dashboard', {}, 4000); await look(`${n}-lead-dashboard`); }, { twice: true });
+  await d.step(`${n}: several posts to approve`, async () => { await d.open('admin/social', 5000); const t = spot(d.tree(), (words(d.tree()).match(/Approve several, \d+ are ready/) ?? [''])[0]); if (!t) throw new Error('no post waits'); d.tapAt(t.x, t.y); await sleep(2500); await press('Select all', {}, 1500); await look(`${n}-approve-several`); }, { twice: true });
+  await d.step(`${n}: an account read only`, async () => {
+    await d.launch(); await d.open(people.support.pages.find((p) => p.startsWith('staff/cardholders/')), 6000); await press('Account actions', {}, 2500); await bring('View account (read only)'); await press('View account (read only)', {}, 6000); await look(`${n}-view-card`);
+    await press('More', { tab: true }, 2500); await look(`${n}-view-more`); await press('Leave', {}, 4000); await look(`${n}-view-left`);
   }, { twice: true });
   await ask('/person?who=cardholder');
   if (kind !== 'iphone') return;
@@ -179,12 +196,12 @@ const walk = (w, shape) => (w === 'by-hand' ? byHand(shape) : w === 'proofs' ? p
 for (const w of who) {
   // no video of the proofs: a Mac that records as well refuses taps
   if (kind !== 'duo') { await d.step(w, () => w === 'proofs' ? walk(w, 'tall') : d.film(`${w}-video`, () => walk(w, 'tall'))); continue; }
-  await d.step(`${w} folded`, async () => { await d.fold('close'); await walk(w, 'folded'); });
+  await d.step(`${w} folded`, async () => { await d.fold('close'); await d.fold('rotate', 'portrait'); await walk(w, 'folded'); });
   await d.step(`${w} opened with the last page up`, async () => { await d.fold('open', '--duration', 1); await look(`${w}-opened-same-page`); await d.fold('close', '--duration', 1); await look(`${w}-folded-again`); });
   if (people[w]) await d.step(`${w}: the first page while the phone folds and opens`, async () => {
     await begin(people[w].tabs[0]); await d.fold('close', '--duration', 1); await look(`${w}-start-folds`); await d.fold('open', '--duration', 1); await look(`${w}-start-opens`);
   });
-  await d.step(`${w} open`, () => d.film(`${w}-video`, async () => { await d.fold('rotate', 'landscape'); await walk(w, 'open'); await d.fold('rotate', 'portrait'); await look(`${w}-turned-same-page`); await d.fold('rotate', 'landscape'); }));
+  await d.step(`${w} open`, () => d.film(`${w}-video`, async () => { await d.fold('open'); await d.fold('rotate', 'landscape'); await walk(w, 'open'); await d.fold('rotate', 'portrait'); await look(`${w}-turned-same-page`); await d.fold('rotate', 'landscape'); }));
 }
 // The card on the Lock Screen and in the Dynamic Island, last because it leaves the phone locked. Apple's simctl cannot put a widget on
 // the Home Screen, so the widget is looked at by hand (docs/apps/native-publish.md, step 4).

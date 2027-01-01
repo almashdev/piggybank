@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState, type ReactNode } from 'react';
+import { isoDay } from '@almash/kit/time';
 import { ActionForm } from '@/components/client';
 import { passkeyAdd, passkeyAsk, passkeyNew, passkeyRemoveAction, passkeySignIn, staffPasskeyAdd, staffPasskeyAsk, staffPasskeyNew, staffPasskeyPass } from '@/server/actions/passkeys';
 
@@ -54,5 +55,5 @@ export function PasskeyAdd({ children }: { children: ReactNode }) {
 }
 export function PasskeyRemove({ keys, children }: { keys: PasskeyRow[]; children: ReactNode }) {
   return (<ActionForm action={passkeyRemoveAction} submit="Remove this passkey" small>
-    <div className="field"><label className="label" htmlFor="pkx">Passkey</label><select className="input" id="pkx" name="id" required>{keys.map((k) => <option key={k.id} value={k.id}>{k.name}, added {k.created_at.slice(0, 10)}</option>)}</select></div>{children}</ActionForm>);
+    <div className="field"><label className="label" htmlFor="pkx">Passkey</label><select className="input" id="pkx" name="id" required>{keys.map((k) => <option key={k.id} value={k.id}>{k.name}, added {isoDay(k.created_at)}</option>)}</select></div>{children}</ActionForm>);
 }

@@ -34,14 +34,14 @@ export function SignaturePad({ onChange }: { onChange: (dataUrl: string | null) 
   return (
     <View style={{ gap: space.s }}>
       <Text style={{ color: c.text2, fontSize: type.small, fontWeight: '600' }}>Draw your signature</Text>
-      <View ref={box} accessible accessibilityLabel="Signature box. Draw with your finger." onLayout={(e: LayoutChangeEvent) => { size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }; }} {...pan.panHandlers}
+      <View ref={box} accessible accessibilityLabel={`Signature box. ${strokes.length ? 'Signature drawn.' : 'Draw with your finger.'}`} onLayout={(e: LayoutChangeEvent) => { size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }; }} {...pan.panHandlers}
         style={{ height: 144, backgroundColor: '#FFFFFF', borderRadius: radius.inner, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>
         {strokes.map((st, i) => st.map((p, j) => {
           const a = st[j - 1] ?? p, len = Math.hypot(p.x - a.x, p.y - a.y), ang = Math.atan2(p.y - a.y, p.x - a.x);
           return <View key={`${i}-${j}`} pointerEvents="none" style={{ position: 'absolute', left: (p.x + a.x) / 2 - len / 2 - 1.5, top: (p.y + a.y) / 2 - 1.5, width: len + 3, height: 3, borderRadius: 1.5, backgroundColor: '#111111', transform: [{ rotate: `${ang}rad` }] }} />;
         }))}
       </View>
-      <Pressy onPress={clear} label="Draw again"><Text style={{ color: c.ink, fontSize: type.small, fontWeight: '600' }}>{strokes.length ? 'Signature drawn. Draw again' : 'Sign in the box above.'}</Text></Pressy>
+      <Pressy onPress={clear} label={strokes.length ? 'Signature drawn. Draw again' : 'Sign in the box above'}><Text style={{ color: c.ink, fontSize: type.small, fontWeight: '600' }}>{strokes.length ? 'Signature drawn. Draw again' : 'Sign in the box above.'}</Text></Pressy>
     </View>
   );
 }

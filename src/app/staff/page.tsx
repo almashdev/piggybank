@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Badge, Do, Head, Tiles, waited, when } from '@/features/portal/ui';
+import { dueToronto } from '@/lib/dates';
 import { read, requireStaff } from '@/lib/server/session';
 import { settled } from '@/lib/settle';
 
@@ -22,7 +23,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       <span className="work__kind">{KIND[x.kind] ?? x.kind}{x.late && <Badge status="late" />}{x.hot && <Badge status="hot" />}</span>
       <span className="work__who"><Link href={x.href}>{x.kind === 'todo' ? x.line : x.who}</Link></span>
       <span className="work__line" data-layout-ok>{x.kind === 'todo' ? '' : x.line}</span>
-      <span className="work__when" title={when(x.since)}>{x.due ? (x.late ? `due ${when(x.due)}` : `due ${when(x.due)}, waiting ${waited(x.since)}`) : `waiting ${waited(x.since)}`}</span>
+      <span className="work__when" title={when(x.since)}>{x.due ? (x.late ? `due ${dueToronto(x.due)}` : `due ${dueToronto(x.due)}, waiting ${waited(x.since)}`) : `waiting ${waited(x.since)}`}</span>
       <span className="work__do">{x.action === 'Claim' ? <Do name="lead_claim" path="/staff" set={{ id: x.ref }} submit="Claim" done="Yours." /> : x.action === 'Done' ? <><span data-done><Do name="todo_done" path="/staff" set={{ id: x.ref }} submit="Done" done="Done." /></span>{x.href !== '/staff/todos' && <Link className="btn btn--sm" href={x.href}>Open</Link>}</>
         : <Link className="btn btn--sm btn--primary" href={x.href}>{x.action}</Link>}</span></li>)}</ol>}
     {(w.value?.total ?? 0) > all.length && <p className="hint">Showing the first {all.length} of {w.value!.total}.</p>}

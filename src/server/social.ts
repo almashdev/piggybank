@@ -1,4 +1,5 @@
 import 'server-only';
+import { isoDay } from '@almash/kit/time';
 import { call } from '@/lib/db/repo';
 import { env } from '@/lib/server/env';
 import { open, seal } from '@/lib/crypto/enc';
@@ -57,7 +58,7 @@ export async function pullMetrics(): Promise<number> {
   for (const v of due) {
     const a = await client(v.channel);
     if (!a) continue;
-    try { await call('social_metrics_put', { p_id: v.id, p: { ...(await a.metrics(v.post_id)), day: new Date().toISOString().slice(0, 10) } }); n += 1; } catch { /* the next night tries again */ }
+    try { await call('social_metrics_put', { p_id: v.id, p: { ...(await a.metrics(v.post_id)), day: isoDay() } }); n += 1; } catch { /* the next night tries again */ }
   }
   return n;
 }

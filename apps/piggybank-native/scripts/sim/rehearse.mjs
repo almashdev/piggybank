@@ -14,12 +14,12 @@ const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? nu
 const { chromium } = createRequire(join(import.meta.dirname, '../../../../'))('playwright');
 const kind = arg('kind') ?? 'iphone', dist = arg('dist'), DEVICE = { iphone: 'iPhone-18-Pro', ipad: 'iPad-Pro-13-inch-M5', duo: 'iPhone-Duo' }[kind];
 // width, height, and the edges the phone keeps: top, right, bottom, left
-const SHAPES = { iphone: [402, 874, 62, 0, 34, 0], ipad: [1032, 1376, 24, 0, 20, 0], folded: [466, 678, 0, 84, 34, 0], wide: [951, 669, 0, 84, 34, 0], tall: [669, 951, 82, 0, 34, 0] };
+const SHAPES = { iphone: [402, 874, 62, 0, 34, 0], ipad: [1032, 1376, 24, 0, 20, 0], folded: [466, 678, 0, 84, 34, 0], wide: [951, 669, 0, 84, 34, 0], tall: [669, 951, 82, 0, 34, 0], side: [678, 466, 0, 84, 21, 0] };
 const exe = process.env.PB_CHROMIUM, b = await chromium.launch({ ...(exe ? { executablePath: exe } : {}), args: ['--no-sandbox', '--disable-web-security'] });
 const cx = await b.newContext({ hasTouch: true, colorScheme: 'dark', reducedMotion: 'reduce' }), page = await cx.newPage(), cdp = await cx.newCDPSession(page);
 page.on('filechooser', (f) => f.setFiles(join(import.meta.dirname, '../../assets/icon.png')));
 await page.route((u) => u.hostname !== '127.0.0.1', (r) => r.abort());   // nothing leaves this machine
-let turned = false, open = false;
+let turned = true, open = false;   // upright, as the phone starts
 async function shape(name) { const [width, height, top, right, bottom, left] = SHAPES[name]; await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, right, bottom, left } }); await page.setViewportSize({ width, height }); }
 await shape(kind === 'duo' ? 'folded' : kind);
 
@@ -37,10 +37,11 @@ const tree = () => page.evaluate(() => {
   }
   return JSON.stringify([{ type: 'Application', AXLabel: 'PiggyBank', frame: { x: 0, y: 0, width: innerWidth, height: innerHeight }, children: out }]);
 });
-const num = (a, n) => Number(a[a.indexOf(n) + 1]), tap = (x, y) => page.touchscreen.tap(x, y);
+const num = (a, n) => Number(a[a.indexOf(n) + 1]), keys = (y) => y > page.viewportSize().height - 260 && page.evaluate(() => /INPUT|TEXTAREA/.test(document.activeElement?.tagName));   // the phone's keyboard lies there while somebody types
+const tap = async (x, y) => ((await keys(y)) ? page.keyboard.type('h') : page.touchscreen.tap(x, y));
 async function drag(x1, y1, x2, y2) { const t = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }); await t('touchStart', x1, y1); for (let i = 1; i <= 12; i++) { await t('touchMove', x1 + ((x2 - x1) * i) / 12, y1 + ((y2 - y1) * i) / 12); await page.waitForTimeout(16); } await t('touchEnd'); }
 async function answer([cmd, ...a]) {
-  if (cmd === 'sysctl') return '{ 1.0 }';
+  if (cmd === 'sysctl') return '{ 1.0 }'; if (cmd === 'plutil') return '';
   if (cmd === 'sips') return `  pixelWidth: ${page.viewportSize().width}\n  pixelHeight: ${page.viewportSize().height}\n`;
   if (cmd === 'axe') {
     if (a[0] === 'describe-ui') return tree();
@@ -55,7 +56,7 @@ async function answer([cmd, ...a]) {
     if (what === 'screenshot') return void await page.screenshot({ path: p[0] });
     if (what === 'tap') return void await tap(...p.map(Number)); if (what === 'swipe') return void await drag(...p.map(Number));
     if (what === 'close') open = false; else if (what === 'open') open = true; else if (what === 'rotate') turned = p[0] === 'portrait';
-    return void await shape(!open ? 'folded' : turned ? 'tall' : 'wide');
+    return void await shape(!open ? (turned ? 'folded' : 'side') : turned ? 'tall' : 'wide');
   }
   if (cmd === 'xcrun') {
     const [, what, ...p] = a;
@@ -64,7 +65,7 @@ async function answer([cmd, ...a]) {
     if (what === 'openurl') return void await page.evaluate((u) => globalThis.__tap(u), p[1].replace('piggybank://', '/'));
     if (what === 'io' && p[1] === 'screenshot') return void await page.screenshot({ path: p[2] });
     if (what === 'spawn' && p[1] === 'launchctl') return 'UIKitApplication:cards.piggybank.app';
-    if (['boot', 'bootstatus', 'install', 'spawn', 'status_bar', 'ui', 'terminate', 'addmedia'].includes(what)) return '';
+    if (['boot', 'shutdown', 'bootstatus', 'install', 'spawn', 'status_bar', 'ui', 'terminate', 'addmedia'].includes(what)) return '';
   }
   throw new Error(`no stand-in for ${cmd} ${a.join(' ')}`);
 }
@@ -72,7 +73,7 @@ const tools = createServer(async (q, r) => { let t = ''; for await (const c of q
 await new Promise((ok) => tools.listen(0, '127.0.0.1', ok));
 
 const bin = mkdtempSync(join(tmpdir(), 'rehearse-'));
-for (const n of ['xcrun', 'axe', 'sips', 'sysctl', 'python3']) {
+for (const n of ['xcrun', 'axe', 'sips', 'sysctl', 'python3', 'plutil']) {
   writeFileSync(join(bin, n), `#!${process.execPath}
 const a = process.argv.slice(2);
 if (a[3] === 'recordVideo') { process.on('SIGINT', () => { require('fs').writeFileSync(a.at(-1), 'rehearsal'); process.exit(0); }); setInterval(() => {}, 1000); }

@@ -115,3 +115,6 @@ test('the states, the kinds of notices and the colours of the kinds of shop are 
   for (const f of [site.cardWord, app.cardWord]) { assert.equal(f('pending_ship', 'ordered'), 'Being made and sent'); assert.equal(f('pending_ship', 'shipped'), 'On its way'); assert.equal(f('active', 'delivered'), 'Active'); }
   for (const n of [0, 1, 5, 6, 9]) { const c = Array.from({ length: n }, (_, i) => ({ category: `Kind ${i}`, cents: 100 * (n - i), previous_cents: 10 })); assert.deepEqual(kinds(c), ring(c)); }
 });
+test('on the last evening of a month in Toronto the newest statement is that month', () => {
+  assert.deepEqual(MONTHS(3, new Date('2027-02-01T02:00:00Z')), ['2027-01', '2026-12', '2026-11']);
+});

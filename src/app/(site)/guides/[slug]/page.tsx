@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { isoDay } from '@almash/kit/time';
 import { render } from '@almash/kit/src/guides/markdown.ts';
 import { article } from '@almash/kit/src/seo/jsonld.ts';
 import { Shell, TelegramButton } from '@/components/site';
@@ -26,7 +27,7 @@ export default async function Page({ params }: P) {
       <article className="wrap narrow page">
         <h1>{g.title}</h1>
         <p className="lead">{g.description}</p>
-        <p className="hint">{minutesToRead(g.body_md)} min read. Written <time dateTime={g.published_at}>{longDate(g.published_at)}</time>{g.updated_at.slice(0, 10) !== g.published_at.slice(0, 10) && <>, updated <time dateTime={g.updated_at}>{longDate(g.updated_at)}</time></>}</p>
+        <p className="hint">{minutesToRead(g.body_md)} min read. Written <time dateTime={g.published_at}>{longDate(g.published_at)}</time>{isoDay(g.updated_at) !== isoDay(g.published_at) && <>, updated <time dateTime={g.updated_at}>{longDate(g.updated_at)}</time></>}</p>
         {body ? <div className="gdx" dangerouslySetInnerHTML={{ __html: body.html }} /> : <p>This guide is loading slowly. Try again in a minute, or ask in the bot.</p>}
         <TelegramButton from={path} label="Ask a person in the bot" />
         <h2>Read next</h2><ul className="more">{more.map((x) => <li key={x.slug}><Link href={`/guides/${x.slug}`}>{x.title}</Link></li>)}</ul>

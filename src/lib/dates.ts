@@ -14,6 +14,8 @@ function parts(iso: string | number | Date): Parts | null {
 type In = string | number | Date | null | undefined;
 /** "Nov 14, 10:05", Toronto time */
 export const whenToronto = (iso: In): string => { const p = iso == null || iso === '' ? null : parts(iso); return p ? `${SHORT[p.m - 1]} ${p.d}, ${p.h}:${p.min}` : ''; };
+/** When a task is due. Midnight is the end of the day before, and that day is what was chosen: "Dec 24", not "Dec 25, 00:00". */
+export const dueToronto = (iso: In): string => { const w = whenToronto(iso); return w.endsWith(', 00:00') ? whenToronto(new Date(iso!).getTime() - 3_600_000).split(',')[0]! : w; };
 /** "November 14, 2026" */
 export const longDate = (iso: In): string => { const p = iso == null || iso === '' ? null : parts(iso); return p ? `${MONTHS[p.m - 1]} ${p.d}, ${p.y}` : ''; };
 /** "14/11/2026", for a file or a narrow table */

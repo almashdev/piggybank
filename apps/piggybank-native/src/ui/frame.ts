@@ -7,12 +7,14 @@ export type Frame = {
   tabs: 'bar' | 'rail' | 'side';
   /** How wide the tabs at the left are (0 with a bar), without the edge the phone keeps free. */
   nav: number;
-  /** What is left for pages, side by side. */
+  /** What is left for pages, side by side, without the edges the phone keeps free. */
   room: number;
   /** Two halves: a list and what was chosen in it. */
   two: boolean;
   /** How wide the left half is. */
   list: number;
+  /** How wide the part at the right of it is, with the edge the phone keeps free at the window's side: it reaches to that side. */
+  side: number;
   /** The middle of the window may be a fold: dialogs stand in the right half, so no button lies in it. */
   half: boolean;
 };
@@ -22,7 +24,7 @@ export function frameOf(width: number, height: number, e: Edges): Frame {
   const low = height < 500 && free >= 560;   // a phone on its side: a bar at the bottom would take a fifth of the page
   const tabs = free >= 1180 && !low ? 'side' : free >= WIDE || low ? 'rail' : 'bar';
   const nav = tabs === 'side' ? SIDE : tabs === 'rail' ? RAIL : 0;
-  const room = free - nav, two = room >= 740;
+  const room = free - nav, two = room >= 740, list = Math.min(400, Math.round(room / 2));
   // on an open iPhone Duo the two halves meet in the middle of the window, which is where it folds
-  return { tabs, nav, room, two, list: Math.min(400, Math.round(room / 2)), half: two && width > height && free < 1100 };
+  return { tabs, nav, room, two, list, side: room - list + e.right, half: two && width > height && free < 1100 };
 }

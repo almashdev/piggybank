@@ -4,6 +4,7 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { innerScreen } from './screen.mjs';
 
@@ -28,7 +29,7 @@ function find(kind) {
 }
 
 /** Starts the Simulator with the app on it. `finish` writes result.json and ends the run: red when anything went wrong. */
-export async function start({ kind, app, out }) {
+export async function start({ kind, app, out, hand = false }) {
   mkdirSync(out, { recursive: true });
   const id = find(kind), result = { kind, pictures: [], faults: [], notes: [] };
   const say = (m) => console.log(`${new Date().toISOString().slice(11, 19)} ${m}`);
@@ -131,6 +132,13 @@ export async function start({ kind, app, out }) {
   say(`device ${id}`);
   spawnSync('defaults', ['write', 'com.apple.iphonesimulator', 'ConnectHardwareKeyboard', '-bool', 'false']);
   boot();
+  // somebody types a password: without this the phone's own "Save Password?" stands over the page, and no reader of the screen sees it
+  if (hand) {
+    sim('shutdown', id);
+    const at = join(homedir(), 'Library/Developer/CoreSimulator/Devices', id, 'data/Containers/Shared/SystemGroup/systemgroup.com.apple.configurationprofiles/Library/ConfigurationProfiles');
+    for (const f of ['UserSettings.plist', 'EffectiveUserSettings.plist', 'PublicInfo/PublicEffectiveUserSettings.plist']) { const r = spawnSync('plutil', ['-replace', 'restrictedBool.allowPasswordAutoFill.value', '-bool', 'NO', join(at, f)], { encoding: 'utf8' }); if (r.status) d.note(`the phone may ask to save a password: ${(r.stdout || r.stderr || '').trim().slice(0, 160)}`); }
+    boot();
+  }
   // a Simulator's first start keeps a small Mac busy for minutes, and an app opened then looks stuck
   for (let i = 0; i < 40 && Number(sh('sysctl', ['-n', 'vm.loadavg']).match(/[\d.]+/)[0]) > 20; i++) await sleep(15_000);
   sim('install', id, app);
