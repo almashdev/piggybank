@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useState, type ReactNode } from 'react';
 import { Badge, Button, H2, P, Said } from '../../ui/ui';
 import { door } from '../../session';
@@ -57,7 +58,7 @@ function Campaign({ c, admin, reach, save, reload }: { c: C; admin: boolean; rea
         {admin ? <Tap {...set} title="Discard" set={{ id: c.id, to: 'cancelled' }} done="Discarded." confirm="The draft is thrown away." /> : c.status === 'draft' ? <P quiet>An Admin approves and schedules it.</P> : null}
       </> : <>
         <P quiet>{c.heading}</P><P quiet>{c.body}</P>
-        <P quiet>{`${c.queued} ${c.queued === 1 ? 'email' : 'emails'} queued. Started ${when(c.started_at) || 'not yet'}${c.finished_at ? `, finished ${when(c.finished_at)}` : ''}.`}</P>
+        <P quiet>{`${c.queued} ${c.queued === 1 ? 'email' : 'emails'} queued. Started ${when(c.started_at) || 'not yet'}${c.finished_at ? `, finished ${stop(when(c.finished_at))}` : '.'}`}</P>
         {admin && c.status === 'sending' ? <Tap {...set} title="Stop sending" set={{ id: c.id, to: 'cancelled' }} done="Stopped." confirm="People who have not got it yet will not get it." /> : null}</>}
     </Section>
   );

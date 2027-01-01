@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useState } from 'react';
 import { Bullet, Button, Card, Field, H2, Note, P } from '../../ui/ui';
 import { acct } from '../../account-api';
@@ -17,7 +18,7 @@ function Body({ d, reload }: { d: DeleteState; reload: () => Promise<void> }) {
   const { busy, run, note } = useRun(async () => { setWord(''); await reload(); });
   const inWay = d.blockers.length ? <Section title={d.due_at ? 'Settle this before the day' : 'Settle this first'}>{d.blockers.map((b) => <Bullet key={b}>{b}</Bullet>)}<Hint>You can ask now. Nothing is erased while one of these is open.</Hint><Button title="Ask support" kind="quiet" onPress={() => nav.push('Support')} /></Section> : null;
   if (d.due_at) return <>
-    <Note kind="warn">{`Your account will be deleted on ${at(d.due_at)}. Until then everything works as before, and you can stop it.`}</Note>
+    <Note kind="warn">{`Your account will be deleted on ${stop(at(d.due_at))} Until then everything works as before, and you can stop it.`}</Note>
     <Button title="Stop the deletion" busy={busy} onPress={() => run(() => acct.deleteCancel())} />{note}{inWay}</>;
   return (
     <>

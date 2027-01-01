@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { Fragment, useState } from 'react';
 import { Button, H1, H2, Note, P, Row } from '../../ui/ui';
 import { door } from '../../session';
@@ -49,7 +50,7 @@ export function StaffCardholdersItem({ id, tab: first, from }: { id: string; tab
           <H1>{holderName({ email: c.email, telegram: h?.telegram, erased_at: c.erased_at })}</H1>
           <P quiet>{`${c.erased_at ? 'Deleted' : label(c.status)}${h && !c.erased_at ? ` · ${label(h.tier)}` : ''}${c.person_only ? ' · only a person writes' : ''} · joined ${when(c.created_at)} · last sign-in ${when(c.last_sign_in_at) || 'never'} · terms ${c.terms_accepted ?? 'not accepted'}`}</P>
           {d.lead_id ? <Button title="Open their lead" kind="quiet" onPress={() => go(`/staff/leads/${d.lead_id}`)} /> : null}
-          {c.erased_at ? <Note kind="ok">{`This account was deleted on ${when(c.erased_at)}. Only its money records are left.`}</Note> : c.delete_due_at ? <Note kind="warn">{`${c.status === 'closed' ? 'Closed.' : `Deletion asked ${when(c.deletion_requested_at)}.`} The cards end and everything personal is erased on ${when(c.delete_due_at)}, by itself.${c.blockers?.length ? ` It waits until this is settled: ${c.blockers.join(' ')}` : ' Nothing is in the way.'}`}</Note> : null}
+          {c.erased_at ? <Note kind="ok">{`This account was deleted on ${stop(when(c.erased_at))} Only its money records are left.`}</Note> : c.delete_due_at ? <Note kind="warn">{`${c.status === 'closed' ? 'Closed.' : `Deletion asked ${stop(when(c.deletion_requested_at))}`} The cards end and everything personal is erased on ${when(c.delete_due_at)}, by itself.${c.blockers?.length ? ` It waits until this is settled: ${c.blockers.join(' ')}` : ' Nothing is in the way.'}`}</Note> : null}
           <Tabs name="Sections" value={tab} options={TABS} onChange={setTab} />
           {!h && ['', 'money', 'cards', 'cases'].includes(tab) ? <P quiet>No card account to show yet.</P> : null}
           {tab === '' ? <>

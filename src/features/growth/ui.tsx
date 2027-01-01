@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from 'next/link';
 import { Cards, Do, Head, Rows, Table, Tabs, Tiles, when } from '@/features/portal/ui';
 import { label } from '@/features/card/format';
@@ -69,7 +70,7 @@ async function Links({ status }: { status: string }) {
     {!d.rows.length && <p className="empty">{st === 'all' ? 'No sites yet. Add the first directory, article or listing above.' : 'No sites with this status.'}</p>}
     <Cards id="growth-links">{d.rows.map((l) => <section className="panel" key={l.id}><h2>{l.site} {b(LT[l.status] ?? 'off', LS.find(([v]) => v === l.status)?.[1] ?? l.status)}</h2>
       <ul className="facts-line"><li>{label(l.kind)}</li><li>Owner: <b>{l.owner ?? 'nobody yet'}</b></li><li>Cost: <b>{l.cost_cents ? money(l.cost_cents, l.currency) : 'free'}</b></li>{l.address && <li><Ext href={l.address}>Where to ask</Ext></li>}{l.live_url && <li><Ext href={l.live_url}>Page with our link</Ext></li>}</ul>
-      {l.live_url && <p className="row">{l.check_state ? b(CT[l.check_state]?.[0] ?? 'off', CT[l.check_state]?.[1] ?? l.check_state) : b('queued', 'Check waiting')}<span className="hint">{l.checked_at ? `${l.check_note ?? ''} Checked ${when(l.checked_at)}.` : 'The first check runs within the hour.'}</span></p>}
+      {l.live_url && <p className="row">{l.check_state ? b(CT[l.check_state]?.[0] ?? 'off', CT[l.check_state]?.[1] ?? l.check_state) : b('queued', 'Check waiting')}<span className="hint">{l.checked_at ? `${l.check_note ?? ''} Checked ${stop(when(l.checked_at))}` : 'The first check runs within the hour.'}</span></p>}
       {l.notes && <p>{l.notes}</p>}
       <div className="row">{l.live_url && <Do name="growth_link_recheck" path={path} set={{ id: l.id }} submit="Check again" done="It is checked within the hour." />}</div>
       <details><summary>Edit</summary><Do name="growth_link_save" path={path} set={{ id: l.id }} submit="Save" done="Saved." inline={false}><LinkFields l={l} staff={d.staff} /></Do></details></section>)}</Cards>

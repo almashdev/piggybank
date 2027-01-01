@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { DateField, PickField } from '../../ui/pickers';
@@ -98,7 +99,7 @@ function Request({ r, d, purse, reload }: { r: Req; d: Concierge; purse: Purse; 
         {r.promo_code ? <Note kind="ok">{`Code ${r.promo_code} is on this request.`}</Note> : <><Field label="Promo code" value={code} onChangeText={setCode} autoCapitalize="characters" maxLength={20} /><Button title="Add code" kind="quiet" busy={x.busy} onPress={() => act({ action: 'promo', code })} /></>}</> : null}
       {r.status === 'quoted' ? <>
         <Text style={{ color: c.text, fontSize: size.display, fontWeight: '800' }}>{`${Number(r.amount).toFixed(2)} ${r.token}`}</Text>
-        <Hint>{`This price is held until ${at(r.expires_at)}.`}</Hint>
+        <Hint>{`This price is held until ${stop(at(r.expires_at))}`}</Hint>
         {r.confirmations !== null ? <Note kind="ok">{`We see your transfer: ${r.confirmations} confirmations so far.`}</Note> : stable ? <Acts><Pay r={r} purse={purse} reload={reload} /></Acts> : null}
         {!ro && stable && !crypto ? <Button title="Pay in crypto instead" kind="quiet" onPress={() => setCrypto(true)} /> : null}
         {crypto ? <><Kv rows={[

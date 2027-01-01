@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/client';
@@ -39,7 +40,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
       {r.status === 'quoted' && <>
         <p className="big-n">{`${Number(r.amount).toFixed(2)} ${r.token}`}</p>
         {r.price && (Number(r.discount) > 0 || r.tax_label) && <p className="muted">Price {Number(r.price).toFixed(2)}{Number(r.discount) > 0 && `, discount ${r.promo_code ?? ''} -${Number(r.discount).toFixed(2)}`}{r.tax_label && `, ${r.tax_label} ${Number(r.tax_rate)}%${r.tax_included ? ' (included)' : ''} ${Number(r.tax_amount).toFixed(2)}`}</p>}
-        <p>This price is held until {at(r.expires_at)}.</p>
+        <p>This price is held until {stop(at(r.expires_at))}</p>
         {r.confirmations !== null && <p className="ok-note">We see your transfer: {r.confirmations} confirmations so far.</p>}
         {!ro && r.confirmations === null && STABLE.includes(r.token ?? '') && <ConciergePay id={r.id} totalCents={Math.round(Number(r.amount) * 100)} balance={home.balance_cents} points={pts.hold ? 0 : pts.available} min={pts.min} pointCents={pts.point_cents} x={pts.concierge_x} />}
         <div style={{ marginTop: 16 }}><Fold title="Pay in crypto instead" open={!STABLE.includes(r.token ?? '')}><dl className="kv" translate="no">

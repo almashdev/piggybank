@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, Do, Head, when } from '@/features/portal/ui';
@@ -26,8 +27,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     <Head title={name} purpose="One cardholder: the account at a glance, then money, cards, cases and notes." topics={['support', 'cases']}>
       <p className="tags"><Badge status={c.erased_at ? 'deleted' : c.status} />{h && !c.erased_at && <Badge status={h.tier} />}{c.person_only && <Badge status="only a person writes" />}</p>
       <p className="hint">Joined {when(c.created_at)} · last sign-in {when(c.last_sign_in_at) || 'never'} · terms {c.terms_accepted ?? 'not accepted'}{d.lead_id ? <> · <Link href={`/staff/leads/${d.lead_id}`}>their lead</Link></> : null}</p>
-      {c.erased_at && <p className="ok-note">This account was deleted on {when(c.erased_at)}. Only its money records are left.</p>}
-      {c.delete_due_at && !c.erased_at && <div className="alert" role="status"><p>{c.status === 'closed' ? 'Closed.' : `Deletion asked ${when(c.deletion_requested_at)}.`} The cards end and everything personal is erased on {when(c.delete_due_at)}, by itself.</p>
+      {c.erased_at && <p className="ok-note">This account was deleted on {stop(when(c.erased_at))} Only its money records are left.</p>}
+      {c.delete_due_at && !c.erased_at && <div className="alert" role="status"><p>{c.status === 'closed' ? 'Closed.' : `Deletion asked ${stop(when(c.deletion_requested_at))}`} The cards end and everything personal is erased on {when(c.delete_due_at)}, by itself.</p>
         {c.blockers?.length ? <><p>It waits until this is settled:</p><ul>{c.blockers.map((b) => <li key={b}>{b}</li>)}</ul></> : <p>Nothing is in the way.</p>}</div>}</Head>
     <nav className="tabs" aria-label="Sections">{TABS.map(([k, l]) => <Link key={k} href={k ? `${path}?tab=${k}` : path} aria-current={k === tab ? 'page' : undefined}>{l}</Link>)}</nav>
     {!h && ['', 'money', 'cards', 'cases'].includes(tab) && <p className="hint">No card account to show yet.</p>}

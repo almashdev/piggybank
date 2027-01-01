@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { P } from '../../ui/ui';
 import { adminApi } from '../../admin-api';
 import { when, type FieldDef } from '../../admin-form';
@@ -16,7 +17,7 @@ const fields = (g: G): FieldDef[] => [
 export function AdminTelegram() {
   return <Page load={() => rd<{ groups: G[]; profile_at: string | null; linked: boolean }>('tg_groups')} blocks={(d, reload) => [
     { id: 'bot', node: <Section title="The bot in Telegram" hint="This writes the commands, the description, the My account button beside the message box and the address for updates to Telegram. A deploy that changes them does it by itself within 15 minutes.">
-      <P quiet>{d.profile_at ? `Last set ${when(d.profile_at)}.` : 'Not set yet.'}</P>
+      <P quiet>{d.profile_at ? `Last set ${stop(when(d.profile_at))}` : 'Not set yet.'}</P>
       <Act title="Set it now" kind="primary" call={() => adminApi.post('/admin/telegram/setup', {})} done="Done. The commands, the description, the My account button and the address for updates are set." onDone={reload} /></Section> },
     { id: 'groups', node: <Section title="Groups" hint="Add the bot to a Telegram group and it can greet new members and hold back links and floods. Messages in a group are never stored.">
       <P>{`It stays only in groups where an Admin of this team with a connected Telegram account added it${d.linked ? '.' : ', and yours is not connected yet.'} Make it a group admin with the rights to delete messages and restrict members.`}</P>
