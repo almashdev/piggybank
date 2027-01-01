@@ -10,6 +10,7 @@ import '@almash/kit/site-menu/site-menu.css';
 import '@almash/kit/data-checks/data-checks.css';
 import { ButtonMotion } from '@almash/kit/src/ui/button-motion.tsx';
 import { SelectSearch } from '@almash/kit/select';
+import { Amounts } from '@/components/amounts';
 import { ORIGIN } from '@/lib/site';
 import { DomGuard } from '@/lib/client-error/DomGuard';
 import { searchVerification } from '@almash/kit/src/seo/verification.ts';
@@ -18,5 +19,5 @@ export const metadata: Metadata = { metadataBase: new URL(ORIGIN), verification:
 export const viewport: Viewport = { themeColor: '#0b0b10', width: 'device-width', initialScale: 1 };
 
 export default function Root({ children }: { children: React.ReactNode }) {
-  return (<html lang="en"><head><DomGuard /></head><body>{children}<StaleBuildListener /><ButtonMotion /><SelectSearch /></body></html>);
+  return (<html lang="en"><head><DomGuard /></head><body>{children}<StaleBuildListener /><Amounts /><ButtonMotion /><SelectSearch /></body></html>);
 }

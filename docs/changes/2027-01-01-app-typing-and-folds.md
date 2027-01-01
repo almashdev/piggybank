@@ -12,6 +12,8 @@ iPhone and the iPad the keyboard leaves every field in sight, and a photo picked
   1,250, and the app's top-up read a pasted "1,250" as 1.25. Site and app use one rule now (`shared/sums.ts`): 12,50 is 12.50, $1,250 is
   1250 and 0,005 is 0.005. In the app the box keeps what was typed and the page
   gets the number with a point, so 1,250 typed by hand stays 1250 (kit 0.121.21).
+- **Website forms, amounts:** a phone with only a comma key could not enter 12.50 at all, because the form asked for a point. When a person
+  leaves the field or sends the form, the comma is put right first, on every page (`src/components/amounts.tsx`).
 - **App, no signal:** a saved public page said "6:03 p.m." where every other page says "18:03". One way now, with a test.
 - **App, Admin:** the title "Health and owner steps" was cut off in the bar. The bar says "Health"; the page keeps its full name.
 - **Site, kit 0.121.18:** the chat's first line gives way to a button under it, and Brave's search crawler is welcome.
