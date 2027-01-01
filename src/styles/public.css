@@ -171,6 +171,8 @@
 /* chat and the foot of a phone screen */
 .dock { position: fixed; z-index: 25; right: max(var(--s-4), env(safe-area-inset-right, 0px)); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px)); display: flex; }
 html .site .btn.chat-open { position: static; box-shadow: var(--shadow-float); background: var(--ink-3); border-color: var(--edge-2); } .dock-cta { display: none !important; }
+.dock > [role=status] { position: absolute; inset: 0; pointer-events: none; } .dock .akch-nudge { pointer-events: auto; --surface: var(--ink-3); --line: var(--edge-2); --radius: 12px; --brand: var(--pink); --on-brand: #1a0710; box-shadow: var(--shadow-float); } .dock .akch-nudge .akch-nudge__no { background: transparent; color: var(--text); }
+@media (max-width: 47.99rem) { .dock .akch-nudge { right: var(--gutter); } }
 @media (max-width: 47.99rem) {
   .dock { left: 0; right: 0; bottom: 0; gap: var(--s-2); padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--ink-2); border-top: 1px solid var(--edge-2); visibility: hidden; transform: translateY(100%); transition: transform 220ms var(--ease-in-out), visibility 0s 220ms; }
   .dock.is-on { visibility: visible; transform: none; transition: transform 220ms var(--ease-in-out); }

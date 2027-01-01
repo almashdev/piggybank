@@ -34,9 +34,9 @@ insert into pb.cardholder (id, email, is_test) values (test.id('aa:h'), 'aa-hold
 insert into pb.support_message (cardholder_id, at, direction, body) values (test.id('aa:h'), now() - interval '5 hours', 'in', 'What does a top-up cost?');
 insert into pb.lead (id, name, email, source, form, message, created_at) values (test.id('aa:lead'), 'Fay', 'aa-fay@example.org', 'form', 'contact', 'Can my shop take part?', now() - interval '1 hour');
 
-select test.eq('each conversation gets the fixed text, with no record opened; a contact form gets a To do alone', (select string_agg(x.k || ' ' || pg_temp.end_it(pg_temp.start(x.ref)), ', ' order by x.k) from (values
+select test.eq('each conversation gets the fixed text, with no record opened', (select string_agg(x.k || ' ' || pg_temp.end_it(pg_temp.start(x.ref)), ', ' order by x.k) from (values
   ('chat', 'chat:' || test.id('aa:chat')), ('lead', 'lead:' || test.id('aa:lead')), ('support', 'support:' || test.id('aa:h')), ('tg', 'tg:555077001')) x(k, ref)),
-  'chat handed_back true, lead handed_back false, support handed_back true, tg handed_back true');
+  'chat handed_back true, lead handed_back true, support handed_back true, tg handed_back true');
 select test.eq('it is in Telegram, in the chat and in the account', (select count(*) from pb.tg_message where chat_id = 555077001 and direction = 'out' and body = app._agent_hold_text() and send_status = 'queued') || ':'
   || (select count(*) from pb.chat_message where chat_id = test.id('aa:chat') and sender = 'staff' and body = app._agent_hold_text()) || ':' || (select count(*) from pb.support_message where cardholder_id = test.id('aa:h') and direction = 'out' and body = app._agent_hold_text()), '1:1:1');
 select test.eq('each has one To do', pg_temp.todos(), '1111');

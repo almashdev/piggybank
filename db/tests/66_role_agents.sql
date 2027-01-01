@@ -100,6 +100,7 @@ select test.eq('its Telegram lead is not a second wait', pg_temp.who('lead:' || 
 select test.eq('a social message waits for admin', pg_temp.who('social:' || test.id('ra:soc') || '@%'), 'admin');
 select test.eq('lost money is first in line', (select string_agg(ref, ',') from app._agent_work('support') where priority = 1), 'tg:555065002@' || extract(epoch from (select min(at) from pb.tg_message where chat_id = 555065002))::bigint);
 select test.eq('a person''s answer ends the wait', (select app._cardholder_reply(test.id('staff:ra_sup'), jsonb_build_object('id', test.id('ra:h'), 'body', 'The fee is on the fees page.')) is not null and pg_temp.who('support:' || test.id('ra:h') || '@%') is null), true);
+update pb.support_message set at = now() - interval '12 minutes' where cardholder_id = test.id('ra:h') and direction = 'out';
 insert into pb.support_message (cardholder_id, at, direction, body) values (test.id('ra:h'), now() - interval '11 minutes', 'in', 'And how long does it take?');
 select test.eq('a new question is a new wait', pg_temp.who('support:' || test.id('ra:h') || '@%'), 'support');
 
@@ -174,7 +175,7 @@ select test.eq('an agent that reads a chat does not have it', (select opened_at 
 update pb.chat set opened_at = now() where id = test.id('ra:chat');
 select test.ok('a person opened it: the agent leaves it', pg_temp.tool('support', 'reply_chat', jsonb_build_object('id', test.id('ra:chat'), 'body', 'Open the bot and press Start.'), true) ->> 'message' like 'A colleague has this chat now%');
 select app._chat_reply(test.id('staff:ra_sup'), jsonb_build_object('id', test.id('ra:chat'), 'body', 'Open the bot.'));
-select test.ok('a person was faster: no second answer', pg_temp.tool('support', 'reply_chat', jsonb_build_object('id', test.id('ra:chat'), 'body', 'Open the bot and press Start.'), true) ->> 'message' like 'Somebody already answered%');
+select test.ok('a person was faster: no second answer', pg_temp.tool('support', 'reply_chat', jsonb_build_object('id', test.id('ra:chat'), 'body', 'Open the bot and press Start.'), true) ->> 'message' like 'A person is answering%');
 select test.eq('the chat belongs to the person', (select staff_id from pb.chat where id = test.id('ra:chat')), test.id('staff:ra_sup'));
 select pg_temp.done('support', 'done', 'A person answered first.');
 -- a cardholder message: the record never shows a balance, and the answer carries what the site needs to email it

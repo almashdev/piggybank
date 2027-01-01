@@ -54,8 +54,8 @@ export async function sendTelegramQueue(limit = 20): Promise<number> {
   return out.filter((r) => r.ok).length;
 }
 
-/** The one sales message to a lead: it carries the stop link and the List-Unsubscribe header like marketing mail. */
-const FOLLOW_UP = new Set(['lead_follow_up', 'form_finish']);
+/** Messages to a lead: each carries the stop link and the List-Unsubscribe header like marketing mail. */
+const FOLLOW_UP = new Set(['lead_follow_up', 'form_finish', 'lead_answer']);
 
 async function sendEmailQueue(): Promise<number> {
   const due = await call<Array<{ id: string; code: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; from_address: string | null; from_name: string | null }>>('email_due', { p_limit: 20 });

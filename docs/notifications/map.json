@@ -21,6 +21,7 @@
   "concierge_question_reminder": {"roles": ["cardholder"], "channels": ["email", "inbox", "push", "telegram"], "surfaces": ["alert"], "opens": "/account/concierge"},
   "business_request_answered": {"roles": ["business_admin"], "channels": ["email"], "surfaces": [], "opens": null, "why": "by email to the partner business"},
   "chat_reply": {"roles": ["visitor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "to a visitor with no account; the answer is also in the chat"},
+  "lead_answer": {"roles": ["visitor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "to a lead with no account; who wrote in Telegram gets it there"},
   "lead_follow_up": {"roles": ["visitor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "to a lead with no account"},
   "form_finish": {"roles": ["visitor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "to a lead with no account"},
   "partner_payout_sent": {"roles": ["partner"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a referral partner has no account"},
