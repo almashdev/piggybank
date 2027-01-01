@@ -74,7 +74,8 @@ export function Bubble({ out, body, meta, children }: { out?: boolean; body: str
   );
 }
 
-export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+export function Section({ title, hint, children }: { title: string; hint?: string; children?: ReactNode }) {
+  if (!hint && !children) return <View style={{ marginTop: space.m }}><H2>{title}</H2></View>;   // a heading over the rows below it is no card of its own
   return <Card><H2>{title}</H2>{hint ? <P quiet>{hint}</P> : null}{children}</Card>;
 }
 

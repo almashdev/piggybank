@@ -21,7 +21,7 @@ export const future = (iso: string | null | undefined, now = Date.now()): boolea
 /** Minutes and seconds left until a time, or null once it has passed. */
 export function left(until: string, now = Date.now()): string | null {
   const s = Math.max(0, Math.floor((Date.parse(until) - now) / 1000));
-  return s === 0 ? null : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  return s === 0 ? null : s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 export const pinOk = (p: string) => /^[0-9]{6}$/.test(p);
 /** A share of a goal, 0 to 100. */

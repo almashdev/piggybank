@@ -10,9 +10,9 @@ import { Do, when } from './ui';
 export type Subject = 'cardholder' | 'business';
 export function staffAnswers(issues: readonly DataIssue[], subjectId: string, path: string): Record<string, ReactNode> {
   return Object.fromEntries(issues.filter((i) => i.severity !== 'blocking').map((i) => [i.key, <div className="row" key={i.key}>
-    <Do name="data_check_answer" path={path} set={{ key: i.key, subject_id: subjectId, answer: 'later' }} submit="Remind me later" done="Put off for now." />
     <Do name="data_check_answer" path={path} set={{ key: i.key, subject_id: subjectId, answer: 'correct' }} submit="It is correct" done="Saved.">
       <label className="fl"><span>Why it is correct</span><input className="input" name="reason" required minLength={5} maxLength={300} /></label></Do>
+    <Do name="data_check_answer" path={path} set={{ key: i.key, subject_id: subjectId, answer: 'later' }} submit="Remind me later" done="Put off for now." />
   </div>]));
 }
 /** `may`: false when a reminder went out in the last day, or a business has nobody to remind. */
