@@ -12,7 +12,7 @@ test('money and points read like the site', () => {
 });
 test('a countdown ends at null, a PIN is six digits, a share stays in range', () => {
   const t = Date.parse('2026-12-07T10:00:00Z');
-  assert.equal(left('2026-12-07T10:01:05Z', t), '1:05');
+  assert.equal(left('2026-12-07T10:01:05Z', t), '1:05'); assert.equal(left('2026-12-07T12:59:56Z', t), '2 h 59 min');
   assert.equal(left('2026-12-07T09:59:00Z', t), null);
   assert.ok(future('2026-12-08T00:00:00Z', t));
   assert.ok(pinOk('123456') && !pinOk('12345') && !pinOk('12345a'));
