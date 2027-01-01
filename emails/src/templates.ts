@@ -86,6 +86,12 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     blocks: [{ h: 'Here is our answer' }, ...v(x, 'reply').split(/\n{2,}/).filter(Boolean).map((p) => ({ p })), { p: 'To write back, open the chat again in the same browser. Your messages are still there.' }, { button: { label: 'Open the chat', href: '/#chat' } },
       { p: 'If you did not write to us, ignore this email.' }]
   }),
+  // The answer to a contact form, and up to three short messages when nothing comes back. A reply to this email reaches nobody, so it points to the chat.
+  lead_answer: (x) => ({
+    category: 'transactional', subject: v(x, 'subject', 'Our answer to your question'), preheader: 'A short message from our team.', why: v(x, 'why', 'You get this because you wrote to us on our website.'), unsubscribeUrl: v(x, 'stop_link') || undefined, unsubscribeLabel: 'Stop these emails',
+    blocks: [{ h: v(x, 'subject', 'Our answer to your question') }, ...v(x, 'message').split(/\n{2,}/).filter(Boolean).map((p) => ({ p })), { button: { label: 'Write to us in the chat', href: '/#chat' } },
+      { p: 'Do you use Telegram? Open our bot at piggybank.cards/go/telegram and write there.' }]
+  }),
   // One press of a person in the team, once for each lead.
   lead_follow_up: (x) => ({
     category: 'transactional', subject: 'Still thinking about the card?', preheader: 'One short question from our team.', why: 'You get this because you wrote to PiggyBank. It is sent once.', unsubscribeUrl: v(x, 'stop_link') || undefined, unsubscribeLabel: 'Stop these emails',

@@ -1,4 +1,5 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { BEAT_MS } from '@almash/kit/live-map';
@@ -85,13 +86,15 @@ export function SearchButton({ groups }: { groups: Record<string, string> }) {
   );
 }
 
+// the chat's own first line comes after 45 seconds, so its code comes after the page
+const ChatNudge = dynamic(() => import('./chat-nudge').then((m) => m.PiggyNudge), { ssr: false });
 type Panel = ComponentType<{ greeting: string; path: string; onClose: () => void }>;
 /** The way to the chat: a button in the corner on a computer; on a phone, a bar at the foot with "Get the card" beside it. */
 export function ChatDock({ greeting, path, chat }: { greeting: string; path: string; chat: boolean }) {
-  const router = useRouter(), [Chat, setChat] = useState<Panel | null>(null), [open, setOpen] = useState(false), [docked, setDocked] = useState(path !== '/'), btn = useRef<HTMLButtonElement>(null);
+  const router = useRouter(), [Chat, setChat] = useState<Panel | null>(null), [open, setOpen] = useState(false), [docked, setDocked] = useState(path !== '/'), [said, setSaid] = useState(''), btn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (path !== '/') return;
-    const on = () => setDocked(window.scrollY > 520); on();   // on the home page the bar waits until the first screen's own button has gone
+    const on = () => setDocked(window.scrollY > 520 || window.innerWidth >= 768); on();   // on the home page the bar waits until the first screen's own button has gone
     window.addEventListener('scroll', on, { passive: true }); return () => window.removeEventListener('scroll', on);
   }, [path]);
   useEffect(() => { document.body.classList.toggle('chat-is-open', open); return () => document.body.classList.remove('chat-is-open'); }, [open]);
@@ -100,9 +103,10 @@ export function ChatDock({ greeting, path, chat }: { greeting: string; path: str
   useEffect(() => { if (window.location.hash === '#chat') requestAnimationFrame(() => btn.current?.click()); }, []);
   return (
     <div className={`dock${docked ? ' is-on' : ''}`} data-ak-kind="chat">
+      {chat && docked && <ChatNudge path={path} open={open} onChat={(line) => { setSaid(line); show(); }} />}
       {!open && <a className="btn btn--primary btn--tg dock-cta" href={`/go/telegram?from=${encodeURIComponent(path)}`} rel="nofollow" data-track="telegram_click">Get the card</a>}
-      {chat && !open && <button type="button" ref={btn} className="btn chat-open" onClick={show} aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 4.5h14v9H9.5L6 16.5v-3H3z" /></svg><span>Chat with us</span></button>}
-      {open && Chat && <Chat greeting={greeting} path={path} onClose={() => { setOpen(false); requestAnimationFrame(() => btn.current?.focus()); }} />}
+      {chat && !open && <button type="button" ref={btn} data-ak-launch className="btn chat-open" onClick={show} aria-haspopup="dialog"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 4.5h14v9H9.5L6 16.5v-3H3z" /></svg><span>Chat with us</span></button>}
+      {open && Chat && <Chat greeting={said || greeting} path={path} onClose={() => { setOpen(false); requestAnimationFrame(() => btn.current?.focus()); }} />}
     </div>
   );
 }
