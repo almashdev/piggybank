@@ -27,7 +27,7 @@ export default async function Page() {
   const [c, meets] = await Promise.all([read<C>('admin', 'careers'), read<I[]>('admin', 'interviews')]), next = meets.filter((i) => i.status === 'planned'), past = meets.filter((i) => i.status !== 'planned');
   return (<>
     <Head title="Careers" purpose="Roles on the careers page and in the careers feed, and the applications." more="Pay is never written in a posting: tell applicants directly." topics={['todos']} >
-      <p className="hint">Feed for the central careers page: /careers/feed.json. The central careers page reads it.</p></Head>
+      <p className="hint">Open roles also show on the Almash careers page.</p></Head>
     <h2 className="h-sm">Interviews</h2>
     {next.length === 0 && <p className="empty">No interview is planned. Invite someone from the applications below.</p>}
     {next.map((i) => <section className="panel" key={i.id}><h2>{i.name}</h2><p className="tags"><Badge status={i.title} /><span>{at(i.starts_at)}, Toronto time, {i.minutes} minutes</span></p><p>{/^https:\/\/\S+$/.test(i.place) ? <a href={i.place} target="_blank" rel="noopener noreferrer">{i.place}</a> : i.place}</p>
