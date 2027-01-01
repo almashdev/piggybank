@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Shell, TelegramButton } from '@/components/site';
 import { meta } from '@/features/site/content';
 import { reviews as reviewsLd } from '@almash/kit/src/seo/jsonld.ts';
+import { isoDay } from '@almash/kit/time';
 import { longDate } from '@/lib/dates';
 import { reviewsPublic } from '@/server/seo';
 
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const stars = (n: number) => `${'★'.repeat(n)}${'☆'.repeat(5 - n)}`;
 export default async function Page() {
   const r = await reviewsPublic(5_000);
-  const ld = reviewsLd(r.items.map((x) => ({ rating: x.rating, body: x.body, date: x.at, name: 'PiggyBank cardholder' })));
+  const ld = reviewsLd(r.items.map((x) => ({ rating: x.rating, body: x.body, date: isoDay(x.at), name: 'PiggyBank cardholder' })));
   return (
     <Shell path={path} trail={[['Home', '/'], ['Reviews']]} ld={ld ? [{ '@type': 'Product', name: 'PiggyBank concierge', aggregateRating: ld.aggregateRating, review: ld.review }] : []}>
       <div className="wrap narrow page">

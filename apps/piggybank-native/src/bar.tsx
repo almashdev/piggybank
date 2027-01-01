@@ -17,7 +17,7 @@ export const ButtonsCtx = createContext<Buttons>(() => ({}));
 export function ScreenBar({ at, title, back, deep, push, children }: { at: BarAt; title: string; back: () => void; /** there is something to go back to */ deep: boolean; push: Push; children: ReactNode }) {
   const make = useContext(ButtonsCtx);
   const buttons = useCallback((where: BarAt) => make(where, push), [make, push]);
-  const lead = 'tab' in at ? !!buttons(at).portals : deep, map = mapFor(useLayout().column, lead);
+  const own = buttons(at), lead = 'tab' in at ? !!own.portals : deep, map = mapFor(useLayout().column, lead, !!own.alerts?.badge);
   const bar = useMemo<BarConfig>(() => ({ map, buttons, back, canGoBack: () => deep, clear: true }), [map, buttons, back, deep]);
   return <BarProvider bar={bar}><BarFrame at={at} title={title}>{children}</BarFrame></BarProvider>;
 }

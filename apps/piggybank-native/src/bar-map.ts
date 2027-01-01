@@ -1,4 +1,4 @@
-import type { BarAt, BarMap } from '@almash/kit/native-app/bar-map';
+import type { BarAt, BarMap, BarPlan } from '@almash/kit/native-app/bar-map';
 
 // Which buttons stand in the bar at the top of every tab and page (kit native-app/bar-map, REQ-112). What a button does is in
 // src/shell.tsx. A button the person does not have (nobody signed in, the chat off) is left out. There is no phone line, so no
@@ -37,8 +37,11 @@ export const BAR_MAP: BarMap = {
 
 /** The same map for a page this wide. On a phone and in one half of a window the title needs the room: three round buttons stand in
  *  the bar there with the way back or the change of portal and the "..." menu, and the rest is in that menu. `lead`: one of them is at the left. */
-const NARROW = [1, 2].map((room) => Object.fromEntries(Object.entries(BAR_MAP).map(([k, p]) => [k, { ...p, room }])) as BarMap);
-export const mapFor = (column: number, lead: boolean): BarMap => (column >= 560 ? BAR_MAP : NARROW[lead ? 0 : 1]!);
+const first = (p: BarPlan): BarPlan => (p.main.includes('alerts') ? { ...p, main: ['alerts', ...p.main.filter((k) => k !== 'alerts')] } : p);
+const narrow = (room: number, waiting: boolean): BarMap => Object.fromEntries(Object.entries(BAR_MAP).map(([k, p]) => [k, { ...(waiting && !k.startsWith('/') ? first(p) : p), room }]));
+const NARROW = [[narrow(1, false), narrow(1, true)], [narrow(2, false), narrow(2, true)]] as const;
+/** `waiting`: there are unread alerts. On a tab their button then stays in sight, as the menu cannot show their number. */
+export const mapFor = (column: number, lead: boolean, waiting = false): BarMap => (column >= 560 ? BAR_MAP : NARROW[lead ? 0 : 1][waiting ? 1 : 0]);
 
 /** Where a screen stands in the map, by its name. */
 export function pathOf(name: string): string {

@@ -32,6 +32,8 @@ test('on a phone and in half a window at most three buttons stand in the bar, so
     assert.deepEqual([...narrow.lead, ...narrow.main, ...narrow.more].sort(), [...wide.lead, ...wide.main, ...wide.more].sort());
   }
   assert.equal(mapFor(783, true), BAR_MAP);
+  // unread alerts: their number is seen on every tab of the team
+  for (const tab of tabs.filter((x) => /^(team|admin):/.test(x))) assert.deepEqual(layBar(planFor(mapFor(382, true, true), { tab }), () => true, true).main, ['alerts'], tab);
 });
 test('there is no phone line: no screen has a Call button', () => {
   for (const [k, p] of Object.entries(BAR_MAP)) for (const b of ['call', 'callthem']) assert.ok(!all(p).includes(b), `${k} ${b}`);
