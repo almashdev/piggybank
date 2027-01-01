@@ -144,7 +144,7 @@ function Actions({ h, admin, reload }: Part) {
       </Section>
       <Section title="Correct the balance" hint={`Above the limit in Settings, added up over 24 hours, a second Admin approves it. Always with a reason; always in the audit log. Balance now: ${usd(h.balance_cents)}.`}>
         <DoForm tier="admin" name="card_adjust" set={{ holder: h.id }} submit="Correct the balance" done="Saved (or waiting for a second Admin)." confirm="This changes the balance. It is in the audit log." onDone={reload}
-          fields={[{ name: 'usd', label: 'Amount in USD (negative takes money off)', kind: 'decimal', required: true }, { name: 'memo', label: 'Why', required: true, min: 5, max: 150 }]} />
+          fields={[{ name: 'usd', label: 'Amount in USD (negative takes money off)', kind: 'signed', required: true }, { name: 'memo', label: 'Why', required: true, min: 5, max: 150 }]} />
       </Section>
     </> : null}
   </>);

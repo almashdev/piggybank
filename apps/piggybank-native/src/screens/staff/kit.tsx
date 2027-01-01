@@ -139,7 +139,7 @@ export function DoForm({ tier = 'staff', name, via, set = {}, fields = [], submi
         return (
           <Field key={f.name} label={f.label} value={v[f.name] ?? ''} onChangeText={set1} placeholder={f.placeholder} maxLength={f.max}
             multiline={long} numberOfLines={long ? 4 : 1} style={long ? { minHeight: 110, textAlignVertical: 'top' } : undefined}
-            keyboardType={f.kind === 'number' ? 'numeric' : f.kind === 'decimal' ? 'decimal-pad' : f.kind === 'url' ? 'url' : 'default'} autoCapitalize={f.kind === 'url' ? 'none' : 'sentences'} />
+            keyboardType={f.kind === 'number' ? 'numeric' : f.kind === 'decimal' ? 'decimal-pad' : f.kind === 'signed' ? 'numbers-and-punctuation' : f.kind === 'url' ? 'url' : 'default'} autoCapitalize={f.kind === 'url' ? 'none' : 'sentences'} />
         );
       })}
       <Button title={submit} kind={kind} busy={busy} confirm={ask} onPress={() => run()} />

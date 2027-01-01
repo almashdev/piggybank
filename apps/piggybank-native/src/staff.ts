@@ -32,7 +32,7 @@ export const hasGap = (s: string): boolean => /\{(name|case)\}/.test(s);
 export const firstName = (n: string | null | undefined): string => { const w = (n ?? '').trim(); return !w || w.includes('@') || /^(Telegram|Website) /.test(w) ? 'there' : w.split(/\s+/)[0]!; };
 /** A moment as a date field holds it, in Toronto time: 2026-12-24T09:30. */
 export const torontoStamp = (at: string | number | Date): string => `${isoDay(at)}T${clock(at)}`;
-export type Fld = { name: string; kind?: 'text' | 'long' | 'number' | 'date' | 'select' | 'bool' | 'datetime' | 'url' | 'decimal'; required?: boolean; min?: number; max?: number };
+export type Fld = { name: string; kind?: 'text' | 'long' | 'number' | 'date' | 'select' | 'bool' | 'datetime' | 'url' | 'decimal' | 'signed'; required?: boolean; min?: number; max?: number };
 /**
  * Turn what a person typed into door arguments, the way the site's act() does (numbers as numbers, booleans as
  * booleans) and with the site's own checks, so a bad value is refused before the call. Returns the problem in words.
