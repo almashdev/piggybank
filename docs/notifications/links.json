@@ -1,0 +1,7 @@
+{
+  "ignore": {
+    "/start": "the first word of a Telegram chat, not a page",
+    "/top-up/*": "the page path a search page is stored under, not a link"
+  },
+  "datesAfter": "0136"
+}
