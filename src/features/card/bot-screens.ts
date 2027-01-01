@@ -42,7 +42,7 @@ interface Card { id: string; label: string; kind: string; status: string; frozen
 interface CardList { cards: Card[]; tier: { name: string; virtual_max: number; disposable: boolean; tx_usd: number; day_usd: number; month_usd: number }; pause_until: string | null }
 interface Tx { id: string; at: string; kind: string; status: string; merchant: string; merchant_id: string | null; category: string; amount_cents: number; card: string | null; decline_code: string | null;
   decline: { reason: string; fix: string; action: string } | null; points: number; dispute: { status: string } | null; dispute_until: string | null }
-interface Cg { id: string; status: string; offer: string; amount: number | null; expires_at: string | null; created_at: string }
+interface Cg { id: string; status: string; offer: string; amount: number | null; expires_at: string | null; created_at: string; business: string; asks?: Array<{ question: string; answer: string | null }> }
 
 const cb = (text: string, cmd: string): TgButton => ({ text, data: `c:${cmd}`.slice(0, 64) });
 const nb = (text: string, nonce: string): TgButton => ({ text, data: `n:${nonce}` });
@@ -116,7 +116,7 @@ export function makeScreens(d: BotDeps) {
           buttons: [...rows(recent.map((t, i) => cb(`${i + 1}. ${cut(t.merchant, 14)}`, `/t ${t.id}`)), 3), [cb('Cards', '/cards'), cb('Support', '/support')]] };
       }
       case 'dispute_open': { const link = await web(tg); return { text: `${text}\nYou can add photos or a receipt on its page.`, buttons: [[link('Add proof', `/account/transactions/${String(p.tx)}`), link('My disputes', '/account/cases')]] }; }
-      case 'concierge_ask': case 'concierge_cancel': case 'concierge_pay': return { text, buttons: [[cb('Concierge', '/concierge')]] };
+      case 'concierge_ask': case 'concierge_answer': case 'concierge_cancel': case 'concierge_pay': return { text, buttons: [[cb('Concierge', '/concierge')]] };
       case 'sessions_end': return { text, buttons: [[cb('Settings', '/settings')]] };
       default: return { text };
     }
@@ -235,6 +235,7 @@ export function makeScreens(d: BotDeps) {
       case 'dispute_details': return disputeSummary(chat, tg, String(p.tx), Number(p.reason), cut(text, 1000));
       case 'support_about': return finish(chat, tg, { ...(await act(tg, 'support_open', { tx: p.tx, body: text })), op: 'support_open' });
       case 'concierge_note': return finish(chat, tg, { ...(await act(tg, 'concierge_ask', { offer: p.offer, note: cut(text, 2000) })), op: 'concierge_ask' });
+      case 'concierge_answer': return finish(chat, tg, { ...(await act(tg, 'concierge_answer', { id: p.id, text: cut(text, 1000) })), op: 'concierge_answer' });
       default: return void await say(chat, 'What would you like to do?', homeMenu());
     }
   }
@@ -390,7 +391,7 @@ export function makeScreens(d: BotDeps) {
       case '/concierge': {
         const c = await get<{ offers: Array<{ id: string; title: string; summary: string }>; requests: Cg[] }>(tg, 'concierge'), open = c.requests.filter((r) => r.status === 'requested' || r.status === 'quoted');
         if (!c.offers.length && !open.length) return out('🛎 Concierge has no open offers right now. Write here what you need and a person looks for it.', [[cb('Support', '/support')]]);
-        return out(`🛎 Pick a service and say what you need. A price comes back here; you pay only if you like it.${open.length ? `\n${open.map((r) => `${r.status === 'quoted' ? '✅' : '⏳'} ${r.offer}: ${r.status === 'quoted' ? `${usd(Math.round(Number(r.amount) * 100))}, waiting for you` : 'price on its way'}`).join('\n')}` : ''}`,
+        return out(`🛎 Pick a service and say what you need. A price comes back here; you pay only if you like it.${open.length ? `\n${open.map((r) => `${r.status === 'quoted' ? '✅' : '⏳'} ${r.offer}: ${r.status === 'quoted' ? `${usd(Math.round(Number(r.amount) * 100))}, waiting for you` : r.asks?.some((a) => !a.answer) ? 'a question for you' : 'price on its way'}`).join('\n')}` : ''}`,
           [...open.map((r) => [cb(cut(`${r.status === 'quoted' ? 'See the price' : 'My request'}: ${r.offer}`, 40), `/cg ${r.id}`)]), ...rows(c.offers.map((o) => cb(cut(o.title, 28), `/co ${o.id}`)), 2)]);
       }
       case '/co': {
@@ -406,6 +407,8 @@ export function makeScreens(d: BotDeps) {
         const cents = Math.round(Number(r.amount ?? 0) * 100), need = Math.ceil(cents / (c.point_cents * c.x)), use = Math.min(c.points, need);
         if (cmd === '/cgp') return prepare(chat, tg, 'concierge_pay', { id: r.id, ...(rest[1] === 'p' ? { points: use } : {}) }, `Pay ${usd(cents)}`, cb('Back', `/cg ${r.id}`), edit);
         const [stop] = r.status === 'requested' || r.status === 'quoted' ? await menu(tg, [{ op: 'concierge_cancel', p: { id: r.id } }]) : [];
+        const open = r.status === 'requested' ? r.asks?.find((a) => !a.answer) : undefined;
+        if (open) { await ask(tg, 'concierge_answer', { id: r.id }); return out(`🛎 ${r.business} asks about ${r.offer}:\n${open.question}\nType your answer here. Never send a card number, a PIN or an identity document.`, [[nb('Cancel the request', stop!), cb('Back', '/concierge')]]); }
         if (r.status === 'requested') return out(`⏳ ${r.offer}\nAsked ${at(r.created_at)}. The price comes here as soon as it is ready.`, [[nb('Cancel the request', stop!), cb('Back', '/concierge')]]);
         if (r.status !== 'quoted') return out(`${r.status === 'paid' ? '✅' : '⏳'} ${r.offer}: ${label(r.status).toLowerCase()}.`, [[cb('Concierge', '/concierge')]]);
         const link = await web(tg);

@@ -4,7 +4,7 @@ import { ActionForm } from '@/components/client';
 import { call } from '@/lib/db/repo';
 import { getHolder, hGet } from '@/server/account';
 import { publicSettings } from '@/server/public';
-import { cancelRequestAction, fakePayAction, promoAction, requestOfferAction, reviewAction } from '@/server/actions/concierge';
+import { answerAction, cancelRequestAction, fakePayAction, promoAction, requestOfferAction, reviewAction } from '@/server/actions/concierge';
 import { ConciergePay, CopyButton } from '@/features/card/client';
 import { Ask, Empty, Fold, Footer, Section } from '@/features/card/ui';
 import { at, label, usd, networkName, routeName } from '@/features/card/format';
@@ -29,7 +29,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
     {mine.length > 0 && <Section title="Your requests">{mine.map((r) => { const more = details(r); return <article className={`panel${r.status === 'quoted' ? ' stage' : ''}`} key={r.id} data-testid={`req-${r.status}`}>
       <div className="between"><h3 style={{ margin: 0 }}>{r.offer}</h3><span className={`badge badge--${r.status === 'paid' ? 'ok' : r.status === 'quoted' ? 'new' : 'off'}`}>{REQUEST_WORD[r.status] ?? label(r.status)}</span></div>
       <p className="muted">{r.business} · {at(r.created_at)}{more ? <><br />{more}</> : null}</p>{r.note && <p>{r.note}</p>}
-      {r.status === 'requested' && <><p>Waiting for the business to answer with a price. We tell you when it is here.</p>
+      {r.asks?.filter((a) => a.answer).map((a) => <p className="muted" key={a.id}>{a.question}<br />You: {a.answer}</p>)}
+      {r.status === 'declined' && r.decline_reason && <p>The business wrote: {r.decline_reason}</p>}
+      {r.status === 'requested' && <>{r.asks?.some((a) => !a.answer) ? r.asks.filter((a) => !a.answer).map((a) => <div className="stage" key={a.id} style={{ padding: 14 }}><p><strong>{r.business} asks:</strong> {a.question}</p>{!ro && <ActionForm action={answerAction} submit="Send answer"><input type="hidden" name="request" value={r.id} />
+          <div className="field"><label className="label" htmlFor={`an-${r.id}`}>Your answer</label><textarea className="input" id={`an-${r.id}`} name="text" required maxLength={1000} /><p className="hint">Never send a card number, a PIN or an identity document.</p></div></ActionForm>}</div>)
+        : <p>Waiting for the business to answer with a price. We tell you when it is here.</p>}
         {r.promo_code ? <p className="ok-note">Code {r.promo_code} is on this request.</p> : !ro && <Fold title="Add a promo code"><ActionForm action={promoAction} submit="Add code" className="inline" quiet><input type="hidden" name="request" value={r.id} />
           <input className="input" name="code" aria-label="Promo code" placeholder="Promo code" required maxLength={20} autoCapitalize="characters" /></ActionForm></Fold>}</>}
       {r.status === 'quoted' && <>

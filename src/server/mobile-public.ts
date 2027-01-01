@@ -8,7 +8,7 @@ import { searchItems } from '@/features/search/index-items';
 import { dailyKey, publicSettings, unsubOk } from './public';
 import { searchList } from './search-list';
 import { queueEmail } from './mail';
-import { chatReadWith, chatSendWith } from './chat';
+import { chatContactWith, chatReadWith, chatSendWith } from './chat';
 import { bad, str } from './mobile-core';
 import { publicPage, publicShell } from './mobile-public-pages';
 import type { Ext } from './mobile-ext';
@@ -57,14 +57,14 @@ export const publicRoutes: Ext = async (req, path, body) => {
       const r = await call<{ lead_id: string; created: boolean; email: string }>('lead_capture', { p: {
         vid: await vidOf(body.vid), ip_key: await ipHash(), path: pageField(body.path, 500) || '/', email, name: str(body.name, 120), message: str(body.message, 2000),
         form: str(body.form, 40) || 'contact', consent_marketing: body.consent_marketing === true } });
-      if (r.created) await queueEmail('lead_welcome', r.email, { name: str(body.name, 120).trim().slice(0, 60) }, `welcome:${r.lead_id}`);
+      if (r.created) await queueEmail('lead_welcome', r.email, {}, `welcome:${r.lead_id}`);
       return { message: 'Thanks. A person will reply by email. For a faster answer, open the Telegram bot.' };
     }
     case 'POST /public/typed': { await unsentFromApp(body); return {}; }   // a contact typed and not sent yet
     case 'POST /public/apply': {
       const r = await call<{ created: boolean; title: string; email: string; name?: string }>('job_apply', { p: {
         ip_key: await ipHash(), slug: str(body.slug, 120), name: str(body.name, 120), email: str(body.email, 254), telegram: str(body.telegram, 64), link: str(body.link, 300), note: str(body.note, 3000) } });
-      if (r.created) await queueEmail('job_application_received', r.email, { name: r.name, title: r.title });
+      if (r.created) await queueEmail('job_application_received', r.email, { title: r.title });
       return { message: r.created ? 'Thanks. We have your application and will reply by email.' : 'We already have your application for this role.' };
     }
     case 'POST /public/play': {
@@ -101,6 +101,12 @@ export const publicRoutes: Ext = async (req, path, body) => {
     case 'POST /public/chat/read': {
       const key = str(body.key, 80);
       return chatReadWith(VID.test(key) && key.length >= 30 ? key : null, Math.max(0, Math.floor(Number(body.after) || 0)));
+    }
+    case 'POST /public/chat/contact': {
+      const key = str(body.key, 80);
+      if (key.length < 30 || !VID.test(key)) throw bad('Write your message first.');
+      await chatContactWith(key, str(body.email, 254), str(body.telegram, 40));
+      return chatReadWith(key, 0);
     }
     case 'POST /public/chat/send': {
       const key = str(body.key, 80);

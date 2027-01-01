@@ -26,13 +26,19 @@ export async function chatKey(create: boolean): Promise<string | null> {
   jar.set(CHAT_COOKIE, key, { httpOnly: true, secure: env.secureCookie(), sameSite: 'lax', path: '/', maxAge: 30 * 86400 });
   return key;
 }
-export async function chatRead(after = 0): Promise<{ status: string; messages: ChatMsg[] }> {
+/** `contact`: the person left an email or a Telegram name, so the panel does not ask again. */
+export interface ChatThread { status: string; contact?: boolean; messages: ChatMsg[] }
+export async function chatRead(after = 0): Promise<ChatThread> {
   return chatReadWith(await chatKey(false), after);
 }
 /** The same read for the app, which keeps its own random key on the phone instead of a cookie. */
-export async function chatReadWith(key: string | null, after = 0): Promise<{ status: string; messages: ChatMsg[] }> {
+export async function chatReadWith(key: string | null, after = 0): Promise<ChatThread> {
   if (!key) return { status: 'none', messages: [] };
-  return (await call<{ status: string; messages: ChatMsg[] } | null>('chat_read', { p_key_hash: sha256hex(key), p_after: after })) ?? { status: 'none', messages: [] };
+  return (await call<ChatThread | null>('chat_read', { p_key_hash: sha256hex(key), p_after: after })) ?? { status: 'none', messages: [] };
+}
+/** Where the answer may go when the person has left: an email or a Telegram name, both optional. */
+export async function chatContactWith(key: string | null, email: string, telegram: string): Promise<void> {
+  await call('chat_contact', { p_key_hash: sha256hex(key ?? ''), p: { email: email.slice(0, 254), telegram: telegram.slice(0, 40), ip_key: await ipHash() } });
 }
 /** Store a visitor's message. When AI replies are on and this chat is still the AI's, plain code and then the website's AI
  *  answer from the published questions and facts only; anything they cannot or may not answer goes to an agent or a person. */

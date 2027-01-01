@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { ActionForm } from '@/components/client';
 import { call } from '@/lib/db/repo';
 import { getHolder } from '@/server/account';
-import { bizDeclineAction, bizOfferAction, bizQuoteAction } from '@/server/actions/concierge';
+import { bizAskAction, bizDeclineAction, bizOfferAction, bizQuoteAction } from '@/server/actions/concierge';
 import { salesByMonth } from '@/features/business/sales';
 import { waited } from '@/features/portal/ui';
 import { details, type Req } from '@/features/concierge/request';
@@ -22,12 +22,16 @@ export default async function Page() {
   const wait = d.requests.filter((r) => r.status === 'requested').sort((x, y) => x.created_at.localeCompare(y.created_at)), rest = d.requests.filter((r) => r.status !== 'requested'), sales = salesByMonth(inv);
   const one = (r: Req) => (<div className="card" key={r.id} style={{ marginBottom: 12 }}>
     <h3>{r.offer}</h3><p className="muted">{`${r.who ?? 'A cardholder'} · ${r.status === 'requested' ? `waiting ${waited(r.created_at)}` : `${r.status}, ${longDate(r.created_at)}`}${r.pay_amount ? ` · ${Number(r.pay_amount).toFixed(6)} ${routeName(r.token ?? '', r.network ?? '')}` : ''}`}</p>{details(r) && <p>{details(r)}</p>}{r.note && <p className="bubble">{r.note}</p>}
+    {r.asks?.map((a) => <p className="bubble" key={a.id}>You asked: {a.question}<small>{a.answer ? `Answer: ${a.answer}` : 'No answer yet. We remind the person.'}</small></p>)}{r.decline_reason && <p className="hint">Your reason: {r.decline_reason}</p>}
     {r.status === 'requested' && r.promo_code && <p className="hint">{`Promo code ${r.promo_code} is on this request: its discount comes off the price you enter.`}</p>}
     {r.status === 'requested' && (d.routes.length ? <>
       <ActionForm action={bizQuoteAction} submit="Send quote" small><input type="hidden" name="request" value={r.id} />
         <div className="field"><label className="label" htmlFor={`a-${r.id}`}>Your price</label><input className="input" id={`a-${r.id}`} name="amount" type="number" step="0.01" min="0.01" inputMode="decimal" required /></div>
         <div className="field"><label className="label" htmlFor={`t-${r.id}`}>Paid in</label><select className="input" id={`t-${r.id}`} name="route">{d.routes.map((x) => <option key={x} value={x}>{routeName(...(x.split('/') as [string, string]))}</option>)}</select></div></ActionForm>
-      <details style={{ marginTop: 12 }}><summary className="btn btn--sm" style={{ display: 'inline-flex' }}>Decline</summary><div style={{ marginTop: 8 }}><p className="hint">The cardholder is told that you cannot take this request.</p><ActionForm action={bizDeclineAction} submit="Yes, decline" className="inline" small><input type="hidden" name="request" value={r.id} /></ActionForm></div></details></>
+      {!r.asks?.some((a) => !a.answer) && (r.asks?.length ?? 0) < 3 && <details style={{ marginTop: 12 }}><summary className="btn btn--sm" style={{ display: 'inline-flex' }}>Ask a question</summary><div style={{ marginTop: 8 }}><ActionForm action={bizAskAction} submit="Send question" small><input type="hidden" name="request" value={r.id} />
+        <div className="field"><label className="label" htmlFor={`q-${r.id}`}>What do you need to know?</label><textarea className="input" id={`q-${r.id}`} name="text" required minLength={5} maxLength={500} placeholder="How many people, and which dates?" /></div></ActionForm></div></details>}
+      <details style={{ marginTop: 12 }}><summary className="btn btn--sm" style={{ display: 'inline-flex' }}>Decline</summary><div style={{ marginTop: 8 }}><p className="hint">The cardholder is told that you cannot take this request.</p><ActionForm action={bizDeclineAction} submit="Yes, decline" small><input type="hidden" name="request" value={r.id} />
+        <div className="field"><label className="label" htmlFor={`d-${r.id}`}>Reason for the cardholder (optional)</label><input className="input" id={`d-${r.id}`} name="text" maxLength={200} placeholder="Full on those dates" /></div></ActionForm></div></details></>
       : <p className="alert">No receiving address is set yet, so a quote cannot be sent. PiggyBank sets it.</p>)}
   </div>);
   return (<div className="desk">

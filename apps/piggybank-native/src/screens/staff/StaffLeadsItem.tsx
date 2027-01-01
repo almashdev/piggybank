@@ -9,7 +9,7 @@ import { Bubble, DoForm, Fold, Page, Section, Status, Tap, useGo } from './kit';
 import { PersonOnly } from './PersonOnly';
 import { whyOf, type Lead } from './StaffLeads';
 
-interface Detail { lead: Lead; chat?: string | null; notes: Array<{ at: string; body: string; by: string | null }>; signals: Array<{ at: string; kind: string; path: string; label: string }> }
+interface Detail { lead: Lead; quiet?: boolean; way?: string | null; same?: Lead[]; chat?: string | null; notes: Array<{ at: string; body: string; by: string | null }>; signals: Array<{ at: string; kind: string; path: string; label: string }> }
 
 export function StaffLeadsItem({ id }: { id: string }) {
   const go = useGo(), { staff } = useAuth();
@@ -17,14 +17,19 @@ export function StaffLeadsItem({ id }: { id: string }) {
     <Page<Detail | null> load={() => door.read<Detail | null>('staff', 'lead', { id })} topics={['leads']} empty={{ title: 'That lead was not found.' }}>
       {(d, reload) => {
         if (!d) return <Note kind="bad">That lead was not found.</Note>;
-        const l = d.lead;
+        const l = d.lead, form = l.source === 'unfinished_form' && l.status === 'new';
         return (<>
           <H1>{leadName(l)}</H1>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}><Status s={l.status} /><Status s={l.level} /></View>
           {l.why ? <P>{`${whyOf(l)}. Interest ${l.score}, it cools down with time.`}</P> : null}
           {l.source === 'unfinished_form' && !['won', 'lost', 'spam'].includes(l.status) ? <P>They left their contact in a form and did not send it. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.</P> : null}
           <P quiet>{`${l.why ? '' : `Interest ${l.score} · `}From ${label(l.source)} · ${when(l.created_at)}${l.owner ? ` · owner ${l.owner}` : ' · no owner'}`}</P>
+          {d.same?.length ? <Section title="The same person?">
+            <P quiet>These leads share a visit, an address or an account with this one. Joining keeps every note and message here.</P>
+            {d.same.map((o) => <View key={o.id} style={{ gap: space.s }}><P>{`${leadName(o)} · ${label(o.source)} · ${when(o.created_at)}`}</P><Tap title="Join into this lead" name="lead_merge" set={{ id, other: o.id }} done="Joined." confirm="The other lead goes, and its notes, messages and visits move here. This cannot be undone." onDone={reload} /></View>)}
+          </Section> : null}
           <Section title="Contact">
+            {d.quiet ? <Tap title={form ? 'Send the finish link' : 'Follow up'} name="lead_follow_up" set={{ id }} done="Sent. It goes once." confirm={form ? 'They get one short email with a link to the form. It is sent once, ever.' : `They get one short message ${d.way === 'telegram' ? 'in Telegram' : 'by email'}, signed with your first name. It is sent once, ever.`} onDone={reload} /> : null}
             {l.email ? <><P>{`Email: ${l.email}`}</P><Fold title="Write an email">{() => <DoForm name="lead_email" send={(p) => staffApi.leadEmail({ id, subject: String(p.subject), body: String(p.body) })} submit="Send email" done="Sent." onDone={reload}
               fields={[{ name: 'subject', label: 'Subject', required: true, max: 200 }, { name: 'body', label: `Message to ${l.email}`, kind: 'long', required: true, min: 2, max: 20000 }]} />}</Fold></> : null}
             {l.has_telegram ? <><P>{`Telegram${l.telegram_username ? `: @${l.telegram_username}` : ''}.`}</P>{d.chat ? <Button title="Open the chat to reply" kind="quiet" onPress={() => go(`/staff/inbox?open=telegram:${d.chat}`)} /> : <Button title="Open the inbox to reply" kind="quiet" onPress={() => go('/staff/inbox?channel=telegram&show=all')} />}</> : null}

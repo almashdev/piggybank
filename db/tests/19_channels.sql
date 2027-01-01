@@ -33,7 +33,7 @@ update pb.setting set value = 'true' where key = 'notify_tg_urgent';
 select test.eq('an address with no cardholder account gets the email only', app.notice_after_email('{"code":"concierge_paid","to":"nobody@example.test","vars":{}}') ->> 'notice', 'false');
 select test.eq('a code with no update wording gets the email only', app.notice_after_email('{"code":"lead_welcome","to":"nia.notice@example.test","vars":{}}') ->> 'notice', 'false');
 select test.eq('Nia sees her updates, all unread', (app.ch_notices((select nia from t_n)) ->> 'unread')::int, (select count(*)::int from pb.holder_notice h join pb.cardholder c on c.id = h.cardholder_id where c.email = 'nia.notice@example.test'));
-select test.eq('Omar sees none of them', jsonb_array_length(app.ch_notices((select omar from t_n)) -> 'rows'), 0);
+select test.eq('Omar sees none of them, only his own welcome', (select string_agg(x ->> 'title', ' ') from jsonb_array_elements(app.ch_notices((select omar from t_n)) -> 'rows') x), 'Welcome to PiggyBank');
 select app.ch_notices_read((select nia from t_n));
 select test.eq('opening the list marks them read', (app.ch_notices((select nia from t_n)) ->> 'unread')::int, 0);
 select test.throws('a made-up session reads nothing', $$select app.ch_notices(gen_random_uuid())$$, 'sign-in has ended');

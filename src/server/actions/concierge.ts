@@ -26,7 +26,9 @@ export const cancelRequestAction = async (_: FormState, fd: FormData) => run(C, 
 /** Test chain only (payments_mode fake): pretend the transfer was sent. The database refuses this in live mode. */
 export const fakePayAction = async (_: FormState, fd: FormData) => run(C, 'Test payment sent. It confirms over the next minutes.', (sid) => call('fake_pay', { p_sid: sid, p_request: String(fd.get('request')), p_amount: fd.get('amount') ? Number(fd.get('amount')) : null }));
 export const bizOfferAction = async (_: FormState, fd: FormData) => run(B, 'Saved.', (sid) => call('biz_offer_save', { p_sid: sid, p: { id: String(fd.get('id') ?? ''), business_id: String(fd.get('business_id') ?? ''), title: String(fd.get('title') ?? ''), summary: String(fd.get('summary') ?? ''), ...(fd.has('active') ? { active: fd.get('active') === 'true' } : {}) } }));
-export const bizDeclineAction = async (_: FormState, fd: FormData) => run(B, 'Declined.', (sid) => call('biz_decline', { p_sid: sid, p_request: String(fd.get('request')) }));
+export const bizDeclineAction = async (_: FormState, fd: FormData) => run(B, 'Declined. The cardholder is told.', (sid) => call('biz_answer', { p_sid: sid, p: { request: String(fd.get('request')), kind: 'decline', text: String(fd.get('text') ?? '') } }));
+export const bizAskAction = async (_: FormState, fd: FormData) => run(B, 'Question sent. You get an email when it is answered.', (sid) => call('biz_answer', { p_sid: sid, p: { request: String(fd.get('request')), kind: 'ask', text: String(fd.get('text') ?? '') } }));
+export const answerAction = async (_: FormState, fd: FormData) => run(C, 'Answer sent. The business comes back with a price.', (sid) => call('ch_do', { p_sid: sid, p_op: 'concierge_answer', p: { id: String(fd.get('request')), text: String(fd.get('text') ?? '') } }));
 export const bizQuoteAction = async (_: FormState, fd: FormData) => run(B, 'Quote sent to the cardholder.', async (sid) => {
   const [token, network] = String(fd.get('route') ?? '/').split('/');
   const amount = Number(fd.get('amount'));

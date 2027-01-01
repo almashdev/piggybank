@@ -9,7 +9,7 @@ import '@almash/kit/lead-dashboard/lead-dashboard.css';
 
 export default async function Page({ searchParams }: { searchParams: Promise<Params> }) {
   const q = await searchParams, admin = isAdmin(await requireStaff('/staff/leads')), status = one(q.status) === 'dashboard' && !admin ? 'open' : one(q.status) || 'open';
-  const tabs = <Tabs base="/staff/leads" name="status" value={status} options={[['open', 'Open'], ['hot', 'Hot'], ['mine', 'Mine'], ['new', 'New'], ['won', 'Won'], ['lost', 'Lost'], ['all', 'All'], ...(admin ? [['dashboard', 'Dashboard'] as [string, string]] : [])]} />;
+  const tabs = <Tabs base="/staff/leads" name="status" value={status} options={[['open', 'Open'], ['hot', 'Hot'], ['mine', 'Mine'], ['quiet', 'Gone quiet'], ['new', 'New'], ['won', 'Won'], ['lost', 'Lost'], ['all', 'All'], ...(admin ? [['dashboard', 'Dashboard'] as [string, string]] : [])]} />;
   if (status === 'dashboard') {
     const d = await read<LeadDashboardData>('staff', 'lead_dashboard', { range: rangeOf(one(q.range)) });
     return (<><Head title="Leads" purpose="Every way people reach us, and what became of them." topics={['leads']} />{tabs}<LeadDashboard d={d} base="/staff/leads?status=dashboard" currency="USD" words={{ request: 'Accounts', win: 'Cards' }} /></>);
@@ -20,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
   return (<>
     <Head title="Leads" purpose="Everyone who started the bot or left an email. Claim a lead to own it." more="Interest comes from what they did on the site and cools down with time." topics={['leads']} />
     {tabs}
-    <DataList def={leads} rows={rows} base="/staff/leads" sp={q} tab={['status']} exportable={admin} empty={status === 'hot' ? 'No hot leads right now. A lead turns hot when it clicks the bot, reads the fees and comes back within a few days.' : 'No leads here yet. They appear when someone starts the bot or sends a form.'}
-      bulk={[{ act: 'lead_claim', label: 'Claim {n}' }, { act: 'lead_set_status', label: 'Contacted', with: { status: 'contacted' } }, { act: 'lead_set_status', label: 'Lost', with: { status: 'lost' }, ask: 'Mark {n} leads as lost?' }, { act: 'lead_set_status', label: 'Spam', with: { status: 'spam' }, ask: 'Mark {n} leads as spam?' }]} />
+    <DataList def={leads} rows={rows} base="/staff/leads" sp={q} tab={['status']} exportable={admin} empty={status === 'quiet' ? 'Nobody has gone quiet. A lead shows here when we wrote last and heard nothing for some days, or left a form unsent a day ago.' : status === 'hot' ? 'No hot leads right now. A lead turns hot when it clicks the bot, reads the fees and comes back within a few days.' : 'No leads here yet. They appear when someone starts the bot or sends a form.'}
+      bulk={[...(status === 'quiet' ? [{ act: 'lead_follow_up', label: 'Follow up {n}', ask: 'Send one short message to {n} leads? Each lead gets it once, ever.' }] : []), { act: 'lead_claim', label: 'Claim {n}' }, { act: 'lead_set_status', label: 'Contacted', with: { status: 'contacted' } }, { act: 'lead_set_status', label: 'Lost', with: { status: 'lost' }, ask: 'Mark {n} leads as lost?' }, { act: 'lead_set_status', label: 'Spam', with: { status: 'spam' }, ask: 'Mark {n} leads as spam?' }]} />
   </>);
 }

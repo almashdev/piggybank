@@ -54,10 +54,13 @@ function Lines({ r }: { r: Req }) {
       <Hint>{`${r.who ?? 'A cardholder'} · ${r.status === 'requested' ? `waiting ${waited(r.created_at)}` : `${r.status}, ${longDay(r.created_at)}`}${r.pay_amount ? ` · ${Number(r.pay_amount).toFixed(6)} ${routeName(`${r.token ?? ''}/${r.network ?? ''}`)}` : ''}`}</Hint>
       {r.details ? <P>{r.details}</P> : null}
       {r.note ? <P>{r.note}</P> : null}
+      {r.asks?.map((a) => <P key={a.id}>{`You asked: ${a.question}\n${a.answer ? `Answer: ${a.answer}` : 'No answer yet. We remind the person.'}`}</P>)}
+      {r.decline_reason ? <Hint>{`Your reason: ${r.decline_reason}`}</Hint> : null}
     </>
   );
 }
 function Waiting({ r, routes, reload, told }: { r: Req; routes: string[]; reload: () => Promise<void>; told: (s: string) => void }) {
+  const [question, setQuestion] = useState(''), [why, setWhy] = useState('');
   const [amount, setAmount] = useState(''), [route, setRoute] = useState(routes[0] ?? '');
   const x = useRun(reload), n = typed(amount);
   const send = async () => { if (!(n > 0)) return x.setMsg({ kind: 'bad', text: 'Check: Your price.' }); if (await x.run(() => acct.businessAct({ action: 'quote', request: r.id, amount: n, route }))) told('Quote sent to the cardholder.'); };
@@ -69,7 +72,9 @@ function Waiting({ r, routes, reload, told }: { r: Req; routes: string[]; reload
         <Field label="Your price" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" maxLength={12} />
         <Acts><PickField label="Paid in" value={route} options={routes.map((k) => [k, routeName(k)] as [string, string])} onChange={setRoute} /></Acts>
         <Button title={n > 0 ? `Send quote for ${num(n)} ${route.split('/')[0]}` : 'Send quote'} busy={x.busy} onPress={send} />
-        <Acts><Fold title="Decline">{(close) => <><P>The cardholder is told that you cannot take this request.</P><Button title="Yes, decline" busy={x.busy} onPress={async () => { if (await x.run(() => acct.businessAct({ action: 'decline', request: r.id }))) told('Declined.'); close(); }} /></>}</Fold></Acts>
+        {!r.asks?.some((a) => !a.answer) && (r.asks?.length ?? 0) < 3 ? <Acts><Fold title="Ask a question">{(close) => <><Field label="What do you need to know?" value={question} onChangeText={setQuestion} multiline maxLength={500} placeholder="How many people, and which dates?" style={{ minHeight: 80, textAlignVertical: 'top' }} />
+          <Button title="Send question" busy={x.busy} onPress={async () => { if (question.trim().length < 5) return x.setMsg({ kind: 'bad', text: 'Check: What do you need to know? (5 letters or more)' }); if (await x.run(() => acct.businessAct({ action: 'ask', request: r.id, text: question.trim() }))) { setQuestion(''); close(); } }} /></>}</Fold></Acts> : null}
+        <Acts><Fold title="Decline">{(close) => <><P>The cardholder is told that you cannot take this request.</P><Field label="Reason for the cardholder (optional)" value={why} onChangeText={setWhy} maxLength={200} placeholder="Full on those dates" /><Button title="Yes, decline" busy={x.busy} onPress={async () => { if (await x.run(() => acct.businessAct({ action: 'decline', request: r.id, text: why.trim() }))) { told('Declined.'); close(); } }} /></>}</Fold></Acts>
       </> : <Hint>No receiving address is set yet, so a quote cannot be sent. PiggyBank sets it.</Hint>}
       {x.note}
     </Card>

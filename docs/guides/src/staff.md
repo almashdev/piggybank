@@ -46,7 +46,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 2. Open a conversation. The messages are in the middle, and who the person is stands beside them (below them on a small screen).
 3. Pick from **Saved replies** or write your own. Read it before you send. What you type is kept on this device until you send it.
 4. Press the send button, or **Send and next** to open the next person who waits. The phone app has the same Inbox: choose the channel with the button above the list.
-5. When a chat is answered, press **Close chat**. A new message opens it again, or press **Reopen**.
+5. When a chat is answered, press **Close chat**. A visitor can leave an email or a Telegram name: you see it above the messages. An answer they have not seen after five minutes goes to that email by itself. So write it in the chat as always. A new message opens it again, or press **Reopen**.
 6. Photos and PDF files people send are in the conversation: open them there, on the website or in the app. Card numbers people type are hidden before you see the chat.
 7. Spam or abuse in Telegram: press **Block this chat**.
 8. Nobody waits without limit. After an hour without an answer the team gets an urgent alert and the to-do is back on the list. After 4 hours the Admins get an email, and again every day. No answer is needed, for example after "thank you"? Press **Done** on its to-do, and the alerts stop.
@@ -77,7 +77,10 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 5. Filters and sorting are kept in the address. Press **Save this view** to keep a filter you use often.
 6. To write to a person who left an email, use the email box on the lead: type a subject and a message and send. It goes out in our own look, signed with your first name, and stays on the lead.
 7. A lead can also come from a form that was not finished: the person typed their contact in a form and left without sending it. It comes ten minutes later, and nothing is sent to them by itself. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.
-8. Everything one person does stands on one card under **Alerts**: a visit, a chat and a form are one card, not three.
+8. **Gone quiet** lists the leads we wrote to last and heard nothing from for some days, and forms left unsent a day ago. Open one and press **Follow up** or **Send the finish link**, or tick several and press it in the bar. Each lead gets that short message once, ever. Who asked us to stop is never on the list.
+9. Two leads of one person? The lead shows them under The same person. Press **Join into this lead**: the notes, messages and visits move here. Two different email addresses always stay apart.
+10. A new lead without an owner is brought up again after half an hour, then twice more with longer waits, only by day. Press **Claim this lead** and it stops.
+11. Everything one person does stands on one card under **Alerts**: a visit, a chat and a form are one card, not three.
 
 ### Where leads come from (Admins)
 1. Open **Leads** and press **Dashboard**. Choose today, 7, 30 or 90 days, or all time.

@@ -190,7 +190,7 @@ export const accountRoutes: Ext = async (req, path, body) => {
     case 'business/act': {
       const h = await owner(req), a = str(body.action, 20);
       if (a === 'offer') await call('biz_offer_save', { p_sid: h.sid, p: { id: str(body.id, 40), business_id: str(body.business_id, 40), title: str(body.title, 100), summary: str(body.summary, 400), ...(typeof body.active === 'boolean' ? { active: body.active } : {}) } });
-      else if (a === 'decline') await call('biz_decline', { p_sid: h.sid, p_request: str(body.request, 40) });
+      else if (a === 'decline' || a === 'ask') await call('biz_answer', { p_sid: h.sid, p: { request: str(body.request, 40), kind: a, text: str(body.text, 600) } });
       else if (a === 'quote') {
         const [tok, network] = str(body.route, 40).split('/'), amount = Number(body.amount);
         if (amount > 1_000_000) throw bad('That price is above 1,000,000. Check the amount.');
@@ -198,7 +198,7 @@ export const accountRoutes: Ext = async (req, path, body) => {
         const q = await call<{ email: string | null; pay_amount: string; token: string; network: string; offer: string; business_id?: string }>('biz_quote', { p_sid: h.sid, p_request: str(body.request, 40), p_amount: amount, p_token: tok, p_network: network });
         if (q.email) await queueEmail('concierge_quote', q.email, { offer: q.offer, amount: `${q.pay_amount} ${q.token}`, network: q.network }, undefined, q.business_id);
       } else throw bad('That action is not available.');
-      return { say: a === 'decline' ? 'Declined.' : a === 'quote' ? 'Quote sent to the cardholder.' : 'Saved.' };
+      return { say: a === 'decline' ? 'Declined.' : a === 'ask' ? 'Question sent. You get an email when it is answered.' : a === 'quote' ? 'Quote sent to the cardholder.' : 'Saved.' };
     }
     case 'invoice': {
       const h = await holder(req), id = str(body.id, 40);

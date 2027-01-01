@@ -118,14 +118,15 @@ sort: 12
 ## The concierge {#concierge}
 1. Open the concierge page to see offers for cardholders.
 2. Press **Ask for this offer** and add the kind of service, dates, budget and a note. You get a quote; pay it as the request shows.
-3. Changed your mind? Press **Cancel request**. After the service, leave a review with **Send review**.
+3. The business may ask something first. You get a message. Write your answer under the request and press **Send answer**. Never send a card number, a PIN or an identity document.
+4. Changed your mind? Press **Cancel request**. Do not pay a price after you cancelled. After the service, leave a review with **Send review**.
 
 ## If you run a partner business {#business}
 > blurb: Your offers, requests, quotes and invoices.
 
 1. PiggyBank adds your email to your business. Sign in with it and open the business page of your account. You see only your own offers and requests.
 2. Under New offer write a title and what the cardholder gets, and press **Add offer**. **Hide offer** takes one off for a while, and **Show offer** brings it back.
-3. A request waits at the top, the longest first. Type your price, choose the coin and the network, and press **Send quote**. If you cannot take it, open **Decline** and press **Yes, decline**: the person is told.
+3. A request waits at the top, the longest first. Type your price, choose the coin and the network, and press **Send quote**. Something unclear? Open **Ask a question** and press **Send question**: you get an email with the answer, up to three questions for each request. If you cannot take it, open **Decline**, write a reason if you like and press **Yes, decline**: the person is told.
 4. When the person has paid, the request says so and an invoice is made. Press **Download PDF** to keep it. Sales shows each month.
 5. To show your offers on your own website, ask us to add its address. The last line of your business page has the address to embed.
 
