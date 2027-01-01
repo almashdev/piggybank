@@ -73,7 +73,7 @@ function Bar({ props, portal, rail }: { props: BottomTabBarProps; portal: Portal
       </Pressy>
     );
   });
-  if (rail) return <View style={{ ...LEFT, width: RAIL + i.left, paddingLeft: i.left, paddingTop: i.top, backgroundColor: c.card, borderRightWidth: 1, borderColor: c.line }}><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingVertical: space.s, paddingBottom: space.s + i.bottom }}><View accessibilityRole="tablist">{tabs}</View></ScrollView></View>;
+  if (rail) return <View style={{ ...LEFT, width: RAIL + i.left, paddingLeft: i.left, paddingTop: i.top, backgroundColor: c.card, borderRightWidth: 1, borderColor: c.line }}><ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingVertical: space.s, paddingBottom: space.s + i.bottom }}><View accessibilityRole="tablist">{tabs}</View></ScrollView></View>;
   return <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.card, borderTopWidth: 1, borderColor: c.line, paddingBottom: i.bottom, paddingLeft: i.left, paddingRight: i.right }}>{tabs}</View>;
 }
 function Side({ props, sw }: { props: BottomTabBarProps; sw: Switch }) {
@@ -89,7 +89,7 @@ function Side({ props, sw }: { props: BottomTabBarProps; sw: Switch }) {
   );
   return (
     <View style={{ ...LEFT, width: SIDE + i.left, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingTop: i.top, paddingLeft: i.left }}>
-      <ScrollView contentContainerStyle={{ padding: space.m, gap: space.xs, paddingBottom: space.l + i.bottom }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.m, gap: space.xs, paddingBottom: space.l + i.bottom }}>
         <View style={{ padding: space.m }}><Wordmark size={24} /></View>
         <View accessibilityRole="tablist" style={{ gap: space.xs }}>{sw.portal.tabs.map((t, k) => { const r = props.state.routes[k]!, on = props.state.index === k; return line(t.id, t.icon, t.label, on, badges[`${sw.portal.id}.${t.id}`] ?? 0, () => press(props, r.key, r.name, on)); })}</View>
         {sw.portals.length > 1 ? <View style={{ gap: space.xs, marginTop: space.l, borderTopWidth: 1, borderColor: c.line, paddingTop: space.l }}><Text style={{ color: c.text2, fontSize: 13, fontWeight: '700', paddingHorizontal: space.m }}>Go to</Text>{sw.portals.filter((p) => p.id !== sw.portal.id).map((p) => line(p.id, null, p.label, false, 0, () => sw.choose(p.id)))}</View> : null}

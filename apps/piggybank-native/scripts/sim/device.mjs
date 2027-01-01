@@ -3,7 +3,7 @@
 // what is on the screen) and duoctl (DUOCTL, the iPhone Duo) do.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { innerScreen } from './screen.mjs';
@@ -31,7 +31,7 @@ function find(kind) {
 /** Starts the Simulator with the app on it. `finish` writes result.json and ends the run: red when anything went wrong. */
 export async function start({ kind, app, out, hand = false }) {
   mkdirSync(out, { recursive: true });
-  const id = find(kind), result = { kind, pictures: [], faults: [], notes: [] };
+  const began = Date.now(), id = find(kind), result = { kind, pictures: [], faults: [], notes: [] };
   const say = (m) => console.log(`${new Date().toISOString().slice(11, 19)} ${m}`);
   const fault = (m) => { result.faults.push(m); console.log(`::error::${kind}: ${m}`); };
   const duo = (...a) => sh('python3', [process.env.DUOCTL, '-d', id, ...a.map(String)]);
@@ -50,10 +50,13 @@ export async function start({ kind, app, out, hand = false }) {
     }
   };
   const running = () => (spawnSync('xcrun', ['simctl', 'spawn', id, 'launchctl', 'list'], { encoding: 'utf8', timeout: 60_000 }).stdout ?? '').includes(BUNDLE);
-  const launch = async () => { sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(9000); };
+  // Two hands that spoil each other until the Simulator starts again: after Apple's test tool AXe reads an empty screen (Jan 1: "nothing is
+  // called Decline" on a good page), and after AXe typed the phone hides its own keyboard. `finger`: what comes next is Apple's tool.
+  let apple = false, typed = false, shape = [];   // shape: how the Duo was last folded and turned, for after a restart
+  const launch = async ({ finger = false } = {}) => { if (finger ? typed : apple) return restart(); sim('launch', '--terminate-running-process', id, BUNDLE); await sleep(9000); };
   const bar = () => sim('status_bar', id, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100');
   const boot = () => { sim('boot', id); sh('xcrun', ['simctl', 'bootstatus', id, '-b'], { timeout: 900_000 }); };
-  const restart = async () => { sim('shutdown', id); boot(); await sleep(20_000); bar(); await launch(); };
+  const restart = async () => { sim('shutdown', id); boot(); await sleep(20_000); bar(); apple = typed = false; for (const how of shape) { await again(() => duo(...how)); await sleep(2500); } await launch(); };
   let hangs = 0;
   /** Two seconds of what the app's threads do, and the busiest calls of its first thread in the log. */
   const stuck = () => {
@@ -72,7 +75,9 @@ export async function start({ kind, app, out, hand = false }) {
     return screen ? [`--display=${screen}`] : [];
   };
   const d = {
-    id, kind, out, result, say, fault, duo, sim: (...a) => sim(...a), launch, restart,
+    id, kind, out, result, say, fault, duo, sim: (...a) => sim(...a), launch,
+    /** Both hands right again, before a film: a recording ends when the phone starts anew. */
+    fresh: async () => { if (apple || typed) await restart(); },
     stop: () => { spawnSync('xcrun', ['simctl', 'terminate', id, BUNDLE]); },
     /** A link that is not answered in time has a second try. When that one fails too the app is stuck: that is a fault, what its threads
      *  were doing is kept beside the pictures (stuck-1.txt), and the app starts anew so the pages after it are still seen. */
@@ -84,7 +89,7 @@ export async function start({ kind, app, out, hand = false }) {
       }
       await sleep(ms);
     },
-    fold: async (how, ...a) => { await again(() => duo(how, ...a)); await sleep(2500); },
+    fold: async (how, ...a) => { shape = how === 'rotate' ? [...shape.filter(([h]) => h !== 'rotate'), [how, ...a]] : [[how], ...shape.filter(([h]) => h === 'rotate')]; await again(() => duo(how, ...a)); await sleep(2500); },
     async picture(name) {
       const file = join(out, `${name}.png`);
       try {
@@ -117,8 +122,9 @@ export async function start({ kind, app, out, hand = false }) {
       }
     },
     /** Apple's own test tool, for what a tap by place cannot prove: words with the phone's keyboard up and a photo from its picker. HAND: the kit's
-     *  sim-hand.mjs, whose head lists the steps. AXe types as a keyboard on the desk, and the phone then hides its own until it starts again. */
+     *  sim-hand.mjs, whose head lists the steps. */
     hand: (steps, opened = false) => {
+      apple = true;
       const r = spawnSync(process.execPath, [process.env.HAND, '--id', id, '--bundle', BUNDLE, '--out', out, ...(opened ? ['--opened'] : []), JSON.stringify(steps)], { encoding: 'utf8', timeout: 1_500_000, maxBuffer: 64e6 });
       const said = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim(); say(said.slice(0, 1500));
       if (r.status !== 0) throw new Error(`the finger: ${said.split('\n').filter((l) => /error/.test(l)).join(' ').slice(-270) || `it stopped (${r.signal ?? r.status})`}`);
@@ -130,11 +136,16 @@ export async function start({ kind, app, out, hand = false }) {
     tapAt: (x, y) => (kind === 'duo' ? duo('tap', x, y) : axe('tap', '-x', x, '-y', y)),
     swipe: (x1, y1, x2, y2) => (kind === 'duo' ? duo('swipe', x1, y1, x2, y2) : axe('swipe', '--start-x', x1, '--start-y', y1, '--end-x', x2, '--end-y', y2)),
     /** On the iPhone Duo in small pieces: a long one is cut off on a busy Mac. */
-    type: (text) => { for (const t of kind === 'duo' ? text.match(/.{1,3}/gs) ?? [] : [text]) axe('type', t); }, enter: () => axe('key', 40),
+    type: (text) => { typed = true; for (const t of kind === 'duo' ? text.match(/.{1,3}/gs) ?? [] : [text]) axe('type', t); }, enter: () => axe('key', 40),
     home: () => axe('button', 'home'),
     /** The Lock Screen: the side button turns the screen off, and on again. */
     lock: async () => { axe('button', 'lock'); await sleep(2500); axe('button', 'lock'); await sleep(2500); },
-    finish() { writeFileSync(join(out, 'result.json'), JSON.stringify(result, null, 1)); say(`${result.pictures.length} pictures, ${result.faults.length} faults`); process.exit(result.faults.length ? 1 : 0); }
+    finish() {
+      // an app that closed by itself leaves the iPhone's own report, also when the next start hid it
+      const at = join(homedir(), 'Library/Logs/DiagnosticReports');
+      for (const f of existsSync(at) ? readdirSync(at).filter((n) => /^PiggyBank.*\.ips$/.test(n) && statSync(join(at, n)).mtimeMs >= began) : []) { copyFileSync(join(at, f), join(out, f)); fault(`the app closed by itself: ${f}`); }
+      writeFileSync(join(out, 'result.json'), JSON.stringify(result, null, 1)); say(`${result.pictures.length} pictures, ${result.faults.length} faults`); process.exit(result.faults.length ? 1 : 0);
+    }
   };
   say(`device ${id}`);
   spawnSync('defaults', ['write', 'com.apple.iphonesimulator', 'ConnectHardwareKeyboard', '-bool', 'false']);

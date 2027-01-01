@@ -74,12 +74,14 @@ async function answer([cmd, ...a]) {
 async function hand(steps, out) {
   for (const [what, label, text, name] of steps) {
     if (what === 'type') { const f = page.locator(`:is(input,textarea)[aria-label^="${label}"]`).last(); await f.scrollIntoViewIfNeeded(); await f.tap(); await page.screenshot({ path: join(out, `${name}-keyboard.png`) }); await page.keyboard.type(text); await page.screenshot({ path: join(out, `${name}-typed.png`) }); if (!(await f.inputValue()).includes(text)) throw new Error(`error: "${label}" has no words`); }
-    else if (what === 'press') { const e = page.getByRole('button', { name: label, exact: true }).last(); await e.scrollIntoViewIfNeeded(); await e.tap(); await page.waitForTimeout(1500); }
+    else if (what === 'press' || what === 'tap') { const e = page.getByRole('button', { name: label, exact: true }).last(); await page.waitForTimeout(2000); await e.scrollIntoViewIfNeeded(); await e.tap(); await page.waitForTimeout(1500); }
+    else if (what === 'see') await page.getByText(label).last().waitFor({ timeout: 60_000 });
+    else if (what === 'shot') await page.screenshot({ path: join(out, `${label}.png`) });
     else if (what === 'photo') await page.waitForTimeout(1500);   // the file chooser answers by itself
     else throw new Error(`error: no stand-in for the finger's ${what}`);
   }
 }
-const tools = createServer(async (q, r) => { let t = ''; for await (const c of q) t += c; try { r.writeHead(200).end((await answer(JSON.parse(t))) ?? ''); } catch (e) { r.writeHead(500).end(e.message); } });
+const tools = createServer(async (q, r) => { let t = ''; for await (const c of q) t += c; try { const said = (await answer(JSON.parse(t))) ?? ""; r.writeHead(200).end(said); } catch (e) { r.writeHead(500).end(e.message); } });
 await new Promise((ok) => tools.listen(0, '127.0.0.1', ok));
 
 const bin = mkdtempSync(join(tmpdir(), 'rehearse-'));

@@ -24,7 +24,7 @@ export function PickField({ label: name, value, options, onChange, placeholder =
       <Box label={`${name}: ${now}`} text={now} onPress={() => setOpen(true)} />
       <Sheet open={open} onClose={close} title={name}>
         {options.length > 5 ? <Field label="Search" value={q} onChangeText={setQ} autoCorrect={false} returnKeyType="search" /> : null}
-        <FlatList scrollEnabled={false} data={shown} keyExtractor={([v]) => v || 'none'} initialNumToRender={40} renderItem={({ item: [v, l] }) => <Row title={said([v, l])} trailing={v === value ? 'Chosen' : undefined} onPress={() => { onChange(v); close(); }} />} />
+        <FlatList keyboardShouldPersistTaps="handled" scrollEnabled={false} data={shown} keyExtractor={([v]) => v || 'none'} initialNumToRender={40} renderItem={({ item: [v, l] }) => <Row title={said([v, l])} trailing={v === value ? 'Chosen' : undefined} onPress={() => { onChange(v); close(); }} />} />
       </Sheet>
     </View>
   );

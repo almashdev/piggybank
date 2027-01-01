@@ -67,7 +67,7 @@ function Pager({ cards, at, setAt }: { cards: CardJson[]; at: number; setAt: (i:
   useEffect(() => { if (w && (sized.current || front.current)) list.current?.scrollTo({ x: front.current * step, animated: false }); sized.current = w; }, [w, step]);
   return (
     <View style={{ gap: space.m }} onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))}>
-      {w ? <ScrollView ref={list} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" contentContainerStyle={{ gap, paddingHorizontal: (w - face) / 2 }} scrollEventThrottle={32}
+      {w ? <ScrollView keyboardShouldPersistTaps="handled" ref={list} horizontal showsHorizontalScrollIndicator={false} snapToInterval={step} decelerationRate="fast" contentContainerStyle={{ gap, paddingHorizontal: (w - face) / 2 }} scrollEventThrottle={32}
         onScroll={(e) => { if (sized.current !== w || Math.abs(e.nativeEvent.layoutMeasurement.width - w) > 1) return; const i = Math.max(0, Math.min(cards.length - 1, Math.round(e.nativeEvent.contentOffset.x / step))); if (i !== at) setAt(i); }}>
         {cards.map((k) => <Pressable key={k.id} accessibilityRole="button" accessibilityLabel={`Open ${k.nickname}`} onPress={() => nav.push('AccountCards', { focus: k.id })} style={{ width: face }}><CardFace c={k} width={face} /></Pressable>)}
       </ScrollView> : <View style={{ height: 200 }} />}

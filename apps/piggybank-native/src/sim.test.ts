@@ -55,3 +55,19 @@ test('without a reader, the tabs of the iPhone Duo are found by their place', ()
   assert.deepEqual([0, 4].map((i) => tabSpot(false, i, 5)), [{ x: 38, y: 618 }, { x: 344, y: 618 }]);
   assert.deepEqual([0, 3].map((i) => tabSpot(true, i, 4)), [{ x: 46, y: 47 }, { x: 46, y: 233 }]);
 });
+
+test('a field for an amount has the key for the decimal point: 0.05 can be typed on an iPhone', () => {
+  const files = readdirSync(join(root, 'src'), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx'));
+  const bad = files.flatMap((f) => [...read(join('src', f)).matchAll(/<Field [^>]*keyboardType="(?:number-pad|numeric)"[^>]*/g)].map((m) => m[0]).filter((t) => /amount|price|dollar|usd|budget|rate|coin|fee/i.test(t)).map(() => f));
+  assert.deepEqual(bad, [], 'use decimal-pad');
+});
+
+test('the right half of an open iPhone Duo does not change its bar under a finger: the first tap on a button there counts', () => {
+  assert.doesNotMatch(read('src/nav.tsx'), /ShouldSetResponderCapture/, 'a page becomes the chosen one after the touch (onTouchEnd), never at its start');
+});
+
+test('one tap works while the keyboard is up: every list and page that scrolls hands the tap on', () => {
+  const files = readdirSync(join(root, 'src'), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx'));
+  const bad = files.filter((f) => read(join('src', f)).split('\n').some((l) => /<(ScrollView|FlatList(<T>)?) [^>]*[a-zA-Z]+=/.test(l) && !/keyboardShouldPersistTaps|\{\.\.\.pane\}/.test(l)));
+  assert.deepEqual(bad, [], 'add keyboardShouldPersistTaps="handled"');
+});

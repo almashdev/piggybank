@@ -32,6 +32,7 @@ psql('postgres', '-c', `do $$ declare r text; begin
 psql('postgres', '-c', `drop database if exists ${DB}`); psql('postgres', '-c', `create database ${DB} owner pb_owner template template0 encoding 'UTF8' lc_collate 'C' lc_ctype 'C'`);
 psql('postgres', '-c', `alter database ${DB} set timezone to 'UTC'`); psql('postgres', '-c', `alter database ${DB} set search_path = "$user", public, extensions`);
 psql(DB, '-f', resolve(arg('dump')));
+sql(`update pb.setting set value = 'true' where key = 'chat_ai_on'`);   // the chat answers by itself, as it does once an Admin switched it on
 
 const web = `http://127.0.0.1:${PORT}`;
 let server, away = false;

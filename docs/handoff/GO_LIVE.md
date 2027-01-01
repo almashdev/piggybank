@@ -66,6 +66,7 @@ Each line starts when the owner step in brackets is done. Commands run on the se
 | L | `pb backup run`, `pb backup files`, `pb health`; then the GitHub workflow `restore-test` | `pb health` ends without a FAULT; the workflow restores every database from the bucket |
 | M | (12) Submit the sitemap in Search Console and Bing | Search Console shows the sitemap as read |
 | M2 | Voice in the phone app: a Cloudflare token that may only use Workers AI; `pb secret set piggybank/AI_API_KEY` and `piggybank/AI_API_BASE` (`.env.example` shows the form) | Signed in on a phone, **Speak instead of typing** stands under the support box |
+| M3 | In Admin, Settings, Chat: turn on **AI answers first and hands over to a person**. Without it every website chat waits for a person, also "What does a top-up cost?" | Ask that in the chat of the live site: the answer names the fee within seconds |
 | N | A free outside monitor on `https://piggybank.cards/api/health` | A test alert arrives |
 | O | A full look at every page on a phone and a computer, signed in as each role | A list with what was looked at; anything wrong is fixed first |
 

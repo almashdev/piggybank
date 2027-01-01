@@ -145,12 +145,14 @@ function RootRoute() {
     const s = BackHandler.addEventListener('hardwareBackPress', () => { if (!n?.isFocused()) return false; set((o) => o.slice(0, -1)); return true; });
     return () => s.remove();
   }, [open.length, n, set]);
-  // the page a tab shows by itself becomes a chosen one at the first touch, so a fold keeps it in front
+  // The page a tab shows by itself becomes a chosen one after the first touch, so a fold keeps it in front. After, not at: its bar
+  // changes with it, and a bar that changes under a finger swallows the tap.
   const page = typeof beside === 'object' ? beside : null;
   const [idle] = useState(() => { if (!page) return null; const o = opened(page.name, page.params ?? {}); return page.title ? { ...o, title: page.title } : o; });
   const [seen, setSeen] = useState(false);
   useEffect(() => { if (two && page) setSeen(true); }, [two, page]);
   const chosen = open.length > 0, half = two && (chosen || !!beside), covered = !two && chosen;
+  const keep = () => { if (!chosen && idle) setTimeout(() => set((o) => (o.length ? o : [idle])), 400); };
   const pages = chosen ? open : idle && (two || seen) ? [idle] : [];
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.bg }}>
@@ -158,7 +160,7 @@ function RootRoute() {
         <Sides right={!half} width={half ? list : undefined}><Host at={{ tab: place }} title={title} into={two ? into : null}><Root /></Host></Sides>
       </View>
       {/* a width, not flex: a part that gains flex when the phone opens can keep its folded width */}
-      <View style={half ? { width: side } : chosen ? StyleSheet.absoluteFill : { display: 'none' }} onStartShouldSetResponderCapture={() => { if (!chosen && idle) set(() => [idle]); return false; }}>
+      <View style={half ? { width: side } : chosen ? StyleSheet.absoluteFill : { display: 'none' }} onTouchEnd={keep} onTouchCancel={keep}>
         {half && !pages.length ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, paddingRight: space.xl + edges.right }}><Text style={{ color: c.text2, fontSize: type.body, textAlign: 'center' }}>{String(beside)}</Text></View> : null}
         {pages.map((o, i) => <View key={o.id} {...(i < pages.length - 1 ? under : null)} style={StyleSheet.absoluteFill}><Side o={o} deep={chosen} width={half ? room - list : undefined} /></View>)}
       </View>
@@ -169,7 +171,7 @@ function RootRoute() {
 function Side({ o, deep, width }: { o: Open; deep: boolean; width?: number }) {
   const { set } = useContext(PanesCtx)!;
   const { id } = o;
-  const into = useCallback((name: string, p: Params) => set((all) => (same(all[all.length - 1], name, p) ? all : [...all, opened(name, p)])), [set]);
+  const into = useCallback((name: string, p: Params) => set((all) => { const at = all.length ? all : [o]; return same(at[at.length - 1], name, p) ? at : [...at, opened(name, p)]; }), [set, o]);
   const own = useMemo(() => ({ deep, swap: (name: string, p: Params = {}) => set((all) => [...all.slice(0, -1), opened(name, p)]), pop: () => set((all) => all.slice(0, -1)), reset: () => set(() => []), title: (t: string) => set((all) => (all.some((x) => x.id === id && x.title !== t) ? all.map((x) => (x.id === id ? { ...x, title: t } : x)) : all)) }), [set, id, deep]);
   return (
     <Sides left={width === undefined} width={width}>
