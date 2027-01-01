@@ -50,13 +50,13 @@ export async function chatSendWith(key: string, vid: string | null, body: string
     p_key_hash: sha256hex(key), p_body: body, p_ip_key: await ipHash(), p_vid: vid, p_path: pageField(path, 500) });
   if (!r.ai) return;
   // REQ-103: a card at risk or a refund skips the FAQ and the model: a fixed answer, then a person
-  const plan = await planReply(body, async () => {
+  const plan = await planReply(body, async (question, whole) => {
     try {
       const facts = await ownFacts();
       const reply = await fakeLlm.reply({ system: SYSTEM, knowledge: [...faqAll(await siteData()).map((f) => ({ q: f.question, a: f.answer })), ...facts.map((f) => ({ q: f.label, a: `${f.label}: ${f.value}` }))],
-        turns: r.history.map((m) => ({ role: m.sender === 'visitor' ? 'user' as const : 'assistant' as const, content: m.body })) });
+        turns: [...r.history.map((m) => ({ role: m.sender === 'visitor' ? 'user' as const : 'assistant' as const, content: m.body })), { role: 'user' as const, content: question }] });
       // nothing in the FAQ matches: the website's AI on the same facts, then an agent or a person (REQ-142)
-      return safeReply(reply.text) ?? safeReply((await siteSays(body, true))?.reply);
+      return safeReply(reply.text) ?? safeReply((await siteSays(question, true, whole))?.reply);
     } catch { return null; }
   });
   await call('chat_ai_reply', { p_chat: r.chat_id, p_body: plan.body, p_handoff: plan.handoff });
