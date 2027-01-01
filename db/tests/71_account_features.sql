@@ -173,7 +173,7 @@ select test.eq('order again copies it', (select note || ':' || category || ':' |
 -- referrals
 select test.eq('every account has a code', (select count(*) from pb.cardholder where referral_code is null), 0::bigint);
 update pb.cardholder set referred_by = pg_temp.g('vau')::uuid where id = pg_temp.g('pig')::uuid;
-select test.ok('the referrer hears a friend joined, without a name', exists (select 1 from pb.holder_notice where code = 'friend_joined' and cardholder_id = pg_temp.g('vau')::uuid and body like 'You have % friends now%' and body not like '%example%'));
+select test.ok('the referrer hears a friend joined, without a name', exists (select 1 from pb.holder_notice where code = 'friend_joined' and cardholder_id = pg_temp.g('vau')::uuid and body like 'Friends who joined so far: %' and body not like '%example%'));
 insert into pb.referral_earning (referrer_id, referred_id, tx_id, spend_cents, bps, cents, pay_after, due_at, status, paid_at) values (pg_temp.g('vau')::uuid, pg_temp.g('pig')::uuid, pg_temp.g('t1')::uuid, 1000, 40, 440, now(), now(), 'paid', app._day_start() - interval '3 hours');
 select app._referral_notices((now() at time zone 'America/Toronto')::date), app._referral_notices((now() at time zone 'America/Toronto')::date);
 select test.eq('yesterday''s earnings are one message', (select string_agg(title, '|') from pb.holder_notice where code = 'referral_paid' and cardholder_id = pg_temp.g('vau')::uuid), '$4.40 from your referrals');
