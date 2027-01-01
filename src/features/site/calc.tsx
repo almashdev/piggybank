@@ -1,6 +1,6 @@
 'use client';
 import { useId, useState, type ReactNode } from 'react';
-import { num, pct, referralEarns, rewards, topUp, usd, type Asset, type Tier } from './figures.ts';
+import { num, pct, referralEarns, rewards, topUp, typed, usd, type Asset, type Tier } from './figures.ts';
 
 // The public calculators. Each shows a worked answer before any script runs, and works from the live fee and tiers it is given.
 type T = Pick<Tier, 'key' | 'name' | 'rate' | 'cap_pts' | 'referral_bps' | 'month_cents'>;
@@ -17,7 +17,7 @@ function Range({ label, value, min, max, step, show, onChange }: { label: string
 export function TopUpCalc({ feeBps, lockMin, assets, cta }: { feeBps: number; lockMin: number; assets: Asset[]; cta?: ReactNode }) {
   const [mode, setMode] = useState<'target' | 'send'>('target'), [text, setText] = useState('1000'), id = useId();
   const symbols = [...new Set(assets.map((a) => a.symbol))], [coin, setCoin] = useState(symbols[0] ?? '');
-  const n = Number(text.replace(/[,$\s]/g, '')), good = Number.isFinite(n) && n > 0 && n <= 1_000_000, q = topUp(mode, Math.round((good ? n : 0) * 100), feeBps), routes = assets.filter((a) => a.symbol === coin);
+  const n = typed(text), good = Number.isFinite(n) && n > 0 && n <= 1_000_000, q = topUp(mode, Math.round((good ? n : 0) * 100), feeBps), routes = assets.filter((a) => a.symbol === coin);
   return (
     <div className="calc" id="calculator">
       <div className="calc-in">

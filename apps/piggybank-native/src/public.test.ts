@@ -1,3 +1,5 @@
+import { pointed } from './shared/sums.ts';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { playable, type Block, columnWidths, inline } from './blocks.ts';
@@ -60,7 +62,7 @@ test('the coin finder, status emails and the sums of the calculators', async () 
   await api.coins('a b'); await api.statusUpdates('ada@example.test');
   assert.deepEqual(seen, ['GET /public/coins?q=a%20b', 'POST /public/status-updates {"email":"ada@example.test"}']);
   const { topUp, typed } = await import('./shared/sums.ts');
-  assert.deepEqual([typed('1,000'), typed('$1,250.50'), typed('10,50'), typed('12,345,678'), typed('0.5')], [1000, 1250.5, 10.5, 12345678, 0.5]);
+  assert.deepEqual([typed('1,000'), typed('$1,250.50'), typed('10,50'), typed('12,345,678'), typed('0.5'), typed('12,50'), typed('$1,250'), typed('0,005')], [1000, 1250.5, 10.5, 12345678, 0.5, 12.5, 1250, 0.005]);
   assert.ok(Number.isNaN(typed('')) && Number.isNaN(typed('abc')) && Number.isNaN(typed('1.2.3')));
   const q = topUp('target', 100_000, 400);
   assert.deepEqual([q.send, q.fee, q.net], [104_167, 4_167, 100_000]);   // $1,000 on the card at 4%: 1000 / 0.96
@@ -72,4 +74,14 @@ test('on an iPhone the games page shows only the free game', () => {
   assert.deepEqual(playable('/play?utm_source=x', b, false).map((x) => x.t), ['lanes', 'cta']);
   const home = [{ t: 'cta', kind: 'go', label: 'Play for a welcome prize', path: '/play' }] as Block[];
   assert.equal((playable('/', home, false)[0] as { label: string }).label, 'Play the free game'); assert.equal((playable('/', home, true)[0] as { label: string }).label, 'Play for a welcome prize');
+});
+
+test('every page that reads an amount uses the one rule for commas', () => {
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  for (const f of ['./screens/account/AccountTopup.tsx', './screens/account/CardTools.tsx', './screens/public/Calc.tsx', '../../../src/features/site/calc.tsx']) {
+    assert.match(read(f), /typed\((amount|text)\)/, f); assert.doesNotMatch(read(f), /Number\((amount|text)\.replace/, f);
+  }
+  assert.match(read('./ui/ui.tsx'), /onChangeText!\(pointed\(t\)\)/);
+  // key by key: a person who types 1,250 never ends at 1.25
+  assert.deepEqual(['1', '1,', '1,2', '1,25', '1,250', '1,250.', '1,250.5', ',5', '12,50'].map(pointed), ['1', '1.', '1.2', '1.25', '1250', '1250.', '1250.5', '0.5', '12.50']);
 });
