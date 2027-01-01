@@ -134,7 +134,7 @@ export function Wordmark({ size = 20 }: { size?: number }) { const { c } = useTh
 const under = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants', 'aria-hidden': true, pointerEvents: 'none' } as const;
 function RootRoute() {
   const { place, root: Root, title, beside, open, set } = useContext(PanesCtx)!;
-  const { two, room, list, edges } = useLayout();
+  const { two, room, list, side, edges } = useLayout();
   const { c } = useTheme();
   const n = useContext(NavigationContext);
   const into = useCallback((name: string, p: Params) => set((o) => (same(o[0], name, p) ? o.slice(0, 1) : [opened(name, p)])), [set]);
@@ -156,7 +156,7 @@ function RootRoute() {
         <Sides right={!half} width={half ? list : undefined}><Host at={{ tab: place }} title={title} into={two ? into : null}><Root /></Host></Sides>
       </View>
       {/* a width, not flex: a part that gains flex when the phone opens can keep its folded width */}
-      <View style={half ? { width: room - list } : chosen ? StyleSheet.absoluteFill : { display: 'none' }} onStartShouldSetResponderCapture={() => { if (!chosen && idle) set(() => [idle]); return false; }}>
+      <View style={half ? { width: side } : chosen ? StyleSheet.absoluteFill : { display: 'none' }} onStartShouldSetResponderCapture={() => { if (!chosen && idle) set(() => [idle]); return false; }}>
         {half && !pages.length ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, paddingRight: space.xl + edges.right }}><Text style={{ color: c.text2, fontSize: type.body, textAlign: 'center' }}>{String(beside)}</Text></View> : null}
         {pages.map((o, i) => <View key={o.id} {...(i < pages.length - 1 ? under : null)} style={StyleSheet.absoluteFill}><Side o={o} deep={chosen} width={half ? room - list : undefined} /></View>)}
       </View>

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { layBar, layItems, planFor, unnamed } from '@almash/kit/src/native-app/bar-map.ts';
-import { BAR_MAP, pathOf, sideOf } from './bar-map.ts';
+import { BAR_MAP, mapFor, pathOf, sideOf } from './bar-map.ts';
 import { GROWTH_SCREENS } from './growthRole.ts';
 import { TITLES } from './titles.ts';
 
@@ -23,6 +23,15 @@ test('what the bar had before is still there: the change of portal on every tab,
   for (const t of tabs) assert.deepEqual(planFor(BAR_MAP, { tab: t }).lead, ['portals'], t);
   for (const t of tabs.filter((x) => x.startsWith('explore:'))) assert.deepEqual(layBar(planFor(BAR_MAP, { tab: t }), () => true, true).main, ['signin', 'chat', 'search'], t);
   for (const t of tabs.filter((x) => /^(team|admin):/.test(x))) assert.ok(layBar(planFor(BAR_MAP, { tab: t }), (k) => k !== 'primary' && k !== 'filter', true).main.includes('alerts'), t);
+});
+test('on a phone and in half a window at most three buttons stand in the bar, so the title has room, and none is lost', () => {
+  for (const column of [382, 391, 402, 440]) for (const at of [...tabs.map((tab) => ({ tab })), ...Object.keys(TITLES).map((n) => ({ path: pathOf(n) }))]) for (const lead of [true, false]) {
+    const tab = 'tab' in at, has = (k: string) => k !== 'page' && (k !== 'portals' || lead);
+    const narrow = layBar(planFor(mapFor(column, lead), at), has, tab), wide = layBar(planFor(BAR_MAP, at), has, tab);
+    assert.ok(Number(lead) + narrow.main.length + Number(!!narrow.more.length) <= 3, JSON.stringify([at, lead, narrow]));
+    assert.deepEqual([...narrow.lead, ...narrow.main, ...narrow.more].sort(), [...wide.lead, ...wide.main, ...wide.more].sort());
+  }
+  assert.equal(mapFor(783, true), BAR_MAP);
 });
 test('there is no phone line: no screen has a Call button', () => {
   for (const [k, p] of Object.entries(BAR_MAP)) for (const b of ['call', 'callthem']) assert.ok(!all(p).includes(b), `${k} ${b}`);

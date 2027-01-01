@@ -28,6 +28,10 @@ test('phones and iPads follow the width of their window, not what they are', () 
 test('no part is ever squeezed: every width keeps a list of 370 or more beside a page of 370 or more', () => {
   for (let w = 320; w < 1500; w++) for (const right of [0, 84]) { const f = at(w, 700, { right }); if (f.two) assert.ok(f.list >= 370 && f.room - f.list >= 370, `${w}`); else assert.ok(f.room >= 230); }
 });
+test('side by side, the parts fill the window to its edge: the edge the phone keeps free is counted once', () => {
+  for (let w = 740; w < 1500; w++) for (const [left, right] of [[0, 0], [0, 84], [59, 59]] as const) { const f = at(w, 700, { left, right }); if (f.two) assert.equal(left + f.nav + f.list + f.side, w, `${w}`); }
+  assert.match(read('src/nav.tsx'), /half \? \{ width: side \}/);
+});
 test('nothing asks what device it is, reads the window once, or locks the way it is held', () => {
   for (const f of code) {
     const s = read(f);

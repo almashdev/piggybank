@@ -4,7 +4,7 @@ import { fit } from '@almash/kit/select/match';
 import { HIT, radius, space, type, useTheme } from './theme';
 import { Button, Field, Pressy, Row, Sheet } from './ui';
 import { Icon } from '../icons';
-import { label } from '../account';
+import { label, today as torontoDay } from '../account';
 import { addMonths, monthGrid, monthName, niceDate, splitStamp } from '../dates';
 
 // Pickers in place of typed values: a choice from a list (with a search box when it is long), a day from a month grid, and a day with a time.
@@ -48,7 +48,7 @@ export function DateField({ label, value, onChange, time, min }: { label: string
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
   const { day, clock } = splitStamp(value);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = torontoDay();
   const [month, setMonth] = useState((day || today).slice(0, 7));
   const grid = useMemo(() => monthGrid(month), [month]);
   const set = (d: string, t: string) => onChange(time ? `${d}T${t || '09:00'}` : d);

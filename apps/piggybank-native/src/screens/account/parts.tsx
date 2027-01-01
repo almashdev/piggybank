@@ -43,7 +43,7 @@ export function Steps({ names, at: n, track }: { names: string[]; at: number; tr
   const { c } = useTheme();
   return (
     <View accessible accessibilityLabel={track && n > 1 ? `${names.slice(0, n - 1).join(', ')}: done. Now: ${names[n - 1]}` : `Step ${n} of ${names.length}: ${names[n - 1]}`} style={{ flexDirection: 'row', gap: space.s }}>
-      {names.map((t, i) => <View key={t} style={{ flex: 1, gap: 4 }}><View style={{ height: 5, borderRadius: 3, backgroundColor: i >= n ? c.surface : !track ? c.ink : i === n - 1 && n > 1 ? c.warn : c.ok }} /><Text style={{ color: i < n ? c.text : c.text2, fontSize: type.small, fontWeight: i === n - 1 ? '800' : '500' }}>{t}</Text></View>)}
+      {names.map((t, i) => <View key={t} style={{ flex: 1, gap: 4 }}><View style={{ height: 5, borderRadius: 3, backgroundColor: i >= n ? c.surface : !track ? c.ink : i === n - 1 && n > 1 ? c.warn : c.ok }} /><Text numberOfLines={t.includes(' ') ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: i < n ? c.text : c.text2, fontSize: type.small, fontWeight: i === n - 1 ? '800' : '500' }}>{t}</Text></View>)}
     </View>
   );
 }

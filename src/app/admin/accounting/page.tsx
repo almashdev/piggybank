@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Do, Head, Table } from '@/features/portal/ui';
 import { VIEWS, isDay, isView, ledgerTables } from '@almash/kit/ledger';
+import { isoDay } from '@almash/kit/time';
 import { read } from '@/lib/server/session';
 import { dbMessage } from '@/lib/db/repo';
 
@@ -51,7 +52,7 @@ export default async function Accounting({ searchParams }: { searchParams: Promi
       <h2>Close a month</h2>
       <p className="hint">A closed month takes no manual entries; anything the site posts for it lands on the first open day after. Close a month once the wallet and bank records match.</p>
       <Do tier="admin" name="ledger_period" path={`${P}?view=journal`} submit="Close the month" done="Closed." confirm="Entries dated in a closed month are refused until an Admin opens it again."><label className="field"><span>Month (any day in it)</span><input className="input" type="date" name="month" required /></label></Do>
-      <Table list={{ tools: false }} rows={periods} rowKey={(p) => p.month} empty="No month is closed yet." cols={[{ label: 'Month', cell: (p) => String(p.month).slice(0, 7) }, { label: 'Closed', cell: (p) => String(p.closed_at).slice(0, 10) }, { label: 'By', cell: (p) => p.by ?? '' }]} />
+      <Table list={{ tools: false }} rows={periods} rowKey={(p) => p.month} empty="No month is closed yet." cols={[{ label: 'Month', cell: (p) => String(p.month).slice(0, 7) }, { label: 'Closed', cell: (p) => isoDay(String(p.closed_at)) }, { label: 'By', cell: (p) => p.by ?? '' }]} />
       {periods.length ? <Do tier="admin" name="ledger_period" path={`${P}?view=journal`} set={{ action: 'reopen' }} submit="Reopen">
         <label className="field"><span>Month</span><select className="input" name="month">{periods.map((p) => <option key={p.month} value={p.month}>{String(p.month).slice(0, 7)}</option>)}</select></label></Do> : null}
     </> : null}

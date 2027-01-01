@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import '@/styles/comms.css';
+import { isoDay } from '@almash/kit/time';
 import { AttestationForm } from '@/features/transparency/client';
 import { monthName, usdCents } from '@/features/site/status';
 import { Do, Head, Table, Tiles, when } from '@/features/portal/ui';
@@ -14,7 +15,7 @@ const dollars = (c: number | null | undefined) => (c === null || c === undefined
 
 export default async function Page() {
   const d = await read<D>('admin', 'transparency');
-  const last = new Date(); last.setUTCDate(0);
+  const last = new Date(Date.parse(`${isoDay().slice(0, 7)}-01T00:00:00Z`) - 86_400_000).toISOString().slice(0, 7);   // the month before this one in Toronto
   const field = (id: string, label: string, name: string, value: string, hint?: string) => <div className="field"><label className="label" htmlFor={id}>{label}</label><input className="input" id={id} name={name} type="number" min={0} step="0.01" inputMode="decimal" defaultValue={value} required />{hint && <p className="hint">{hint}</p>}</div>;
   return (<>
     <Head title="Transparency" purpose="The monthly balance statement, changes of terms ahead, and who gets status updates."><p><Link href="/transparency">Open the public page</Link></p></Head>
@@ -23,7 +24,7 @@ export default async function Page() {
     <section className="panel"><h2>Publish a month</h2>
       <p className="hint">The amounts and the document go on the public page at once. Saving the same month again replaces it.{d.issuer_mode !== 'live' ? ' The card service is not live, so the last count below is test data.' : ''}</p>
       <AttestationForm>
-        <div className="field"><label className="label" htmlFor="at-month">Month</label><input className="input" id="at-month" name="month" type="month" defaultValue={last.toISOString().slice(0, 7)} max={last.toISOString().slice(0, 7)} required /></div>
+        <div className="field"><label className="label" htmlFor="at-month">Month</label><input className="input" id="at-month" name="month" type="month" defaultValue={last} max={last} required /></div>
         {field('at-bal', 'Cardholder balances (USD)', 'balances_usd', dollars(d.last?.balances_cents), d.last ? `Filled in from the daily count of ${when(d.last.at)}. Use the last day of the month.` : undefined)}
         {field('at-pts', 'Points owed (USD)', 'points_usd', dollars(d.last?.points_cents))}
         {field('at-held', 'Held for cardholders (USD)', 'held_usd', dollars(d.last?.held_cents), 'The card issuer program account and our wallets together.')}

@@ -32,10 +32,10 @@ export const useTheme = () => useContext(Ctx);
 
 /** How wide the page around this part is, when it is one half of the window (src/nav.tsx). */
 export const PaneWidth = createContext<number | null>(null);
-/** The window's layout (src/ui/frame.ts), read again whenever the window changes. `columns`: this page has room for two columns. */
-export function useLayout(): Frame & { width: number; height: number; edges: Edges; columns: boolean } {
+/** The window's layout (src/ui/frame.ts), read again whenever the window changes. `column`: how wide this page is; `columns`: it has room for two. */
+export function useLayout(): Frame & { width: number; height: number; edges: Edges; columns: boolean; column: number } {
   const { width, height } = useWindowDimensions();
   const edges = useSafeAreaInsets(), pane = useContext(PaneWidth);
-  const f = frameOf(width, height, edges);
-  return { ...f, width, height, edges, columns: (pane ?? f.room) >= 740 };
+  const f = frameOf(width, height, edges), column = pane ?? f.room;
+  return { ...f, width, height, edges, column, columns: column >= 740 };
 }

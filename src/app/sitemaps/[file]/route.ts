@@ -1,4 +1,5 @@
 import { fileResponse, indexResponse, SITEMAP_HEADERS, sitemapLane } from '@almash/kit/src/seo/page-files.ts';
+import { isoDay } from '@almash/kit/time';
 import { urlset } from '@almash/kit/src/seo/sitemap.ts';
 import { FIXED_PAGES, ORIGIN } from '@/lib/site';
 import { keyPageOpen } from '@/features/site/key-pages';
@@ -20,7 +21,7 @@ export const GET = async (_req: Request, { params }: { params: Promise<{ file: s
     if (name !== 'pages.xml') return fileResponse(ORIGIN, await seoParts(), name);
     const [rows, jobs, game, rev, d, guides, bases] = await Promise.all([seoSitemap(), careers(), gameOn(), reviewsPublic(), siteData(), siteGuides(), gridBases()]);
     // a date is the day the page's own content changed, never the time of the request; where that day is unknown there is no date
-    const at = (p: (typeof FIXED_PAGES)[number]) => (p.path === '/guides' ? guides.map((g) => g.updated_at).sort().at(-1) ?? p.changed : p.priced && d?.figures_at && d.figures_at.slice(0, 10) > p.changed ? d.figures_at : p.changed);
+    const at = (p: (typeof FIXED_PAGES)[number]) => (p.path === '/guides' ? guides.map((g) => g.updated_at).sort().at(-1) ?? p.changed : p.priced && d?.figures_at && isoDay(d.figures_at) > p.changed ? d.figures_at : p.changed);
     // a hub with nothing to list is an empty page: it is noindex and stays out of the sitemap, like the closed game
     const listed = (p: string) => (p === '/play' ? game : p === '/reviews' ? rev.count > 0 : p === '/compare' ? !!d : p === '/spend' ? !!d?.assets.length : p === '/guides' ? guides.length > 0 : keyPageOpen(p, d));
     return new Response(urlset(ORIGIN, [...FIXED_PAGES.filter((p) => listed(p.path)).map((p) => ({ path: p.path, lastmod: at(p) })), ...guides.map((g) => ({ path: `/guides/${g.slug}`, lastmod: g.updated_at })), ...jobs.map((j) => ({ path: `/careers/${j.slug}`, lastmod: j.updated_at })), ...rows.map((r) => ({ path: r.path, lastmod: r.lastmod })), ...bases.compare.filter((b) => /^\/compare\/(coins|networks)\//.test(b)).map((b) => ({ path: b, lastmod: null })), ...LETTERS.map((l) => ({ path: `/crypto-list/${l}`, lastmod: null }))]), { headers: OWN });

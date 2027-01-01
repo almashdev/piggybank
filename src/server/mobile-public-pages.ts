@@ -1,4 +1,5 @@
 import 'server-only';
+import { isoDay } from '@almash/kit/time';
 import { call } from '@/lib/db/repo';
 import { STEPS } from '@/features/site/content';
 import { LEGAL, LEGAL_VERSION, RULES, type LegalDoc } from '@/features/site/legal';
@@ -247,7 +248,7 @@ async function sitePage(segs: string[], query: URLSearchParams): Promise<PageOut
       const [all, x] = await Promise.all([siteGuides(), siteData()]);
       if (!b) return page(path, TITLES['/guides'].title, [HOME, ['Guides']], [...head('', 'Guides', `One question each, answered in a few minutes. For taps and buttons inside the bot, see the ${link('cardholder guide', '/guide')}.`), { t: 'cards', items: all.map((g) => ({ title: g.title, body: g.description, meta: `${minutesToRead(g.body_md)} min read. Updated ${day(g.updated_at)}`, path: `/guides/${g.slug}` })) }], all.length === 0);
       const g = all.find((y) => y.slug === b); if (!g || c) return NOT_FOUND(path);
-      return page(path, g.title, [HOME, ['Guides', '/guides'], [g.title]], [...head('', g.title, g.description), { t: 'text', muted: true, text: `${minutesToRead(g.body_md)} min read. Written ${day(g.published_at)}${g.updated_at.slice(0, 10) !== g.published_at.slice(0, 10) ? `, updated ${day(g.updated_at)}` : ''}` }, ...(x ? htmlBlocks(render(fillTokens(g.body_md, x)).html) : []), tgAs('Ask a person in the bot'), ...(all.length > 1 ? [h2('Read next'), chips(nextGuides(all, g.slug).map((y) => ({ label: y.title, path: `/guides/${y.slug}` })))] : [])]);
+      return page(path, g.title, [HOME, ['Guides', '/guides'], [g.title]], [...head('', g.title, g.description), { t: 'text', muted: true, text: `${minutesToRead(g.body_md)} min read. Written ${day(g.published_at)}${isoDay(g.updated_at) !== isoDay(g.published_at) ? `, updated ${day(g.updated_at)}` : ''}` }, ...(x ? htmlBlocks(render(fillTokens(g.body_md, x)).html) : []), tgAs('Ask a person in the bot'), ...(all.length > 1 ? [h2('Read next'), chips(nextGuides(all, g.slug).map((y) => ({ label: y.title, path: `/guides/${y.slug}` })))] : [])]);
     }
     case 'about': return page(path, ABOUT.title, [HOME, ['About']], [
       ...head('', ABOUT.h1, ABOUT.lead),

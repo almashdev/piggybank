@@ -469,3 +469,12 @@ How to use this file:
 - Owner: "You need to bring every single website and app to 100% completion [...] It should be the best version of itself, not just an MVP."
 - Rule: the app has what REQ-091 found on the website only: the Leads dashboard for Admins, one action on several rows (leads, to-dos, posts to approve), a cardholder's account read only for an Admin, and the other files of a post. A read-only view changes nothing: the database makes its session read only, the server refuses each write, and the app shows no button that would change something. Its answers are never kept on the phone.
 - Done when: each part was used in the app against a test copy of the site, by each role that has it, and seen on an iPhone, an iPad and an iPhone Duo.
+
+### REQ-093 The app uses the whole screen of an iPhone Duo, its titles stand whole, and a day is the day in Toronto
+- Status: in progress (built and seen right on a test copy; open: the look on the Simulators)
+- Proof: docs/changes/2027-01-01-duo-half-bar-days.md, apps/piggybank-native/src/ui/frame.ts, apps/piggybank-native/src/bar-map.ts, src/lib/dates.ts
+- Test: apps/piggybank-native/src/layout.test.ts, apps/piggybank-native/src/bar-map.test.ts, apps/piggybank-native/src/sim.test.ts, apps/piggybank-native/src/desk.test.ts, src/lib/dates.test.ts
+- Asked: Dec 24 and 31 2026
+- Owner: "These apps shouldn't be spotted by me. Sorry, these bugs in the app. I mean, you should be spotting them out yourself. So please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone" and "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again."
+- Rule: side by side, two pages fill the window to its edge. On a phone and in half a window at most three round buttons stand in the bar, the rest is in its menu, so a title is read whole. No day is cut out of a moment's text: after 7 p.m. that is tomorrow.
+- Done when: the 607 pictures of Dec 26 were looked at, every fault they show is fixed with a test, and the open and the folded iPhone Duo, typing and one sent photo are seen right in new pictures.

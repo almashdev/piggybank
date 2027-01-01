@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking } from 'react-native';
 import { Button, Note, P, Row } from '../../ui/ui';
 import { adminApi } from '../../admin-api';
+import { today } from '../../account';
 import { usd, when } from '../../admin-form';
 import { pickFile, type Picked } from '../../attach';
 import { addMonths, monthName } from '../../dates';
@@ -15,7 +16,7 @@ interface D { attestations: A[]; last: { at: string; balances_cents: number; poi
 const dollars = (c: number | null | undefined) => (c === null || c === undefined ? '' : (c / 100).toFixed(2));
 const MB = 10;
 /** The months that can be published: the one that just ended first, then a year back. */
-const months = (): Array<[string, string]> => { const now = new Date().toISOString().slice(0, 7); return Array.from({ length: 13 }, (_, i) => { const m = addMonths(now, -1 - i); return [m, monthName(m)]; }); };
+const months = (): Array<[string, string]> => { const now = today().slice(0, 7); return Array.from({ length: 13 }, (_, i) => { const m = addMonths(now, -1 - i); return [m, monthName(m)]; }); };
 
 /** A month with its document. A refusal keeps everything that was typed, the file too. */
 function Publish({ d, reload }: { d: D; reload: () => void }) {

@@ -18,6 +18,7 @@ test('the working list has the words, the filters and the waits of the website',
   assert.equal(workWhen(w, NOW), 'waiting 3 h');
   assert.match(workWhen({ ...w, due: ago(60), late: true }, NOW), /^due (?!.*waiting)/);
   assert.match(workWhen({ ...w, due: ago(-60) }, NOW), /^due .*, waiting 3 h$/);
+  assert.equal(workWhen({ ...w, due: '2026-12-25T05:00:00Z', late: true }, NOW), 'due Dec 24');   // the end of the day that was chosen
   const rows = [{ late: true }, { money: true }, { action: 'Reply' }, { kind: 'lead' }] as unknown as Work[];
   assert.deepEqual(SHOW.map(([, , f]) => rows.filter(f).length), [4, 1, 1, 1, 1]);
 });

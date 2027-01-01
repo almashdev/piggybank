@@ -35,6 +35,11 @@ export const BAR_MAP: BarMap = {
   page: sitePage
 };
 
+/** The same map for a page this wide. On a phone and in one half of a window the title needs the room: three round buttons stand in
+ *  the bar there with the way back or the change of portal and the "..." menu, and the rest is in that menu. `lead`: one of them is at the left. */
+const NARROW = [1, 2].map((room) => Object.fromEntries(Object.entries(BAR_MAP).map(([k, p]) => [k, { ...p, room }])) as BarMap);
+export const mapFor = (column: number, lead: boolean): BarMap => (column >= 560 ? BAR_MAP : NARROW[lead ? 0 : 1]!);
+
 /** Where a screen stands in the map, by its name. */
 export function pathOf(name: string): string {
   const area = /^Staff/.test(name) ? 'staff' : /^Admin/.test(name) ? 'admin' : /^(Investor|Partner)/.test(name) ? 'investor' : /^(Account|Updates)|^(Card|Settings|Support)$/.test(name) ? 'account' : 'site';
