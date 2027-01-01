@@ -38,7 +38,7 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
 $$;
 select pg_temp.patch_fn('app._agent_call(app.agent_role, app.agent_item, text, jsonb, boolean)'::regprocedure, $o$'Only a person writes to them. Hand back.' end, app._agent_text_error(e.id, v_body));$o$,
   $n$'Only a person writes to them. Hand back.' end,
-        case when t.tool not like '%\_note' and e.source_ref not like '%@decided-%' and app._agent_person_has(v_target) then 'A person is answering, they just wrote to them, and what they said stands. Send nothing and finish with done. A worry about it goes in your summary, never to the customer.' end,
+        case when t.tool not like '%\_note' and e.source <> 'staff' and e.source_ref not like '%@decided-%' and app._agent_person_has(v_target) then 'A person is answering, they just wrote to them, and what they said stands. Send nothing and finish with done. A worry about it goes in your summary, never to the customer.' end,
         app._agent_text_error(e.id, v_body));$n$);
 
 create table app.agent_lesson (

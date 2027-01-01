@@ -23,11 +23,21 @@ create function app._lead_ours(l pb.lead, p_since timestamptz) returns table (at
   union all select m.at, not app._agent_is(m.staff_id) from pb.tg_message m where m.chat_id = l.telegram_user_id and m.direction = 'out' and m.staff_id is not null and not m.auto and m.send_status is distinct from 'failed' and m.at > p_since
       and not exists (select 1 from app.agent_call c where c.target = l.id::text and c.tool = 'lead_answer' and c.state = 'done' and c.at = m.at)
   union all select m.at, not app._agent_is(m.staff_id) from pb.chat c join pb.chat_message m on m.chat_id = c.id and m.sender = 'staff' and m.staff_id is not null and m.at > p_since where c.lead_id = l.id or c.visitor = l.visitor or c.contact_email = l.email $$;
+create index agent_call_lead_answer on app.agent_call (target, at) where tool = 'lead_answer' and state = 'done';
+-- messages within an hour are one
+create function app._lead_sent(l pb.lead, out n integer, out last_at timestamptz) language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select count(*) filter (where x.before is null or x.at - x.before > interval '1 hour')::integer, max(x.at) from (select w.at, lag(w.at) over (order by w.at) as before from app._lead_ours(l, app._lead_theirs(l)) w) x $$;
+-- what they wrote anywhere in the last month is about lost money, a blocked card or fraud
+create function app._lead_urgent(l pb.lead) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select app._agent_urgent(l.message) or exists (select 1 from pb.tg_message m where m.chat_id = l.telegram_user_id and m.direction = 'in' and m.at > now() - interval '30 days' and app._agent_urgent(m.body))
+      or exists (select 1 from pb.chat c join pb.chat_message m on m.chat_id = c.id and m.sender = 'visitor' and m.at > now() - interval '30 days' where (c.lead_id = l.id or c.visitor = l.visitor or c.contact_email = l.email) and app._agent_urgent(m.body)) $$;
 -- may an agent write to this lead without a new message of theirs: they said no stop, a way is open, no person sent the one short message, and they have no account yet
 create function app._agent_follow_ok(l pb.lead) returns boolean language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select not l.is_test and l.source not in ('game', 'unfinished_form') and l.followed_up_at is null and l.status in ('contacted', 'qualified') and (l.owner_id is null or app._agent_is(l.owner_id))
      and app._setting_text('postal_address') is not null and not app._person_only_conv('lead:' || l.id) and app._lead_way(l) is not null
      and not exists (select 1 from pb.cardholder c where (c.email = l.email or c.telegram_user_id = l.telegram_user_id) and c.terms_accepted is not null)
+     -- STOP in Telegram is a stop for these messages everywhere
+     and not coalesce((select k.status = 'withdrawn' from pb.consent k where k.subject = l.telegram_user_id::text and k.channel = 'telegram' order by k.at desc, k.id desc limit 1), false)
      -- a newer lead of the same person decides
      and not exists (select 1 from pb.lead n where n.email = l.email and n.id <> l.id and n.created_at > l.created_at and n.source not in ('game', 'unfinished_form')) $$;
 create function app._agent_follow_ups(p_now timestamptz default now()) returns table (lead_id uuid, sent integer, last_at timestamptz, due_at timestamptz)
@@ -58,6 +68,13 @@ create function app._agent_follow_watch(p_now timestamptz) returns void
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare v_n integer; v_old timestamptz; v_on boolean := (select r.enabled from app.agent_role r where r.role = 'support');
 begin
+  -- one that no agent took by the evening comes back in the morning: a run after midnight, with the new day's budget, would write at night
+  if extract(hour from p_now at time zone 'America/Toronto') not between 9 and 19 then
+    delete from app.agent_item i where i.role = 'support' and i.source = 'routine' and i.status = 'queued' and i.source_ref like '%@follow-%' and not exists (select 1 from app.agent_call c where c.item_id = i.id);
+    -- one that was begun and not finished keeps its record under another name, so that the morning makes a new one
+    update app.agent_item i set status = 'cancelled', finished_at = now(), outcome = 'Nothing was sent by the evening. It comes back in the morning.', source_ref = i.source_ref || '@evening-' || to_char(p_now, 'YYYYMMDD')
+     where i.role = 'support' and i.source = 'routine' and i.status = 'queued' and i.source_ref like '%@follow-%';
+  end if;
   select count(*), min(due_at) into v_n, v_old from app._agent_follow_due(p_now) where due_at < p_now - interval '1 day';
   if v_n > 3 or v_old < p_now - interval '2 days' then
     if not exists (select 1 from pb.todo where dedupe = 'agent:support:follow_ups_late' and done_at is null) then
@@ -80,7 +97,7 @@ begin
   if length(v_body) not between 20 and 2000 then raise exception 'Write 20 to 2000 letters.' using errcode = 'P0001'; end if;
   if l.status not in ('new', 'contacted', 'qualified') then raise exception 'This lead is closed.' using errcode = 'P0001'; end if;
   if l.owner_id is not null and not app._agent_is(l.owner_id) then raise exception 'A colleague has this lead. Leave it to them and finish as done.' using errcode = 'P0001'; end if;
-  select count(*)::integer, max(w.at) into v_n, v_last from app._lead_ours(l, app._lead_theirs(l)) w;
+  select s.n, s.last_at into v_n, v_last from app._lead_sent(l) s;
   if v_n >= 4 then raise exception 'We wrote to this person four times and they did not answer. Do not write again.' using errcode = 'P0001'; end if;
   if v_last > now() - interval '19 hours' and not v_hold then raise exception 'We wrote to this lead a short time ago. Wait for their answer.' using errcode = 'P0001'; end if;
   -- an answer to a question still goes to somebody who wants no news; a message they did not ask for does not
@@ -97,13 +114,13 @@ begin
       'leadanswer:' || l.id || ':' || extract(epoch from now())::bigint);
   end if;
   insert into pb.lead_note (lead_id, staff_id, body) values (l.id, p_staff, left(case v_way when 'telegram' then 'Answered in Telegram' else 'Emailed: ' || v_subject end || E'\n\n' || v_body, 2000));
-  if not v_hold then update pb.lead set status = case when status = 'new' then 'contacted' else status end, updated_at = now() where id = l.id; perform app._todo_close('lead:' || l.id); end if;
+  if not v_hold then update pb.lead set status = case when status = 'new' then 'contacted' else status end, updated_at = now() where id = l.id; perform app._todo_close('lead:' || l.id); perform app._todo_close('lead_again:' || l.id); end if;
   perform app._log('lead_answer', 'The agent answered a lead: ' || v_way, '/staff/leads/' || l.id);
   perform app._bump('leads');
   return jsonb_build_object('ok', true, 'way', v_way, 'message', v_n + 1);
 end $$;
 insert into app.door_entry (call, name, fn) values ('staff_do', 'lead_answer', '_lead_answer');
-revoke all on function app._lead_theirs(pb.lead), app._lead_ours(pb.lead, timestamptz), app._agent_follow_ok(pb.lead), app._agent_follow_ups(timestamptz), app._agent_follow_ref(uuid, integer, timestamptz), app._agent_follow_due(timestamptz),
+revoke all on function app._lead_sent(pb.lead), app._lead_urgent(pb.lead), app._lead_theirs(pb.lead), app._lead_ours(pb.lead, timestamptz), app._agent_follow_ok(pb.lead), app._agent_follow_ups(timestamptz), app._agent_follow_ref(uuid, integer, timestamptz), app._agent_follow_due(timestamptz),
   app._agent_follow_work(text, timestamptz), app._agent_follow_watch(timestamptz), app._lead_answer(uuid, jsonb) from public, anon, authenticated, service_role;
 
 -- 3. the rules around it: one person for each item, the lead opened first, nobody answered twice
@@ -117,7 +134,7 @@ select pg_temp.patch_fn('app._agent_may(text, text, jsonb)'::regprocedure, $o$  
       raise exception 'This item is not about answering this lead. Write it in your summary and hand back.' using errcode = 'P0001'; end if;
     if not exists (select 1 from app.agent_call c where c.item_id = e.id and c.state = 'read' and v_id = c.args ->> 'id' and c.tag = 'lead') then raise exception 'Open this same lead first, then answer it.' using errcode = 'P0001'; end if;
     if app._person_only_conv('lead:' || v_id) then raise exception 'Only a person writes to them. Do not answer: hand back.' using errcode = 'P0001'; end if;
-    if app._agent_urgent((select l.message from pb.lead l where l.id::text = v_id)) then raise exception 'This is about lost money, a blocked card or fraud. Do not answer: hand back now, a person takes it at once.' using errcode = 'P0001'; end if;
+    if (select app._lead_urgent(l) from pb.lead l where l.id::text = v_id) then raise exception 'This is about lost money, a blocked card or fraud. Do not answer: hand back now, a person takes it at once.' using errcode = 'P0001'; end if;
     if e.source = 'inbox' and not exists (select 1 from app._agent_waits('lead:' || v_id)) and not app._agent_only_held(e) then raise exception 'Somebody already answered this lead. Finish as done.' using errcode = 'P0001'; end if;
     if e.source = 'routine' and not exists (select 1 from app._agent_follow_ups() f where f.lead_id::text = v_id and app._agent_follow_ref(f.lead_id, f.sent, f.last_at) = e.source_ref) then
       raise exception 'They wrote, or one of us did, since this item was made. Send nothing and finish as done.' using errcode = 'P0001'; end if;
@@ -125,6 +142,15 @@ select pg_temp.patch_fn('app._agent_may(text, text, jsonb)'::regprocedure, $o$  
   elsif p_name in ('social_inbox_reply', 'social_inbox_close') then
     if$n$);
 select pg_temp.patch_fn('app._agent_hold_call(app.agent_item)'::regprocedure, $o$when 'support' then 'reply_cardholder' end$o$, $n$when 'support' then 'reply_cardholder' when 'lead' then 'lead_answer' end$n$);
+-- a lead that was answered and writes in a form again waits again, from the new words on; the To do closes with the answer
+select pg_temp.patch_fn('app.lead_capture(jsonb)'::regprocedure, $o$  if coalesce((p ->> 'consent_marketing')::boolean, false) then
+    insert$o$, $n$  if not v_new and btrim(coalesce(p ->> 'message', '')) <> '' then
+    update pb.lead set status = 'new' where id = v_id and status in ('contacted', 'qualified') and source = 'form' and (owner_id is null or app._agent_is(owner_id));
+    if found or exists (select 1 from pb.lead where id = v_id and status in ('contacted', 'qualified')) then perform app.lead_todo(v_id, 'A lead wrote to us again'); end if;
+  end if;
+  if coalesce((p ->> 'consent_marketing')::boolean, false) then
+    insert$n$);
+select pg_temp.patch_fn('app._agent_waits(text)'::regprocedure, $o$'a lead from the website form', l.created_at, 1, l.message$o$, $n$'a lead from the website form', case when exists (select 1 from app._lead_ours(l, l.created_at)) then greatest(l.created_at, l.last_in_at) else l.created_at end, 1, l.message$n$);
 -- an agent's answer in the chat or in Telegram moves a lead on like a person's: the work list gets the follow-ups last, and each round looks for late ones
 select pg_temp.patch_fn('app._agent_work(text)'::regprocedure, $o$  elsif p_role = 'admin' then$o$, $n$    return query select w.source, w.ref, w.kind, w.title, w.detail, w.priority from app._agent_follow_work('support') w;
   elsif p_role = 'admin' then$n$);

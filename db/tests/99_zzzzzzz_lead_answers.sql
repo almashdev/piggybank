@@ -81,6 +81,35 @@ select app._agent_follow_ref(lead_id, sent, last_at) as ref from app._agent_foll
 select test.eq('in Telegram when they wrote to us there', pg_temp.answer(pg_temp.item(:'ref', 'routine'), :'tele', 'Shall I show you how to start? It takes two minutes.'), 'telegram');
 select test.eq('it waits for the bot, with the company and the way to stop', (select body like 'Shall I show you%1 Example Street%Send STOP%' from pb.tg_message where chat_id = 555134001 and direction = 'out' and send_status = 'queued'), true);
 select test.eq('a follow-up after a new word of theirs sends nothing', (select pg_temp.answer(pg_temp.item(app._agent_follow_ref(:'two', 2, now()), 'routine'), :'two', 'Is there one thing that holds you back?') like 'They wrote, or one of us did%'), true);
+-- what nobody took by the evening is made again in the morning
+insert into app.agent_item (role, source, source_ref, title, status) values ('support', 'routine', 'lead:' || :'two' || '@follow-9-1', 'x', 'queued'); 
+select app._agent_follow_watch(pg_temp.n('-1 hour'));
+select test.eq('by day it stays on the list', (select count(*) from app.agent_item where source_ref like '%@follow-9-1'), 1::bigint);
+select app._agent_follow_watch(pg_temp.n('-9 hours'));
+insert into app.agent_item (role, source, source_ref, title, status) values ('support', 'routine', 'lead:' || :'two' || '@follow-9-2', 'x', 'queued');
+insert into app.agent_call (item_id, tool, hash, state) select id, 'lead', 'x', 'read' from app.agent_item where source_ref like '%@follow-9-2';
+select app._agent_follow_watch(pg_temp.n('-9 hours'));
+select test.eq('one that was begun does not run at night and keeps its record', (select status from app.agent_item where source_ref like '%@follow-9-2@evening-%'), 'cancelled');
+select test.eq('in the evening it goes', (select count(*) from app.agent_item where source_ref like '%@follow-9-1'), 0::bigint);
+-- a chat of four quick lines is one message of ours; a stolen card told in the chat, and STOP in Telegram, end the follow-ups
+select pg_temp.lead('quick') as quick, pg_temp.lead('tgstop') as tgstop \gset
+insert into pb.chat (id, key_hash, ai, path, lead_id, last_in_at) values (test.id('la:chat'), md5('la') || md5('la'), false, '/fees', :'quick', now() - interval '3 days');
+insert into pb.chat_message (chat_id, at, sender, body, staff_id) select test.id('la:chat'), now() - interval '50 hours' + w * interval '1 minute', 'staff', 'Line ' || w, test.id('staff:la_sup') from generate_series(1, 4) w;
+select test.eq('four quick lines are one message', (select n from pb.lead l, app._lead_sent(l) where l.id = :'quick'), 1);
+select test.eq('nothing urgent yet', (select app._lead_urgent(l) from pb.lead l where l.id = :'quick'), false);
+insert into pb.chat_message (chat_id, at, sender, body) values (test.id('la:chat'), now() - interval '3 days', 'visitor', 'Somebody stole my card.');
+select test.eq('what they wrote in the chat counts', (select app._lead_urgent(l) from pb.lead l where l.id = :'quick'), true);
+update pb.lead set telegram_user_id = 555134002 where id = :'tgstop'; select pg_temp.sent(:'tgstop', '3 days');
+select test.eq('due before the stop', pg_temp.says(:'tgstop'), '1 due');
+insert into pb.consent (subject, channel, status, source) values ('555134002', 'telegram', 'withdrawn', 'test');
+select test.eq('STOP in Telegram is a stop by email too', pg_temp.says(:'tgstop'), 'none');
+-- an answered lead sends the form again
+select app.lead_capture('{"email":"new@lead-answer.example","message":"And what does it cost?","source":"form","form":"contact","ip_key":"la-test"}');
+select test.eq('it waits for an answer again, from the new words on', (select l.status || ' ' || (w.since > now() - interval '1 minute') from pb.lead l, app._agent_waits('lead:' || l.id) w where l.id = :'new'), 'new true');
+select test.eq('and a person sees it also when the agents are off', (select count(*) from pb.todo where dedupe = 'lead_again:' || :'new' and done_at is null), 1::bigint);
+update pb.lead set status = 'contacted', owner_id = test.id('staff:la_sup') where id = :'new';
+select app.lead_capture('{"email":"new@lead-answer.example","message":"Hello again?","source":"form","form":"contact","ip_key":"la-test"}');
+select test.eq('a person who has the lead gets a To do', (select count(*) from pb.todo where dedupe = 'lead_again:' || :'new' and done_at is null), 1::bigint);
 select test.throws('a person does not use this way', format('select app._lead_answer(%L, %L)', test.id('staff:la_sup'), jsonb_build_object('id', :'two', 'body', 'Hello, this is a test message.')), '%Use Email%');
 update app.agent_item set status = 'done', finished_at = now() where status = 'running' and role = 'support';
 update pb.lead set status = 'lost' where email like '%@lead-answer.example';
