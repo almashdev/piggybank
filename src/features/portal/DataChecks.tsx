@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { DataCheckPopup } from '@almash/kit/data-checks/popup';
@@ -31,7 +32,7 @@ export function CheckCard({ row, subject, path }: { row: CheckRow; subject: Subj
   const list = readIssues(row.issues), answers = staffAnswers(list, row.id, path);
   return (<section className="panel" data-testid="data-check-row">
     <h3>{subject === 'cardholder' ? <Link href={`/staff/cardholders/${row.id}`}>{row.name}</Link> : row.name}</h3>
-    {row.reminded_at && <p className="hint">Last reminder {when(row.reminded_at)}.</p>}
+    {row.reminded_at && <p className="hint">Last reminder {stop(when(row.reminded_at))}</p>}
     <ul>{list.map((i) => <li key={i.key}><p>{i.severity === 'blocking' ? <strong>Must fix: </strong> : null}{i.message}</p><p className="hint">{i.fix}</p>{answers[i.key]}</li>)}</ul>
     <RemindButton subject={subject} id={row.id} path={path} may={row.remind} />
   </section>);

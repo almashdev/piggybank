@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { ActionForm } from '@/components/client';
 import { Do, when } from '@/features/portal/ui';
 import { testCampaign } from '@/server/actions/growth';
@@ -51,7 +52,7 @@ export async function Campaigns({ d, path, admin }: { d: CampaignData; path: str
           {admin && <Do tier="admin" name="campaign_set" path={path} set={{ id: c.id, to: 'cancelled' }} submit="Discard" done="Discarded." confirm="The draft is thrown away." />}</div>
         {admin && c.status === 'draft' && <details><summary>Send it now instead</summary>{people(c) === 0 ? <p className="hint">Nobody in this audience has agreed to news yet, so there is nobody to send it to.</p> : <Do tier="admin" name="campaign_set" path={path} set={{ id: c.id, to: 'sending' }} submit={`Send to ${people(c)} ${people(c) === 1 ? 'person' : 'people'} now`} done="Sending started." confirm={`"${c.name || c.subject}" goes to everyone in this audience who agreed to news. An email cannot be called back.`} />}</details>}
         {!admin && c.status === 'draft' && <p className="hint">An Admin approves and schedules it.</p>}</>}
-      {!html.has(c.id) && <><p>{c.heading}</p><p className="bubble">{c.body}</p><p className="hint">{c.queued} {c.queued === 1 ? 'email' : 'emails'} queued. Started {when(c.started_at) || 'not yet'}{c.finished_at ? `, finished ${when(c.finished_at)}` : ''}.</p>
+      {!html.has(c.id) && <><p>{c.heading}</p><p className="bubble">{c.body}</p><p className="hint">{c.queued} {c.queued === 1 ? 'email' : 'emails'} queued. Started {when(c.started_at) || 'not yet'}{c.finished_at ? `, finished ${stop(when(c.finished_at))}` : '.'}</p>
         {admin && c.status === 'sending' && <Do tier="admin" name="campaign_set" path={path} set={{ id: c.id, to: 'cancelled' }} submit="Stop sending" done="Stopped." confirm="People who have not got it yet will not get it." />}</>}
     </section>)}
   </>);

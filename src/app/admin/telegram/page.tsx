@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import '@/styles/bot.css';
 import { ActionForm } from '@/components/client';
 import { Badge, Do, Head, when } from '@/features/portal/ui';
@@ -13,7 +14,7 @@ export default async function Page() {
     <Head title="Telegram bot" purpose="What people see of the bot in Telegram, and the groups it looks after." />
     <section className="panel"><h2>The bot in Telegram</h2>
       <p>This writes the {COMMANDS.length} commands, the description, the My account button beside the message box and the address for updates to Telegram. A deploy that changes them does it by itself within 15 minutes.</p>
-      <p className="hint">{s.profile_at ? `Last set ${when(s.profile_at)}.` : 'Not set yet.'}</p>
+      <p className="hint">{s.profile_at ? `Last set ${stop(when(s.profile_at))}` : 'Not set yet.'}</p>
       <ActionForm action={setUpBotAction} submit="Set it now"><input type="hidden" name="go" value="1" /></ActionForm></section>
     <section className="panel tg-groups"><h2>Groups</h2>
       <p>Add the bot to a Telegram group and it can greet new members and hold back links and floods. Messages in a group are never stored.</p>

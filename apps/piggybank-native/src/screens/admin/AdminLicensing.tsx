@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Badge, Button, P, Row } from '../../ui/ui';
@@ -39,7 +40,7 @@ function Licensee({ b, routes, owner, made, onMade, reload }: { b: Biz; routes: 
       {made ? <Once say="Key made. Copy it now and pass it on yourself; it is shown once:" text={made} share="Share the key" /> : null}
       <Fold title="Brand and plan">{() => <Form fields={planFields(b, routes)} name="licensee_save" set={{ id: b.id }} submit="Save" reset={false} onDone={reload} />}</Fold>
       <Fold title={`API keys (${live})`}>{(close) => <>
-        {b.keys.length ? b.keys.map((k) => <Section key={k.id} title={k.label} hint={`${k.prefix}... Made ${when(k.created_at)}. ${k.last_used_at ? `Last used ${when(k.last_used_at)}` : 'Not used yet'}`}>
+        {b.keys.length ? b.keys.map((k) => <Section key={k.id} title={k.label} hint={`${k.prefix}... Made ${stop(when(k.created_at))} ${k.last_used_at ? `Last used ${when(k.last_used_at)}` : 'Not used yet'}`}>
           {k.revoked_at ? <Badge kind="warn">Switched off</Badge> : <Act title="Switch off" name="api_key_revoke" p={{ id: k.id }} done="Switched off." confirm={`The key for ${k.label} stops working at once.`} onDone={reload} />}</Section>) : <P quiet>No keys yet.</P>}
         <Form fields={[{ key: 'label', label: 'What the key is for, such as Their website', required: true }]} call={(p) => adminApi.post<{ key: string }>('/admin/licensing/key', { business_id: b.id, label: p.label })} submit="Make a key" done="Key made." onDone={(r) => { onMade((r as { key: string }).key); close(); void reload(); }} /></>}</Fold>
     </Section>);
@@ -68,7 +69,7 @@ export function AdminLicensing({ view: asked }: { view?: string }) {
         ...(view === 'invoices' ? [
           { id: 'inv', node: <P quiet>{`Made once a month for every active licensee with a fee, and emailed to its billing address and members. A payment is matched by its exact amount.${d.invoices.length ? '' : ' No licence invoices yet.'}`}</P> },
           ...d.invoices.map((i) => ({ id: i.id, find: `${i.number} ${i.business} ${i.period}`, node: (
-            <Section title={`${i.number}: ${i.business}`} hint={`Month ${i.period.slice(0, 7)}. ${i.pay_amount} ${i.token} on ${i.network}.${i.due_at ? ` Due ${niceDate(today(new Date(i.due_at)))}.` : ''}${i.paid_at ? ` Paid ${when(i.paid_at)}.` : ''}`}>
+            <Section title={`${i.number}: ${i.business}`} hint={`Month ${i.period.slice(0, 7)}. ${i.pay_amount} ${i.token} on ${i.network}.${i.due_at ? ` Due ${niceDate(today(new Date(i.due_at)))}.` : ''}${i.paid_at ? ` Paid ${stop(when(i.paid_at))}` : ''}`}>
               {isLate(i) ? <Badge kind="bad">Late</Badge> : <Status s={i.status} />}
               {i.status === 'open' ? <Act title="Cancel it" name="licence_invoice_void" p={{ id: i.id }} done="Cancelled." confirm={`Cancel invoice ${i.number} of ${i.business}?`} onDone={reload} /> : null}</Section>) }))] : []),
         ...(view === 'risk' ? [

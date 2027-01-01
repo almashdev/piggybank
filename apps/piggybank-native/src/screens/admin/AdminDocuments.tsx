@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useState } from 'react';
 import { Note, P } from '../../ui/ui';
 import { PickField } from '../../ui/pickers';
@@ -35,7 +36,7 @@ export function AdminDocuments() {
       ...(d.agreements.length ? [{ id: 'send', node: <Section title="Send a document"><Send docs={d.agreements} onSent={(r) => { setSent(r); void reload(); }} /></Section> }] : []),
       { id: 'sent', node: <Section title="Sent" hint={d.requests.length ? undefined : 'Nothing sent yet.'} /> },
       ...d.requests.map((q) => ({ id: q.id, find: `${q.name} ${q.email ?? ''} ${q.title} ${q.status}`, node: (
-        <Section title={q.name} hint={`${q.email ? `${q.email}. ` : ''}${q.title}, version ${q.version}. Sent ${when(q.at)}. ${q.opened_at ? `Opened ${when(q.opened_at)}` : 'Not opened yet'}`}>
+        <Section title={q.name} hint={`${q.email ? `${q.email}. ` : ''}${q.title}, version ${q.version}. Sent ${stop(when(q.at))} ${q.opened_at ? `Opened ${when(q.opened_at)}` : 'Not opened yet'}`}>
           <Status s={q.status} />
           {q.status === 'signed' ? (q.copy ? <FileLink title="Signed PDF" load={() => adminApi.post('/admin/documents/file', { id: q.id })} /> : <P quiet>The PDF is ready within a minute.</P>)
             : q.status === 'open' ? <Act title="Withdraw" name="esign_void" p={{ id: q.id }} done="Withdrawn." confirm="The link stops working at once." onDone={reload} /> : null}

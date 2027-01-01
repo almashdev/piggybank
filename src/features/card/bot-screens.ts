@@ -1,6 +1,7 @@
 // What each command and button of the Telegram bot shows. Every rule is the database's; this file words it. Copy rules:
 // amount and merchant first, short text then buttons (3 a row at most), emoji only as a status marker, one message edited
 // in place, two steps for money, and no card number, PIN or CVV anywhere. Times are Toronto times, as on the website.
+import { stop as oneStop } from '@almash/kit/time';
 import type { Telegram, TgButton } from '../../integrations/telegram/index.ts';
 import { lastMonths, monthName, typedAmount, typedDays, typedMonth } from './amount.ts';
 import { at, future, label, pts, usd } from './format.ts';
@@ -409,7 +410,7 @@ export function makeScreens(d: BotDeps) {
         const [stop] = r.status === 'requested' || r.status === 'quoted' ? await menu(tg, [{ op: 'concierge_cancel', p: { id: r.id } }]) : [];
         const open = r.status === 'requested' ? r.asks?.find((a) => !a.answer) : undefined;
         if (open) { await ask(tg, 'concierge_answer', { id: r.id }); return out(`🛎 ${r.business} asks about ${r.offer}:\n${open.question}\nType your answer here. Never send a card number, a PIN or an identity document.`, [[nb('Cancel the request', stop!), cb('Back', '/concierge')]]); }
-        if (r.status === 'requested') return out(`⏳ ${r.offer}\nAsked ${at(r.created_at)}. The price comes here as soon as it is ready.`, [[nb('Cancel the request', stop!), cb('Back', '/concierge')]]);
+        if (r.status === 'requested') return out(`⏳ ${r.offer}\nAsked ${oneStop(at(r.created_at))} The price comes here as soon as it is ready.`, [[nb('Cancel the request', stop!), cb('Back', '/concierge')]]);
         if (r.status !== 'quoted') return out(`${r.status === 'paid' ? '✅' : '⏳'} ${r.offer}: ${label(r.status).toLowerCase()}.`, [[cb('Concierge', '/concierge')]]);
         const link = await web(tg);
         return out(`🛎 ${r.offer}: ${usd(cents)}\nHeld until ${at(r.expires_at)} (Toronto time).${use >= c.min ? `\nYour points count for more here: ${pts(use)} of them cover ${usd(Math.min(Math.floor(use * c.point_cents * c.x), cents))}.` : ''}`,

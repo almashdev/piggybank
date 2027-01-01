@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useState, type ReactNode } from 'react';
 import { Badge, Button, H2, Note, P } from '../../ui/ui';
 import { door } from '../../session';
@@ -102,7 +103,7 @@ function Links({ top, first }: { top: ReactNode; first?: string }) {
               {l.address ? <Button title="Where to ask" kind="quiet" onPress={() => openLink(l.address)} /> : null}
               {l.live_url ? <>
                 <Badge kind={check[0]}>{check[1]}</Badge>
-                <P quiet>{l.checked_at ? `${l.check_note ? `${l.check_note} ` : ''}Checked ${when(l.checked_at)}.` : 'The first check runs within the hour.'}</P>
+                <P quiet>{l.checked_at ? `${l.check_note ? `${l.check_note} ` : ''}Checked ${stop(when(l.checked_at))}` : 'The first check runs within the hour.'}</P>
                 <Button title="Page with our link" kind="quiet" onPress={() => openLink(l.live_url)} />
                 <Tap title="Check again" name="growth_link_recheck" set={{ id: l.id }} done="It is checked within the hour." onDone={reload} /></> : null}
               <Fold title="Edit">{(close) => <DoForm name="growth_link_save" set={{ id: l.id }} fields={linkFields(d.staff, l)} submit="Save" reset={false} onDone={() => { close(); reload(); }} />}</Fold>

@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useState } from 'react';
 import { Button, Note, P, Sheet } from '../../ui/ui';
 import { door } from '../../session';
@@ -32,7 +33,7 @@ export function StaffTodos({ show: first }: { show?: string }) {
         rows={(rows) => rows.filter((t) => !open || dueIs(t, due)).sort(open ? by : (a, b) => (b.done_at ?? '').localeCompare(a.done_at ?? ''))
           .map((t) => ({ id: t.id, title: t.title, detail: [label(t.source), dueWords(t), `added ${when(t.created_at)}`].filter(Boolean).join(' · '), ...(isLate(t) ? { state: 'Late', tone: 'bad' as const } : {}), trailing: t.done_at ? when(t.done_at) : undefined, onPress: () => setPick(t) }))} />
       <Sheet open={!!pick} onClose={close} title={pick?.title ?? ''}>
-        {pick && !pick.done_at ? <>{isLate(pick) ? <Note kind="warn">{`Late: ${dueWords(pick)}.`}</Note> : null}{pick.held ? <P quiet>{pick.held}</P> : <Tap title="Done" name="todo_done" set={{ id: pick.id }} done="Done." kind="primary" onDone={close} />}<Tap title="Tomorrow" name="todo_snooze" set={{ id: pick.id }} done="Back tomorrow." onDone={close} /></> : <P quiet>Done {when(pick?.done_at)}.</P>}
+        {pick && !pick.done_at ? <>{isLate(pick) ? <Note kind="warn">{`Late: ${dueWords(pick)}.`}</Note> : null}{pick.held ? <P quiet>{pick.held}</P> : <Tap title="Done" name="todo_done" set={{ id: pick.id }} done="Done." kind="primary" onDone={close} />}<Tap title="Tomorrow" name="todo_snooze" set={{ id: pick.id }} done="Back tomorrow." onDone={close} /></> : <P quiet>Done {stop(when(pick?.done_at))}</P>}
         {pick?.url && (routeFor(pick.url) ?? placeOf(pick.url)) ? <Button title="Open what it is about" kind="quiet" onPress={() => { const u = pick.url; close(); go(u); }} /> : null}
       </Sheet>
     </>

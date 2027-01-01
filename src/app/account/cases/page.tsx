@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
@@ -37,7 +38,7 @@ async function Body({ h }: { h: Holder }) {
       <Fold title="I lost my card"><p>Freeze it in <Link href="/account/cards">Cards</Link> right now: one tap, no PIN. Then end it there if it is gone.</p></Fold>
     </div>
     <Section title="Talk to a person"><div className="card">
-      <p className="muted">{t.reply_by ? `Your first reply comes by ${at(t.reply_by)}.` : `A person replies within ${t.hours} hours, here and by email.`}</p>
+      <p className="muted">{t.reply_by ? `Your first reply comes by ${stop(at(t.reply_by))}` : `A person replies within ${t.hours} hours, here and by email.`}</p>
       {t.messages.length > 0 && <MessageLog n={t.messages.length}>{t.messages.map((m, i) => <div key={i} className={`bubble${m.who === 'us' ? ' bubble--us' : m.who === 'system' ? ' bubble--system' : ''}`}>{m.body}
         {m.photos.map((f) => <a key={f.id} href={`/account/support/${f.id}`}>{f.type === 'application/pdf' ? 'The PDF you sent' : <Photo id={f.id} />}</a>)}
         <small>{m.who === 'you' ? 'You' : m.who === 'us' ? `${m.by ?? 'PiggyBank'}, PiggyBank Support` : 'PiggyBank'} · {at(m.at)}{m.case ? ` · ${m.case}` : ''}</small></div>)}</MessageLog>}

@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, Text, View } from 'react-native';
 import type { NotifyPrefs } from '../../api';
@@ -39,7 +40,7 @@ function DataBox() {
   return (
     <Card>
       <H2>Your data</H2>
-      {d?.due_at ? <Note kind="warn">{`This account will be deleted on ${at(d.due_at)}.`}</Note> : <Hint>{`Delete this account and what we hold about you. It is erased ${d?.days ?? 30} days after you ask, and you can stop it until then.`}</Hint>}
+      {d?.due_at ? <Note kind="warn">{`This account will be deleted on ${stop(at(d.due_at))}`}</Note> : <Hint>{`Delete this account and what we hold about you. It is erased ${d?.days ?? 30} days after you ask, and you can stop it until then.`}</Hint>}
       <Button title={d?.due_at ? 'See it, or stop it' : 'Delete account'} kind="quiet" onPress={() => nav.push('AccountDelete')} />
       <Button title="Sign out" kind="quiet" busy={leaving} onPress={async () => { setLeaving(true); await signOutCustomer(); }} />
     </Card>

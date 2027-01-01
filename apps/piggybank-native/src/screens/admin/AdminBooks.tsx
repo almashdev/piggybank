@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useState } from 'react';
 import { Button, Note, P, Row } from '../../ui/ui';
 import { PickField } from '../../ui/pickers';
@@ -124,7 +125,7 @@ function Reconcile({ filter, toRates }: { filter: Fl; toRates: () => void }) {
       { id: 'tiles', node: <Tiles items={[{ k: 'Entries waiting to post', v: d.waiting, warn: d.waiting > 0 }, { k: 'Waiting for a rate', v: d.missing, warn: d.missing > 0, onPress: toRates }, { k: 'Could not be posted', v: d.failed, warn: d.failed > 0 }]} /> },
       { id: 'card', node: <Section title="Card ledger beside the books" hint={`Up to last night. The books hold each day at that day's rate, so today's rate and the books differ a little when the rate moves. ${d.today_open} card ${d.today_open === 1 ? 'entry' : 'entries'} from today post tonight.`}>
         {d.card.length ? d.card.map((r) => <Row key={r.code} title={`${r.code} ${r.name}`} detail={`Card ledger ${money(r.usd_cents, 'USD')}. At today's rate ${r.today_cents === null ? 'no rate yet' : money(r.today_cents, c)}. In the books ${money(r.book_cents, c)}`} />) : <P quiet>No card money yet.</P>}</Section> },
-      { id: 'issuer', node: <Section title="Card issuer" hint={i ? `Checked ${when(i.at)}.` : 'The nightly check with the issuer has not run yet.'}>{i ? <>
+      { id: 'issuer', node: <Section title="Card issuer" hint={i ? `Checked ${stop(when(i.at))}` : 'The nightly check with the issuer has not run yet.'}>{i ? <>
         <Row title="Our cardholder balances" trailing={money(i.balances_cents, 'USD')} /><Row title="Held" trailing={money(i.holds_cents, 'USD')} /><Row title="Issuer says" trailing={i.issuer_cents === null ? 'no figure' : money(i.issuer_cents, 'USD')} />
         <Row title="Differences" trailing={String(i.mismatches)} /><Row title="Top-ups on the way" trailing={String(i.pending_topups)} /></> : null}</Section> },
       { id: 'check', node: <Section title="Check a statement" hint="Type the closing balance of the bank or wallet statement. The page keeps the difference with the books on that day."><Form fields={check} name="books_check_save" submit="Compare" done="Saved. See the difference below." onDone={reload} /></Section> },

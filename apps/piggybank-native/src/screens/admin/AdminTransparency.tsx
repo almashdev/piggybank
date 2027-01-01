@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useState } from 'react';
 import { Linking } from 'react-native';
 import { Button, Note, P, Row } from '../../ui/ui';
@@ -24,7 +25,7 @@ function Publish({ d, reload }: { d: D; reload: () => void }) {
   const pick = async () => { setBad(''); const f = await pickFile(MB).catch(() => ({ error: 'The file could not be opened. Try again.' })); if (!f) return; if ('error' in f) setBad(f.error); else if (f.type !== 'application/pdf') setBad('Choose a PDF.'); else setFile(f); };
   const list = months();
   return <Form fields={[{ key: 'month', label: 'Month', kind: 'select', options: list, init: list[0]![0], required: true },
-    { key: 'balances_usd', label: 'Cardholder balances (USD)', kind: 'digits', required: true, init: dollars(d.last?.balances_cents), hint: d.last ? `Filled in from the daily count of ${when(d.last.at)}. Use the last day of the month.` : undefined },
+    { key: 'balances_usd', label: 'Cardholder balances (USD)', kind: 'digits', required: true, init: dollars(d.last?.balances_cents), hint: d.last ? `Filled in from the daily count of ${stop(when(d.last.at))} Use the last day of the month.` : undefined },
     { key: 'points_usd', label: 'Points owed (USD)', kind: 'digits', required: true, init: dollars(d.last?.points_cents) }, { key: 'held_usd', label: 'Held for cardholders (USD)', kind: 'digits', required: true, init: dollars(d.last?.held_cents), hint: 'The card issuer program account and our wallets together.' },
     { key: 'attested_by', label: 'Who checked the numbers', required: true, hint: 'PiggyBank finance, or the outside accountant.' }, { key: 'note', label: 'Note (public, optional)', kind: 'long' }]}
     call={async (p) => {

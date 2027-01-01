@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from 'next/link';
 import '@/styles/comms.css';
 import { isoDay } from '@almash/kit/time';
@@ -25,7 +26,7 @@ export default async function Page() {
       <p className="hint">The amounts and the document go on the public page at once. Saving the same month again replaces it.{d.issuer_mode !== 'live' ? ' The card service is not live, so the last count below is test data.' : ''}</p>
       <AttestationForm>
         <div className="field"><label className="label" htmlFor="at-month">Month</label><input className="input" id="at-month" name="month" type="month" defaultValue={last} max={last} required /></div>
-        {field('at-bal', 'Cardholder balances (USD)', 'balances_usd', dollars(d.last?.balances_cents), d.last ? `Filled in from the daily count of ${when(d.last.at)}. Use the last day of the month.` : undefined)}
+        {field('at-bal', 'Cardholder balances (USD)', 'balances_usd', dollars(d.last?.balances_cents), d.last ? `Filled in from the daily count of ${stop(when(d.last.at))} Use the last day of the month.` : undefined)}
         {field('at-pts', 'Points owed (USD)', 'points_usd', dollars(d.last?.points_cents))}
         {field('at-held', 'Held for cardholders (USD)', 'held_usd', dollars(d.last?.held_cents), 'The card issuer program account and our wallets together.')}
         <div className="field"><label className="label" htmlFor="at-by">Who checked the numbers</label><input className="input" id="at-by" name="attested_by" required maxLength={120} placeholder="PiggyBank finance, or the outside accountant" /></div>

@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Button, Field, Note, P, Picture } from '../../ui/ui';
@@ -37,7 +38,7 @@ function Body({ t, open, limits, reload }: { t: Thread; open: Case[]; limits: Li
   };
   return (
     <>
-      <P quiet>{t.reply_by ? `Your first reply comes by ${at(t.reply_by)}.` : `A person replies within ${t.hours} hours, here and by email.`}</P>
+      <P quiet>{t.reply_by ? `Your first reply comes by ${stop(at(t.reply_by))}` : `A person replies within ${t.hours} hours, here and by email.`}</P>
       <Section title="Messages">{t.messages.length ? t.messages.map((m, i) => (
         <Bubble key={`${m.at}${i}`} out={m.who !== 'you'} body={m.body} meta={`${m.who === 'you' ? 'You' : m.who === 'us' ? `${m.by ?? 'PiggyBank'}, PiggyBank Support` : 'PiggyBank'} · ${at(m.at)}${m.case ? ` · ${m.case}` : ''}`}>{m.photos.map((f) => <Photo key={f.id} id={f.id} type={f.type} />)}</Bubble>)) : <Hint>No messages yet.</Hint>}</Section>
       {!ro && open.length ? <PickField label="About" value={about} options={[['', 'A question'], ...open.map((k) => [k.id, `Case ${k.number}`] as [string, string])]} onChange={setAbout} /> : null}

@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import { useState } from 'react';
 import { Button, Field, P, Said, success } from '../../ui/ui';
 import { door } from '../../session';
@@ -29,7 +30,7 @@ function Keys({ d, reload }: { d: D; reload: () => void }) {
       <Field label="Code from your authenticator app, or a recovery code" value={code} onChangeText={setCode} keyboardType="numbers-and-punctuation" autoCapitalize="none" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={11} returnKeyType="go" onSubmitEditing={confirm} />
       <Button title="Confirm it is me" busy={busy === 'code'} onPress={confirm} /></Section> : null}
     {said ? <Said ok={said.ok}>{said.text}</Said> : null}
-    {d.keys.length ? d.keys.map((k) => <Section key={k.id} title={k.name} hint={`Added ${when(k.created_at)}. Last used: ${when(k.last_used_at) || 'not yet'}.`}>
+    {d.keys.length ? d.keys.map((k) => <Section key={k.id} title={k.name} hint={`Added ${stop(when(k.created_at))} Last used: ${when(k.last_used_at) || 'not yet'}.`}>
       {d.fresh ? <Button title="Remove" kind="quiet" busy={busy === k.id} confirm={{ title: 'Remove this passkey?', body: `${k.name} can no longer stand in for your code.`, yes: 'Remove' }} onPress={() => run(k.id, () => staffApi.passkeyRemove(k.id), 'Passkey removed.')} /> : null}</Section>) : <P quiet>No passkeys yet.</P>}
     <Section title="Add a passkey" hint="You add a passkey on the website, in the browser of the device that will hold it."><Button title="Open the website" kind="quiet" onPress={() => openLink(`${siteBase}/staff/passkeys`)} /></Section>
     <P quiet>Keep your authenticator app and your recovery codes: they still work when a device is lost.</P>
