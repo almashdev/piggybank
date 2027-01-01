@@ -80,6 +80,8 @@ async function tour(w, shape) {
   if (w === 'visitor') await d.step(`${n}: the cookie question`, () => press('Decline'));
   if (p.tabs.length) await d.step(`${n}: a finger moves the page`, async () => { await scroll(); await look(`${n}-scrolled`); }, { twice: true });
   await tabs(n, p.tabs);
+  // a partner has one page: the film goes down it, part by part
+  if (w === 'partner') for (const i of [1, 2, 3]) await d.step(`${n}: part ${i + 1} of the page`, async () => { await sleep(2000); await scroll(); await look(`${n}-page-${i + 1}`); }, { twice: true });
   if (p.portal) await d.step(`${n}: the portal ${p.portal.to}`, async () => { if (blind) await d.open(p.portal.link, 4000); else try { await press(`${p.portal.from}`, { }, 1500); await look(`${n}-portals`); await press(p.portal.to); } catch (e) { if (kind !== 'duo') throw e; d.note(`${n}: ${why(e)}. Opened by its link`); await d.open(p.portal.link, 4000); } await tabs(`${n}-${slug(p.portal.to)}`, p.portal.tabs); });
   for (const path of p.pages) await d.step(`${n}: ${slug(path)}`, async () => { await d.open(path, 4500); await look(`${n}-${slug(path)}`); });
   // the page beside the list is closed: a first page that was up all the time takes the whole room (two halves only: iPad and the open Duo)
