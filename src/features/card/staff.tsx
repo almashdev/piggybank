@@ -59,7 +59,7 @@ export function CardActions({ h, admin, path }: { h: H; admin: boolean; path: st
       <label className="label" htmlFor="ph">Reason they see (empty to release)</label><input className="input" id="ph" name="reason" defaultValue={h.points_hold ?? ''} maxLength={300} /></Do></section>}
     {admin && <section className="panel"><h2>Correct the balance</h2><p className="hint">Above the limit in Settings, added up over 24 hours, a second Admin approves it. Always with a reason; always in the audit log. Balance now: {usd(h.balance_cents)}.</p>
       <Do tier="admin" name="card_adjust" path={path} set={{ holder: h.id }} submit="Correct the balance" done="Done. The balance has changed." inline={false}>
-        <label className="label" htmlFor="adj-usd">Amount in USD (negative takes money off)</label><input className="input" id="adj-usd" name="usd" inputMode="decimal" required pattern="-?[0-9]+(\.[0-9]{1,2})?" />
+        <label className="label" htmlFor="adj-usd">Amount in USD (negative takes money off)</label><input className="input" id="adj-usd" name="usd" data-amount="" required pattern="-?[0-9]+(\.[0-9]{1,2})?" />
         <label className="label" htmlFor="adj-memo">Why</label><input className="input" id="adj-memo" name="memo" required minLength={5} maxLength={150} /></Do></section>}
   </>);
 }

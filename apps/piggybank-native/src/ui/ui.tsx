@@ -105,7 +105,7 @@ export function Field(p: TextInputProps & { label: string; error?: string }) {
   const { c } = useTheme();
   const [on, setOn] = useState(false), [raw, setRaw] = useState<string | null>(null);
   if (useReadOnly() && p.returnKeyType !== 'search') return null;
-  const amount = p.keyboardType === 'decimal-pad' || p.keyboardType === 'numeric';
+  const amount = p.keyboardType === 'decimal-pad' || p.keyboardType === 'numeric' || p.keyboardType === 'numbers-and-punctuation';
   // A phone that writes 12,50 has a comma key and no point, and a person here writes 1,250. The box shows what was typed; the page gets
   // 12.50 and 1250. A comma cannot be judged at the key itself: after "1," both are still possible.
   const shown = amount && raw !== null && pointed(raw) === p.value ? raw : p.value;

@@ -15,7 +15,7 @@ export const pct = (bps: number): string => `${Number((bps / 100).toFixed(2))}%`
 export const num = (n: number): string => n.toLocaleString('en-US');
 /** What a person typed as money or coins, with a point: "1,000" is 1000, "10,50" is 10.50 and "0,005" or ",005" is 0.005, as a phone's own
  *  keyboard writes it. */
-export const pointed = (s: string): string => s.replace(/[$\s]/g, '').replace(/^0?,/, '0.').replace(/,(?=\d{3}(?:\D|$))/g, '').replace(',', '.');
+export const pointed = (s: string): string => s.replace(/[$\s]/g, '').replace(/^(-?)0?,/, (_, minus: string) => `${minus}0.`).replace(/,(?=\d{3}(?:\D|$))/g, '').replace(',', '.');
 /** The same as a number. NaN when it is none. */
 export const typed = (s: string): number => { const t = pointed(s); return t ? Number(t) : NaN; };
 export const pad3 = (n: number): string => String(n).padStart(3, '0');

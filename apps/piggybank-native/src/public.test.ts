@@ -83,5 +83,7 @@ test('every page that reads an amount uses the one rule for commas', () => {
   }
   assert.match(read('./ui/ui.tsx'), /onChangeText!\(pointed\(t\)\)/);
   // key by key: a person who types 1,250 never ends at 1.25
-  assert.deepEqual(['1', '1,', '1,2', '1,25', '1,250', '1,250.', '1,250.5', ',5', '12,50'].map(pointed), ['1', '1.', '1.2', '1.25', '1250', '1250.', '1250.5', '0.5', '12.50']);
+  assert.deepEqual(['1', '1,', '1,2', '1,25', '1,250', '1,250.', '1,250.5', ',5', '12,50', '-0,005', '-1,250'].map(pointed), ['1', '1.', '1.2', '1.25', '1250', '1250.', '1250.5', '0.5', '12.50', '-0.005', '-1250']);
+  // an iPhone's decimal keys have no minus: a field that takes money off needs the other number keyboard
+  assert.match(read('./screens/staff/StaffCardholdersItem.tsx'), /negative takes money off\)', kind: 'signed'/);
 });

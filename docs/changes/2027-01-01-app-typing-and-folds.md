@@ -14,6 +14,8 @@ iPhone and the iPad the keyboard leaves every field in sight, and a photo picked
   gets the number with a point, so 1,250 typed by hand stays 1250 (kit 0.121.21).
 - **Website forms, amounts:** a phone with only a comma key could not enter 12.50 at all, because the form asked for a point. When a person
   leaves the field or sends the form, the comma is put right first, on every page (`src/components/amounts.tsx`).
+- **Correct the balance:** an iPhone's decimal keys have no minus, so staff could not take money off a card from a phone. Site and app show
+  keys with a minus for that field.
 - **App, no signal:** a saved public page said "6:03 p.m." where every other page says "18:03". One way now, with a test.
 - **App, Admin:** the title "Health and owner steps" was cut off in the bar. The bar says "Health"; the page keeps its full name.
 - **Site, kit 0.121.18:** the chat's first line gives way to a button under it, and Brave's search crawler is welcome.
