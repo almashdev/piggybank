@@ -1,6 +1,8 @@
 // What an AI chat reply may and may not say. The model is told to
 // answer only from the published facts and questions; this module is the check after it: a reply that makes a claim
 // this brand may not make, shows a long number, links off the site or runs long is dropped and a person answers.
+import { answerEach } from '@almash/kit/chat';
+
 export const SYSTEM = [
   'You answer visitors of the PiggyBank website in one to three short, plain sentences.',
   'Use only the questions and answers you are given. If they do not cover the question, reply with exactly: HANDOFF',
@@ -24,12 +26,14 @@ export const HOLD = {
 export const holdFor = (text: string): string | null => (AT_RISK.test(text) ? HOLD.atRisk : MONEY_BACK.test(text) ? HOLD.moneyBack : null);
 
 /** What the chat does with a visitor message: a held topic (card at risk, refund) or a request for a person skips the
- *  FAQ and the model, reads the fixed answer and goes to a person; otherwise `ask` answers and null means a person does. */
-export async function planReply(body: string, ask: () => Promise<string | null>): Promise<{ body: string | null; handoff: boolean }> {
+ *  FAQ and the model, reads the fixed answer and goes to a person; otherwise `ask` answers each question of the message. One that gets
+ *  null goes on to an agent or a person, under the answers we have. */
+export async function planReply(body: string, ask: (question: string, whole: string) => Promise<string | null>): Promise<{ body: string | null; handoff: boolean }> {
   const hold = holdFor(body);
   if (hold) return { body: hold, handoff: true };
-  const text = wantsPerson(body) ? null : await ask();
-  return { body: text, handoff: !text };
+  if (wantsPerson(body)) return { body: null, handoff: true };
+  const { reply, open } = await answerEach(body, ask);
+  return { body: reply, handoff: open.length > 0 };
 }
 
 /** The visitor wants, or needs, a person: the AI does not try. */

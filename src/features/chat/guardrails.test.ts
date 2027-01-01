@@ -39,4 +39,6 @@ test('REQ-103: a held topic skips the FAQ and the model and goes to a person wit
   assert.deepEqual(await planReply('How do I get a card?', async () => 'Open the bot.'), { body: 'Open the bot.', handoff: false });
   assert.deepEqual(await planReply('Can I talk to a human?', boom), { body: null, handoff: true });
   assert.deepEqual(await planReply('How do I get a card?', async () => null), { body: null, handoff: true });
+  // one question of two is answered: the other one goes on, under the answer
+  assert.deepEqual(await planReply('How do I get a card, and can I use it in Peru?', async (q) => (/get a card/.test(q) ? 'Open the bot.' : null)), { body: 'Open the bot.', handoff: true });
 });
