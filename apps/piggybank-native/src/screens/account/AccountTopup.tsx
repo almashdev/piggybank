@@ -1,3 +1,4 @@
+import { typed } from '../../shared/sums';
 import { useEffect, useMemo, useState } from 'react';
 import { Share, Text, View } from 'react-native';
 import { Button, Card, Dot, Empty, Field, H2, Note, P, Reveal, Row } from '../../ui/ui';
@@ -113,7 +114,7 @@ function Ask({ f, purpose, number, tier: vault, reload }: { f: Funding; purpose:
   const [no, setNo] = useState(number ?? String(vault?.vault_pref ?? ''));
   const { busy, run, note, setMsg } = useRun(reload);
   const tier = purpose !== 'topup';
-  const n = Number(amount.replace(',', '.'));
+  const n = typed(amount);
   if (!asset) return (<>
     {!tier && paid && same ? <Card><P>{`Same as last time: ${paid.amount} ${paid.symbol} on ${paid.network}`}</P><Button title="Quote it again" kind="quiet" busy={busy} onPress={() => run(() => acct.quote({ asset: same.id, mode: 'send_amount', amount: paid.amount, purpose: 'topup' }), 'Here is your quote.')} />{note}</Card> : null}
     <Section title={tier ? `Pay for ${label(purpose.slice(5))} with crypto` : 'Which coin do you send?'}>

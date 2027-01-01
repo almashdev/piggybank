@@ -1,3 +1,4 @@
+import { typed } from '../../shared/sums';
 import { useState } from 'react';
 import { Button, Card, Field, Note, P } from '../../ui/ui';
 import { DateField, PickField } from '../../ui/pickers';
@@ -16,7 +17,7 @@ export function WillItWork({ cards, categories }: { cards: CardJson[]; categorie
   const [busy, setBusy] = useState(false);
   const [st, setSt] = useState<(Check & { error?: string }) | null>(null);
   const ask = async () => {
-    const n = Number(amount.replace(',', '.'));
+    const n = typed(amount);
     if (!(n > 0)) return setSt({ error: 'Enter the price in dollars.' });
     setBusy(true);
     const r = await acct.willItWork({ card, amount: String(n), category, channel });

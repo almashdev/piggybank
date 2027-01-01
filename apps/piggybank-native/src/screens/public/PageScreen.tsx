@@ -12,8 +12,9 @@ import { ConsentCard } from './Chrome';
 import { Footer } from './Footer';
 import { showGame } from '../../flags';
 import { Aside, useNav } from '../../nav';
+import { savedAt } from '../../account';
 import { sitePath } from '../../links';
-import { SavedLine, useSavedReload } from '@almash/kit/native-app/saved-files';
+import { useSavedReload } from '@almash/kit/native-app/saved-files';
 import { onBackOnline, useAskAgain } from '../../online';
 import { beacon, pub, useConsent, useOpen, useTelegram } from './store';
 
@@ -93,7 +94,7 @@ export function PageScreen({ path: start }: { path: string }) {
     <PullActionsList data={rows} keyExtractor={(r: Row) => r.id} onRefresh={load} actions={ACTIONS} onAction={onAction} hasSearch onSearch={() => setFind(true)}
       contentContainerStyle={{ padding: space.l, gap: space.l }}
       bar={false}
-      header={!ask && !find && !error && !copy ? null : <View style={{ gap: space.m, paddingBottom: rows.length ? 0 : space.m }}>{copy ? <SavedLine at={copy} /> : null}{ask ? <ConsentCard /> : null}{find ? <Field label="Find on this page" value={q} onChangeText={setQ} autoFocus autoCapitalize="none" returnKeyType="search" /> : null}{error ? <><Note kind="bad">{error}</Note><Button title="Try again" kind="quiet" busy={busy} onPress={load} /></> : null}</View>}
+      header={!ask && !find && !error && !copy ? null : <View style={{ gap: space.m, paddingBottom: rows.length ? 0 : space.m }}>{copy ? <Note kind="warn">{`Weak or no signal. This page is from ${savedAt(new Date(copy).toISOString())}.`}</Note> : null}{ask ? <ConsentCard /> : null}{find ? <Field label="Find on this page" value={q} onChangeText={setQ} autoFocus autoCapitalize="none" returnKeyType="search" /> : null}{error ? <><Note kind="bad">{error}</Note><Button title="Try again" kind="quiet" busy={busy} onPress={load} /></> : null}</View>}
       ListEmptyComponent={<Empty title="Nothing matches" body="Clear the search to see the whole page." />}
       renderItem={({ item }: { item: Row }) => item.kind === 'crumbs' ? <Crumbs trail={item.crumbs!} /> : item.kind === 'footer' ? (page.status === 'not_found' ? <><NotFoundView path={path} /><Footer path={path} bot={false} /></> : <Footer path={path} bot={!page.blocks.some((b) => b.t === 'cta' && b.kind === 'telegram')} />) : <Reveal i={item.i}><BlockView b={item.block!} acts={item.acts} path={path} /></Reveal>} />
   );

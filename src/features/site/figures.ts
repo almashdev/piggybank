@@ -1,7 +1,7 @@
 // The figures of the public site and the sums made from them. Pure: app.site_public() in, text and numbers out, so a page, the
 // phone app, a guide and a calculator in the browser all say the same thing. No price is written in this file.
 import { num, pct, topUp, usd, type Asset, type Tier } from '../../../apps/piggybank-native/src/shared/sums.ts';
-export { num, pad3, pct, referralEarns, rewards, topUp, usd, type Asset, type Quote, type Rewards, type Tier } from '../../../apps/piggybank-native/src/shared/sums.ts';
+export { num, pad3, pct, referralEarns, rewards, topUp, typed, usd, type Asset, type Quote, type Rewards, type Tier } from '../../../apps/piggybank-native/src/shared/sums.ts';
 export interface Offer { id: string; title: string; summary: string; business: string; business_slug: string }
 export interface SiteData {
   fee_bps: number; fx: string; lock_min: number; rate_move_bps: number; tiers: Tier[]; point_cents: number; min_redeem: number; unlock_days: number; expiry_months: number; grace_days: number;

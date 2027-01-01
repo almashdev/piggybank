@@ -31,7 +31,7 @@ const no = { 'piggybank.consent': 'no' }, card = (t) => ({ ...no, 'piggybank.tok
 // tabs: pressed with a finger. portal: the other portal this person changes to, with its link and its tabs. pages: opened by link.
 const people = {
   visitor: { store: {}, tabs: EXPLORE, pages: ['how-it-works', 'fees', 'tiers', 'crypto/bitcoin', 'spend/usdt/bep20', 'compare', 'faq', 'search', 'contact', 'careers', 'status', 'legal/privacy'] },
-  partner: { store: no, tabs: [], pages: [`partners/${F.partner.code}/${F.partner.secret}`] },
+  partner: { store: no, tabs: [], first: `partners/${F.partner.code}/${F.partner.secret}`, pages: [`partners/${F.partner.code}/${F.partner.secret}`] },
   cardholder: { store: card(F.card), tabs: CARD, portal: { from: 'My card', to: 'Explore', link: '', tabs: EXPLORE }, pages: ['account/topup', 'account/cards', `account/cards/${id.card}/reveal`, `account/transactions/${id.tx}`, 'account/rewards', 'account/spending', 'account/subscriptions', 'account/tier', 'account/referral', 'account/security', 'account/cases', 'account/email', 'account/support'] },
   business: { store: card(F.biz), tabs: CARD, pages: ['account/business'] },
   investor: { store: { ...no, 'piggybank.investor': F.investor }, first: 'investor', tabs: INVESTOR, pages: ['investor/read/business-plan', 'investor/read/pitch-deck', 'investor/read/forecast'] },
