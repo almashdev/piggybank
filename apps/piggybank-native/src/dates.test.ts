@@ -26,3 +26,7 @@ test('no page asks the phone for the words of a date', () => {
   const bad = files(import.meta.dirname).filter((f) => /month: '(short|long)'|dateStyle|timeStyle|weekday: '|(toLocaleDateString|DateTimeFormat)\('en-CA'/.test(readFileSync(f, 'utf8')));
   assert.deepEqual(bad, [], 'write it with src/dates.ts');
 });
+
+test('times are written one way, 14:05: no page takes the kit\'s line with "2:05 p.m."', () => {
+  assert.doesNotMatch(readFileSync(join(import.meta.dirname, 'screens/public/PageScreen.tsx'), 'utf8'), /SavedLine/, 'write it with savedAt');
+});
