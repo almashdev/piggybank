@@ -71,7 +71,7 @@ jobs:
       # The kit's finger, pinned: Apple's own test tool, which types with the phone's keyboard up and picks a photo.
       - uses: actions/checkout@v4
         if: ${{ !inputs.sample && matrix.device != 'widgets' }}
-        with: { repository: '${{ steps.kit.outputs.repo }}', ref: 4367282a13a707690604dfe3caba25b3818df66b, path: finger, persist-credentials: false }
+        with: { repository: '${{ steps.kit.outputs.repo }}', ref: 2e509e9d5822cc4f510e5acbbf65317fbd021883, path: finger, persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Newest Xcode on the Mac

@@ -1,0 +1,15 @@
+# January 1, 2027: typing, folding and the chat on the last films (REQ-093)
+
+The 218 new pictures of the iPhone Duo (visitor, partner, cardholder, business, investor and owner, folded and open) show no fault. On the
+iPhone and the iPad the keyboard leaves every field in sight, and a photo picked on the iPhone reached the test site.
+
+- **App, kit 0.121.17:** letters typed fast stay in order in a field of one line. The app no longer closes when an iPhone Duo is opened a
+  second time with a page on screen. A field that asks for an email address offers the person's own.
+- **App, Admin:** the title "Health and owner steps" was cut off in the bar. The bar says "Health"; the page keeps its full name.
+- **Site, kit 0.121.17:** the chat's first line gives way to a button under it, and Brave's search crawler is welcome.
+- **Simulator look:** after Apple's test tool ran, the other tool reads an empty screen, so good pages counted as faults. The phone now starts
+  again between the two. New proofs: whole sentences compared, the website chat with its answer, and a half-filled form on the iPhone Duo that
+  is opened and folded five times. A crash report of the app makes the run fail.
+- **Go live list:** step M3 turns the automatic chat answers on. They are off until then, and a visitor would wait for a person.
+
+No database change.
