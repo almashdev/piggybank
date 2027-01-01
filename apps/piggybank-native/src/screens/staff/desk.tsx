@@ -10,7 +10,7 @@ import type { Lead } from './StaffLeads';
 
 // What every conversation of the one inbox has beside its messages, whatever the channel: who the person is (the website's right
 // pane) and "Send and next", which opens the next one that waits in the list the person came from.
-export interface Person { lead: Lead | null; holder: { id: string; name: string; person_only: boolean; status: string; tier: string; balance_cents: number; joined: string; cards: number; cases: Array<{ id: string; number: string; type: string; status: string }> } | null }
+export interface Person { unconfirmed?: boolean; lead: Lead | null; holder: { id: string; name: string; person_only: boolean; status: string; tier: string; balance_cents: number; joined: string; cards: number; cases: Array<{ id: string; number: string; type: string; status: string }> } | null }
 /** The list a conversation was opened from. */
 export type From = { show?: string; channel?: string };
 
@@ -43,6 +43,7 @@ export function PersonFold({ p, onDone }: { p: Person | null; onDone: () => void
       </> : null}
       {l ? <>
         <P>{`Lead: ${leadName(l)}`}</P>
+        {p?.unconfirmed ? <P quiet>Address not confirmed. It was typed in a form. Say nothing about an account until the person signs in.</P> : null}
         <Status s={l.level} />
         {l.why ? <P quiet>{l.why}</P> : null}
         <P quiet>{`${label(l.status)} · ${l.owner ? `owner ${l.owner}` : 'no owner yet'}`}</P>

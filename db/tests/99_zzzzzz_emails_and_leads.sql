@@ -41,7 +41,15 @@ select test.eq('not an old account, not "only a person writes", not one who neve
 insert into pb.fund_quote (id, cardholder_id, asset_id, mode, purpose, send_amount, rate, rate_source, gross_cents, fee_bps, fee_cents, net_cents, expires_at, status, created_at, confirmed_at)
   select test.id('el:q' || w), test.id('el:' || w), (select id from pb.funding_asset order by id limit 1), 'target_usd', 'topup', 104, 1, 'test', 10417, 400, 417, 10000, pg_temp.t('-25 hours'), 'confirmed', pg_temp.t('-26 hours'), pg_temp.t('-26 hours') from unnest(array['a', 'b']) w;
 insert into pb.fund_deposit (cardholder_id, asset_id, tx_hash, amount, created_at) select test.id('el:a'), (select id from pb.funding_asset order by id limit 1), repeat('e1', 32), 104, pg_temp.t('-25 hours');
+insert into pb.cardholder (id, email, terms_accepted, created_at, last_sign_in_at) values (test.id('el:tier'), 'el-tier@example.test', '1', pg_temp.t('-20 days'), now());
+insert into pb.fund_quote (id, cardholder_id, asset_id, mode, purpose, send_amount, rate, rate_source, gross_cents, fee_bps, fee_cents, net_cents, expires_at, status, created_at, confirmed_at)
+  select test.id('el:qt'), test.id('el:tier'), q.asset_id, q.mode, 'tier_vault', q.send_amount, q.rate, q.rate_source, q.gross_cents, q.fee_bps, q.fee_cents, q.net_cents, q.expires_at, q.status, q.created_at, q.confirmed_at from pb.fund_quote q where q.id = test.id('el:qb');
 select app.job_follow_ups(pg_temp.t()); select app.job_follow_ups(pg_temp.t('2 hours'));
+select test.eq('an unpaid tier is not called a top-up', pg_temp.mail('topup_unfinished', 'el:tier'), 0::bigint);
+-- 110 people at once: the second run takes the rest, those already told do not fill the places
+insert into pb.cardholder (email, created_at, last_sign_in_at) select 'el-many' || i || '@example.test', pg_temp.t('-28 hours') + i * interval '1 second', now() from generate_series(1, 110) i;
+select app.job_follow_ups(pg_temp.t()); select app.job_follow_ups(pg_temp.t('1 hour'));
+select test.eq('more than a hundred: everybody is reached', (select count(*) from pb.card_mail m join pb.cardholder c on c.id = m.cardholder_id where m.code = 'card_unfinished' and c.email like 'el-many%'), 110::bigint);
 select test.eq('an unpaid top-up once; a deposit seen since means none', pg_temp.mail('topup_unfinished', 'el:b') || ' ' || pg_temp.mail('topup_unfinished', 'el:a'), '1 0');
 
 -- 3. the business asks, the cardholder answers; a decline with a reason
@@ -55,6 +63,12 @@ select test.throws('no link', $$select pg_temp.biz('ask', 'Fill this in at https
 select test.throws('no card secret', $$select pg_temp.biz('ask', 'Please send your card PIN')$$, 'Never ask');
 select test.throws('no identity document', $$select pg_temp.biz('ask', 'Send a photo of your passport')$$, 'identity documents');
 select test.throws('no wallet address', $$select pg_temp.biz('ask', 'Pay to 0x52908400098527886E0F7030069857D2E4169EE7 please')$$, 'wallet address');
+select test.throws('no handle', $$select pg_temp.biz('ask', 'Write to me at @el_co_sales')$$, 'like @name');
+select test.throws('no email address', $$select pg_temp.biz('ask', 'Mail sales@el-co.example please')$$, 'like @name');
+select test.throws('no bare web address', $$select pg_temp.biz('ask', 'Fill it in on el-co.com today')$$, 'web address');
+select test.throws('whatever the letters', $$select pg_temp.biz('ask', 'See EL-CO.Com or ask')$$, 'web address');
+select test.throws('nor with a path', $$select pg_temp.biz('ask', 'See form.example/zip now')$$, 'web address');
+select test.eq('files, prices, numbers and a missing space pass', app._biz_words('Is plan.final.pdf right? It is 12.50 for 2 @ 6.25, ref A.1204, until 5 p.m. on Friday.The rest later.', 500) like 'Is plan%', true);
 select test.throws('not by somebody else', $$select app.biz_answer(test.id('el:s2'), jsonb_build_object('request', test.id('el:r'), 'kind', 'ask', 'text', 'Which dates?'))$$, 'not yours');
 update pb.cardholder set terms_accepted = app._setting_text('terms_version', '1') where id in (test.id('el:b'), test.id('el:biz'));
 select pg_temp.biz('ask', 'Order 4417-AB: is 12 King Street West, Unit 5 the address on list_v2.pdf?');
@@ -115,6 +129,26 @@ select test.eq('the browser knows the contact is given', app.chat_read(repeat('c
 select app._chat_replies_due(now() + interval '6 minutes');
 select test.eq('an answer that was read does not', pg_temp.out('chat_reply', 'el-c@other.test'), 1::bigint);
 
+-- over four emails a day the answers wait and go together, none is lost
+insert into app.rate_limit_hits (key, window_start, hits) select 'chatmail:' || id, to_timestamp(floor(extract(epoch from now()) / 86400) * 86400), 4 from t_el on conflict (key, window_start) do update set hits = 4;
+select app._chat_reply(test.id('el:sup'), jsonb_build_object('id', (select id from t_el), 'body', 'One more thing.'));
+select app._chat_replies_due(now() + interval '6 minutes');
+select test.eq('over the daily number: not marked as sent', (select mailed_id < (select max(m.id) from pb.chat_message m where m.chat_id = c.id) from pb.chat c where id = (select id from t_el)), true);
+delete from app.rate_limit_hits where key like 'chatmail:%';
+select app._chat_replies_due(now() + interval '12 minutes');
+select test.eq('and it goes later', (select count(*) from pb.comms_mail where code = 'chat_reply' and to_address = 'el-c@other.test' and vars ->> 'reply' like '%One more thing.%'), 1::bigint);
+
+-- a typed address opens nobody's account for the team
+select app.chat_send(repeat('d', 64), 'What is my balance?', 'el-ip2');
+select app.chat_contact(repeat('d', 64), '{"email":"el-b@example.test","ip_key":"el-ip2"}');
+create function pg_temp.pane(p_channel text, p_ref text) returns jsonb language sql as $$ select app._desk_person(test.id('el:sup'), jsonb_build_object('channel', p_channel, 'ref', p_ref)) $$;
+select test.eq('the chat of a stranger with a cardholder''s address: the lead, no account, said so', (select (x -> 'lead' ->> 'email') || ' ' || jsonb_typeof(x -> 'holder') || ' ' || (x ->> 'unconfirmed') from (select pg_temp.pane('chat', id::text) as x from pb.chat where key_hash = repeat('d', 64)) y), 'el-b@example.test null true');
+insert into pb.visitor (id) values ('elvisitor0002');
+insert into pb.chat (key_hash, visitor) values (repeat('f', 64), 'elvisitor0002');
+select app.lead_capture('{"email":"el-a@example.test","form":"contact","vid":"elvisitor0002","ip_key":"el-ip3"}');
+select test.eq('the contact form neither', (select jsonb_typeof(x -> 'holder') || ' ' || (x ->> 'unconfirmed') from (select pg_temp.pane('chat', id::text) as x from pb.chat where key_hash = repeat('f', 64)) y), 'null true');
+select test.eq('Telegram and the account itself still open it', (pg_temp.pane('telegram', '777100002') -> 'holder' ->> 'id' = test.id('el:b')::text)::text || ' ' || (pg_temp.pane('support', test.id('el:b')::text) ->> 'unconfirmed'), 'true false');
+
 -- 6. a partner hears about the payout
 insert into pb.referral_partner (id, name, email, code, rate_pct, key_hash) values (test.id('el:p'), 'El Partner', 'el-partner@other.test', 'elpartner', 5, repeat('e', 64));
 insert into pb.referral_commission (partner_id, request_id, base, rate_pct, amount, token) values (test.id('el:p'), test.id('el:r2'), 100, 5, 5, 'USDT');
@@ -125,13 +159,35 @@ select test.eq('with the reference', (select vars ->> 'ref' from pb.comms_mail w
 select set_config('app.staff_role', 'support', false);
 insert into pb.lead (id, email, source, form, status, owner_id, claimed_at, created_at) values (test.id('el:g1'), 'el-g1@other.test', 'form', 'hero', 'contacted', test.id('el:sup'), now() - interval '9 days', now() - interval '9 days'),
   (test.id('el:g2'), 'el-g2@other.test', 'form', 'hero', 'contacted', test.id('el:sup'), now() - interval '2 days', now() - interval '9 days'), (test.id('el:g3'), 'el-g3@other.test', 'form', 'hero', 'contacted', test.id('el:sup'), now() - interval '9 days', now() - interval '9 days');
+insert into pb.lead_email_sent (lead_id, staff_id, subject, body_hash, sent_at) select test.id('el:' || g)::text, test.id('el:sup'), 'Hello', 'x', now() - d * interval '1 day' from (values ('g1', 8), ('g2', 2), ('g3', 8), ('g6', 8), ('g7', 8)) v(g, d);
+-- g5: claimed and a note, no message of ours. g6: sent the form again. g7: wrote in a chat of the same visit
+insert into pb.visitor (id) values ('elvisitor0003');
+insert into pb.lead (id, email, source, form, status, owner_id, claimed_at, created_at, visitor) select test.id('el:' || g), 'el-' || g || '@other.test', 'form', 'hero', 'contacted', test.id('el:sup'), now() - interval '9 days', now() - interval '9 days', v from (values ('g5', null), ('g6', null), ('g7', 'elvisitor0003')) x(g, v);
+insert into pb.lead_note (lead_id, staff_id, body, at) values (test.id('el:g5'), test.id('el:sup'), 'Looks serious.', now() - interval '8 days');
+select app.lead_capture('{"email":"el-g6@other.test","form":"hero","ip_key":"el-ip4"}');
+insert into pb.chat (key_hash, visitor, last_in_at) values (repeat('a7', 32), 'elvisitor0003', now() - interval '1 day');
 insert into pb.lead (id, email, source, form, path, status, created_at) values (test.id('el:g4'), 'el-g4@other.test', 'unfinished_form', 'hero', '/fees', 'new', now() - interval '2 days');
 insert into pb.email_suppression (address, reason) values ('el-g3@other.test', 'unsubscribe');
 select test.eq('the list: quiet and unfinished, not fresh, not one who said stop', (select string_agg(x ->> 'email', ' ' order by x ->> 'email') from jsonb_array_elements(app._leads_list(test.id('el:sup'), '{"status":"quiet"}')) x), 'el-g1@other.test el-g4@other.test');
 select test.throws('a fresh one is refused', $$select app._lead_follow_up(test.id('el:sup'), jsonb_build_object('id', test.id('el:g2')))$$, 'not quiet');
 select test.throws('an agent never presses it', $$select app._lead_follow_up((select staff_id from app.agent_role where staff_id is not null limit 1), jsonb_build_object('id', test.id('el:g1')))$$, 'A person');
 select test.eq('many at once, each once', (select r ->> 'done' || ' ' || jsonb_array_length(r -> 'refused') from (select app._bulk(test.id('el:sup'), jsonb_build_object('act', 'lead_follow_up', 'items', jsonb_build_array(jsonb_build_object('id', test.id('el:g1')), jsonb_build_object('id', test.id('el:g4')), jsonb_build_object('id', test.id('el:g1'))))) r) x), '2 1');
+update pb.setting set value = '""' where key = 'postal_address';
+update pb.lead_email_sent set sent_at = now() - interval '8 days' where lead_id = test.id('el:g2')::text;
+select test.throws('no postal address, no sales message', $$select app._lead_follow_up(test.id('el:sup'), jsonb_build_object('id', test.id('el:g2')))$$, 'postal address');
+update pb.setting set value = '"1 Example Street"' where key = 'postal_address';
 select test.eq('the right words to each', pg_temp.out('lead_follow_up', 'el-g1@other.test') || ' ' || (select vars ->> 'path' from pb.comms_mail where code = 'form_finish' and to_address = 'el-g4@other.test'), '1 /fees');
+
+-- Telegram: the address in the message, STOP ends it, and a stop by email counts there too
+insert into pb.tg_chat (chat_id, last_in_at, status) select 777100020 + i, now() - interval '9 days', 'open' from generate_series(1, 3) i;
+insert into pb.lead (id, telegram_user_id, email, source, status, owner_id, created_at) select test.id('el:t' || i), 777100020 + i, case i when 3 then 'el-t3@other.test' end, 'telegram', 'contacted', test.id('el:sup'), now() - interval '9 days' from generate_series(1, 3) i;
+insert into pb.tg_message (chat_id, direction, body, staff_id, auto, at, send_status) select 777100020 + i, 'out', 'Hello', test.id('el:sup'), false, now() - interval '8 days', 'sent' from generate_series(1, 3) i;
+insert into pb.email_suppression (address, reason) values ('el-t3@other.test', 'unsubscribe');
+select app.tg_inbound('{"update_id":991100022,"chat_id":777100022,"user_id":777100022,"text":"Stop"}');
+update pb.tg_chat set last_in_at = now() - interval '9 days' where chat_id = 777100022;
+select test.eq('who is quiet in Telegram', (select string_agg(i::text, ' ' order by i) from generate_series(1, 3) i join pb.lead l on l.id = test.id('el:t' || i) where app._lead_gone_quiet(l)), '1');
+select app._lead_follow_up(test.id('el:sup'), jsonb_build_object('id', test.id('el:t1')));
+select test.eq('with the postal address and the way to stop', pg_temp.tg(777100021, '%1 Example Street%Send STOP%'), 1::bigint);
 
 -- 8. one person, two leads
 insert into pb.visitor (id) values ('elvisitor0001');
@@ -141,6 +197,11 @@ insert into pb.lead_note (lead_id, staff_id, body) values (test.id('el:m2'), tes
 select test.throws('two different addresses stay apart', $$select app._lead_merge(test.id('el:sup'), jsonb_build_object('id', test.id('el:m1'), 'other', test.id('el:m3')))$$, 'do not look like one person');
 select app._lead_merge(test.id('el:sup'), jsonb_build_object('id', test.id('el:m1'), 'other', test.id('el:m2')));
 select test.eq('one lead with both ways and the notes', (select l.email || ' ' || l.telegram_username || ' ' || l.status || ' ' || (select count(*) from pb.lead_note n where n.lead_id = l.id) || ' ' || (select count(*) from pb.lead where id = test.id('el:m2')) from pb.lead l where l.id = test.id('el:m1')), 'el-m@other.test el_m contacted 2 0');
+select test.eq('the audit log says what moved, without a name or an address', (select (a.detail ->> 'gone') || ' ' || jsonb_array_length(a.detail -> 'moved' -> 'notes') || ' ' || (a.detail -> 'gone_was' ->> 'status') || ' ' || (a.detail -> 'kept_was' ->> 'status') || ' ' || (a.detail -> 'taken' ? 'telegram_user_id') || ' ' || (a.detail::text ~ 'el_m|other.test|777100009') from pb.audit_log a where a.action = 'lead_merge' and a.target_id = test.id('el:m1')::text), test.id('el:m2') || ' 1 new contacted true false');
+insert into pb.visitor (id) values ('elvisitor0004');
+insert into pb.lead (id, email, name, source, visitor, status) values (test.id('el:w1'), 'el-w@other.test', 'Wim', 'form', 'elvisitor0004', 'qualified'), (test.id('el:w2'), 'el-w@other.test', 'W. Test', 'form', 'elvisitor0004', 'won');
+select app._lead_merge(test.id('el:sup'), jsonb_build_object('id', test.id('el:w1'), 'other', test.id('el:w2')));
+select test.eq('won stays won, and the other name is kept in the note', (select l.status || ' ' || (select count(*) from pb.lead_note n where n.lead_id = l.id and n.body like '%W. Test%') from pb.lead l where l.id = test.id('el:w1')), 'won 1');
 
 -- 9. unproven addresses share a small number
 delete from app.rate_limit_hits where key like 'unproven%';
@@ -150,6 +211,10 @@ select test.eq('five a day to one address', (select string_agg(pg_temp.q('el-u@o
 select test.eq('ten a day to all of them', (select count(*) filter (where pg_temp.q('el-u' || i || '@other.test', 'lead_welcome', '') = 'queued') from generate_series(1, 8) i), 5::bigint);
 select test.eq('an Admin hears it once', (select count(*) from pb.alert where code = 'unproven_mail'), 1::bigint);
 select test.eq('a proven address and a sign-in link are not held back', pg_temp.q('el-a@example.test', 'lead_welcome', 'p') || ' ' || pg_temp.q('el-v@other.test', 'cardholder_magic_link', 'p'), 'queued queued');
+select test.eq('what a person of the team pressed or wrote is not held back', (select string_agg(pg_temp.q('el-u@other.test', c, c), ' ') from unnest(array['chat_reply', 'form_finish', 'lead_follow_up']) c), 'queued queued queued');
+select app.email_suppress('el-u@other.test', 'unsubscribe');
+select test.eq('a stop takes back the follow-up in the line, not the answer', (select string_agg(status, ' ' order by code) from pb.notification_outbox where to_address = 'el-u@other.test' and code in ('chat_reply', 'form_finish', 'lead_follow_up')), 'queued suppressed suppressed');
+select test.eq('and none goes after it', pg_temp.q('el-u@other.test', 'lead_follow_up', 'z'), 'suppressed');
 
 -- 10. a bounce
 select test.eq('an address we never wrote to is not ours to block', app.email_bounced('el-stranger@other.test', 'bounce', 'other-system-1'), false);

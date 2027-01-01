@@ -64,12 +64,18 @@ alter table pb.concierge_ask enable row level security;
 revoke all on pb.concierge_ask from public, anon, authenticated, service_role;
 
 /* What a business may write to a cardholder. Streets, file names and order numbers are fine; a link, a wallet address or a request
-   for a secret is not. */
+   for a secret is not. A handle and a bare web address count as a link; "list.pdf", "12.50" and "Friday.The" do not. */
 create function app._biz_words(p_text text, p_max integer) returns text language plpgsql immutable set search_path = pg_catalog, public, pg_temp as $$
-declare v text := btrim(regexp_replace(coalesce(p_text, ''), '\s+', ' ', 'g'));
+declare v text := btrim(regexp_replace(coalesce(p_text, ''), '\s+', ' ', 'g')); m text[]; v_end text;
 begin
   if length(v) < 5 or length(v) > p_max then raise exception 'Write 5 to % letters.', p_max using errcode = '22023'; end if;
   if v ~* '(https?://|\mwww\.|\mt\.me/|telegram\.me/)' then raise exception 'Write it without a link. The person answers on the PiggyBank page.' using errcode = '22023'; end if;
+  if v ~ '(@[A-Za-z_][A-Za-z0-9_.]{2,}|[[:alnum:]]@[[:alpha:]])' then raise exception 'Write it without a name to write to elsewhere, like @name or an email address. The person answers on the PiggyBank page.' using errcode = '22023'; end if;
+  for m in select regexp_matches(v, '([[:alnum:]_-]+(?:\.[[:alnum:]_-]+)+)(/?)', 'g') loop
+    v_end := substring(m[1] from '[^.]+$');
+    if v_end ~* '^(com|net|org|io|app|co|xyz|shop|store|site|online|info|biz|ca|dev|link|page|gg|cc|ai|eu|uk|de)$' or (v_end ~ '^([a-z]{2,24}|[A-Z]{2,24})$' and (m[2] = '/' or v_end !~* '^(pdf|docx?|xlsx?|csv|txt|rtf|odt|pptx?|ics|jpe?g|png|gif|heic|webp|zip|mp4|pages|numbers|key)$')) then
+      raise exception 'Write it without a web address. The person answers on the PiggyBank page.' using errcode = '22023'; end if;
+  end loop;
   if v ~ '\m(0x[0-9a-fA-F]{40}|bc1[a-z0-9]{25,62}|T[1-9A-HJ-NP-Za-km-z]{33}|[13][1-9A-HJ-NP-Za-km-z]{25,34})\M' then raise exception 'Leave the wallet address out. The price page shows the person where to pay.' using errcode = '22023'; end if;
   if v ~* '\m(cvv2?|cvc2?|seed phrase|recovery phrase|private key|password|passcode|security code|card number|pin (code|number)|(your|card) pin)\M' then raise exception 'Never ask a cardholder for a card number, a PIN, a password or a wallet secret.' using errcode = '22023'; end if;
   if v ~* '\m(passport|driver''?s? licen[cs]e|identity (card|document)|photo id|id (card|photo)|selfie)\M' then raise exception 'PiggyBank does not collect identity documents. Ask for what you need without one.' using errcode = '22023'; end if;
@@ -151,14 +157,14 @@ begin
   -- the account is open, the terms are not accepted, so there is no card
   if app._setting_text('issuer_mode', 'off') <> 'off' then
     for r in select c.id from pb.cardholder c where c.status = 'active' and c.created_at between v_from and v_to and c.terms_accepted is null and c.last_sign_in_at is not null and c.deletion_requested_at is null
-               and not exists (select 1 from pb.card k where k.cardholder_id = c.id) and not exists (select 1 from pb.business_member m where m.cardholder_id = c.id)
+               and not exists (select 1 from pb.holder_notice x where x.dedupe = 'unfinished:card:' || c.id) and not exists (select 1 from pb.card k where k.cardholder_id = c.id) and not exists (select 1 from pb.business_member m where m.cardholder_id = c.id)
                and not app._person_only(c.id, c.email, c.telegram_user_id, null) order by c.created_at limit 100 loop
       if app._cev(r.id, 'card_unfinished', '{}', 'unfinished:card:' || r.id, '[[{"t":"Finish my card","url":"/account"}]]') then n := n + 1; end if;
     end loop;
   end if;
   -- a top-up with a price that ran out, and no deposit since. One in a week at most
   for r in select distinct on (f.cardholder_id) f.id, f.cardholder_id, f.gross_cents from pb.fund_quote f join pb.cardholder c on c.id = f.cardholder_id
-            where f.status in ('confirmed', 'expired') and f.confirmed_at is not null and f.expires_at between v_from and v_to and c.status = 'active' and c.deletion_requested_at is null
+            where f.purpose = 'topup' and f.status in ('confirmed', 'expired') and f.confirmed_at is not null and f.expires_at between v_from and v_to and c.status = 'active' and c.deletion_requested_at is null
               and not exists (select 1 from pb.fund_deposit d where d.cardholder_id = f.cardholder_id and d.created_at > f.created_at)
               and not exists (select 1 from pb.fund_quote q where q.cardholder_id = f.cardholder_id and q.created_at > f.created_at)
               and not exists (select 1 from pb.holder_notice x where x.cardholder_id = f.cardholder_id and x.code = 'topup_unfinished' and x.created_at > p_now - interval '7 days')
@@ -168,7 +174,8 @@ begin
   end loop;
   -- a question of the business without an answer
   for r in select a.id, q.cardholder_id from pb.concierge_ask a join pb.concierge_request q on q.id = a.request_id join pb.cardholder c on c.id = q.cardholder_id
-            where a.answer is null and q.status = 'requested' and a.asked_at between v_from and v_to and c.status = 'active' and not app._person_only(c.id, c.email, c.telegram_user_id, null) limit 100 loop
+            where a.answer is null and q.status = 'requested' and a.asked_at between v_from and v_to and c.status = 'active' and not app._person_only(c.id, c.email, c.telegram_user_id, null)
+              and not exists (select 1 from pb.holder_notice x where x.dedupe = 'cgask2:' || a.id) order by a.asked_at limit 100 loop
     if app._cev(r.cardholder_id, 'concierge_question_reminder', app._ask_vars(r.id), 'cgask2:' || r.id, '[[{"t":"Answer","url":"/account/concierge"}]]') then n := n + 1; end if;
   end loop;
   return n;
@@ -276,8 +283,9 @@ begin
   for r in select c.id, c.contact_email::text as email, x.last, x.body from pb.chat c
              cross join lateral (select max(m.id) as last, max(m.at) as at, string_agg(m.body, E'\n\n' order by m.id) as body from pb.chat_message m where m.chat_id = c.id and m.sender = 'staff' and m.id > greatest(c.seen_id, c.mailed_id)) x
             where c.contact_email is not null and c.last_out_at > p_now - interval '1 day' and x.at < p_now - interval '5 minutes' and x.at > p_now - interval '1 day' for update of c skip locked loop
-    update pb.chat set mailed_id = r.last where id = r.id;
+    -- over four a day: the answers stay unsent and go together in the next email
     continue when not app.email_may_send(r.email, 'transactional') or not app._rate('chatmail:' || r.id, 4, interval '1 day');
+    update pb.chat set mailed_id = r.last where id = r.id;
     insert into pb.comms_mail (code, to_address, vars, dedupe) values ('chat_reply', r.email, jsonb_build_object('reply', left(r.body, 3000)), 'chatreply:' || r.id || ':' || r.last) on conflict (dedupe) do nothing;
     n := n + 1;
   end loop;
@@ -285,6 +293,12 @@ begin
 end $$;
 select pg_temp.patch_fn('app._chat_thread(uuid,jsonb)'::regprocedure, $a$'lead_id', (select l.id from pb.lead l where l.visitor = c.visitor order by l.created_at desc limit 1)),$a$, $a$'contact_email', c.contact_email, 'contact_telegram', c.contact_telegram,
       'lead_id', coalesce(c.lead_id, (select l.id from pb.lead l where l.visitor = c.visitor order by l.created_at desc limit 1))),$a$);
+-- an address typed in a form or the chat proves nothing: it never opens the cardholder behind it for the team. Only Telegram or a signed-in account does
+select pg_temp.patch_fn('app._desk_person(uuid,jsonb)'::regprocedure, $a$select * into l from pb.lead where visitor = (select visitor from pb.chat where id = v_ref::uuid) order by created_at desc limit 1;$a$,
+  $a$select x.* into l from pb.chat c join pb.lead x on x.id = c.lead_id or (c.lead_id is null and x.visitor = c.visitor) where c.id = v_ref::uuid order by x.created_at desc limit 1;$a$);
+select pg_temp.patch_fn('app._desk_person(uuid,jsonb)'::regprocedure, $a$  if h.id is null and l.email is not null then select * into h from pb.cardholder where email = l.email; end if;
+$a$, '');
+select pg_temp.patch_fn('app._desk_person(uuid,jsonb)'::regprocedure, $a$  return jsonb_build_object($a$, $a$  return jsonb_build_object('unconfirmed', l.email is not null and l.email is distinct from h.email,$a$);
 
 -- what a deleted account leaves behind in the new places
 select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, 'where k.visitor = any (v_vis);', 'where k.visitor = any (v_vis) or k.contact_email = c.email or lower(k.contact_telegram) = lower(c.telegram_username);');
@@ -300,15 +314,25 @@ select pg_temp.patch_fn('app._referral_commission_paid(uuid,jsonb)'::regprocedur
   return jsonb_build_object('ok', true);$a$);
 
 -- ------------------------------------------------------------------------------------------------ 7. gone quiet
+-- a form sent again is a word from them
+alter table pb.lead add column last_in_at timestamptz;
+select pg_temp.patch_fn('app.lead_capture(jsonb)'::regprocedure, 'update pb.lead set updated_at = now(), visitor = coalesce(visitor, v_vid),', 'update pb.lead set updated_at = now(), last_in_at = now(), visitor = coalesce(visitor, v_vid),');
+-- STOP in Telegram ends the follow-up there; the message says so
+select pg_temp.patch_fn('app.tg_inbound(jsonb)'::regprocedure, $a$  if v_text ~ '^/start(\s|$)' then
+    if c.visitor$a$, $a$  if v_text ~* '^\s*/?stop[.!]?\s*$' then insert into pb.consent (subject, channel, status, source) values (v_user::text, 'telegram', 'withdrawn', 'stop'); end if;
+  if v_text ~ '^/start(\s|$)' then
+    if c.visitor$a$);
 create function app._lead_way(l pb.lead) returns text language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
-  select case when l.telegram_user_id is not null and exists (select 1 from pb.tg_chat t where t.chat_id = l.telegram_user_id and t.status = 'open' and t.last_in_at is not null) and not coalesce((select k.status = 'withdrawn' from pb.consent k where k.subject = l.telegram_user_id::text and k.channel = 'telegram' order by k.at desc, k.id desc limit 1), false) then 'telegram'
-              when l.email is not null and not app.lead_quiet(l.email::text, null) then 'email' end $$;
-/* Quiet: we wrote last, some days ago. Or: a form left unsent a day ago that nobody took up. One message per lead, ever. */
+  select case when l.email is not null and app.lead_quiet(l.email::text, null) then null
+              when l.telegram_user_id is not null and exists (select 1 from pb.tg_chat t where t.chat_id = l.telegram_user_id and t.status = 'open' and t.last_in_at is not null) and not coalesce((select k.status = 'withdrawn' from pb.consent k where k.subject = l.telegram_user_id::text and k.channel = 'telegram' order by k.at desc, k.id desc limit 1), false) then 'telegram'
+              when l.email is not null then 'email' end $$;
+/* Quiet: we wrote last, some days ago (a real message of ours, not a claim or a note; nothing from them since, by any way). Or: a form left unsent a day ago that nobody took up. One message per lead, ever. */
 create function app._lead_gone_quiet(l pb.lead, p_now timestamptz default now()) returns boolean language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
   select l.followed_up_at is null and l.source <> 'game' and l.created_at > p_now - interval '180 days'
-    and case when l.status in ('contacted', 'qualified') then (select x.ours < p_now - make_interval(days => app._setting_num('lead_quiet_days', 5)::int) and coalesce(x.theirs, '-infinity') < x.ours from (select
-                 greatest(l.claimed_at, (select max(n.at) from pb.lead_note n where n.lead_id = l.id), (select max(e.sent_at) from pb.lead_email_sent e where e.lead_id = l.id::text), (select max(t.last_out_at) from pb.tg_chat t where t.chat_id = l.telegram_user_id)) as ours,
-                 greatest((select max(t.last_in_at) from pb.tg_chat t where t.chat_id = l.telegram_user_id), (select max(c.last_in_at) from pb.chat c where c.lead_id = l.id)) as theirs) x)
+    and case when l.status in ('contacted', 'qualified') then (select x.ours < p_now - make_interval(days => app._setting_num('lead_quiet_days', 5)::int) and x.theirs < x.ours from (select
+                 greatest((select max(e.sent_at) from pb.lead_email_sent e where e.lead_id = l.id::text), (select max(t.at) from pb.tg_message t where t.chat_id = l.telegram_user_id and t.direction = 'out' and t.staff_id is not null and not t.auto and t.send_status is distinct from 'failed'),
+                   (select max(m.at) from pb.chat c join pb.chat_message m on m.chat_id = c.id and m.sender = 'staff' where c.lead_id = l.id or c.visitor = l.visitor)) as ours,
+                 greatest(l.created_at, l.last_in_at, (select max(t.last_in_at) from pb.tg_chat t where t.chat_id = l.telegram_user_id), (select max(c.last_in_at) from pb.chat c where c.lead_id = l.id or c.visitor = l.visitor)) as theirs) x)
              when l.status = 'new' and l.source = 'unfinished_form' then l.email is not null and l.created_at < p_now - interval '1 day' else false end
     and not exists (select 1 from pb.cardholder c where (c.email = l.email or c.telegram_user_id = l.telegram_user_id) and c.terms_accepted is not null)
     and app._lead_way(l) is not null $$;
@@ -320,11 +344,12 @@ begin
   if l.id is null then raise exception 'No such lead.' using errcode = 'P0002'; end if;
   if not coalesce(app._lead_gone_quiet(l), false) then raise exception 'This lead is not quiet, or already had its one message.' using errcode = '22023'; end if;
   if l.owner_id is not null and l.owner_id <> p_staff and current_setting('app.staff_role', true) not in ('admin', 'super_admin') then raise exception 'This lead has another owner.' using errcode = '42501'; end if;
+  if app._setting_text('postal_address') is null then raise exception 'This message needs the postal address. Add it in Settings, Brand.' using errcode = '22023'; end if;
   if not app._rate('leadfu:' || p_staff, 100, interval '1 day') then raise exception 'That is a lot of messages in one day. Continue tomorrow.' using errcode = '22023'; end if;
   v_form := l.source = 'unfinished_form' and l.status = 'new'; v_way := case when v_form then 'email' else app._lead_way(l) end;
   select split_part(btrim(name), ' ', 1) into v_from from pb.staff where id = p_staff;
   if v_way = 'telegram' then
-    v_text := 'Hi, this is ' || v_from || ' from PiggyBank. Are you still thinking about the card? Write your question here and I answer it. If not, no reply is needed: I will not ask again.';
+    v_text := 'Hi, this is ' || v_from || ' from PiggyBank. Are you still thinking about the card? Write your question here and I answer it. If not, no reply is needed: I will not ask again.' || E'\n\n' || coalesce(app._setting_text('legal_entity'), 'PiggyBank') || ', ' || app._setting_text('postal_address') || E'\nSend STOP and we do not write like this again.';
     perform app._tg_queue(l.telegram_user_id, v_text, p_staff, false);
     update pb.tg_chat set last_out_at = now() where chat_id = l.telegram_user_id;
     insert into pb.lead_note (lead_id, staff_id, body) values (l.id, p_staff, E'Followed up in Telegram:\n\n' || v_text);
@@ -349,7 +374,7 @@ create function app._lead_same(l pb.lead) returns setof pb.lead language sql sta
     and (o.visitor = l.visitor or o.email = l.email or exists (select 1 from pb.cardholder c where (c.email = l.email or c.telegram_user_id = l.telegram_user_id) and (c.email = o.email or c.telegram_user_id = o.telegram_user_id)))
    order by o.created_at desc limit 5 $$;
 create function app._lead_merge(p_staff uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
-declare k pb.lead; o pb.lead; v_admin boolean := current_setting('app.staff_role', true) in ('admin', 'super_admin');
+declare k pb.lead; o pb.lead; v_status text; v_moved jsonb; v_admin boolean := current_setting('app.staff_role', true) in ('admin', 'super_admin');
 begin
   if app._agent_is(p_staff) then raise exception 'A person decides this one.' using errcode = '42501'; end if;
   perform 1 from pb.lead where id in ((p ->> 'id')::uuid, (p ->> 'other')::uuid) order by id for update;
@@ -357,6 +382,13 @@ begin
   select * into o from app._lead_same(k) x where x.id = (p ->> 'other')::uuid;
   if k.id is null or o.id is null then raise exception 'These two leads do not look like one person, so they stay apart.' using errcode = '22023'; end if;
   if not v_admin and (coalesce(k.owner_id, p_staff) <> p_staff or coalesce(o.owner_id, p_staff) <> p_staff) then raise exception 'One of these leads has another owner. Ask an Admin.' using errcode = '42501'; end if;
+  -- the one that got furthest counts
+  select x.s into v_status from unnest(array[k.status, o.status]) with ordinality x(s, n) order by array_position(array['won', 'qualified', 'contacted', 'new', 'lost', 'spam'], x.s), x.n limit 1;
+  if v_status in ('new', 'contacted', 'qualified') and exists (select 1 from pb.lead x where x.email = coalesce(k.email, o.email) and x.id not in (k.id, o.id) and x.status in ('new', 'contacted', 'qualified')) then
+    raise exception 'A third open lead has the same address. Join that one first.' using errcode = '22023'; end if;
+  -- enough to take it apart by hand: what moved and what each was. Names, addresses and words stay out of the audit log: they are in the note below
+  v_moved := jsonb_build_object('notes', (select jsonb_agg(id) from pb.lead_note where lead_id = o.id), 'forms', (select jsonb_agg(id) from pb.lead_capture where lead_id = o.id), 'games', (select jsonb_agg(id) from pb.game_play where lead_id = o.id),
+    'chats', (select jsonb_agg(id) from pb.chat where lead_id = o.id), 'emails', (select jsonb_agg(id) from pb.lead_email_sent where lead_id = o.id::text), 'telegram_chats', (select count(*) from pb.tg_chat where lead_id = o.id));
   update pb.lead_note set lead_id = k.id where lead_id = o.id;
   update pb.tg_chat set lead_id = k.id where lead_id = o.id;
   update pb.lead_capture set lead_id = k.id where lead_id = o.id;
@@ -369,12 +401,15 @@ begin
   update pb.activity set url = '/staff/leads/' || k.id where url = '/staff/leads/' || o.id;
   delete from pb.lead where id = o.id;
   update pb.lead set name = coalesce(k.name, o.name), email = coalesce(k.email, o.email), telegram_user_id = coalesce(k.telegram_user_id, o.telegram_user_id), telegram_username = coalesce(k.telegram_username, o.telegram_username),
-      message = coalesce(k.message, o.message), visitor = coalesce(k.visitor, o.visitor), created_at = least(k.created_at, o.created_at), status = case when k.status = 'new' and o.status in ('contacted', 'qualified') then o.status else k.status end,
+      message = coalesce(k.message, o.message), visitor = coalesce(k.visitor, o.visitor), created_at = least(k.created_at, o.created_at), status = v_status, last_in_at = greatest(k.last_in_at, o.last_in_at, k.created_at, o.created_at),
       owner_id = coalesce(k.owner_id, o.owner_id), claimed_at = coalesce(k.claimed_at, o.claimed_at), person_only = k.person_only or o.person_only, followed_up_at = coalesce(k.followed_up_at, o.followed_up_at),
       unassigned_alerted_at = coalesce(k.unassigned_alerted_at, o.unassigned_alerted_at), consent_marketing = case when k.email is null then o.consent_marketing when o.email is null then k.consent_marketing else k.consent_marketing and o.consent_marketing end,
       referral_partner_id = coalesce(k.referral_partner_id, o.referral_partner_id), updated_at = now() where id = k.id;
-  insert into pb.lead_note (lead_id, staff_id, body) values (k.id, p_staff, 'Joined with another lead of the same person, from ' || replace(o.source, '_', ' ') || ', ' || to_char(o.created_at at time zone 'America/Toronto', 'YYYY-MM-DD') || '.');
-  perform app._audit_write('lead_merge', 'lead', k.id::text, jsonb_build_object('gone', o.id));
+  insert into pb.lead_note (lead_id, staff_id, body) values (k.id, p_staff, 'Joined with another lead of the same person, from ' || replace(o.source, '_', ' ') || ', ' || to_char(o.created_at at time zone 'America/Toronto', 'YYYY-MM-DD') || '.'
+    || left(coalesce(E'\nIts name: ' || o.name, '') || coalesce(E'\nIts email: ' || o.email, '') || coalesce(E'\nIts Telegram: @' || o.telegram_username, '') || coalesce(E'\nIt wrote: ' || o.message, ''), 1800));
+  perform app._audit_write('lead_merge', 'lead', k.id::text, jsonb_build_object('gone', o.id, 'moved', jsonb_strip_nulls(v_moved), 'gone_was', jsonb_strip_nulls(to_jsonb(o) - array['name', 'email', 'message', 'telegram_user_id', 'telegram_username', 'phone']),
+    'kept_was', jsonb_strip_nulls(to_jsonb(k) - array['name', 'email', 'message', 'telegram_user_id', 'telegram_username', 'phone']),
+    'taken', (select jsonb_agg(f) from unnest(array['name', 'email', 'message', 'telegram_user_id', 'telegram_username', 'visitor']) f where to_jsonb(k) ->> f is null and to_jsonb(o) ->> f is not null)));
   perform app._lead_rescore(k.id);
   perform app._bump('leads');
   return jsonb_build_object('ok', true);
@@ -385,16 +420,22 @@ select pg_temp.patch_fn('app._lead_get(uuid,jsonb)'::regprocedure, $a$'lead', ap
 -- ------------------------------------------------------------------------------------------------ 9. addresses nobody has proven
 create function app._mail_proven(p_to citext) returns boolean language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
   select exists (select 1 from pb.cardholder where email = p_to and last_sign_in_at is not null) or exists (select 1 from pb.staff where email = p_to) $$;
-select pg_temp.patch_fn('app.email_queue(jsonb)'::regprocedure, '  insert into pb.notification_outbox (', $a$  -- somebody typed this address in a form: a few a day to one address, and a small number a day to all of them together
-  if v_status = 'queued' and p ->> 'code' in ('lead_welcome', 'game_prize', 'job_application_received', 'status_confirm', 'chat_reply', 'form_finish', 'lead_follow_up') and not app._mail_proven(v_to)
+select pg_temp.patch_fn('app.email_queue(jsonb)'::regprocedure, '  insert into pb.notification_outbox (', $a$  -- the sales follow-up stops for a person who said stop, also when they said it after the button was pressed
+  if p ->> 'code' in ('lead_follow_up', 'form_finish') and app.lead_quiet(v_to::text, null) then v_status := 'suppressed'; end if;
+  -- somebody typed this address in a form, and a form sends by itself: a few a day to one address, a small number a day to all of them together.
+  -- What a person of the team wrote or pressed is not counted: it is never lost in silence
+  if v_status = 'queued' and p ->> 'code' in ('lead_welcome', 'game_prize', 'job_application_received', 'status_confirm') and not app._mail_proven(v_to)
      and not exists (select 1 from pb.notification_outbox where dedupe = p ->> 'dedupe') then
     if not app._rate('unproven:' || md5(v_to::text), 5, interval '1 day') then v_status := 'suppressed';
     elsif not app._rate('unproven-all', app._setting_num('unproven_mail_per_day', 200)::int, interval '1 day') then
       v_status := 'suppressed';
-      perform app._alert('unproven_mail', 'normal', 'Emails to new addresses reached the daily limit', 'Forms on the website asked for more emails to unknown addresses than the limit allows. This can be a robot. The leads are saved; only the emails are held back until tomorrow.', '/admin/settings', 'unproven:' || to_char(now(), 'YYYY-MM-DD'), true);
+      perform app._alert('unproven_mail', 'normal', 'Emails to new addresses reached the daily limit', 'Forms on the website asked for more emails to unknown addresses than the limit allows. This can be a robot. The leads, prizes and applications are saved. The automatic emails over the limit are not sent, also not later: open the new leads and write to the real ones yourself.', '/admin/settings', 'unproven:' || to_char(now(), 'YYYY-MM-DD'), true);
     end if;
   end if;
   insert into pb.notification_outbox ($a$);
+
+-- "Stop these emails" also takes back a follow-up that waits in the line
+select pg_temp.patch_fn('app.email_suppress(text,text)'::regprocedure, $a$(category = 'marketing' or $a$, $a$(category = 'marketing' or code in ('lead_follow_up', 'form_finish') or $a$);
 
 -- ------------------------------------------------------------------------------------------------ 10. a bounce of our own email only
 create function app.email_bounced(p_address text, p_reason text, p_message_id text default null) returns boolean language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$

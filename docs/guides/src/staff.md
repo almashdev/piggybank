@@ -78,9 +78,10 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 6. To write to a person who left an email, use the email box on the lead: type a subject and a message and send. It goes out in our own look, signed with your first name, and stays on the lead.
 7. A lead can also come from a form that was not finished: the person typed their contact in a form and left without sending it. It comes ten minutes later, and nothing is sent to them by itself. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.
 8. **Gone quiet** lists the leads we wrote to last and heard nothing from for some days, and forms left unsent a day ago. Open one and press **Follow up** or **Send the finish link**, or tick several and press it in the bar. Each lead gets that short message once, ever. Who asked us to stop is never on the list.
-9. Two leads of one person? The lead shows them under The same person. Press **Join into this lead**: the notes, messages and visits move here. Two different email addresses always stay apart.
-10. A new lead without an owner is brought up again after half an hour, then twice more with longer waits, only by day. Press **Claim this lead** and it stops.
-11. Everything one person does stands on one card under **Alerts**: a visit, a chat and a form are one card, not three.
+9. Two leads of one person? The lead shows them under The same person. Press **Join into this lead**: the notes, messages and visits move here. Two different email addresses always stay apart. The status that got furthest stays, and a note keeps what the other lead said.
+10. The pane beside a chat can say that an address is not confirmed: it was typed in a form and nobody proved it. Say nothing about an account until the person signs in or writes in Telegram.
+11. A new lead without an owner is brought up again after half an hour, then twice more with longer waits, only by day. Press **Claim this lead** and it stops.
+12. Everything one person does stands on one card under **Alerts**: a visit, a chat and a form are one card, not three.
 
 ### Where leads come from (Admins)
 1. Open **Leads** and press **Dashboard**. Choose today, 7, 30 or 90 days, or all time.
