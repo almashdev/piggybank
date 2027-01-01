@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { placeOf } from './links.ts';
-import { drag, innerScreen, keysTop, spot, trouble, tabSpot, words } from '../scripts/sim/screen.mjs';
+import { drag, innerScreen, spot, trouble, tabSpot, words } from '../scripts/sim/screen.mjs';
 
 // The Simulator pictures (scripts/sim): what a finger looks for on a screen, and that nothing of it reaches a phone build.
 const root = join(import.meta.dirname, '..'), flows = join(root, '../../.github/workflows');
@@ -20,10 +20,7 @@ test("the iPhone Duo is filmed on its inner screen, found in simctl's refusal", 
   assert.equal(innerScreen('Cannot choose between 2 displays. Specify one with --display:\n    --display=3  LCD-1 (primary-1) 2007x2853\n    --display=1  LCD (primary) 1398x2034\n'), '3');
   assert.equal(innerScreen('Recording started'), null);
 });
-test('the place of the keyboard is read from its letters, and a page without one has none', () => {
-  const letters = [...'qwertyuiopasdf'].map((l, i) => n('Button', l, i * 20, 540 + Math.floor(i / 10) * 50, 20, 40));
-  assert.equal(keysTop(screen(...letters)), 540);
-  assert.equal(keysTop(screen(n('StaticText', 'A', 0, 100, 10, 10))), null);
+test('everything the screen says, one line for each thing', () => {
   assert.equal(words(screen(n('StaticText', 'Fees', 0, 0, 9, 9))), 'PiggyBank\nFees');
 });
 test('a box to type in is found by its label, and never the label itself', () => {

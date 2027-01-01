@@ -1,7 +1,9 @@
 // The customer portal client and its pure helpers (no React Native import, so node --test runs it). Server contract:
 // src/server/mobile-account.ts in the site. Every read and write is the one the site's account page makes.
 import type { Answer } from '@almash/kit/native-app/api-core';
+import { day, shortDay } from './dates.ts';
 import { PAY_WORD } from './words.ts';
+export { day, longDay, when as at } from './dates.ts';
 
 type Client = { post: <T>(path: string, body?: unknown) => Promise<Answer<T>> };
 export type Said = { say: string };
@@ -15,10 +17,6 @@ export const usd = (cents: number | string | null | undefined): string => {
 export const pts = (n: number | string | null | undefined): string => String(Math.round(Number(n ?? 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 export const pct = (bps: number): string => `${Number((bps / 100).toFixed(2))}%`;
 const T = 'America/Toronto';
-export const day = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: T, month: 'short', day: 'numeric', year: 'numeric' }) : '');
-/** "December 26, 2026", as the site writes a day (src/lib/dates.ts there). */
-export const longDay = (iso: string | null | undefined): string => (iso ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00Z` : iso).toLocaleDateString('en-US', { timeZone: T, month: 'long', day: 'numeric', year: 'numeric' }) : '');
-export const at = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleString('en-CA', { timeZone: T, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '');
 export const label = (s: string | null | undefined): string => (s ? s.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : '');
 export const future = (iso: string | null | undefined, now = Date.now()): boolean => !!iso && Date.parse(iso) > now;
 /** Minutes and seconds left until a time, or null once it has passed. */
@@ -223,7 +221,7 @@ export const perDollar = (n: number | string): string => `${n} ${Number(n) === 1
 /** The time of a saved copy, in the phone's own time: "14:05", or the day too when it is older. */
 export function savedAt(iso: string, now = new Date()): string {
   const d = new Date(iso), t = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  return d.toDateString() === now.toDateString() ? t : `${d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}, ${t}`;
+  return d.toDateString() === now.toDateString() ? t : `${shortDay(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)}, ${t}`;
 }
 /** About how much lands on the card for an amount of dollars sent, after the one fee. The quote gives the exact sum. */
 export const afterFee = (usdSent: number, feeBps: number): number => Math.floor(usdSent * 100 * (1 - feeBps / 10_000));

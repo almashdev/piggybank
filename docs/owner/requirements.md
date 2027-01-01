@@ -472,8 +472,8 @@ How to use this file:
 
 ### REQ-093 The app uses the whole screen of an iPhone Duo, its titles stand whole, and a day is the day in Toronto
 - Status: in progress (built and seen right on a test copy; open: the look on the Simulators)
-- Proof: docs/changes/2027-01-01-duo-half-bar-days.md, apps/piggybank-native/src/ui/frame.ts, apps/piggybank-native/src/bar-map.ts, src/lib/dates.ts
-- Test: apps/piggybank-native/src/layout.test.ts, apps/piggybank-native/src/bar-map.test.ts, apps/piggybank-native/src/sim.test.ts, apps/piggybank-native/src/desk.test.ts, src/lib/dates.test.ts
+- Proof: docs/changes/2027-01-01-duo-half-bar-days.md, docs/changes/2027-01-01-app-dates-tab-top.md, apps/piggybank-native/src/ui/frame.ts, apps/piggybank-native/src/bar-map.ts, src/lib/dates.ts
+- Test: apps/piggybank-native/src/layout.test.ts, apps/piggybank-native/src/bar-map.test.ts, apps/piggybank-native/src/sim.test.ts, apps/piggybank-native/src/desk.test.ts, apps/piggybank-native/src/dates.test.ts, src/lib/dates.test.ts
 - Asked: Dec 24 and 31 2026
 - Owner: "These apps shouldn't be spotted by me. Sorry, these bugs in the app. I mean, you should be spotting them out yourself. So please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone" and "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again."
 - Rule: side by side, two pages fill the window to its edge. On a phone and in half a window at most three round buttons stand in the bar, the rest is in its menu, so a title is read whole. No day is cut out of a moment's text: after 7 p.m. that is tomorrow.

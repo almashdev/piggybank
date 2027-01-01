@@ -37,7 +37,12 @@ export function useKeyboardPad(ref: RefObject<HostInstance | null>): number {
   }, [ref]);
   return pad;
 }
-const ScrollTop = ({ target }: { target: RefObject<any> }) => { useScrollToTop(target); return null; };
+// React Native takes 0 for the top, and under an iPhone's own bar the top is above 0: half the large title stayed hidden. The system stops at the real top.
+const TOP = -10_000;
+const ScrollTop = ({ target }: { target: RefObject<any> }) => {
+  const top = useRef({ get current() { const t = target.current; return t ? { scrollToTop: () => (t.scrollTo ? t.scrollTo({ y: TOP, animated: true }) : t.scrollToOffset({ offset: TOP, animated: true })) } : null; } });
+  useScrollToTop(top.current); return null;
+};
 /** Tapping the open tab again scrolls its list to the top. Draws nothing, and does nothing on a screen outside the tabs. */
 export function ToTop({ target }: { target: RefObject<any> }) { return useContext(NavigationContext) ? <ScrollTop target={target} /> : null; }
 

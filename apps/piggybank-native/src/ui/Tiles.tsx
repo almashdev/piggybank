@@ -10,12 +10,13 @@ export function Tiles({ items }: { items: Tile[] }) {
   const { c } = useTheme();
   const { fontScale } = useWindowDimensions();   // an amount keeps its line: with large text the tiles stand one under another
   const [room, setRoom] = useState(0);
+  // a width in points: a share of the room (flexBasis) keeps its first value when the phone unfolds
   const cols = room >= 900 ? 4 : room >= 560 ? 3 : 2;
   return (
     <View onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}>
       {items.map((t) => {
         const long = /^\S{10,}$/.test(String(t.v));   // a long amount is set smaller, so it is never cut
-        const box = { flexBasis: `${Math.floor(100 / cols) - 2}%`, flexGrow: 1, minWidth: Math.min(140 * fontScale, 300), borderRadius: radius.outer, borderWidth: 1, borderColor: t.warn ? c.warn : c.line, backgroundColor: c.card } as const;
+        const box = { width: room ? Math.floor((room - space.s * (cols - 1)) / cols) : '48%', flexGrow: 1, minWidth: Math.min(140 * fontScale, 300), borderRadius: radius.outer, borderWidth: 1, borderColor: t.warn ? c.warn : c.line, backgroundColor: c.card } as const;
         const body = (
           <View style={{ padding: space.l, gap: 2 }}>
             <Text numberOfLines={/\s/.test(String(t.v)) ? undefined : 1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ fontSize: long ? type.h2 : type.h1, fontWeight: '700', color: t.warn ? c.warn : c.text }}>{String(t.v)}</Text>

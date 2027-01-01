@@ -1,13 +1,8 @@
+import { day } from './dates.ts';
 import { deskScreen, type Channel } from './desk.ts';
+export { day, when } from './dates.ts';
 // Pure helpers for the team screens: dates, words and the values a form sends to the door.
 const T = 'America/Toronto';
-/** The site's date style (Toronto time, 24 hour clock). */
-export const when = (iso: unknown): string => {
-  if (typeof iso !== 'string' || !iso) return '';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-CA', { timeZone: T, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
-};
-export const day = (iso: string | null | undefined): string => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: T, month: 'short', day: 'numeric', year: 'numeric' }) : '');
 export const label = (s: string | null | undefined): string => (s ? s.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : '');
 /** A date with no time ("2026-12-23") as the site writes it. */
 export const dueDay = (d: string): string => day(`${d.slice(0, 10)}T12:00:00Z`);

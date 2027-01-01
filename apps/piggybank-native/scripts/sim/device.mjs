@@ -72,7 +72,7 @@ export async function start({ kind, app, out, hand = false }) {
     return screen ? [`--display=${screen}`] : [];
   };
   const d = {
-    id, kind, out, result, say, fault, duo, sim: (...a) => sim(...a), launch,
+    id, kind, out, result, say, fault, duo, sim: (...a) => sim(...a), launch, restart,
     stop: () => { spawnSync('xcrun', ['simctl', 'terminate', id, BUNDLE]); },
     /** A link that is not answered in time has a second try. When that one fails too the app is stuck: that is a fault, what its threads
      *  were doing is kept beside the pictures (stuck-1.txt), and the app starts anew so the pages after it are still seen. */
@@ -115,6 +115,13 @@ export async function start({ kind, app, out, hand = false }) {
         if (!twice || i || !/input was|Input stopped/i.test(why(e))) { fault(`${name}: ${why(e)}`); return; }
         say(`once more from the start: ${why(e)}`); await sleep(20_000);
       }
+    },
+    /** Apple's own test tool, for what a tap by place cannot prove: words with the phone's keyboard up and a photo from its picker. HAND: the kit's
+     *  sim-hand.mjs, whose head lists the steps. AXe types as a keyboard on the desk, and the phone then hides its own until it starts again. */
+    hand: (steps, opened = false) => {
+      const r = spawnSync(process.execPath, [process.env.HAND, '--id', id, '--bundle', BUNDLE, '--out', out, ...(opened ? ['--opened'] : []), JSON.stringify(steps)], { encoding: 'utf8', timeout: 1_500_000, maxBuffer: 64e6 });
+      const said = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim(); say(said.slice(0, 1500));
+      if (r.status !== 0) throw new Error(said.split('\n').filter((l) => /error/.test(l)).join(' ').slice(-280) || `the finger stopped (${r.signal ?? r.status})`);
     },
     /** A picture in the phone's Photos, for a form that asks for one. */
     photo: (file) => sim('addmedia', id, file),

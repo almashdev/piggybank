@@ -63,11 +63,15 @@ jobs:
       # The kit's own widget check, the same for every app that uses the kit, pinned: it puts the widget on the Home and Lock Screen as a
       # person does. It is not in the package, so it comes from the repository that package.json takes the kit from.
       - id: kit
-        if: matrix.device == 'widgets'
+        if: ${{ !inputs.sample }}
         run: echo "repo=$(node -p 'require("./package.json").dependencies["@almash/kit"].match(/^github:([^#]+)#/)[1]')" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: matrix.device == 'widgets'
         with: { repository: '${{ steps.kit.outputs.repo }}', ref: 616413cfbb9e8427510e73a7338ec8db7e3b6f31, path: tools, sparse-checkout: scripts, persist-credentials: false }
+      # The kit's finger, pinned: Apple's own test tool, which types with the phone's keyboard up and picks a photo.
+      - uses: actions/checkout@v4
+        if: ${{ !inputs.sample && matrix.device != 'widgets' }}
+        with: { repository: '${{ steps.kit.outputs.repo }}', ref: 4367282a13a707690604dfe3caba25b3818df66b, path: finger, persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Newest Xcode on the Mac
@@ -110,7 +114,10 @@ jobs:
             command -v xcodegen > /dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
             node "$GITHUB_WORKSPACE/tools/scripts/native-widgets.mjs" --app "$GITHUB_WORKSPACE/app/PiggyBank.app" --bundle cards.piggybank.app --name PiggyBank --scheme piggybank --site sim/widgets.mjs --out "$GITHUB_WORKSPACE/pictures"
           elif [ "$SAMPLE" = true ]; then node shots/ios.mjs --kind "$KIND" --app "$GITHUB_WORKSPACE/app/PiggyBank.app" --out "$GITHUB_WORKSPACE/pictures" $ALL
-          else node sim/look.mjs --kind "$KIND" --app "$GITHUB_WORKSPACE/app/PiggyBank.app" --people http://127.0.0.1:3133 --out "$GITHUB_WORKSPACE/pictures" --only "$ONLY"; fi
+          else
+            command -v xcodegen > /dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
+            HAND="$GITHUB_WORKSPACE/finger/bin/sim-hand.mjs" node sim/look.mjs --kind "$KIND" --app "$GITHUB_WORKSPACE/app/PiggyBank.app" --people http://127.0.0.1:3133 --out "$GITHUB_WORKSPACE/pictures" --only "$ONLY"
+          fi
       - name: What went wrong
         if: failure()
         run: tail -40 stack.log 2>/dev/null; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -3); do echo "== $f"; head -c 3000 "$f"; done
