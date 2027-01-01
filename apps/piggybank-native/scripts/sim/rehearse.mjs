@@ -37,12 +37,13 @@ const tree = () => page.evaluate(() => {
   }
   return JSON.stringify([{ type: 'Application', AXLabel: 'PiggyBank', frame: { x: 0, y: 0, width: innerWidth, height: innerHeight }, children: out }]);
 });
-const num = (a, n) => Number(a[a.indexOf(n) + 1]), keys = (y) => y > page.viewportSize().height - 260 && page.evaluate(() => /INPUT|TEXTAREA/.test(document.activeElement?.tagName));   // the phone's keyboard lies there while somebody types
+const word = (a, n) => a[a.indexOf(n) + 1], num = (a, n) => Number(a[a.indexOf(n) + 1]), keys = (y) => y > page.viewportSize().height - 260 && page.evaluate(() => /INPUT|TEXTAREA/.test(document.activeElement?.tagName));   // the phone's keyboard lies there while somebody types
 const tap = async (x, y) => ((await keys(y)) ? page.keyboard.type('h') : page.touchscreen.tap(x, y));
 async function drag(x1, y1, x2, y2) { const t = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }); await t('touchStart', x1, y1); for (let i = 1; i <= 12; i++) { await t('touchMove', x1 + ((x2 - x1) * i) / 12, y1 + ((y2 - y1) * i) / 12); await page.waitForTimeout(16); } await t('touchEnd'); }
 async function answer([cmd, ...a]) {
   if (cmd === 'sysctl') return '{ 1.0 }'; if (cmd === 'plutil') return '';
   if (cmd === 'sips') return `  pixelWidth: ${page.viewportSize().width}\n  pixelHeight: ${page.viewportSize().height}\n`;
+  if (cmd === 'hand') return void await hand(JSON.parse(a.at(-1)), word(a, '--out'));
   if (cmd === 'axe') {
     if (a[0] === 'describe-ui') return tree();
     if (a[0] === 'tap') return void await tap(num(a, '-x'), num(a, '-y'));
@@ -69,16 +70,25 @@ async function answer([cmd, ...a]) {
   }
   throw new Error(`no stand-in for ${cmd} ${a.join(' ')}`);
 }
+/** The steps of the kit's finger (sim-hand.mjs) that look.mjs uses. */
+async function hand(steps, out) {
+  for (const [what, label, text, name] of steps) {
+    if (what === 'type') { const f = page.locator(`:is(input,textarea)[aria-label^="${label}"]`).last(); await f.scrollIntoViewIfNeeded(); await f.tap(); await page.screenshot({ path: join(out, `${name}-keyboard.png`) }); await page.keyboard.type(text); await page.screenshot({ path: join(out, `${name}-typed.png`) }); if (!(await f.inputValue()).includes(text)) throw new Error(`error: "${label}" has no words`); }
+    else if (what === 'press') { const e = page.getByRole('button', { name: label, exact: true }).last(); await e.scrollIntoViewIfNeeded(); await e.tap(); await page.waitForTimeout(1500); }
+    else if (what === 'photo') await page.waitForTimeout(1500);   // the file chooser answers by itself
+    else throw new Error(`error: no stand-in for the finger's ${what}`);
+  }
+}
 const tools = createServer(async (q, r) => { let t = ''; for await (const c of q) t += c; try { r.writeHead(200).end((await answer(JSON.parse(t))) ?? ''); } catch (e) { r.writeHead(500).end(e.message); } });
 await new Promise((ok) => tools.listen(0, '127.0.0.1', ok));
 
 const bin = mkdtempSync(join(tmpdir(), 'rehearse-'));
-for (const n of ['xcrun', 'axe', 'sips', 'sysctl', 'python3', 'plutil']) {
+for (const n of ['xcrun', 'axe', 'sips', 'sysctl', 'python3', 'plutil', 'hand']) {
   writeFileSync(join(bin, n), `#!${process.execPath}
 const a = process.argv.slice(2);
 if (a[3] === 'recordVideo') { process.on('SIGINT', () => { require('fs').writeFileSync(a.at(-1), 'rehearsal'); process.exit(0); }); setInterval(() => {}, 1000); }
 else fetch('http://127.0.0.1:${tools.address().port}', { method: 'POST', body: JSON.stringify(['${n}', ...a]) }).then(async (r) => { const t = await r.text(); if (r.ok) process.stdout.write(t); else { console.error(t); process.exitCode = 1; } });\n`);
   chmodSync(join(bin, n), 0o755);
 }
-const run = spawn(process.execPath, [join(import.meta.dirname, 'look.mjs'), '--kind', kind, '--app', 'web', '--people', arg('people'), '--out', arg('out'), ...(arg('only') ? ['--only', arg('only')] : [])], { stdio: 'inherit', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, DUOCTL: 'duoctl' } });
+const run = spawn(process.execPath, [join(import.meta.dirname, 'look.mjs'), '--kind', kind, '--app', 'web', '--people', arg('people'), '--out', arg('out'), ...(arg('only') ? ['--only', arg('only')] : [])], { stdio: 'inherit', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, DUOCTL: 'duoctl', HAND: join(bin, 'hand') } });
 run.on('exit', async (code) => { await b.close(); process.exit(code ?? 1); });

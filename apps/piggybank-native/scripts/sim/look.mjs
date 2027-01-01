@@ -8,13 +8,13 @@
 // missing; result.json says which. What it could not press it still opens by its link, so one fault never costs the other pictures.
 import { start, sleep, why, KINDS } from './device.mjs';
 import { join } from 'node:path';
-import { drag, keysTop, spot, tabSpot, trouble, words } from './screen.mjs';
+import { drag, spot, tabSpot, trouble, words } from './screen.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
 const kind = arg('kind'), app = arg('app'), out = arg('out'), from = arg('people'), only = (arg('only') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 if (!KINDS.includes(kind) || !app || !out || !from) { console.error('usage: see the top of this file'); process.exit(2); }
 const ask = async (path) => { const r = await fetch(`${from}${path}`); if (!r.ok) throw new Error(`the demo stack said ${r.status} to ${path}`); return r.json(); };
-const people = await ask('/people'), names = [...Object.keys(people), 'by-hand', 'proofs'], who = names.filter((n) => !only.length || only.includes(n));
+const people = await ask('/people'), names = ['proofs', ...Object.keys(people), 'by-hand'], who = names.filter((n) => !only.length || only.includes(n));
 if (only.some((n) => !names.includes(n))) { console.error(`--only knows: ${names.join(', ')}`); process.exit(2); }
 const d = await start({ kind, app, out, hand: who.includes('by-hand') });
 
@@ -95,7 +95,7 @@ async function byHand(shape) {
   const n = `by-hand-${shape}`;
   await d.step(`${n}: a cardholder signs in`, async () => {
     const h = await ask('/hand');
-    await ask('/person?who=visitor'); await d.launch(); await press('Decline'); await press('Sign in'); await write('Email', 'someone@example.test'); await look(`${n}-email-typed`);
+    await ask('/person?who=visitor'); await d.launch(); await press('Decline'); await press('Sign in'); d.hand([['type', 'Email', 'someone@example.test', `${n}-email`]], shape === 'open');
     await d.open(h.link, 7000); await look(`${n}-cardholder-in`);
   }, { twice: true });
   await d.step(`${n}: the team signs in`, async () => {
@@ -109,29 +109,19 @@ async function byHand(shape) {
 }
 /** Moves the page with a finger until this stands clear of the bar and in its upper three quarters. At the end of the page it goes back up: a quick finger can pass it. */
 async function bring(want, how = {}) {
-  let up = true, last = '';
-  for (let i = 0; i < 20; i++) {
+  let up = true, last = '', far = 1;
+  for (let i = 0; i < 30; i++) {
     const t = d.tree(), at = spot(t, want, how), h = t[0].frame.height, now = JSON.stringify(t), top = Math.max(h * 0.15, 150);
     if (at && at.y > top && at.y < h * 0.75) return;
-    if (at) up = at.y >= h * 0.75; else if (now === last) up = !up;
+    const was = up; if (at) up = at.y >= h * 0.75; else if (now === last) up = !up;
+    if (up !== was) far = Math.max(far / 2, 0.25);   // it was passed: shorter from here
     last = now;
-    const [x, y1, , y2] = drag(t); d.swipe(...(up ? [x, y1, x, y2] : [x, y2, x, y1])); await sleep(1500);
+    const [x, y1, , end] = drag(t), y2 = Math.round(y1 + (end - y1) * far); d.swipe(...(up ? [x, y1, x, y2] : [x, y2, x, y1])); await sleep(1500);
   }
-  throw new Error(`"${want}" did not come up`);
+  await d.picture(`not-found-${slug(want)}`); throw new Error(`"${want}" did not come up`);
 }
-/** Presses a field low on a page, looks whether it stands above the keyboard, and types in it. */
-async function low(name, field) {
-  await bring(field, { field: true }); await press(field, { field: true }, 2500); await look(name);
-  const t = d.tree(), at = spot(t, field, { field: true }), keys = keysTop(t);
-  if (!keys) d.note(`${name}: the keyboard is not in what the screen tells, so its place is judged from the picture`);
-  else if (!at || at.bottom > keys + 1) throw new Error(`"${field}" is under the keyboard`);
-  // a finger on the keys of the phone, so the keyboard is in the picture
-  // not in what the screen tells (Xcode 26): five places among the letters are pressed. axe's own typing is a keyboard on the desk: it hides the phone's
-  const { width, height } = t[0].frame;
-  for (const [i, k] of [...'hello'].entries()) { const s = keys ? spot(d.tree(), k) ?? spot(d.tree(), k.toUpperCase()) : { x: Math.round(width * (0.25 + i * 0.1)), y: Math.round(height - (kind === 'ipad' ? 230 : 215)) }; if (s) d.tapAt(s.x, s.y); await sleep(500); }
-  await sleep(1500); await look(`${name}-typed`);
-  const now = spot(d.tree(), field, { field: true }); if (!now?.value.trim() || now.value === at?.value) throw new Error(`the keys of the phone wrote nothing in "${field}"`);
-}
+/** Words in a field with the phone's own keyboard up: a picture of both, and a fault when the keyboard covers the field. */
+const low = (name, field, shape) => d.hand([['type', field, 'Hello', name]], shape === 'open');
 /** Waits for a page without a signal to say what it should, and never what it should not. */
 async function without(name, says, never) {
   let t = ''; for (let i = 0; i < 10; i++) { t = words(d.tree()); if (says.test(t)) break; await sleep(3000); }
@@ -144,9 +134,9 @@ async function proofs(shape) {
   const n = `proofs-${shape}`;
   await ask('/person?who=cardholder'); await begin(people.cardholder.tabs[0]);
   if (blind) { d.note(`${n}: not done, it needs a reader of the screen`); return; }
-  await d.step(`${n}: the chat above the keyboard`, async () => { await d.open('account/support', 5000); await low(`${n}-chat`, 'Your message'); }, { twice: true });
-  await d.step(`${n}: the lowest field above the keyboard`, async () => { await d.launch(); await d.open('account/support', 5000); await low(`${n}-lowest-field`, 'What do they show? (optional)'); }, { twice: true });
-  await d.step(`${n}: a long box low on a page stands whole above the keyboard`, async () => { await d.launch(); await d.open('account', 5000); await low(`${n}-long-box`, 'Ask support'); }, { twice: true });
+  await d.step(`${n}: the chat above the keyboard`, async () => { await d.open('account/support', 5000); low(`${n}-chat`, 'Your message', shape); }, { twice: true });
+  await d.step(`${n}: the lowest field above the keyboard`, async () => { await d.launch(); await d.open('account/support', 5000); low(`${n}-lowest-field`, 'What do they show? (optional)', shape); }, { twice: true });
+  await d.step(`${n}: a long box low on a page stands whole above the keyboard`, async () => { await d.launch(); await d.open('account', 5000); low(`${n}-long-box`, 'Ask support', shape); }, { twice: true });
   await d.step(`${n}: the points slider moves and the page stays`, async () => {
     await d.launch(); await d.open('account/rewards', 5000); await bring('How many points');
     const at = spot(d.tree(), 'How many points'), all = words(d.tree()).match(/(?:Use|for) [\d,]+ points/)?.[0]; d.swipe(at.x + 60, at.y, at.x - 60, at.y); await sleep(1500); await look(`${n}-slider`);
@@ -168,15 +158,8 @@ async function proofs(shape) {
   if (kind !== 'iphone') return;
   await d.step(`${n}: a photo is sent and kept`, async () => {
     d.photo(join(import.meta.dirname, '../../assets/icon.png')); const { photos } = await ask('/stored'), kept = async (tries) => { for (let i = 0; i < tries; i++) { if ((await ask('/stored')).photos > photos) return true; await sleep(3000); } return false; };
-    await d.launch(); await d.open('account/support', 5000); await bring('Choose photos'); await press('Choose photos', {}, 5000); await d.picture(`${n}-photo-picker`);
-    if (!(await kept(1))) {
-      // the picker is the phone's own window. Where the screen does not tell what is in it, its first photo and its button are pressed by their place
-      const t = d.tree(), { width, height } = t[0].frame, one = spot(t, 'Photo') ?? { x: width * 0.17, y: height * 0.42 };
-      d.tapAt(Math.round(one.x), Math.round(one.y)); await sleep(2000); await d.picture(`${n}-photo-chosen`);
-      // the tick at the top right, by its place first: the screen tells names of the page behind the window too
-      for (const at of [{ x: width * 0.908, y: height * 0.165 }, spot(d.tree(), 'Add'), spot(d.tree(), 'Done')]) { if (!at) continue; d.tapAt(Math.round(at.x), Math.round(at.y)); await sleep(3000); await d.picture(`${n}-photo-tick`); if (await kept(4)) break; }
-      if (!(await kept(12))) { await d.picture(`${n}-photo-not-sent`); throw new Error('the site did not keep the photo'); }
-    }
+    await d.launch(); await d.open('account/support', 5000); d.hand([['press', 'Choose photos'], ['photo', `${n}-photo`]]);
+    if (!(await kept(15))) { await d.picture(`${n}-photo-not-sent`); throw new Error('the site did not keep the photo'); }
     await d.launch(); await d.open('account/support', 6000); await bring('Open the photo'); await look(`${n}-photo-kept`);
   }, { twice: true });
   await d.step(`${n}: the team opens the photo`, async () => {
@@ -187,7 +170,7 @@ async function proofs(shape) {
   // the last two are never kept: they say that there is no connection, and nothing of the person
   const again = [['fees', 'fees', /Weak or no signal\. This page is from/, /This page did not open/], ['account/cards', 'cards', /This is the copy from/, secret],
     [card, 'card-details-not-kept', /No connection/, secret], ['account/security', 'security-not-kept', /No connection/, /@example\.test|copy from/]];
-  await d.step(`${n}: the signal goes`, async () => { for (const [p] of again) await d.open(p, 5000); await ask('/signal?on=0'); await d.launch(); });   // started anew, so what it shows comes from the phone's own copy
+  await d.step(`${n}: the signal goes`, async () => { await ask('/person?who=cardholder'); await d.launch(); for (const [p] of again) await d.open(p, 5000); await ask('/signal?on=0'); await d.launch(); });   // started anew, so what it shows comes from the phone's own copy
   for (const [p, name, says, never] of again) await d.step(`${n}: ${name} without a signal`, async () => { await d.open(p, 3000); await without(`${n}-no-signal-${name}`, says, never); });
   await d.step(`${n}: the signal comes back`, () => ask('/signal?on=1'));
 }
@@ -201,7 +184,7 @@ for (const w of who) {
   if (people[w]) await d.step(`${w}: the first page while the phone folds and opens`, async () => {
     await begin(people[w].tabs[0]); await d.fold('close', '--duration', 1); await look(`${w}-start-folds`); await d.fold('open', '--duration', 1); await look(`${w}-start-opens`);
   });
-  await d.step(`${w} open`, () => d.film(`${w}-video`, async () => { await d.fold('open'); await d.fold('rotate', 'landscape'); await walk(w, 'open'); await d.fold('rotate', 'portrait'); await look(`${w}-turned-same-page`); await d.fold('rotate', 'landscape'); }));
+  await d.step(`${w} open`, async () => { if (w === 'by-hand') await d.restart(); await d.film(`${w}-video`, async () => { await d.fold('open'); await d.fold('rotate', 'landscape'); await walk(w, 'open'); await d.fold('rotate', 'portrait'); await look(`${w}-turned-same-page`); await d.fold('rotate', 'landscape'); }); });
 }
 // The card on the Lock Screen and in the Dynamic Island, last because it leaves the phone locked. Apple's simctl cannot put a widget on
 // the Home Screen, so the widget is looked at by hand (docs/apps/native-publish.md, step 4).

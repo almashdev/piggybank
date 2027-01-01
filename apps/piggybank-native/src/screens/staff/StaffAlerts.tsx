@@ -6,7 +6,7 @@ import { StaffList, useGo } from './kit';
 import { setBadges } from '../../badges';
 import { useSound } from './sound';
 
-const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Toronto' });
+import { clock } from '../../dates';
 
 // What the site noticed: hot leads, waiting chats, failed jobs. Newest first, and the alerts about one person that come in a row are one
 // card (the kit's groupPerson, as on the website). The phone buzzes for a new alert while the app is open; the switch turns that off.

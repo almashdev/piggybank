@@ -7,6 +7,7 @@ import { colors } from './theme';
 import type { BarAt } from '@almash/kit/native-app/bar-map';
 import { ScreenBar } from './bar';
 import { pathOf } from './bar-map';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PaneWidth, space, type, useLayout, useTheme } from './ui/theme';
 import { Button, Empty, H2, HeaderTitle, InTabs, P, Screen } from './ui/ui';
 import { titleOf } from './titles';
@@ -43,7 +44,8 @@ function Sides({ left = true, right = true, alone = false, width, children }: { 
 }
 
 /** A screen that stands over the whole app (the sign-ins). Where the middle may be a fold it is in the right half, with the name of the app beside it. */
-export function Over({ children }: { children: ReactNode }) {
+export const Over = ({ children }: { children: ReactNode }) => <SafeAreaProvider><Halves>{children}</Halves></SafeAreaProvider>;   // the app's own is behind it and no longer hears that the phone was turned
+function Halves({ children }: { children: ReactNode }) {
   const { half, room, nav } = useLayout();
   const { c } = useTheme();
   return (
