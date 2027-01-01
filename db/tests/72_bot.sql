@@ -61,7 +61,7 @@ select app.tg_inbound('{"update_id":96900110,"chat_id":969001,"user_id":969001,"
 select test.eq('the bot greets, so the inbox does not', (select count(*) from pb.tg_message where chat_id = 969001 and auto and send_status = 'queued' and body not like '%card%' and direction = 'out' and update_id is null and at > now() - interval '1 second' and body = app._setting_text('bot_welcome')), 0::bigint);
 select app.tg_inbound('{"update_id":96900111,"chat_id":969001,"user_id":969001,"text":"my card 4000000000000002 fails","message_id":2,"receipt":true}');
 select test.eq('the inbox never holds the card number', (select body from pb.tg_message where update_id = 96900111), 'my card [card number hidden] fails');
-select test.ok('the receipt names a time in Toronto', app.bot_receipt(969001) ~ 'Our team replies in this chat by [A-Z][a-z]{2} \d\d \d\d:\d\d \(Toronto time\)');
+select test.ok('the receipt names a time in Toronto', app.bot_receipt(969001) ~ 'Our team replies in this chat by [A-Z][a-z]{2,8} [1-9]\d?, [1-9]\d?:\d\d [ap]m \(Toronto time\)');
 select test.ok('and does not repeat while the chat goes on', app.bot_receipt(969001) is null);
 update pb.tg_chat set last_receipt_at = now() - interval '31 minutes' where chat_id = 969001;
 select test.ok('half an hour later it does', app.bot_receipt(969001) is not null);
