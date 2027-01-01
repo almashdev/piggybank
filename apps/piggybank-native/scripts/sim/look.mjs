@@ -184,7 +184,7 @@ for (const w of who) {
   if (people[w]) await d.step(`${w}: the first page while the phone folds and opens`, async () => {
     await begin(people[w].tabs[0]); await d.fold('close', '--duration', 1); await look(`${w}-start-folds`); await d.fold('open', '--duration', 1); await look(`${w}-start-opens`);
   });
-  await d.step(`${w} open`, () => d.film(`${w}-video`, async () => { if (w === 'by-hand') await d.restart(); await d.fold('open'); await d.fold('rotate', 'landscape'); await walk(w, 'open'); await d.fold('rotate', 'portrait'); await look(`${w}-turned-same-page`); await d.fold('rotate', 'landscape'); }));
+  await d.step(`${w} open`, async () => { if (w === 'by-hand') await d.restart(); await d.film(`${w}-video`, async () => { await d.fold('open'); await d.fold('rotate', 'landscape'); await walk(w, 'open'); await d.fold('rotate', 'portrait'); await look(`${w}-turned-same-page`); await d.fold('rotate', 'landscape'); }); });
 }
 // The card on the Lock Screen and in the Dynamic Island, last because it leaves the phone locked. Apple's simctl cannot put a widget on
 // the Home Screen, so the widget is looked at by hand (docs/apps/native-publish.md, step 4).

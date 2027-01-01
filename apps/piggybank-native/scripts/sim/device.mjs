@@ -112,7 +112,7 @@ export async function start({ kind, app, out, hand = false }) {
       say(`== ${name}`);
       for (let i = 0; ; i++) try { return await run(); } catch (e) {
         if (!i && NO_HAND.test(why(e))) { say('no finger on this Simulator: it starts again'); await restart(); continue; }
-        if (!twice || i || !/input was|Input stopped/i.test(why(e))) { fault(`${name}: ${why(e)}`); return; }
+        if (!twice || i || !/input was|Input stopped|^the finger/i.test(why(e))) { fault(`${name}: ${why(e)}`); return; }
         say(`once more from the start: ${why(e)}`); await sleep(20_000);
       }
     },
@@ -121,7 +121,7 @@ export async function start({ kind, app, out, hand = false }) {
     hand: (steps, opened = false) => {
       const r = spawnSync(process.execPath, [process.env.HAND, '--id', id, '--bundle', BUNDLE, '--out', out, ...(opened ? ['--opened'] : []), JSON.stringify(steps)], { encoding: 'utf8', timeout: 1_500_000, maxBuffer: 64e6 });
       const said = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim(); say(said.slice(0, 1500));
-      if (r.status !== 0) throw new Error(said.split('\n').filter((l) => /error/.test(l)).join(' ').slice(-280) || `the finger stopped (${r.signal ?? r.status})`);
+      if (r.status !== 0) throw new Error(`the finger: ${said.split('\n').filter((l) => /error/.test(l)).join(' ').slice(-270) || `it stopped (${r.signal ?? r.status})`}`);
     },
     /** A picture in the phone's Photos, for a form that asks for one. */
     photo: (file) => sim('addmedia', id, file),

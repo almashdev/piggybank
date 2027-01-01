@@ -1,5 +1,6 @@
 // Pure helpers for the Admin screens: how a form becomes the arguments of a door write (the same rules as the website's
 // action: n is a number, b a boolean, j JSON), what is still missing, and how dates and money are written. No React import.
+import { isoDay } from './dates.ts';
 export { when } from './dates.ts';
 export type FieldKind = 'text' | 'long' | 'digits' | 'date' | 'datetime' | 'email' | 'url' | 'select' | 'check';
 export interface FieldDef {
@@ -52,11 +53,10 @@ export function settingField(r: Setting): FieldDef {
   return { ...base, kind: r.kind === 'longtext' ? 'long' : r.kind === 'url' ? 'url' : 'text', init: shown };
 }
 
-const T = 'America/Toronto';
 /** An amount in cents of any currency, as the site's books write it: "1,234.56 CAD". */
 export const money = (cents: number, cur: string): string => `${cents < 0 ? '-' : ''}${(Math.abs(cents) / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`;
 /** Today in Toronto, the day the books go by: "2026-12-26". */
-export const today = (now = new Date()): string => new Intl.DateTimeFormat('en-CA', { timeZone: T, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+export const today = (now = new Date()): string => isoDay(now);
 export const usd = (cents: number | string | null | undefined): string => {
   const c = Number(cents ?? 0);
   return `${c < 0 ? '-' : ''}$${(Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

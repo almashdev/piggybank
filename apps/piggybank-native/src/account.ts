@@ -1,7 +1,7 @@
 // The customer portal client and its pure helpers (no React Native import, so node --test runs it). Server contract:
 // src/server/mobile-account.ts in the site. Every read and write is the one the site's account page makes.
 import type { Answer } from '@almash/kit/native-app/api-core';
-import { day, shortDay } from './dates.ts';
+import { day, isoDay, shortDay } from './dates.ts';
 import { PAY_WORD } from './words.ts';
 export { day, longDay, when as at } from './dates.ts';
 
@@ -16,7 +16,6 @@ export const usd = (cents: number | string | null | undefined): string => {
 };
 export const pts = (n: number | string | null | undefined): string => String(Math.round(Number(n ?? 0))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 export const pct = (bps: number): string => `${Number((bps / 100).toFixed(2))}%`;
-const T = 'America/Toronto';
 export const label = (s: string | null | undefined): string => (s ? s.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : '');
 export const future = (iso: string | null | undefined, now = Date.now()): boolean => !!iso && Date.parse(iso) > now;
 /** Minutes and seconds left until a time, or null once it has passed. */
@@ -245,7 +244,7 @@ export function statementChoices(since: string | null, now = new Date()): string
 export const spendChange = (now: number, before: number): string => (before === 0 ? (now ? 'New this month' : '') : now === before ? 'Same as the month before' : `${usd(Math.abs(now - before))} ${now > before ? 'more' : 'less'} than the month before`);
 /** A decline that came from the person's own rule, in the last day: it can be let through once. */
 export const canAllowOnce = (t: Pick<TxJson, 'decline_code' | 'at'>, now = Date.now()): boolean => ['mcc_blocked_user', 'merchant_blocked', 'limit_exceeded', 'channel_disabled'].includes(t.decline_code ?? '') && now - Date.parse(t.at) < 86_400_000;
-export const today = (now = new Date()): string => now.toLocaleDateString('en-CA', { timeZone: T });
+export const today = (now = new Date()): string => isoDay(now);
 
 // ---- concierge requests: the kinds, and coins worth one dollar (their quotes can be paid from the balance)
 export const CATS: Array<[string, string]> = [['travel', 'Travel'], ['stay', 'A place to stay'], ['tickets', 'Tickets and events'], ['dining', 'Restaurants'], ['shopping', 'Shopping'], ['other', 'Something else']];

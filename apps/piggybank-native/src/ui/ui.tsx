@@ -38,7 +38,7 @@ export function useKeyboardPad(ref: RefObject<HostInstance | null>): number {
   return pad;
 }
 // React Native takes 0 for the top, and under an iPhone's own bar the top is above 0: half the large title stayed hidden. The system stops at the real top.
-const TOP = -10_000;
+const TOP = Platform.OS === 'ios' ? -10_000 : 0;
 const ScrollTop = ({ target }: { target: RefObject<any> }) => {
   const top = useRef({ get current() { const t = target.current; return t ? { scrollToTop: () => (t.scrollTo ? t.scrollTo({ y: TOP, animated: true }) : t.scrollToOffset({ offset: TOP, animated: true })) } : null; } });
   useScrollToTop(top.current); return null;

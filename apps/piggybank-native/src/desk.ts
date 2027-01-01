@@ -1,6 +1,6 @@
 // The words and the order of the team's working lists: Today, the Inbox, To do and Cardholders. Pure. The rows and who may see them
 // come from the database, as on the website; desk.test.ts holds these against the website's own files.
-import { dueWhen } from './dates.ts';
+import { dueWhen, isoDay } from './dates.ts';
 import { dueDay } from './staff.ts';
 export { dueWhen } from './dates.ts';
 
@@ -34,7 +34,7 @@ export function nextUp(rows: Thread[], channel: string, ref: string): Thread | n
 
 // ---- To do
 export interface Todo { id: string; title: string; url: string | null; source: string; due: string | null; created_at: string; done_at: string | null; held: string | null }
-const today = (now: number) => new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
+const today = (now: number) => isoDay(now);
 export const isLate = (t: Pick<Todo, 'due' | 'done_at'>, now = Date.now()): boolean => !!t.due && !t.done_at && t.due < today(now);
 /** Late first, then by the day they are due, then the newest. */
 export const todoOrder = (a: Todo, b: Todo): number => (a.due ?? '9999').localeCompare(b.due ?? '9999') || b.created_at.localeCompare(a.created_at);

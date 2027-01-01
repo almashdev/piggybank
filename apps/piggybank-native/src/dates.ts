@@ -16,25 +16,32 @@ export const niceDate = (d: string): string => `${NAMES[Number(d.slice(5, 7)) - 
 export function splitStamp(v: string): { day: string; clock: string } { const m = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/.exec(v); return { day: m?.[1] ?? '', clock: m?.[2] ?? '' }; }
 
 // One way to write a date, as the website's src/lib/dates.ts: the phone gives only the numbers, in Toronto time, and the words are
-// ours. A phone's own words differ from a computer's ("Dec 31 at 00:00", not "Dec 31, 00:00"), so a rule that read them failed on an iPhone only.
+// ours. A phone's own words differ from a computer's ("Dec 31 at 00:00", not "Dec 31, 00:00"), so a rule that read them failed on an
+// iPhone only. Month, day, year is the one order every phone agrees on: Android 14 turned Canada's year, month, day around.
 const T = 'America/Toronto';
-function parts(iso: unknown): { y: number; m: number; d: number; time: string } | null {
-  if (typeof iso !== 'string' || !iso) return null;
-  const t = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00Z` : iso);
+type Parts = { y: number; m: number; d: number; time: string };
+function parts(iso: unknown): Parts | null {
+  if (iso === null || iso === undefined || iso === '') return null;
+  const t = new Date(typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00Z` : (iso as string | number | Date));
   if (Number.isNaN(t.getTime())) return null;
-  const [y, m, d] = t.toLocaleDateString('en-CA', { timeZone: T, year: 'numeric', month: '2-digit', day: '2-digit' }).match(/\d+/g)!.map(Number);
+  const [m, d, y] = t.toLocaleDateString('en-US', { timeZone: T, year: 'numeric', month: '2-digit', day: '2-digit' }).match(/\d+/g)!.map(Number);
   const [h, min] = t.toLocaleTimeString('en-GB', { timeZone: T, hour: '2-digit', minute: '2-digit', hour12: false }).match(/\d+/g)!;
   return { y: y!, m: m!, d: d!, time: `${h === '24' ? '00' : h!.padStart(2, '0')}:${min}` };
 }
+const words = (write: (p: Parts) => string) => (iso: unknown): string => { const p = parts(iso); return p ? write(p) : ''; };
+const short = (p: Parts) => `${NAMES[p.m - 1]!.slice(0, 3)} ${p.d}`;
 /** "14:05" */
-export const clock = (iso: unknown): string => parts(iso)?.time ?? '';
+export const clock = words((p) => p.time);
 /** "Nov 14" */
-export const shortDay = (iso: unknown): string => { const p = parts(iso); return p ? `${NAMES[p.m - 1]!.slice(0, 3)} ${p.d}` : ''; };
+export const shortDay = words(short);
+const moment = words((p) => `${short(p)}, ${p.time}`);
 /** "Nov 14, 10:05"; a day with no time stays that day. */
-export const when = (iso: unknown): string => { const p = parts(iso); return p && /^.{10}$/.test(String(iso)) ? shortDay(iso) : p ? `${shortDay(iso)}, ${p.time}` : ''; };
+export const when = (iso: unknown): string => (/^\d{4}-\d{2}-\d{2}$/.test(String(iso)) ? shortDay(iso) : moment(iso));
 /** "Nov 14, 2026" */
-export const day = (iso: unknown): string => { const p = parts(iso); return p ? `${shortDay(iso)}, ${p.y}` : ''; };
+export const day = words((p) => `${short(p)}, ${p.y}`);
 /** "November 14, 2026" */
-export const longDay = (iso: unknown): string => { const p = parts(iso); return p ? `${NAMES[p.m - 1]} ${p.d}, ${p.y}` : ''; };
+export const longDay = words((p) => `${NAMES[p.m - 1]} ${p.d}, ${p.y}`);
+/** "2026-11-14", the day in Toronto: for sums and for what is sent */
+export const isoDay = words((p) => `${p.y}-${two(p.m)}-${two(p.d)}`);
 /** When a task is due. Midnight is the end of the day before, and that day is what was chosen: "Dec 24", not "Dec 25, 00:00". */
-export const dueWhen = (iso: string): string => (parts(iso)?.time === '00:00' ? shortDay(new Date(Date.parse(iso) - 3_600_000).toISOString()) : when(iso));
+export const dueWhen = (iso: string): string => (clock(iso) === '00:00' ? shortDay(Date.parse(iso) - 3_600_000) : when(iso));

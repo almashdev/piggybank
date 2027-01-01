@@ -1,8 +1,7 @@
-import { day } from './dates.ts';
+import { clock, day, isoDay } from './dates.ts';
 import { deskScreen, type Channel } from './desk.ts';
 export { day, when } from './dates.ts';
 // Pure helpers for the team screens: dates, words and the values a form sends to the door.
-const T = 'America/Toronto';
 export const label = (s: string | null | undefined): string => (s ? s.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()) : '');
 /** A date with no time ("2026-12-23") as the site writes it. */
 export const dueDay = (d: string): string => day(`${d.slice(0, 10)}T12:00:00Z`);
@@ -32,10 +31,7 @@ export const hasGap = (s: string): boolean => /\{(name|case)\}/.test(s);
 /** The first name for a greeting; "there" when only an address or a made-up name is known. */
 export const firstName = (n: string | null | undefined): string => { const w = (n ?? '').trim(); return !w || w.includes('@') || /^(Telegram|Website) /.test(w) ? 'there' : w.split(/\s+/)[0]!; };
 /** A moment as a date field holds it, in Toronto time: 2026-12-24T09:30. */
-export function torontoStamp(at: string | number | Date): string {
-  const d = new Date(at), clock = d.toLocaleTimeString('en-GB', { timeZone: T, hour: '2-digit', minute: '2-digit', hour12: false }).slice(0, 5);
-  return `${d.toLocaleDateString('en-CA', { timeZone: T, year: 'numeric', month: '2-digit', day: '2-digit' })}T${clock.replace(/^24/, '00')}`;
-}
+export const torontoStamp = (at: string | number | Date): string => `${isoDay(at)}T${clock(at)}`;
 export type Fld = { name: string; kind?: 'text' | 'long' | 'number' | 'date' | 'select' | 'bool' | 'datetime' | 'url' | 'decimal'; required?: boolean; min?: number; max?: number };
 /**
  * Turn what a person typed into door arguments, the way the site's act() does (numbers as numbers, booleans as
