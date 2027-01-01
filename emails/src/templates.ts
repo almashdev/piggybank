@@ -16,7 +16,7 @@ const LICENCE_NOTE = { p: 'The receiving address is on your business page. We ne
 export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
   lead_welcome: (x) => ({
     category: 'transactional', subject: 'We got your message', preheader: 'A person from PiggyBank will reply by email.', why: 'You get this because this address was entered in a form on our site.',
-    blocks: [{ h: `Thanks${v(x, 'name') ? `, ${v(x, 'name')}` : ''}. We got your message.` },
+    blocks: [{ h: 'Thanks. We got your message.' },
       { p: 'A person on our team will reply to this address. Nothing else is needed from you right now.' },
       ...(v(x, 'bot_url') ? [{ p: 'Want an answer faster? Our team replies in Telegram first.' }, { button: { label: 'Open the bot', href: v(x, 'bot_url') } }] : []),
       { p: 'If you did not write to us, ignore this email. We will not write again.' }]
@@ -28,7 +28,7 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
   }),
   job_application_received: (x) => ({
     category: 'transactional', subject: `We got your application: ${v(x, 'title')}`, preheader: 'Thanks for applying to PiggyBank.', why: 'You get this because you applied for a role at PiggyBank.',
-    blocks: [{ h: `Thanks for applying${v(x, 'name') ? `, ${v(x, 'name')}` : ''}.` }, { p: `We have your application for ${v(x, 'title')}. We read every one and reply by email.` },
+    blocks: [{ h: 'Thanks for applying.' }, { p: `We have your application for ${v(x, 'title')}. We read every one and reply by email.` },
       { button: { label: 'See open roles', href: '/careers' } }]
   }),
   cardholder_magic_link: (x) => ({
@@ -74,6 +74,33 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     category: 'transactional', safe: true, subject: `A request is waiting: ${v(x, 'offer')}`, preheader: 'A cardholder is waiting for your price.',
     blocks: [{ h: 'A cardholder is waiting for your answer' }, { p: `A request for ${v(x, 'offer')} at ${v(x, 'business')} has no answer yet. Send a price or decline it.` },
       { button: { label: 'Open your business page', href: '/account/business' } }]
+  }),
+  business_request_answered: (x) => ({
+    category: 'transactional', safe: true, subject: `Answered: ${v(x, 'offer')}`, preheader: 'The cardholder answered your question.',
+    blocks: [{ h: 'Your question has an answer' }, { p: `The cardholder answered your question about ${v(x, 'offer')} at ${v(x, 'business')}. Read it, then send a price or decline.` },
+      { button: { label: 'Open your business page', href: '/account/business' } }]
+  }),
+  // To an address typed in the website chat: the team's answer, nothing the visitor typed.
+  chat_reply: (x) => ({
+    category: 'transactional', subject: 'Our answer to your chat', preheader: 'You left before we answered.', why: 'You get this because this address was left in the chat on our site.',
+    blocks: [{ h: 'Here is our answer' }, ...v(x, 'reply').split(/\n{2,}/).filter(Boolean).map((p) => ({ p })), { p: 'To write back, open the chat again in the same browser. Your messages are still there.' }, { button: { label: 'Open the chat', href: '/#chat' } },
+      { p: 'If you did not write to us, ignore this email.' }]
+  }),
+  // One press of a person in the team, once for each lead.
+  lead_follow_up: (x) => ({
+    category: 'transactional', subject: 'Still thinking about the card?', preheader: 'One short question from our team.', why: 'You get this because you wrote to PiggyBank. It is sent once.', unsubscribeUrl: v(x, 'stop_link') || undefined, unsubscribeLabel: 'Stop these emails',
+    blocks: [{ h: 'Still thinking about the card?' }, { p: `This is ${v(x, 'from', 'the team')} from PiggyBank. We talked a while ago and I have not heard from you. Is a question still open? Send it and I answer it myself.` },
+      { button: { label: 'Ask a question', href: '/contact' } }, { p: 'If it is not for you, no reply is needed. I will not ask again.' }]
+  }),
+  form_finish: (x) => ({
+    category: 'transactional', subject: 'Your form is one step away', preheader: 'You started it and did not send it.', why: 'You get this because this address was typed in a form on our site. It is sent once.', unsubscribeUrl: v(x, 'stop_link') || undefined, unsubscribeLabel: 'Stop these emails',
+    blocks: [{ h: 'You were almost done' }, { p: `You started a form on our site and it was not sent. Finish it with the button below. Was something unclear? Write it in the form and ${v(x, 'from', 'our team')} helps you.` },
+      { button: { label: 'Finish the form', href: v(x, 'path', '/contact') } }, { p: 'If this was not you, ignore this email. We will not write again.' }]
+  }),
+  partner_payout_sent: (x) => ({
+    category: 'transactional', safe: true, subject: `Your referral payout: ${v(x, 'amount')}`, preheader: 'We sent it. Here is the reference.',
+    blocks: [{ h: 'Your referral payout is sent' }, { rows: [['Amount', v(x, 'amount')], ['Reference', v(x, 'ref')]] }, { p: 'You can look the reference up on the network. It can take a while to show in your wallet.' },
+      { button: { label: 'Write to us', href: '/contact' } }]
   }),
   review_request: (x) => ({
     category: 'transactional', safe: true, subject: `How was ${v(x, 'offer')}?`, preheader: 'Two minutes: stars and a few words.',

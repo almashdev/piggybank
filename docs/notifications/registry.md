@@ -24,6 +24,16 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 | `cardholder_email_hold` | cardholder (old address) | transactional | A new email address was confirmed and the change waits: the old address can stop it | yes |
 | `cardholder_pin_reset` | cardholder (signed in) | transactional | A signed-in cardholder asks to reset a forgotten PIN | yes |
 | `concierge_payment_extra` | cardholder | transactional | A payment arrives for a concierge order that is closed or already paid | yes |
+| `account_welcome` | cardholder | transactional | Someone signs in for the first time and the account is opened | yes |
+| `card_unfinished` | cardholder | transactional | A day after an account was opened and no card was made yet (once) | yes |
+| `topup_unfinished` | cardholder | transactional | A day after a top-up price ran out and no payment was seen (once) | yes |
+| `concierge_question` | cardholder | transactional | A concierge business asks something before it can send a price | yes |
+| `concierge_question_reminder` | cardholder | transactional | A day later the question has no answer (once) | yes |
+| `business_request_answered` | business admin | transactional | The cardholder answered the question of the business | yes |
+| `chat_reply` | visitor | transactional | The team answered a website chat and the visitor, who left an email, has not seen it after five minutes | yes |
+| `lead_follow_up` | visitor | transactional | A person in the team presses Follow up on a lead that went quiet (once) | yes |
+| `form_finish` | visitor | transactional | A person in the team presses Send the finish link on a form left unsent (once) | yes |
+| `partner_payout_sent` | referral partner | transactional | A referral commission is marked as paid | yes |
 | `concierge_quote_reminder` | cardholder | transactional | A quote is about to run out and no payment was seen | yes |
 | `business_request_waiting` | business admin | transactional | A concierge request has waited for a price | yes |
 | `review_request` | cardholder | transactional | Some days after a concierge order is paid, once, when it has no review | yes |

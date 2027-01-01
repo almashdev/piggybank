@@ -62,7 +62,7 @@ test('public keys are read at run time: no NEXT_PUBLIC_ value in the code', () =
 test('the SES webhook refuses a notice older than an hour', () => {
   const s = read('src/app/api/webhooks/ses/route.ts');
   assert.match(s, /MAX_AGE_MS = 3600_000/);
-  assert.ok(s.indexOf('MAX_AGE_MS)') < s.indexOf('email_suppress'));
+  assert.ok(s.indexOf('MAX_AGE_MS)') < s.indexOf('email_bounced'));
 });
 
 test('card data: a number in the 4-6-5 layout or with dashes is hidden wherever it appears', () => {

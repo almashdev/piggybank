@@ -80,6 +80,8 @@ function Request({ r, d, purse, reload }: { r: Req; d: Concierge; purse: Purse; 
   const [rating, setRating] = useState('5');
   const [text, setText] = useState('');
   const [rev, setRev] = useState(false);
+  const [reply, setReply] = useState('');
+  const open = r.status === 'requested' ? r.asks?.find((a) => !a.answer) : undefined;
   const x = useRun(reload);
   const act = (b: Record<string, unknown>) => x.run(() => acct.conciergeAct({ request: r.id, ...b }));
   return (
@@ -88,8 +90,11 @@ function Request({ r, d, purse, reload }: { r: Req; d: Concierge; purse: Purse; 
       <Hint>{`${r.business} · ${at(r.created_at)}`}</Hint>
       <Badge kind={r.status === 'paid' ? 'ok' : r.status === 'quoted' ? 'warn' : 'quiet'}>{REQUEST_WORD[r.status] ?? label(r.status)}</Badge>
       {more ? <P>{more}</P> : null}{r.note ? <P quiet>{r.note}</P> : null}
+      {r.asks?.filter((a) => a.answer).map((a) => <P key={a.id} quiet>{`${a.question}\nYou: ${a.answer}`}</P>)}
+      {r.status === 'declined' && r.decline_reason ? <P>{`The business wrote: ${r.decline_reason}`}</P> : null}
       {r.status === 'requested' ? <>
-        <P>Waiting for the business to answer with a price.</P>
+        {open ? <><P>{`${r.business} asks: ${open.question}`}</P>{ro ? null : <><Field label="Your answer" value={reply} onChangeText={setReply} multiline maxLength={1000} style={{ minHeight: 80, textAlignVertical: 'top' }} /><Hint>Never send a card number, a PIN or an identity document.</Hint>
+          <Button title="Send answer" busy={x.busy} onPress={async () => { if (!reply.trim()) return x.setMsg({ kind: 'bad', text: 'Check: Your answer.' }); if (await x.run(() => acct.act('concierge_answer', { id: r.id, text: reply.trim() }), 'Answer sent. The business comes back with a price.')) setReply(''); }} /></>}</> : <P>Waiting for the business to answer with a price.</P>}
         {r.promo_code ? <Note kind="ok">{`Code ${r.promo_code} is on this request.`}</Note> : <><Field label="Promo code" value={code} onChangeText={setCode} autoCapitalize="characters" maxLength={20} /><Button title="Add code" kind="quiet" busy={x.busy} onPress={() => act({ action: 'promo', code })} /></>}</> : null}
       {r.status === 'quoted' ? <>
         <Text style={{ color: c.text, fontSize: size.display, fontWeight: '800' }}>{`${Number(r.amount).toFixed(2)} ${r.token}`}</Text>

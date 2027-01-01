@@ -11,10 +11,10 @@ import type { Lead } from './lists';
 import { Badge, Do, when } from './ui';
 
 interface Tg { chat: { chat_id: string; username: string | null; first_name: string | null; status: string; lead_id: string | null }; messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; auto: boolean; send_status: string | null; error: string | null; by: string | null; files?: Array<{ id: string; name: string; type: string }> | null }> }
-interface Web { chat: { id: string; status: string; ai: boolean; path: string | null; created_at: string; lead_id: string | null }; messages: Array<{ id: number; at: string; sender: 'visitor' | 'staff' | 'ai' | 'system'; body: string; by: string | null }> }
+interface Web { chat: { id: string; status: string; ai: boolean; path: string | null; created_at: string; lead_id: string | null; contact_email?: string | null; contact_telegram?: string | null }; messages: Array<{ id: number; at: string; sender: 'visitor' | 'staff' | 'ai' | 'system'; body: string; by: string | null }> }
 interface Hold { cardholder: { id: string; email: string | null; status: string; reach?: Reach }; messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; by: string | null; photos?: string[] }> }
 interface Soc { id: string; channel_name: string; kind: string; author: string; body: string; at: string; why: string | null; status: string; reply_text: string | null; auto: boolean; by: string | null; replied_at: string | null; due_at: string | null; error: string | null }
-export interface Person { lead: Lead | null; holder: { id: string; name: string; person_only: boolean; status: string; tier: string; balance_cents: number; joined: string; cards: number; cases: Array<{ id: string; number: string; type: string; status: string }> } | null }
+export interface Person { unconfirmed?: boolean; lead: Lead | null; holder: { id: string; name: string; person_only: boolean; status: string; tier: string; balance_cents: number; joined: string; cards: number; cases: Array<{ id: string; number: string; type: string; status: string }> } | null }
 const WHO = { visitor: 'Visitor', staff: 'Team', ai: 'Assistant (automatic)', system: 'Shown to the visitor' };
 const Bubble = ({ out, body, small, children }: { out: boolean; body: string; small: string; children?: ReactNode }) => <p className={`bubble${out ? ' bubble--out' : ''}`}>{body}{children}<small>{small}</small></p>;
 /** Photos a cardholder sent to support, and photos or files sent to the bot: opened from the message itself. */
@@ -39,7 +39,8 @@ export async function Thread({ channel, id, path, admin, replies, next, person }
   if (channel === 'chat') {
     const t = await read<Web | null>('staff', 'chat', { id });
     if (!t) return gone;
-    return (<><header className="desk__head"><h2>{person?.lead?.name ?? person?.lead?.email ?? 'Website visitor'}</h2><p className="tags"><Badge status="website chat" /><Badge status={t.chat.status} />{t.chat.ai && <Badge status="assistant answering" />}</p><p className="hint">Started {when(t.chat.created_at)} on {pageName(t.chat.path, 'the site')}. After your first reply the automatic assistant stays out of this chat.</p></header>
+    return (<><header className="desk__head"><h2>{person?.lead?.name ?? person?.lead?.email ?? 'Website visitor'}</h2><p className="tags"><Badge status="website chat" /><Badge status={t.chat.status} />{t.chat.ai && <Badge status="assistant answering" />}</p><p className="hint">Started {when(t.chat.created_at)} on {pageName(t.chat.path, 'the site')}. After your first reply the automatic assistant stays out of this chat.</p>
+      {(t.chat.contact_email || t.chat.contact_telegram) && <p>{[t.chat.contact_email && `Left an email: ${t.chat.contact_email}. An answer they do not see here goes there by itself.`, t.chat.contact_telegram && `Telegram name: @${t.chat.contact_telegram}. Write to them there only if they asked for it.`].filter(Boolean).join(' ')}</p>}</header>
       <div className="desk__log" role="log" aria-label="Messages">{t.messages.map((m) => <Bubble key={m.id} out={m.sender !== 'visitor'} body={m.body} small={`${m.sender === 'staff' ? m.by ?? 'Team' : WHO[m.sender]} · ${when(m.at)}`} />)}</div>
       <Composer {...box} name="chat_reply" set={{ id }} max={2000} submit="Send reply" />
       {t.chat.status === 'open' && <div className="acts"><Do name="chat_close" path={path} set={{ id }} submit="Close chat" done="Closed." /></div>}</>);
@@ -73,6 +74,7 @@ export function PersonPane({ p }: { p: Person | null }) {
       <dl className="pairs"><div><dt>Tier</dt><dd>{label(h.tier)}</dd></div><div><dt>Balance</dt><dd>{usd(h.balance_cents)}</dd></div><div><dt>Cards</dt><dd>{h.cards}</dd></div><div><dt>Status</dt><dd>{label(h.status)}</dd></div></dl>
       {h.cases.length > 0 && <ul className="plain">{h.cases.map((k) => <li key={k.id}><Link href={`/staff/cases?id=${k.id}`}>{k.number}</Link> {label(k.type)}, {label(k.status).toLowerCase()}</li>)}</ul>}</section>}
     {l && <section><h3>Lead</h3><p><Link href={`/staff/leads/${l.id}`}>{l.name || l.email || (l.telegram_username ? `@${l.telegram_username}` : 'Telegram lead')}</Link></p><p className="tags"><Badge status={l.status} /><Badge status={l.level} /></p>{l.why && <p className="hint">{l.why}</p>}
+      {p.unconfirmed && <p className="hint">Address not confirmed. It was typed in a form. Say nothing about an account until the person signs in.</p>}
       <p className="hint">{l.owner ? `Owner: ${l.owner}` : 'No owner yet.'}</p>{!l.owner_id && <Do name="lead_claim" path="/staff/inbox" set={{ id: l.id }} submit="Claim this lead" done="Yours." />}</section>}
   </>);
 }

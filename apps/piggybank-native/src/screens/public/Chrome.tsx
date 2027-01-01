@@ -31,11 +31,12 @@ function Bubble({ mine, who, text }: { mine?: boolean; who: string; text: string
 }
 export function Chat({ greeting, onClose }: { greeting: string; onClose: () => void }) {
   const [msgs, setMsgs] = useState<ChatMsg[]>([]); const [text, setText] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const [known, setKnown] = useState<boolean | null>(null); const [ask, setAsk] = useState(false); const [mail, setMail] = useState(''); const [tg, setTg] = useState(''); const [saved, setSaved] = useState(false);
   const key = useRef<string | null>(null); const last = useRef(0);
   const merge = (inc: ChatMsg[]) => { if (!inc.length) return; setMsgs((old) => { const seen = new Set(old.map((m) => m.id)); return [...old, ...inc.filter((m) => !seen.has(m.id))]; }); last.current = Math.max(last.current, ...inc.map((m) => m.id)); };
   useEffect(() => {
     let live = true;
-    const pull = async () => { key.current ??= await chatKey(); if (!key.current || !live) return; const r = await pub.chatRead(key.current, last.current); if (r.ok && live) merge(r.data.messages); };
+    const pull = async () => { key.current ??= await chatKey(); if (!key.current || !live) return; const r = await pub.chatRead(key.current, last.current); if (r.ok && live) { setKnown(r.data.contact ?? null); merge(r.data.messages); } };
     void pull();
     const t = setInterval(pull, 5000);   // asks for new messages every five seconds while the panel is open, like the site
     return () => { live = false; clearInterval(t); };
@@ -49,6 +50,13 @@ export function Chat({ greeting, onClose }: { greeting: string; onClose: () => v
     setBusy(false);
     if (r?.ok) { setText(''); merge(r.data.messages); } else setErr(r?.error ?? 'Your message was not sent. Check your connection and try again.');
   };
+  const leave = async () => {
+    if (!key.current || busy) return;
+    setBusy(true); setErr('');
+    const r = await pub.chatContact(key.current, mail.trim(), tg.trim());
+    setBusy(false);
+    if (r.ok) { setKnown(true); setSaved(true); } else setErr(r.error);
+  };
   return (
     <Sheet open talk onClose={onClose} title="Chat with us" foot={<>
       {err ? <Note kind="bad">{err}</Note> : null}
@@ -57,6 +65,10 @@ export function Chat({ greeting, onClose }: { greeting: string; onClose: () => v
     </>}>
       <Bubble who="PiggyBank" text={greeting} />
       {msgs.map((m) => <Bubble key={m.id} mine={m.sender === 'visitor'} who={WHO[m.sender]} text={m.body} />)}
+      {saved ? <Note kind="ok">Saved. If you leave, our answer comes to you there.</Note> : known === false && msgs.some((m) => m.sender === 'visitor') ? (!ask ? <Button title="Leaving? Tell us where to answer" kind="quiet" onPress={() => setAsk(true)} /> : <>
+        <Field label="Email (optional)" value={mail} onChangeText={setMail} keyboardType="email-address" autoCapitalize="none" maxLength={254} />
+        <Field label="Or your Telegram name" value={tg} onChangeText={setTg} autoCapitalize="none" maxLength={33} placeholder="@yourname" />
+        <Button title="Save" kind="quiet" busy={busy} onPress={leave} /></>) : null}
     </Sheet>
   );
 }

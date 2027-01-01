@@ -96,6 +96,8 @@ export function ChatDock({ greeting, path, chat }: { greeting: string; path: str
   }, [path]);
   useEffect(() => { document.body.classList.toggle('chat-is-open', open); return () => document.body.classList.remove('chat-is-open'); }, [open]);
   const show = () => { setOpen(true); if (!Chat) void import('./chat').then((m) => setChat(() => m.ChatPanel)).catch(() => { setOpen(false); router.push('/contact'); }); };
+  // the email with our answer opens the chat itself (/#chat)
+  useEffect(() => { if (window.location.hash === '#chat') requestAnimationFrame(() => btn.current?.click()); }, []);
   return (
     <div className={`dock${docked ? ' is-on' : ''}`} data-ak-kind="chat">
       {!open && <a className="btn btn--primary btn--tg dock-cta" href={`/go/telegram?from=${encodeURIComponent(path)}`} rel="nofollow" data-track="telegram_click">Get the card</a>}

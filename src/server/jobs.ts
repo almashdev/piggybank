@@ -54,14 +54,17 @@ export async function sendTelegramQueue(limit = 20): Promise<number> {
   return out.filter((r) => r.ok).length;
 }
 
+/** The one sales message to a lead: it carries the stop link and the List-Unsubscribe header like marketing mail. */
+const FOLLOW_UP = new Set(['lead_follow_up', 'form_finish']);
+
 async function sendEmailQueue(): Promise<number> {
-  const due = await call<Array<{ id: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; from_address: string | null; from_name: string | null }>>('email_due', { p_limit: 20 });
+  const due = await call<Array<{ id: string; code: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; from_address: string | null; from_name: string | null }>>('email_due', { p_limit: 20 });
   const out: Outcome[] = [];
   // emails to one person that are due now go as one (kit email/combine): one send, the same result for each. The database already counted this try
   const from = (m: (typeof due)[number]) => licenseeFrom(m.from_name, m.from_address) ?? env.emailFrom();
-  for (const { row: m, of } of joinDue(due.map((d) => ({ ...d, to: d.to_address, text: d.body_text, attempts: d.attempts - 1, sender: from(d) })))) {
+  for (const { row: m, of } of joinDue(due.map((d) => ({ ...d, to: d.to_address, text: d.body_text, attempts: d.attempts - 1, sender: from(d), unsubscribeUrl: FOLLOW_UP.has(d.code) ? unsubUrl(d.to_address) : undefined })))) {
     const r = await sendMail({ from: m.sender, to: m.to, subject: m.subject, html: m.html, text: m.text,
-      headers: m.category === 'marketing' ? unsubscribeHeaders(unsubUrl(m.to)) : undefined });
+      headers: m.category === 'marketing' || FOLLOW_UP.has(m.code) ? unsubscribeHeaders(unsubUrl(m.to)) : undefined });
     for (const { id } of of) await call('email_done', { p_id: id, p_ok: r.ok, p_provider: r.ok && r.provider !== 'fake' ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
     out.push(r);
   }
@@ -77,7 +80,7 @@ async function sendStaffMail(): Promise<number> {
 /** Notices the database made for people without a card account, or by the calendar: licence invoices due, late or paid, applicants, incidents by email. */
 async function sendNotices(): Promise<number> {
   await call('comms_tick');
-  return queueAsked('comms', 100, (m) => (m.code === 'status_incident' ? { ...m.vars, stop_link: statusSubUrl(m.to, 'stop') } : m.vars));
+  return queueAsked('comms', 100, (m) => (m.code === 'status_incident' ? { ...m.vars, stop_link: statusSubUrl(m.to, 'stop') } : FOLLOW_UP.has(m.code) ? { ...m.vars, stop_link: unsubUrl(m.to) } : m.vars));
 }
 
 /** IndexNow: changed, gated pages only. 429 waits for Retry-After; other failures back off in the database. */
@@ -229,6 +232,7 @@ const JOBS: Job[] = [
   { name: 'payments', every: 1, run: watchPayments },
   { name: 'leads_unassigned', every: 1, run: () => call('job_leads_unassigned') },
   { name: 'lead_follow', every: 5, run: () => call('lead_follow') },   // forms left unfinished (0114)
+  { name: 'follow_ups', every: 5, run: () => call('job_follow_ups') },   // what was left unfinished, leads nobody took, chat answers nobody saw (0132)
   { name: 'push', every: 1, run: sendPush },
   { name: 'phone_push', every: 1, run: sendNativePush },
   { name: 'glance', every: 1, run: runGlance },

@@ -105,6 +105,7 @@ textarea.input { min-height: 96px; resize: vertical; }
 .chat header { display: flex; justify-content: space-between; align-items: center; }
 .chat-log { overflow-y: auto; flex: 1; min-height: 8rem; }
 .chat form { display: grid; gap: var(--s-2); }
+.chat-contact { flex: none; } .chat-contact summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 .stars { color: var(--coin); letter-spacing: 2px; }
 @media print { .site-head, .site-foot, .btn, .chat-open, .cookie { display: none !important; } body { background: #fff; color: #000; } }
 

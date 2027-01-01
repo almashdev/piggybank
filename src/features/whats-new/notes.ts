@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-01-emails-leads', date: '2027-01-01', summary: 'Nobody is left halfway, and a quiet lead gets one good message.',
+    items: [
+      'Leads has a new tab, Gone quiet: press Follow up, or tick several, and each gets one short message. A form left unsent gets its link.',
+      'Two leads of one person can be joined with one button on the lead.',
+      'A lead without an owner is brought up again up to three times, by day.',
+      'A visitor in the chat can leave an email or a Telegram name. An answer they did not see goes to the email by itself.',
+      'New cardholders get a welcome, and one reminder when a card or top-up is not finished.'
+    ] },
   { release: 'p2026-12-26-app-rest', date: '2026-12-26', summary: 'The last things only the website could do are in the phone app.',
     items: [
       'Press the three dots on Leads or To do, then Select several, and do one thing to all of them.',
@@ -153,6 +161,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2027-01-01-emails-leads': ['staff#leads', 'staff#inbox', 'admin#settings', 'cardholder#concierge', 'cardholder#business'],
   'p2026-12-26-app-rest': ['staff#getting-started', 'staff#leads', 'staff#account-view', 'staff#social', 'admin#social', 'admin#lead-dashboard'],
   'p2026-12-26-same': ['staff#getting-started', 'staff#inbox', 'admin#getting-started', 'growth#getting-started'],
   'p2026-12-26-agents-answer': ['staff#agents', 'admin#agents'],

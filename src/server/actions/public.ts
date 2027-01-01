@@ -22,7 +22,7 @@ export async function leadAction(_: FormState, fd: FormData): Promise<FormState>
       ...(await ctx(fd)), email: String(fd.get('email') ?? ''), name: String(fd.get('name') ?? ''), message: String(fd.get('message') ?? ''),
       form: String(fd.get('form') ?? 'contact').slice(0, 40), consent_marketing: fd.get('consent_marketing') === 'on' } });
     if (r.created) await refAttach('lead', r.lead_id);
-    if (r.created) await queueEmail('lead_welcome', r.email, { name: String(fd.get('name') ?? '').trim().slice(0, 60) }, `welcome:${r.lead_id}`);
+    if (r.created) await queueEmail('lead_welcome', r.email, {}, `welcome:${r.lead_id}`);
     return { ok: 'Thanks. A person will reply by email. For a faster answer, open the Telegram bot.' };
   } catch (e) { return { error: dbMessage(e) }; }
 }
@@ -34,7 +34,7 @@ export async function applyAction(_: FormState, fd: FormData): Promise<FormState
     const r = await call<{ created: boolean; title: string; email: string; name?: string }>('job_apply', { p: {
       ip_key: await ipHash(), slug: String(fd.get('slug') ?? ''), name: String(fd.get('name') ?? ''), email: String(fd.get('email') ?? ''),
       telegram: String(fd.get('telegram') ?? ''), link: String(fd.get('link') ?? ''), note: String(fd.get('note') ?? '') } });
-    if (r.created) await queueEmail('job_application_received', r.email, { name: r.name, title: r.title });
+    if (r.created) await queueEmail('job_application_received', r.email, { title: r.title });
     return { ok: r.created ? 'Thanks. We have your application and will reply by email.' : 'We already have your application for this role.' };
   } catch (e) { return { error: dbMessage(e) }; }
 }

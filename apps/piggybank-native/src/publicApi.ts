@@ -23,7 +23,9 @@ export function createPublicApi(c: Client, kept: Client = c) {
     telegram: (from: string, vid: string | null) => c.post<{ url: string | null }>('/public/telegram', { from, vid }),
     track: (kind: string, path: string, vid: string | null, declined: boolean) => c.post<Record<string, never>>('/public/track', { kind, path, vid, declined }),
     unsubscribe: (e: string, t: string) => c.post<{ ok: boolean }>('/public/unsubscribe', { e, t }),
-    chatRead: (key: string, after: number) => c.post<{ status: string; messages: ChatMsg[] }>('/public/chat/read', { key, after }),
+    chatRead: (key: string, after: number) => c.post<{ status: string; contact?: boolean; messages: ChatMsg[] }>('/public/chat/read', { key, after }),
+    /** where the answer may go when the person has left: both optional */
+    chatContact: (key: string, email: string, telegram: string) => c.post<{ status: string; contact?: boolean; messages: ChatMsg[] }>('/public/chat/contact', { key, email, telegram }),
     chatSend: (key: string, body: string, path: string) => c.post<{ status: string; messages: ChatMsg[] }>('/public/chat/send', { key, body, path })
   };
 }
