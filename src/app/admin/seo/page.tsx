@@ -18,7 +18,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ g
   const [s, g, q, terms] = await Promise.all([read<Seo>('admin', 'seo'), read<Gsc>('admin', 'gsc'), searchParams, read<Array<{ q: string; n: number; hits: number }>>('admin', 'search_terms')]);
   return (<>
     <Head title="SEO and facts" purpose="Which coins, networks, wallets and cards have pages, and the facts on them." more="A page is public and in the sitemap once its terms are on. Enter only numbers the card issuer has confirmed." topics={['seo']} />
-    <Tiles items={[{ k: 'Pages in the sitemap', v: s.indexable }, { k: 'Pages with every fact', v: s.pages.filter((p) => p.facts >= s.wanted).length }, { k: 'Facts', v: s.facts.length }, { k: 'Coin and place pages told to Bing', v: s.offer.offered.toLocaleString('en-CA') }, { k: 'Changed pages waiting for Bing', v: s.indexnow_waiting }]} />
+    <Tiles items={[{ k: 'Pages in the sitemap', v: s.indexable }, { k: 'Pages with every fact', v: s.pages.filter((p) => p.facts >= s.wanted).length }, { k: 'Coin and place pages told to Bing', v: s.offer.offered.toLocaleString('en-CA') }, { k: 'Changed pages waiting for Bing', v: s.indexnow_waiting }]} />
     {s.offer.error && <p role="alert" className="error">Bing did not take the last pages: {s.offer.error}. The site tries again within a day.</p>}
     <section id="missing"><h2>Facts still missing{s.missing.length ? ` (${s.missing.length})` : ''}</h2>
       {s.missing.length === 0 ? <p className="ok-note">Every public page has the facts it needs.</p> : <><p className="hint">Each page waits for facts from the card issuer or from you. Press a fact to fill it in below: enter only what is confirmed, with its source.</p>
@@ -32,7 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ g
           <label className="label" htmlFor={`sf-${n}`}>{l}</label><input className="input" id={`sf-${n}`} name={n} placeholder={hint} defaultValue={v} required maxLength={max} /></div>)}
           <div className="field"><label className="label" htmlFor="sf-as">Checked on (empty: today)</label><input className="input" id="sf-as" name="as_of" type="date" /></div></div>
       </Do></section>
-    <h2>Facts</h2>
+    <h2>Facts ({s.facts.length})</h2>
     <Table rows={s.facts} rowKey={(f) => String(f.id)} empty="No facts yet. The fees page says that the schedule is being confirmed." cols={[
       { label: 'Subject', cell: (f) => <span className="mono whole">{f.subject}</span> }, { label: 'Fact', cell: (f) => f.label }, { label: 'Value', cell: (f) => f.value }, { label: 'Source', cell: (f) => `${f.source}, ${longDate(f.as_of)}` },
       { label: 'Action', cell: (f) => <Do tier="admin" name="seo_fact_delete" path={P} set={{ id: f.id }} submit="Remove" confirm="The public pages stop showing this fact at once." /> }]} />

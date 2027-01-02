@@ -17,7 +17,7 @@ export function AdminGames() {
         ...(g.prizes.length ? [] : [{ id: 'none', node: <P quiet>No prizes yet, so the game is closed.</P> }]),
         ...g.prizes.map((p) => ({ id: p.id, find: p.label, node: (
           <Section title={p.label} hint={p.detail ?? undefined}><Status s={p.active ? 'active' : 'off'} /><P quiet>{p.active && total ? `Chance ${Math.round((p.weight / total) * 1000) / 10}%` : `Weight ${p.weight}`}</P>
-            <Act title={p.active ? 'Switch off' : 'Switch on'} name="game_prize_save" p={{ id: p.id, active: !p.active }} onDone={reload} /></Section>) })),
+            <Act title={p.active ? 'Switch off' : 'Switch on'} name="game_prize_save" p={{ id: p.id, detail: p.detail ?? '', active: !p.active }} onDone={reload} /></Section>) })),
         { id: 'plays-h', node: <Section title="Plays" hint={g.plays.length ? 'Press a play to open its lead.' : 'Nobody has played yet.'} /> },
         ...g.plays.map((p) => ({ id: `p-${p.id}`, find: `${p.prize} ${p.code}`, node: <Row title={`${p.prize}: ${p.code}`} detail={when(p.at)} trailing={p.redeemed_at ? `Used ${when(p.redeemed_at)}` : 'Not used'} onPress={() => push('StaffLeadsItem', { id: p.lead_id })} /> }))];
     }} />;
