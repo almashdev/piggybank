@@ -15,6 +15,7 @@ import { CoinDot } from '@/components/coin';
 import { coinAnswer, routesOf } from './answer';
 import { NotOffered, notOfferedMeta, restrictedRow } from './NotOffered';
 import { factsSection, linkSection, textSection } from './viz';
+import { routesSection } from './facts';
 
 // The coin grid page (REQ-080): /crypto/<coin>[/<reason>[/<feature>]][/in/<place>], built on demand from the kit coin list. Every page is offered to
 // search (REQ-112), except where the card is not offered.
@@ -34,6 +35,7 @@ export async function CryptoView({ slug, rest }: { slug: string; rest: string[] 
   const cut = await restrictedRow(parseCrypto(rest)?.place); if (cut) return <NotOffered row={cut} path={`/in/${parseCrypto(rest)!.place}`} />;
   const x = await cryptoPage(slug, rest); if (!x) { const to = coinMoved(slug, rest); if (to) permanentRedirect(to); notFound(); }
   const { coin, reason, feature, place, m } = x, d = await siteData(), set = await restrictedPlaces(), ans = coinAnswer(coin, d), t = cryptoText(coin, reason, feature, place, ans), blocks = safeBlocks(t.blocks);
+  const routes = d && ans?.yes ? routesSection(d, routesOf(coin, d).map((a) => a.symbol)) : null;
   const spend = SPEND_SLUG[coin.slug], hubPaths = new Set((await seoHub().catch(() => [])).filter((h) => h.family === 'spend_coin').map((h) => h.path));
   const spendPath = spend && hubPaths.has(`/spend/${spend}`) ? `/spend/${spend}` : null;
   const crumbs: Array<readonly [string, string?]> = [['Home', '/'], ['Crypto', '/crypto'], reason || place ? [coin.name, cryptoPath(coin.slug, { reason: null, feature: null, place: null })] : [coin.name]];
@@ -50,6 +52,7 @@ export async function CryptoView({ slug, rest }: { slug: string; rest: string[] 
         <TelegramButton from={x.path} label="Get the card" />
         {!reason && !place && d && <><h2>What it costs</h2><TopUpCalc feeBps={d.fee_bps} lockMin={d.lock_min} assets={ans?.yes ? routesOf(coin, d) : d.assets} /></>}
         <VizBoard sections={[
+          ...(routes ? [routes] : []),
           factsSection(`${coin.name} in the open token lists`, [{ subject: coin.slug, label: 'Name', value: coin.name, source: 'Open token lists', as_of: '2026-12-06' }, { subject: coin.slug, label: 'Symbol', value: coin.symbol, source: 'Open token lists', as_of: '2026-12-06' }, ...(coin.networks.length ? [{ subject: coin.slug, label: 'Networks', value: coin.networks.join(', '), source: 'Open token lists', as_of: '2026-12-06' }] : [])]),
           ...blocks.filter((b) => b.id !== 'intro' && b.id !== 'next').map((b) => textSection(b.id, b.heading, b.paragraphs)),
           ...blocks.filter((b) => b.id === 'next').map((b) => textSection(b.id, b.heading, b.paragraphs, 'chat'))]} />
@@ -57,7 +60,7 @@ export async function CryptoView({ slug, rest }: { slug: string; rest: string[] 
         <VizBoard idPrefix="vz-links" sections={[
           ...(!reason ? [linkSection('reasons', 'Why people want a card', REASONS.map((r) => ({ href: cryptoPath(coin.slug, { reason: r.slug, feature: null, place: m.place }), label: r.title })))] : []),
           ...(reason && !feature ? [linkSection('features', 'What the card service gives', FEATURES.map((f) => ({ href: cryptoPath(coin.slug, { reason: reason.slug, feature: f.slug, place: m.place }), label: f.title })))] : []),
-          linkSection('related', 'Sourced pages', [...(spendPath ? [{ href: spendPath, label: `${coin.symbol}: the coin page with fees and limits` }] : []), { href: '/spend', label: 'Coins and networks that top up the card' }, { href: '/fees', label: 'Fees and limits' }, ...(reason ? [{ href: cryptoPath(coin.slug, { reason: null, feature: null, place: null }), label: `The card with ${coin.name}` }] : [])]),
+          linkSection('related', 'Sourced pages', [...(spendPath ? [{ href: spendPath, label: `${coin.symbol}: the coin page with fees and limits` }] : []), { href: '/spend', label: 'Coins and networks that top up the card' }, { href: '/fees', label: 'Fees and limits' }, ...(place ? [{ href: `/in/${place.slug}`, label: `The card in ${place.name}` }] : []), ...(reason ? [{ href: cryptoPath(coin.slug, { reason: null, feature: null, place: null }), label: `The card with ${coin.name}` }] : [])]),
           ...(alsoNear.length ? [textSection('also-near', `Also close to ${place!.name}`, [`Other places nearby: ${alsoNear.map((q) => q.name).join(', ')}. They have no page of their own; their names are here so this page holds what we know of the area (GeoNames).`])] : []),
           ...(near.length ? [linkSection('near', `Near ${place!.name}`, near.map((q) => ({ href: cryptoPath(coin.slug, { ...m, place: q.slug }), label: q.name })), 'globe')] : [])]} />
         {place && <p className="muted">Place data: <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0){place.kind === 'neighbourhood' ? <>, <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL)</> : null}.</p>}

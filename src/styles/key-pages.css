@@ -8,4 +8,4 @@
 .gets b { font-weight: 650; } .gets span { color: var(--text-2); font-size: 0.9375rem; }
 @media (hover: hover) { .gets a:hover b { color: var(--pink); } }
 @media (min-width: 40rem) { .gets ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 64rem) { .gets ul { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); } }
+@media (min-width: 64rem) { .gets ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
