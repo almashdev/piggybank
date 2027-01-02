@@ -43,7 +43,7 @@ test('to-dos: late by the Toronto day, late ones first, then the due day, then t
 });
 test('a cardholder and a page have the same name as on the website', () => {
   assert.equal(holderName({ email: null, telegram: 'life_test' }), '@life_test'); assert.equal(holderName({ email: 'a@example.test', telegram: 'x' }), 'a@example.test');
-  assert.equal(holderName({ email: null, erased_at: ago(1) }), 'Deleted account'); assert.equal(holderName({ email: null }), 'Telegram cardholder');
+  assert.equal(holderName({ email: null, erased_at: ago(1) }), 'Deleted account'); assert.equal(holderName({ email: null }), 'Telegram cardholder'); assert.equal(holderName({ email: null, merged_into: 'x' }), 'Joined account'); assert.equal(holderName({ email: null, merged_into: 'x', erased_at: ago(1) }), 'Deleted account');
   assert.equal(pageName('/'), 'Home page'); assert.equal(pageName('/fees'), '/fees'); assert.equal(pageName(null, 'Chat'), 'Chat');
   assert.equal(clip('one two three', 9), 'one two...'); assert.equal(clip('short'), 'short');
 });

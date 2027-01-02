@@ -49,7 +49,7 @@ export function StaffCardholdersItem({ id, tab: first, from }: { id: string; tab
         if (!d) return <Note kind="bad">That cardholder was not found.</Note>;
         const c = d.cardholder, part = h ? { h, admin, reload, open: setTab } : null;
         return (<>
-          <H1>{holderName({ email: c.email, telegram: h?.telegram, erased_at: c.erased_at })}</H1>
+          <H1>{holderName({ email: c.email, telegram: h?.telegram, erased_at: c.erased_at, merged_into: m?.into })}</H1>
           <P quiet>{`${c.erased_at ? 'Deleted' : label(c.status)}${h && !c.erased_at ? ` · ${label(h.tier)}` : ''}${c.person_only ? ' · only a person writes' : ''} · joined ${when(c.created_at)} · last sign-in ${when(c.last_sign_in_at) || 'never'} · terms ${c.terms_accepted ?? 'not accepted'}`}</P>
           {d.lead_id ? <Button title="Open their lead" kind="quiet" onPress={() => go(`/staff/leads/${d.lead_id}`)} /> : null}
           {c.erased_at ? <Note kind="ok">{`This account was deleted on ${stop(when(c.erased_at))} Only its money records are left.`}</Note> : c.delete_due_at ? <Note kind="warn">{`${c.status === 'closed' ? 'Closed.' : `Deletion asked ${stop(when(c.deletion_requested_at))}`} The cards end and everything personal is erased on ${when(c.delete_due_at)}, by itself.${c.blockers?.length ? ` It waits until this is settled: ${c.blockers.join(' ')}` : ' Nothing is in the way.'}`}</Note> : null}
@@ -78,7 +78,7 @@ export function StaffCardholdersItem({ id, tab: first, from }: { id: string; tab
           {tab === 'history' ? <History of={{ holder: id }} /> : null}
           {tab === 'notes' ? <Notes id={id} /> : null}
           {tab === 'actions' ? <>
-            {admin && c.status === 'active' ? <ViewIt id={id} name={holderName({ email: c.email, telegram: h?.telegram, erased_at: c.erased_at })} /> : null}
+            {admin && c.status === 'active' ? <ViewIt id={id} name={holderName({ email: c.email, telegram: h?.telegram, erased_at: c.erased_at, merged_into: m?.into })} /> : null}
             {part && c.status === 'active' ? <Actions {...part} /> : null}
             {admin && c.status === 'active' && c.delete_due_at ? <Section title="Stop the deletion" hint="The account stays open and the person is told."><Tap tier="admin" title="Stop the deletion" name="cardholder_keep" set={{ id }} done="Kept. The account is open." onDone={reload} /></Section> : null}
             {m && !m.into && !c.erased_at ? <Merge m={m} id={id} admin={admin} active={c.status === 'active'} reload={reload} /> : null}

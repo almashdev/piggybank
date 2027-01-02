@@ -71,7 +71,7 @@ export const partOf = (parts: Array<[string, string]>, asked: string | undefined
 /** What a write answers, as the website says it: the database's own words, a wait for a second Admin, or the words of the button. */
 export function saidBy(data: unknown, done: string): string {
   const o = (data && typeof data === 'object' ? data : {}) as { waiting?: unknown; say?: unknown; notice?: unknown };
-  return o.waiting === true ? 'Waiting for a second Admin. Nothing changes until they approve it.' : typeof o.say === 'string' ? o.say : typeof o.notice === 'string' ? o.notice : done;
+  return o.waiting === true && typeof o.say !== 'string' ? 'Waiting for a second Admin. Nothing changes until they approve it.' : typeof o.say === 'string' ? o.say : typeof o.notice === 'string' ? o.notice : done;
 }
 /** One line of a report: a number and its name are one title ("1010 Bank account"), the amounts stand under it with their headings. */
 export function ledgerLine(head: string[], r: string[]): { title: string; detail?: string } {
@@ -99,10 +99,23 @@ export function partnerLink(v: string): { code: string; key: string } | null {
   const m = /\/partners\/([a-z0-9]{4,20})\/([A-Za-z0-9_-]{20,80})(?:[/?#]|$)/.exec(v.trim());
   return m ? { code: m[1]!, key: m[2]! } : null;
 }
-/** What is not placed yet, in cents: an empty last part takes the rest. Null when something is not a number. */
-export function leftToPlace(total: string, parts: ReadonlyArray<{ amount: string }>): number | null {
+/** What the parts leave of a payment, in cents; below zero when they are more. Null when something is not a number. */
+export function partsLeft(total: string, parts: ReadonlyArray<{ amount: string }>): number | null {
   const cents = (s: string): number => (/^\d+(\.\d{1,2})?$/.test(s.replace(/[,\s]/g, '')) ? Math.round(Number(s.replace(/[,\s]/g, '')) * 100) : NaN);
   if (!total.trim()) return null;
-  const sum = parts.reduce((s, x) => s + (x.amount.trim() ? cents(x.amount) : 0), 0), left = cents(total) - sum;
-  return Number.isNaN(left) ? null : left > 0 && parts.length > 1 && !parts.at(-1)!.amount.trim() ? 0 : left;
+  const left = cents(total) - parts.reduce((s, x) => s + (x.amount.trim() ? cents(x.amount) : 0), 0);
+  return Number.isNaN(left) ? null : left;
 }
+const lastOpen = (parts: ReadonlyArray<{ amount: string }>): boolean => parts.length > 1 && !parts.at(-1)!.amount.trim();
+/** What an empty last part takes, for its box: "40.00". Empty when nothing is left, or when it is not the empty last one. */
+export const restFor = (n: number, total: string, parts: ReadonlyArray<{ amount: string }>): string => { const left = partsLeft(total, parts); return n === parts.length - 1 && lastOpen(parts) && left !== null && left > 0 ? (left / 100).toFixed(2) : ''; };
+/** The line under a split payment. */
+export function partsHint(total: string, parts: ReadonlyArray<{ amount: string }>, say: (cents: number) => string): string {
+  const left = partsLeft(total, parts);
+  if (left === null) return total.trim() ? 'Use numbers such as 100.00.' : 'Enter the amount of the payment first.';
+  if (left < 0) return `The parts are ${say(-left)} more than the payment.`;
+  if (lastOpen(parts)) return left ? `The last part takes the rest: ${say(left)}.` : 'Nothing is left for the last part. Remove it, or lower another one.';
+  return left ? `${say(left)} is not placed yet. Leave the last amount empty and it takes the rest.` : 'The parts add up.';
+}
+/** When one Admin is not enough. The database has the same rule (app._second_admin). */
+export const secondAdminRule = (limit: number): string => `One Admin may do up to $${Number(limit)} alone in 24 hours, everything added up. Above that, or when a currency has no rate in US dollars today, a second Admin approves it first.`;

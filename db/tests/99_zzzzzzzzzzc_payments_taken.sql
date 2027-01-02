@@ -96,12 +96,31 @@ select test.eq('every entry is in balance', (select sum(debit_cents) - sum(credi
 -- ------------------------------------------------------------------ 5. above the limit a second Admin decides
 update pb.setting set value = '250' where key = 'card_two_person_usd';
 select pg_temp.order('pt6', 300);
-select test.ok('300.00 waits for a second Admin', pg_temp.take('c', 'order:' || test.id('pt6'), '300', 'wire B1') ->> 'say' like '%second Admin%' and pg_temp.st('pt6') = 'quoted:-:0:false');
+select test.ok('300.00 waits for a second Admin, and why is said', pg_temp.take('c', 'order:' || test.id('pt6'), '300', 'wire B1') ->> 'say' like 'Waiting for a second Admin: it is above $250.00.%' and pg_temp.st('pt6') = 'quoted:-:0:false');
 select test.throws('pressed again it does not ask twice', format($$select pg_temp.take('c', 'order:%s', '300', 'wire B1')$$, test.id('pt6')), 'waits for a second Admin');
 create temp table t_ap as select id from pb.card_approval where kind = 'payment_take' and decided_at is null;
+select test.eq('Payments shows it, with what it is for and who asked', (select x ->> 'say' || ':' || (x ->> 'ref') || ':' || jsonb_array_length(x -> 'parts') || ':' || (x ->> 'by') || ':' || ((x ->> 'approval')::uuid = (select id from t_ap)) from jsonb_array_elements(pg_temp.d('a', 'admin_read', 'hand_payments') -> 'open') x), '300.00 USDC:wire B1:1:Paythree:true');
+select test.ok('the order is not offered again, and its row says why', not exists (select 1 from jsonb_array_elements(pg_temp.d('a', 'admin_read', 'hand_payments') -> 'targets') x where x ->> 'target' = 'order:' || test.id('pt6'))
+  and (select x #>> '{pay_waiting,cents}' from jsonb_array_elements(pg_temp.d('a', 'admin_read', 'concierge') -> 'requests') x where x ->> 'id' = test.id('pt6')::text) = '30000');
 select test.throws('not the one who asked', $$select pg_temp.d('c', 'admin_do', 'card_approval_decide', jsonb_build_object('id', (select id from t_ap), 'approve', true))$$, 'not the one who asked');
 select pg_temp.d('b', 'admin_do', 'card_approval_decide', jsonb_build_object('id', (select id from t_ap), 'approve', true));
 select test.eq('approved, it is paid', pg_temp.st('pt6'), 'paid:hand:30000:true');
+select test.eq('and nothing waits any more', pg_temp.d('a', 'admin_read', 'hand_payments') -> 'open', '[]'::jsonb);
+-- by hand: an Admin who did nothing yet. 200.00 is fine, then 51.00 makes 251.00 in 24 hours, a day later it is fine again; a currency without a rate always waits
+select test.eq('one Admin is enough up to the limit', app._second_admin(test.id('staff:Payfour'), 25000, 'USD'), null);
+select test.ok('one cent more is above it', app._second_admin(test.id('staff:Payfour'), 25001, 'USD') = 'it is above $250.00');
+select test.ok('no rate: always a second Admin', app._second_admin(test.id('staff:Payfour'), app._usd_today(100, 'XQZ'), 'XQZ') = 'there is no rate between XQZ and US dollars today');
+select pg_temp.order('pt7', 200), pg_temp.order('pt8', 51);
+create temp table t_s4 as select test.mk_staff('Payfour', 'admin') as a;
+select app.door(a, 'admin_do', 'payment_take', jsonb_build_object('target', 'order:' || test.id('pt7'), 'amount', '200', 'paid_from', '1010', 'ref', 'wire D1', 'reason', 'Paid by bank transfer')) from t_s4;
+select test.ok('200.00 and 51.00 in one day are above it together', (select app.door(a, 'admin_do', 'payment_take', jsonb_build_object('target', 'order:' || test.id('pt8'), 'amount', '51', 'paid_from', '1010', 'ref', 'wire D2', 'reason', 'Paid by bank transfer')) ->> 'say' like 'Waiting for a second Admin: with what the same Admin did alone in the last 24 hours it is above $250.00.%' from t_s4));
+-- an invoice with a payment that waits
+insert into pb.sent_invoice (id, buyer_name, buyer_email, lines, currency, subtotal_cents, total_cents, due_on, pay_note) values (test.id('pti'), 'Waiting Buyer', 'buyer9@example.test', '[{"text":"Work","qty":1,"unit_cents":40000,"cents":40000}]', 'USD', 40000, 40000, app._today() + 9, 'By bank transfer');
+select pg_temp.d('a', 'admin_do', 'sent_invoice_send', jsonb_build_object('id', test.id('pti')));
+select pg_temp.d('a', 'admin_do', 'sent_invoice_pay', jsonb_build_object('id', test.id('pti'), 'amount', '300', 'paid_from', '1010', 'ref', 'wire I1'));
+select test.ok('the invoice shows it, 100.00 is left to record, and it is not cancelled meanwhile', (select x #>> '{waiting,cents}' = '30000' and x ->> 'paid_cents' = '0' from jsonb_array_elements(pg_temp.d('a', 'admin_read', 'sent_invoices') -> 'rows') x where x ->> 'id' = test.id('pti')::text)
+  and (select x ->> 'due_cents' from jsonb_array_elements(pg_temp.d('a', 'admin_read', 'hand_payments') -> 'targets') x where x ->> 'target' = 'invoice:' || test.id('pti')) = '10000');
+select test.throws('nor cancelled', $$select pg_temp.d('a', 'admin_do', 'sent_invoice_void', jsonb_build_object('id', test.id('pti'), 'reason', 'Not needed'))$$, 'waits for a second Admin');
 select test.eq('and names both', (select (select name from pb.staff where id = h.by_staff) || ' and ' || (select name from pb.staff where id = a.decided_by) from pb.hand_payment h join pb.card_approval a on a.id = h.approval_id where h.ref = 'wire B1'), 'Paythree and Paytwo');
 select test.ok('the payment is in the audit log', exists (select 1 from pb.audit_log where action = 'payment_recorded' and target_id = pg_temp.pid('wire B1')::text));
 select test.throws('a payment is never changed in place', $$update pb.hand_payment set cents = 1 where ref = 'wire B1'$$, null);

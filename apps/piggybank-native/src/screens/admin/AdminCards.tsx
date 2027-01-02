@@ -67,7 +67,7 @@ function Overview({ filter, first }: { filter: Fl; first: string }) {
 function Approvals({ filter }: { filter: Fl }) {
   const person = usePerson();
   return <Page filter={filter} load={() => rd<Appr[]>('card_approvals')} empty={{ title: 'Nothing is waiting.' }} blocks={(rows, reload) => [
-    intro('Waiting for a second Admin: balance corrections, returned balances, refunds and leaderboard prizes above the limit (added up over 24 hours), held deposits, tier rules, broadcasts and settings about money. The Admin who asked cannot approve.'),
+    intro('Waiting for a second Admin: balance corrections, returned balances, refunds, leaderboard prizes, payments recorded by hand and partner payouts above the limit (added up over 24 hours) or in a currency without a rate today, joined accounts that hold money, held deposits, tier rules, broadcasts and settings about money. The Admin who asked cannot approve.'),
     ...rows.map((a) => ({ id: a.id, find: a.summary, node: (
       <Section title={a.summary} hint={`${APPROVAL[a.kind] ?? label(a.kind)}. Asked by ${a.by}, ${when(a.at)}`}>
         {(a.diff ?? []).map((d) => <P key={d.label}>{`${d.label}: ${d.old} to ${d.new}`}</P>)}

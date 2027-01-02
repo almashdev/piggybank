@@ -35,7 +35,7 @@ select test.eq('a stopped one makes no more bills', (app.books_tick() ->> 'bills
 -- ------------------------------------------------------------------ 2. an invoice to anyone
 -- by hand: 1.5 x 99.99 = 149.985, so 149.99; 2 x 10.00 = 20.00; together 169.99. 13% on top: 22.0987, so 22.10; total 192.09.
 insert into pb.tax_rule (region, label, rate_pct, included, active) values ('ZZ-A', 'HST', 13, false, true), ('ZZ-I', 'VAT', 13, true, true);
-create function pg_temp.inv(p jsonb) returns uuid language sql as $$ select (pg_temp.d('a', 'admin_do', 'sent_invoice_save', jsonb_build_object('buyer_name', 'Example Buyer Ltd', 'buyer_email', 'buyer4@example.test', 'currency', 'USD', 'due_on', app._today() + 14,
+create function pg_temp.inv(p jsonb) returns uuid language sql as $$ select (pg_temp.d('a', 'admin_do', 'sent_invoice_save', jsonb_build_object('buyer_name', 'Example Buyer Ltd', 'buyer_email', 'buyer4@example.test', 'currency', 'USD', 'pay_note', 'Bank details on request', 'due_on', app._today() + 14,
   'lines', '[{"text":"Hours of work","qty":"1.5","price":"99.99"},{"text":"Stickers","qty":"2","price":"10"},{"text":"","qty":"","price":""}]'::jsonb) || p) ->> 'id')::uuid $$;
 create temp table t_i as select pg_temp.inv('{"tax_region":"ZZ-A"}') id, pg_temp.inv('{"tax_region":"ZZ-I"}') inc, pg_temp.inv('{}') free;
 select test.eq('tax on top, rounded to the cent', (select subtotal_cents || ':' || tax_cents || ':' || total_cents from pb.sent_invoice s, t_i where s.id = t_i.id), '16999:2210:19209');
@@ -45,6 +45,9 @@ select test.throws('an address with a mistake is refused', $$select pg_temp.inv(
 select test.throws('support cannot write one', $$select pg_temp.d('sup', 'admin_do', 'sent_invoice_save', '{}')$$, 'administrators');
 select test.eq('a draft has no number and is not in the books', (select count(*) from pb.sent_invoice s where s.number is not null and s.id in (select id from t_i)) + (select count(*) from app._ledger_waiting() where k like 'sinv:%'), 0::bigint);
 create temp table t_no as select last_no from pb.sent_invoice_counter;
+create temp table t_nw as select pg_temp.inv('{"pay_note":"  "}') id;
+select test.throws('one that does not say how to pay is not sent', $$select pg_temp.d('a', 'admin_do', 'sent_invoice_send', jsonb_build_object('id', (select id from t_nw)))$$, 'does not say how to pay');
+select pg_temp.d('a', 'admin_do', 'sent_invoice_void', jsonb_build_object('id', (select id from t_nw)));
 select pg_temp.d('a', 'admin_do', 'sent_invoice_send', jsonb_build_object('id', (select id from t_i)));
 select test.throws('sent once', $$select pg_temp.d('a', 'admin_do', 'sent_invoice_send', jsonb_build_object('id', (select id from t_i)))$$, 'sent already');
 update pb.sent_invoice set due_on = app._today() - 1 where id = (select inc from t_i);
@@ -143,7 +146,7 @@ select test.throws('nothing on it is paid before', $$select pg_temp.d('b', 'admi
 select test.throws('the one who asked does not approve', $$select pg_temp.d('a', 'admin_do', 'card_approval_decide', jsonb_build_object('id', (select approval_id from pb.payout_run r, t_r2 where r.id = t_r2.id), 'approve', true))$$, 'second Admin');
 select pg_temp.d('b', 'admin_do', 'card_approval_decide', jsonb_build_object('id', (select approval_id from pb.payout_run r, t_r2 where r.id = t_r2.id), 'approve', false));
 select test.eq('declined: everything is owed again', (select count(*) from app._payout_owed(app._today()) where cents = 40700), 1::bigint);
-select test.throws('a big one is not paid by itself either', $$select pg_temp.d('a', 'admin_do', 'referral_commission_paid', jsonb_build_object('id', (select id from t_big), 'ref', 'tx-big-one'))$$, 'above what one Admin');
+select test.throws('a big one is not paid by itself either', $$select pg_temp.d('a', 'admin_do', 'referral_commission_paid', jsonb_build_object('id', (select id from t_big), 'ref', 'tx-big-one'))$$, 'cannot pay this alone: it is above');
 update t_r2 set id = (pg_temp.d('a', 'admin_do', 'payout_run_make') ->> 'id')::uuid;
 select pg_temp.d('b', 'admin_do', 'card_approval_decide', jsonb_build_object('id', (select approval_id from pb.payout_run r, t_r2 where r.id = t_r2.id), 'approve', true));
 select pg_temp.d('a', 'admin_do', 'payout_paid', jsonb_build_object('id', (select s.id from pb.payout_statement s, t_r2 where run_id = t_r2.id), 'ref', 'tx-approved'));

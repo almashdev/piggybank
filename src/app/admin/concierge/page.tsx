@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { TakePayment } from '@/features/books/TakePayment';
+import type { Waits } from '@/features/books/words';
 import { routeName } from '@/features/card/format';
 import { money } from '@/features/growth/fields';
 import { Badge, Do, Head, Rows, Table, when } from '@/features/portal/ui';
@@ -7,7 +8,7 @@ import { getSession, read } from '@/lib/server/session';
 
 interface A { businesses: Array<{ id: string; slug: string; name: string; status: string; allowed_origins: string[]; members: string[]; admins: Array<{ id: string; name: string }>; offers: number }>;
   addresses: Array<{ token: string; network: string; address: string; updated_at: string }>;
-  requests: Array<{ id: string; status: string; created_at: string; offer: string; business: string; pay_amount: string | null; token: string | null; network: string | null; who: string | null; paid_from: string | null; amount: number | null; due_cents: number | null; refund_waiting: boolean }>;
+  requests: Array<{ id: string; status: string; created_at: string; offer: string; business: string; pay_amount: string | null; token: string | null; network: string | null; who: string | null; paid_from: string | null; amount: number | null; due_cents: number | null; pay_waiting: Waits | null; refund_waiting: boolean }>;
   payments: Array<{ id: number; at: string; token: string; network: string; txid: string; amount: string; confirmations: number; status: string }> }
 const P = '/admin/concierge';
 export default async function Page() {
@@ -29,7 +30,7 @@ export default async function Page() {
     <h2>Requests</h2>
     <Table rows={a.requests} rowKey={(r) => r.id} empty="No requests yet." cols={[{ label: 'When', cell: (r) => when(r.created_at) }, { label: 'Offer', cell: (r) => r.offer }, { label: 'Business', cell: (r) => r.business }, { label: 'From', cell: (r) => r.who ?? 'A cardholder' },
       { label: 'Status', cell: (r) => <Badge status={r.status} /> }, { label: 'To pay', cell: (r) => (r.pay_amount ? `${Number(r.pay_amount).toFixed(6)} ${routeName(r.token ?? '', r.network ?? '')}` : '') },
-      { label: 'Paid from', cell: (r) => (r.due_cents !== null && r.token ? <div className="stack">{r.paid_from === 'hand' && <span>{money(r.due_cents, r.token)} is still due</span>}<TakePayment target={`order:${r.id}`} due={r.due_cents} currency={r.token} path={P} /></div> : r.status !== 'paid' ? '' : r.paid_from === 'hand' ? <Link href="/admin/books?view=payments">Recorded by hand</Link> : !['balance', 'points', 'mixed'].includes(r.paid_from ?? '') ? 'Crypto' : r.refund_waiting ? `Card ${r.paid_from}. Refund waits for a second Admin` : <span className="row">Card {r.paid_from}<Do tier="admin" name="card_concierge_refund" path={P} set={{ id: r.id }} submit="Refund" confirm={`The price of ${r.offer} goes back to the card of the person.`} /></span>) }]} />
+      { label: 'Paid from', cell: (r) => (r.due_cents !== null && r.token ? <div className="stack">{r.paid_from === 'hand' && <span>{money(r.due_cents, r.token)} is still due</span>}<TakePayment target={`order:${r.id}`} due={r.due_cents} currency={r.token} path={P} waits={r.pay_waiting} /></div> : r.status !== 'paid' ? '' : r.paid_from === 'hand' ? <Link href="/admin/books?view=payments">Recorded by hand</Link> : !['balance', 'points', 'mixed'].includes(r.paid_from ?? '') ? 'Crypto' : r.refund_waiting ? `Card ${r.paid_from}. Refund waits for a second Admin` : <span className="row">Card {r.paid_from}<Do tier="admin" name="card_concierge_refund" path={P} set={{ id: r.id }} submit="Refund" confirm={`The price of ${r.offer} goes back to the card of the person.`} /></span>) }]} />
     <h2>Payment ledger</h2>
     <Table rows={a.payments} rowKey={(p) => String(p.id)} empty="No payments yet." cols={[{ label: 'When', cell: (p) => when(p.at) }, { label: 'Amount', cell: (p) => `${p.amount} ${p.token}` }, { label: 'Network', cell: (p) => p.network },
       { label: 'Transaction', cell: (p) => <span className="mono">{p.txid}</span> }, { label: 'Confirmations', cell: (p) => p.confirmations }, { label: 'Status', cell: (p) => <Badge status={p.status === 'recorded' ? 'recorded' : p.status === 'confirmed' ? 'ok' : p.status === 'mismatch' ? 'failed' : 'new'} /> }]} />

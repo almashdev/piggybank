@@ -5,6 +5,7 @@ import { holderRecoveryCode } from '@/lib/auth/recovery';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { whenToronto } from '@/lib/dates';
+import { goesWith, staysWith, type MoreEmail } from '@/features/card/merge';
 import { hDo, type Holder } from './account';
 import { queueEmail } from './mail';
 
@@ -60,11 +61,12 @@ export const refuseMerge = async (h: Holder, id: string): Promise<string> => (aw
 /** An address that came with a joined account signs in no more. Both addresses are told. */
 export async function removeEmail(h: Holder, email: string, p: Proof): Promise<string> {
   await prove(h, p);
-  const r = await call<{ removed: string; main: string | null; hours: number }>('ch_email_remove', { p_sid: h.sid, p_email: email });
-  const what = `The address ${r.removed.replace(/^(.).*(@.*)$/, '$1***$2')} no longer signs in to your account. Every other device was signed out.`;
-  await queueEmail('cardholder_security_notice', r.removed, { what, gone: 'yes' });
-  if (r.main) await queueEmail('cardholder_security_notice', r.main, { what });
-  return `${r.removed} no longer signs in here. Every other device was signed out${r.hours ? `, and money actions wait ${r.hours} hours` : ''}.`;
+  const r = await call<MoreEmail & { hours: number }>('ch_email_remove', { p_sid: h.sid, p_email: email }), mask = (e: string) => e.replace(/^(.).*(@.*)$/, '$1***$2');
+  const gone = goesWith(r), what = `The address ${mask(r.email)} no longer signs in to your account.${gone ? ` Removed with it: ${gone}.` : ''} Every other device was signed out.`;
+  await queueEmail('cardholder_security_notice', r.email, { what, gone: 'yes' });
+  // only the address that stays hears what still signs in
+  if (r.left.email) await queueEmail('cardholder_security_notice', r.left.email, { what: `${what} You still sign in with ${staysWith({ ...r, left: { ...r.left, email: mask(r.left.email) } })}.` });
+  return `${r.email} no longer signs in here.${gone ? ` Removed with it: ${gone}.` : ''} You still sign in with ${staysWith(r)}. Every other device was signed out${r.hours ? `, and money actions wait ${r.hours} hours` : ''}.`;
 }
 
 export async function startEmailChange(h: Holder, email: string, p: Proof): Promise<string> {

@@ -7,7 +7,7 @@ import { useTheme } from '../../ui/theme';
 import { useNav } from '../../nav';
 import { acct } from '../../account-api';
 import { all, at, future, pinOk, type ProofNeed, type Security, type Sess } from '../../account';
-import type { MyMerge } from '../../merge';
+import { beforeRemove, type MoreEmail, type MyMerge } from '../../merge';
 import { Acts, useReadOnly } from '../../ui/readonly';
 import { CopyButton, Hint, Page, PinField, Safety, Section, useProof, useRun } from './parts';
 
@@ -26,16 +26,16 @@ function Merge({ m, need, reload }: { m: MyMerge; need: ProofNeed; reload: () =>
   const proof = useProof(need), run = useRun(), no = useRun(reload);
   const { c } = useTheme();
   const [typed, setTyped] = useState('');
-  const [code, setCode] = useState<string | null>(null);
+  const [code, setCode] = useState<string | null>(null), mine = m.mine || code !== null; // once the code is here this side is confirmed, also before a reload
   const refuse = <><Button title="No, it is not mine" kind="quiet" busy={no.busy} confirm={{ title: 'Not your account?', body: 'Nothing is joined, and our team looks into it.', yes: 'It is not mine' }} onPress={() => no.run(() => acct.settingsAct({ action: 'merge_no', id: m.id }))} />{no.note}</>;
   if (m.mine && m.theirs) return <Card><H2>Both accounts are confirmed</H2><P>{`Our team joins this account with ${m.other} now. You get an email when it is done. Until then you can still stop it.`}</P>{refuse}</Card>;
   return <Card><H2>{`Is ${m.other} your account too?`}</H2>
     <P>{`Our team was asked to join it with this one. ${m.stays ? 'This account stays, and the other one goes into it.' : 'This account goes into the other one, and then it no longer exists by itself.'} Cards, balance, points and history come together.`}</P>
     <P>{`After that, whoever signs in to ${m.other} can use the balance, cards and points of this account too.`}</P>
-    <Hint>{`${m.theirs ? `You confirmed ${m.other}. Type the code it showed you.` : m.mine ? `You confirmed this account. Now sign in to ${m.other}, open Security there and type the code. Lost it? Make a new one here.` : 'Confirm it here first. You get a code to type in the other account.'} You have until ${stop(at(m.until))}`}</Hint>
+    <Hint>{`${m.theirs ? `You confirmed ${m.other}. Type the code it showed you.` : mine ? `You confirmed this account. Now sign in to ${m.other}, open Security there and type the code. Lost it? Make a new one here.` : 'Confirm it here first. You get a code to type in the other account.'} You have until ${stop(at(m.until))}`}</Hint>
     {m.theirs ? <Field label="The 6-digit code from the other account" value={typed} onChangeText={setTyped} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={7} /> : null}
     {proof.field}
-    <Button title={m.theirs ? 'Confirm with the code' : m.mine ? 'Show me a new code' : 'Yes, both are mine'} busy={run.busy} disabled={!proof.ready || (m.theirs && typed.replace(/\D/g, '').length !== 6)} onPress={() => run.run(async () => {
+    <Button title={m.theirs ? 'Confirm with the code' : mine ? 'Show me a new code' : 'Yes, both are mine'} busy={run.busy} disabled={!proof.ready || (m.theirs && typed.replace(/\D/g, '').length !== 6)} onPress={() => run.run(async () => {
       const r = await acct.settingsAct({ action: 'merge', id: m.id, code: typed, ...proof.send }); proof.clear();
       if (r.ok) { if (r.data.code) setCode(r.data.code); else void reload(); }
       return r; })} />
@@ -45,12 +45,12 @@ function Merge({ m, need, reload }: { m: MyMerge; need: ProofNeed; reload: () =>
   </Card>;
 }
 /** The addresses that came with a joined account: each can be removed. */
-function MoreEmails({ emails, need, reload }: { emails: string[]; need: ProofNeed; reload: () => Promise<void> }) {
+function MoreEmails({ emails, need, reload }: { emails: MoreEmail[]; need: ProofNeed; reload: () => Promise<void> }) {
   const ro = useReadOnly(), proof = useProof(ro ? null : need), run = useRun(reload);
   return <Section title="Other addresses that sign you in">
     <Hint>They came with an account that was joined to this one. Whoever reads email at one of them can sign in here and use your balance, cards and points. Remove an address you no longer use.</Hint>
     {ro ? null : proof.field}
-    {emails.map((e) => <Card key={e}><H2>{e}</H2>{ro ? null : <Button title="Remove this address" kind="quiet" busy={run.busy} disabled={!proof.ready} confirm={{ title: 'Remove this address?', body: `Sign-in links for ${e} stop at once, every other device is signed out, and money actions wait a day. We write to both addresses.`, yes: 'Remove' }} onPress={() => run.run(() => acct.settingsAct({ action: 'email_remove', email: e, ...proof.send }).finally(proof.clear))} />}</Card>)}
+    {emails.map((e) => <Card key={e.email}><H2>{e.email}</H2><Hint>{`If you remove it: ${beforeRemove(e).replace(/^./, (x) => x.toLowerCase())}`}</Hint>{ro ? null : <Button title="Remove this address" kind="quiet" busy={run.busy} disabled={!proof.ready} confirm={{ title: 'Remove this address?', body: `${beforeRemove(e)} Sign-in links for ${e.email} stop at once, every other device is signed out, and money actions wait a day. We write to both addresses.`, yes: 'Remove' }} onPress={() => run.run(() => acct.settingsAct({ action: 'email_remove', email: e.email, ...proof.send }).finally(proof.clear))} />}</Card>)}
     {run.note}
   </Section>;
 }

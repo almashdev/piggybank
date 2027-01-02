@@ -5,7 +5,7 @@ import { KeepForm, forgetKept } from '@almash/kit/forms/keep';
 import { usePathname, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { fitsPill } from '@almash/kit/src/ui/fits-pill.ts';
-import { fieldProblem, isWrong } from './field-problem';
+import { fieldName, fieldProblem, isWrong } from './field-problem';
 import { say } from './toast';
 
 // the welcome prize game is fetched only when a prize was drawn
@@ -48,7 +48,7 @@ export function ActionForm({ action, children, submit, className = 'stack', smal
   return (
     <form ref={form} action={run} className={className} noValidate onInput={(e) => { (e.target as HTMLElement).removeAttribute('aria-invalid'); }} onSubmit={(e) => {
       const bad = [...e.currentTarget.querySelectorAll<HTMLInputElement>('input,textarea,select')].filter(isWrong);
-      if (bad.length) { e.preventDefault(); for (const i of bad) i.setAttribute('aria-invalid', 'true'); setMissing(bad.map((i) => `${i.labels?.[0]?.textContent?.trim() || i.getAttribute('aria-label') || i.name}: ${fieldProblem(i)}`)); bad[0]!.focus(); } else setMissing([]);
+      if (bad.length) { e.preventDefault(); for (const i of bad) i.setAttribute('aria-invalid', 'true'); setMissing(bad.map((i) => `${fieldName(i)}: ${fieldProblem(i)}`)); bad[0]!.focus(); } else setMissing([]);
     }}>
       {keep && <KeepForm name={keep} />}
       {children}

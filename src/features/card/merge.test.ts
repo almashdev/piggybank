@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { mergeRows, mergeStep, type MergeSide, type MergeView } from './merge.ts';
+import { beforeRemove, mergeRows, mergeStep, type MergeSide, type MergeView } from './merge.ts';
 
 const side = (x: Partial<MergeSide>): MergeSide => ({ id: 'a', name: 'A', joined: '2026-01-01', tier: 'Piglet', balance_cents: 0, points: 0, points_pending: 0, email: true, telegram: false, passkeys: 0, cards: 0, payments: 0, topups: 0, orders: 0, friends: 0, ...x });
 test('the preview adds both accounts up and loses nothing', () => {
@@ -20,4 +20,9 @@ test('the app keeps the same words and rules as the website', () => {
   const code = (f: string) => readFileSync(f, 'utf8').split('\n').filter((l) => !l.startsWith('//')).join('\n');
   assert.equal(code('apps/piggybank-native/src/merge.ts'), code('src/features/card/merge.ts'));
   assert.equal(code('apps/piggybank-native/src/address-help.ts'), code('src/features/card/address-help.ts'));
+});
+test('before an address is removed it says what goes and what stays', () => {
+  const e = { email: 'b@example.test', passkeys: 1, telegram: true, left: { email: 'a@example.test', passkeys: 2, telegram: false } };
+  assert.equal(beforeRemove(e), 'This also removes 1 passkey and your Telegram account. After that you sign in with links to a@example.test and 2 passkeys.');
+  assert.equal(beforeRemove({ ...e, passkeys: 0, telegram: false, left: { email: 'a@example.test', passkeys: 1, telegram: true } }), 'After that you sign in with links to a@example.test, your Telegram account and 1 passkey.');
 });

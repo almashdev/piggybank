@@ -2,7 +2,7 @@ import { Do } from '@/features/portal/ui';
 import { day, longDay, money } from '@/features/growth/fields';
 import { read } from '@/lib/server/session';
 import { statementNo } from '@/features/books/paper';
-import { ACCOUNTS } from './words';
+import { ACCOUNTS, secondAdminRule } from './words';
 
 // What the referral partners earned up to a day, paid in one list (0148). The system sends no money: an Admin makes each transfer and notes it here.
 interface Row { id: string; no: number; partner: string; email: boolean; token: string; n: number; cents: number; paid_on: string | null; ref: string | null }
@@ -15,7 +15,7 @@ export async function Payouts({ until }: { until?: string }) {
     <section className="panel"><h2>Owed up to {longDay(d.until)}</h2>
       <form className="inline" method="get"><input type="hidden" name="view" value="payouts" /><label className="fl"><span>Everything earned up to</span><input className="input" name="until" type="date" defaultValue={d.until} max={d.today} required /></label><button className="btn btn--sm" type="submit">Show</button></form>
       {!d.owed.length ? <p className="empty">Nothing is owed up to this day.</p> : <><ul className="inv-lines">{d.owed.map((o) => <li key={o.partner + o.token}><b>{o.partner}</b>: {money(o.cents, o.token)} for {orders(o.n)}</li>)}</ul>
-        <Do tier="admin" name="payout_run_make" path={path} set={{ until: d.until }} submit="Make the list" done="Made. Pay each one, then note its transfer." confirm={`One statement for each partner and coin. Above $${Number(d.limit_usd)} a second Admin approves the list first. No money is sent by itself.`} /></>}</section>
+        <Do tier="admin" name="payout_run_make" path={path} set={{ until: d.until }} submit="Make the list" done="Made. Pay each one, then note its transfer." confirm={`One statement for each partner and coin. No money is sent by itself. ${secondAdminRule(d.limit_usd)}`} /></>}</section>
     <h2>Payout lists</h2>{!d.runs.length && <p className="empty">No list yet.</p>}
     {d.runs.map((r) => { const [word, badge] = STATE[r.status] ?? [r.status, 'off']; return (<section className="panel" key={r.id}><h2>Up to {longDay(day(r.up_to))} <span className={`badge badge--${badge}`}>{word}</span></h2>
       <ul className="facts-line"><li>Made by {r.by ?? 'a former member'} on {longDay(day(r.created_at))}</li>{r.approver && <li>Approved by {r.approver}</li>}</ul>

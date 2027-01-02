@@ -190,8 +190,14 @@ create function app._sent_invoice_paid(p_id uuid) returns bigint language sql st
 -- an amount in US dollars for the limit of one Admin; null when today has no rate, and then a second Admin looks
 create function app._usd_today(p_cents bigint, p_cur text) returns bigint language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
   select case when app._fx_base(p_cur) = 'USD' then p_cents else round(p_cents * app._fx_rate(p_cur, app._today()) / app._fx_rate('USD', app._today()))::bigint end $$;
-create function app._over_one_admin(p_staff uuid, p_usd bigint) returns boolean language sql security definer set search_path = pg_catalog, public, pg_temp as $$
-  select p_usd is null or p_usd + app._two_person_sum(p_staff, null) > app._setting_num('card_two_person_usd', 250) * 100 $$;
+-- why a second Admin has to approve it, in words; null when one Admin is enough
+create function app._second_admin(p_staff uuid, p_usd bigint, p_cur text) returns text language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare v_lim bigint := app._setting_num('card_two_person_usd', 250) * 100;
+begin
+  return case when p_usd is null then 'there is no rate between ' || coalesce(p_cur, 'one of its currencies') || ' and US dollars today' when p_usd > v_lim then 'it is above ' || app._usd(v_lim)
+    when p_usd + app._two_person_sum(p_staff, null) > v_lim then 'with what the same Admin did alone in the last 24 hours it is above ' || app._usd(v_lim) end;
+end $$;
+create function app._second_admin_say(p_why text) returns text language sql immutable set search_path = pg_catalog, public, pg_temp as $$ select 'Waiting for a second Admin: ' || p_why || '. Nothing changes until they approve it.' $$;
 
 insert into pb.hand_payment (kind, bill_id, cents, currency, account, paid_on, journal_key, created_at) select 'bill', id, total_cents, currency, paid_from, paid_on, 'billpaid:' || id, coalesce(decided_at, created_at) from pb.bill where status = 'approved' and paid_on is not null;
 insert into pb.hand_payment (kind, commission_id, cents, currency, account, paid_on, ref, journal_key, by_staff, created_at)
@@ -298,7 +304,7 @@ begin
       due_on = v_due, note = nullif(btrim(p ->> 'note'), ''), pay_note = nullif(btrim(p ->> 'pay_note'), ''), token = upper(v_route[1]), network = lower(v_route[2])
    where id = v_id and status = 'draft';
   if not found then raise exception 'That invoice was sent already. Cancel it and make a new one.' using errcode = '22023'; end if;
-  perform app._bump('books'); return jsonb_build_object('id', v_id, 'say', 'Saved as a draft. Look at the PDF, then send it.');
+  perform app._bump('books'); return jsonb_build_object('id', v_id, 'say', case when v_route is null and nullif(btrim(p ->> 'pay_note'), '') is null then 'Saved as a draft. Before you send it, say how to pay.' else 'Saved as a draft. Look at the PDF, then send it.' end);
 exception when check_violation or not_null_violation then raise exception 'Check the name, the email address, the currency code and the length of the notes.' using errcode = '22023';
 end $$;
 create function app._sent_invoice_mail(p_id uuid) returns void language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
@@ -315,6 +321,7 @@ begin
   if s.id is null then raise exception 'That invoice was not found.' using errcode = 'P0002'; end if;
   if s.status <> 'draft' then raise exception 'That invoice was sent already.' using errcode = '22023'; end if;
   if s.due_on < app._today() then raise exception 'The due date is over. Change it first.' using errcode = '22023'; end if;
+  if s.token is null and s.pay_note is null then raise exception 'It does not say how to pay. Change the draft: choose a coin, or write how to pay.' using errcode = '22023'; end if;
   if not app.email_may_send(s.buyer_email::text, 'transactional') then raise exception 'Email to this address does not arrive. Check the spelling, or ask for another one.' using errcode = '22023'; end if;
   if s.token is not null then
     select address into v_addr from pb.pay_address where token = s.token and network = s.network;
@@ -461,7 +468,7 @@ begin
   return v;
 end $$;
 create function app._payout_run_make(p_staff uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
-declare v_until date := app._payout_day(p, 'until'); v_id uuid; v_usd bigint; v_n int; v_sum text; r jsonb;
+declare v_until date := app._payout_day(p, 'until'); v_id uuid; v_why text; v_usd bigint; v_n int; v_sum text; r jsonb;
 begin
   perform pg_advisory_xact_lock(hashtext('payout_run')); -- pressed twice: the second press finds nothing left
   select case when bool_or(app._usd_today(cents, token) is null) then null else sum(app._usd_today(cents, token)) end, count(*), (select string_agg(to_char(c / 100.0, 'FM999,999,990.00') || ' ' || t, ', ' order by t) from (select token t, sum(cents) c from app._payout_owed(v_until) group by 1) q) into v_usd, v_n, v_sum from app._payout_owed(v_until);
@@ -471,8 +478,9 @@ begin
   update pb.referral_commission c set statement_id = s.id from pb.payout_statement s where s.run_id = v_id and s.partner_id = c.partner_id and s.token = c.token and c.status = 'owed' and c.statement_id is null and app._tor(c.created_at) <= v_until;
   -- its own amount is out of the sum while it is weighed
   update pb.payout_run set usd_cents = null where id = v_id;
-  if app._over_one_admin(p_staff, v_usd) then
-    r := app._approval(p_staff, 'payout_run', jsonb_build_object('id', v_id), 'Partner payouts up to ' || to_char(v_until, 'FMMonth FMDD, YYYY') || ': ' || v_sum || ' to ' || v_n || case when v_n = 1 then ' partner' else ' partners' end);
+  v_why := app._second_admin(p_staff, v_usd, null);
+  if v_why is not null then
+    r := app._approval(p_staff, 'payout_run', jsonb_build_object('id', v_id), 'Partner payouts up to ' || to_char(v_until, 'FMMonth FMDD, YYYY') || ': ' || v_sum || ' to ' || v_n || case when v_n = 1 then ' partner' else ' partners' end) || jsonb_build_object('say', app._second_admin_say(v_why));
     update pb.payout_run set status = 'waiting', usd_cents = v_usd, approval_id = (r ->> 'approval')::uuid where id = v_id;
   else update pb.payout_run set usd_cents = v_usd where id = v_id; r := jsonb_build_object('ok', true, 'say', 'The list is ready. Send each payout yourself, then mark it as paid.'); end if;
   perform app._bump('books'); return r || jsonb_build_object('id', v_id);
@@ -512,9 +520,11 @@ begin
   perform app._bump('books'); return jsonb_build_object('ok', true, 'payment', v_id);
 end $$;
 -- one commission by itself stays possible below the limit; on a list it is paid with the list
+select pg_temp.patch_fn('app._referral_commission_paid(uuid,jsonb)'::regprocedure, $o$begin$o$, $n$declare v_why text;
+begin$n$);
 select pg_temp.patch_fn('app._referral_commission_paid(uuid,jsonb)'::regprocedure, $o$  update pb.referral_commission set status = 'paid'$o$, $n$  if exists (select 1 from pb.referral_commission where id = (p ->> 'id')::bigint and status = 'owed' and statement_id is not null) then raise exception 'It is on a payout list. Mark it as paid there.' using errcode = '22023'; end if;
-  if (select app._over_one_admin(p_staff, app._usd_today(round(amount * 100)::bigint, token)) from pb.referral_commission where id = (p ->> 'id')::bigint and status = 'owed') then
-    raise exception 'This is above what one Admin may pay out in a day. Make a payout list under Payouts: a second Admin approves it.' using errcode = '42501'; end if;
+  v_why := (select app._second_admin(p_staff, app._usd_today(round(amount * 100)::bigint, token), token) from pb.referral_commission where id = (p ->> 'id')::bigint and status = 'owed');
+  if v_why is not null then raise exception 'One Admin cannot pay this alone: %. Make a payout list under Payouts: a second Admin approves it.', v_why using errcode = '42501'; end if;
   update pb.referral_commission set status = 'paid'$n$);
 create function app._payout_statement(p_staff uuid, p jsonb) returns jsonb language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
   select jsonb_build_object('no', s.no, 'partner', t.name, 'code', t.code, 'token', s.token, 'up_to', r.up_to, 'paid_on', s.paid_on, 'ref', s.paid_ref, 'seller', coalesce(nullif(app._setting_text('legal_entity'), ''), 'PiggyBank'), 'seller_address', nullif(app._setting_text('postal_address'), ''),
@@ -601,14 +611,15 @@ begin
   perform app._bump('books'); return v_rev;
 end $$;
 create function app._payment_fix(p_staff uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
-declare f record; v_usd bigint; r jsonb; q jsonb := jsonb_build_object('id', p ->> 'id', 'what', p ->> 'what', 'reason', btrim(p ->> 'reason'), 'paid_on', p ->> 'paid_on', 'paid_from', p ->> 'paid_from', 'ref', p ->> 'ref', 'amount', p ->> 'amount', 'invoice', p ->> 'invoice');
+declare f record; v_usd bigint; v_why text; r jsonb; q jsonb := jsonb_build_object('id', p ->> 'id', 'what', p ->> 'what', 'reason', btrim(p ->> 'reason'), 'paid_on', p ->> 'paid_on', 'paid_from', p ->> 'paid_from', 'ref', p ->> 'ref', 'amount', p ->> 'amount', 'invoice', p ->> 'invoice');
 begin
   select * into f from app._payment_fix_plan(q);
   if exists (select 1 from pb.card_approval where kind = 'payment_fix' and decided_at is null and payload ->> 'id' = p ->> 'id') then raise exception 'A correction of this payment waits for a second Admin.' using errcode = '22023'; end if;
   v_usd := app._usd_today(greatest((f.h).cents, (f.n).cents), (f.h).currency);
-  if app._over_one_admin(p_staff, v_usd) then
+  v_why := app._second_admin(p_staff, v_usd, (f.h).currency);
+  if v_why is not null then
     r := app._approval(p_staff, 'payment_fix', q || jsonb_build_object('diff', jsonb_build_array(jsonb_build_object('label', 'Payment', 'old', app._payment_line(f.h), 'new', case when f.v_undo then 'Did not happen' else app._payment_line(f.n) end))), 'Payment corrected, ' || app._payment_what(f.h) || ': ' || btrim(p ->> 'reason'));
-    perform app._bump('books'); return r || jsonb_build_object('say', 'Waiting for a second Admin.');
+    perform app._bump('books'); return r || jsonb_build_object('say', app._second_admin_say(v_why));
   end if;
   perform app._payment_fix_apply(p_staff, q, null, v_usd);
   return jsonb_build_object('ok', true, 'say', case when f.v_undo then 'Taken off. The books have a reversing entry.' else 'Corrected. The books have a reversing entry and a new one.' end);

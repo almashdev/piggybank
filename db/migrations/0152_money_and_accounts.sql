@@ -181,16 +181,17 @@ begin
 end $$;
 create function app._payment_take(p_staff uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_p jsonb := jsonb_build_object('amount', p ->> 'amount', 'paid_on', p ->> 'paid_on', 'paid_from', p ->> 'paid_from', 'ref', btrim(p ->> 'ref'), 'reason', p ->> 'reason',
-    'parts', coalesce(p -> 'parts', jsonb_build_array(jsonb_build_object('target', p ->> 'target')))); q jsonb := app._payment_take_plan(v_p); v_usd bigint; r jsonb;
+    'parts', coalesce(p -> 'parts', jsonb_build_array(jsonb_build_object('target', p ->> 'target')))); q jsonb := app._payment_take_plan(v_p); v_usd bigint; v_why text; r jsonb;
 begin
   if exists (select 1 from pb.card_approval where kind = 'payment_take' and decided_at is null and lower(payload ->> 'ref') = lower(q ->> 'ref') and payload ->> 'paid_from' = q ->> 'account') then raise exception 'That payment waits for a second Admin.' using errcode = '22023'; end if;
   v_usd := app._usd_today((q ->> 'total')::bigint, q ->> 'currency');
-  if app._over_one_admin(p_staff, v_usd) then
+  v_why := app._second_admin(p_staff, v_usd, q ->> 'currency');
+  if v_why is not null then
     -- what was agreed is what is saved: the amounts are fixed now
-    v_p := v_p || jsonb_build_object('paid_on', q -> 'on', 'parts', (select jsonb_agg(jsonb_build_object('target', e -> 'target', 'amount', to_char((e ->> 'cents')::bigint / 100.0, 'FM999999999990.00')) order by o) from jsonb_array_elements(q -> 'parts') with ordinality z(e, o)),
+    v_p := v_p || jsonb_build_object('paid_on', q -> 'on', 'say', app._money_say((q ->> 'total')::bigint, q ->> 'currency'), 'why', v_why, 'parts', (select jsonb_agg(jsonb_build_object('target', e -> 'target', 'amount', to_char((e ->> 'cents')::bigint / 100.0, 'FM999999999990.00')) order by o) from jsonb_array_elements(q -> 'parts') with ordinality z(e, o)),
       'diff', (select jsonb_agg(jsonb_build_object('label', e ->> 'name', 'old', app._money_say((e ->> 'due')::bigint, q ->> 'currency') || ' due', 'new', case when e -> 'due' = e -> 'cents' then 'paid' else app._money_say((e ->> 'due')::bigint - (e ->> 'cents')::bigint, q ->> 'currency') || ' due' end) order by o) from jsonb_array_elements(q -> 'parts') with ordinality z(e, o)));
     r := app._approval(p_staff, 'payment_take', v_p, 'Payment recorded by hand, ' || app._money_say((q ->> 'total')::bigint, q ->> 'currency') || ', reference ' || left(q ->> 'ref', 60) || ', for ' || left((select string_agg(e ->> 'name', '; ') from jsonb_array_elements(q -> 'parts') e), 120) || coalesce(': ' || (q ->> 'reason'), ''));
-    perform app._bump('books'); return r || jsonb_build_object('say', 'Waiting for a second Admin.');
+    perform app._bump('books'); return r || jsonb_build_object('say', app._second_admin_say(v_why));
   end if;
   return app._payment_take_apply(p_staff, v_p, null, v_usd);
 end $$;
@@ -263,25 +264,35 @@ begin
   perform app._bump('books'); return v_rev;
 end $$;
 create or replace function app._payment_fix(p_staff uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
-declare f record; v_usd bigint; r jsonb; q jsonb := jsonb_build_object('id', p ->> 'id', 'what', p ->> 'what', 'reason', btrim(p ->> 'reason'), 'paid_on', p ->> 'paid_on', 'paid_from', p ->> 'paid_from', 'ref', p ->> 'ref', 'amount', p ->> 'amount', 'invoice', p ->> 'invoice', 'target', p ->> 'target', 'parts', p -> 'parts');
+declare f record; v_usd bigint; v_why text; r jsonb; q jsonb := jsonb_build_object('id', p ->> 'id', 'what', p ->> 'what', 'reason', btrim(p ->> 'reason'), 'paid_on', p ->> 'paid_on', 'paid_from', p ->> 'paid_from', 'ref', p ->> 'ref', 'amount', p ->> 'amount', 'invoice', p ->> 'invoice', 'target', p ->> 'target', 'parts', p -> 'parts');
 begin
   select * into f from app._payment_fix_plan(q);
   if exists (select 1 from pb.card_approval where kind = 'payment_fix' and decided_at is null and payload ->> 'id' = p ->> 'id') then raise exception 'A correction of this payment waits for a second Admin.' using errcode = '22023'; end if;
   v_usd := app._usd_today(greatest((f.h).cents, (f.n).cents), (f.h).currency);
-  if app._over_one_admin(p_staff, v_usd) then
+  v_why := app._second_admin(p_staff, v_usd, (f.h).currency);
+  if v_why is not null then
     r := app._approval(p_staff, 'payment_fix', q || jsonb_build_object('diff', jsonb_build_array(jsonb_build_object('label', 'Payment', 'old', app._payment_line(f.h), 'new', case when f.v_undo then 'Did not happen'
         when f.parts is not null then app._money_say((f.n).cents, (f.h).currency) || ' on ' || to_char((f.n).paid_on, 'FMMonth FMDD, YYYY') || ', ' || case (f.n).account when '1010' then 'bank account' else 'crypto wallet' end || ', ' || coalesce((f.n).ref, '') || ': ' || (select string_agg(app._money_say((e ->> 'cents')::bigint, e ->> 'currency') || ' to ' || (e ->> 'name'), '; ' order by o) from jsonb_array_elements(f.parts) with ordinality z(e, o))
         else app._payment_line(f.n) end))), 'Payment corrected, ' || app._payment_what(f.h) || ': ' || btrim(p ->> 'reason'));
-    perform app._bump('books'); return r || jsonb_build_object('say', 'Waiting for a second Admin.');
+    perform app._bump('books'); return r || jsonb_build_object('say', app._second_admin_say(v_why));
   end if;
   perform app._payment_fix_apply(p_staff, q, null, v_usd);
   return jsonb_build_object('ok', true, 'say', case when f.v_undo then 'Taken off. The books have a reversing entry.' when jsonb_array_length(f.parts) > 1 then 'Split. The books have a reversing entry and a new one for each part.' else 'Corrected. The books have a reversing entry and a new one.' end);
 end $$;
-select pg_temp.patch_fn('app._hand_payments(uuid,jsonb)'::regprocedure, $o$    'rows', coalesce($o$, $n$    -- what a payment can be for today; a row names what it is on itself
-    'targets', coalesce((select jsonb_agg(jsonb_build_object('target', x.t, 'name', x.name, 'currency', x.cur, 'due_cents', x.due) order by x.at desc) from (
+-- money that is typed in and waits for a second Admin: what it is for, and how much of it for one invoice or order
+create function app._pay_waiting(p_target text) returns jsonb language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
+  select case when count(*) > 0 then jsonb_build_object('cents', sum(round((e ->> 'amount')::numeric * 100))::bigint, 'approval', (array_agg(a.id order by a.created_at desc))[1]) end
+    from pb.card_approval a cross join jsonb_array_elements(a.payload -> 'parts') e where a.kind = 'payment_take' and a.decided_at is null and e ->> 'target' = p_target $$;
+select pg_temp.patch_fn('app._sent_invoices(uuid,jsonb)'::regprocedure, $o$'incoming', exists$o$, $n$'waiting', app._pay_waiting('invoice:' || i.id), 'incoming', exists$n$);
+select pg_temp.patch_fn('app._sent_invoice_void(uuid,jsonb)'::regprocedure, $o$  if exists (select 1 from pb.payment where$o$, $n$  if app._pay_waiting('invoice:' || s.id) is not null then raise exception 'A payment for it waits for a second Admin. That is decided first, under Approvals.' using errcode = '22023'; end if;
+  if exists (select 1 from pb.payment where$n$);
+select pg_temp.patch_fn('app._hand_payments(uuid,jsonb)'::regprocedure, $o$    'rows', coalesce($o$, $n$    'open', coalesce((select jsonb_agg(jsonb_build_object('approval', a.id, 'parts', (select jsonb_agg(d ->> 'label' order by o) from jsonb_array_elements(a.payload -> 'diff') with ordinality z(d, o)), 'say', a.payload ->> 'say', 'ref', a.payload ->> 'ref', 'paid_on', a.payload ->> 'paid_on', 'account', a.payload ->> 'paid_from', 'reason', a.payload ->> 'reason', 'why', a.payload ->> 'why',
+        'by', (select name from pb.staff where id = a.requested_by), 'at', a.created_at) order by a.created_at desc) from pb.card_approval a where a.kind = 'payment_take' and a.decided_at is null), '[]'),
+    -- what a payment can be for today; a row names what it is on itself
+    'targets', coalesce((select jsonb_agg(jsonb_build_object('target', x.t, 'name', x.name, 'currency', x.cur, 'due_cents', x.due - coalesce((app._pay_waiting(x.t) ->> 'cents')::bigint, 0)) order by x.at desc) from (
         select 'invoice:' || i.id t, i.number || ' ' || i.buyer_name name, i.currency cur, i.total_cents - app._hand_paid('invoice', i.id) due, i.issued_at at from pb.sent_invoice i where i.status = 'open'
         union all select 'licence:' || l.id, l.number || ' ' || b.name, l.token, round(l.amount * 100)::bigint - app._hand_paid('licence', l.id), l.issued_at from pb.licence_invoice l join pb.business b on b.id = l.business_id where l.status = 'open'
-        union all select 'order:' || q.id, app._order_name(q), q.token, round(q.amount * 100)::bigint - app._hand_paid('order', q.id), q.quoted_at from pb.concierge_request q where (q.status = 'quoted' or q.status = 'expired' and q.quoted_at > now() - interval '60 days') and q.amount > 0 and not exists (select 1 from pb.invoice v where v.request_id = q.id and v.refunded_at is not null)) x), '[]'),
+        union all select 'order:' || q.id, app._order_name(q), q.token, round(q.amount * 100)::bigint - app._hand_paid('order', q.id), q.quoted_at from pb.concierge_request q where (q.status = 'quoted' or q.status = 'expired' and q.quoted_at > now() - interval '60 days') and q.amount > 0 and not exists (select 1 from pb.invoice v where v.request_id = q.id and v.refunded_at is not null)) x where x.due > coalesce((app._pay_waiting(x.t) ->> 'cents')::bigint, 0)), '[]'),
     'rows', coalesce($n$);
 select pg_temp.patch_fn('app._hand_payments(uuid,jsonb)'::regprocedure, $o$'invoice_id', h.invoice_id,$o$, $n$'invoice_id', h.invoice_id, 'target', h.kind || ':' || coalesce(h.invoice_id, h.licence_id, h.request_id), 'reason', h.reason, 'part', h.group_id is not null,$n$);
 
@@ -319,19 +330,20 @@ select pg_temp.patch_fn('app.biz_invoices(uuid)'::regprocedure, $o$where i.busin
 select pg_temp.patch_fn('app._money_admin(uuid,jsonb)'::regprocedure, $o$(select * from pb.invoice order by issued_at desc limit 300) i$o$, $n$(select * from pb.invoice x where not app._order_unpaid(x.request_id) order by issued_at desc limit 300) i$n$);
 select pg_temp.patch_fn('app._dash_wins(timestamptz)'::regprocedure, $o$from pb.invoice i where i.cardholder_id = h.id$o$, $n$from pb.invoice i where i.cardholder_id = h.id and not app._order_unpaid(i.request_id)$n$);
 select pg_temp.patch_fn('app.api_read(text,text,text,timestamptz)'::regprocedure, $o$from pb.invoice i where i.request_id = r.id$o$, $n$from pb.invoice i where i.request_id = r.id and not app._order_unpaid(r.id)$n$);
-select pg_temp.patch_fn('app._concierge_admin(uuid,jsonb)'::regprocedure, $o$'paid_from', r.paid_from, 'refund_waiting'$o$, $n$'paid_from', r.paid_from, 'due_cents', case when r.status in ('quoted', 'expired') and r.amount > 0 and not exists (select 1 from pb.invoice i where i.request_id = r.id and i.refunded_at is not null) then round(r.amount * 100) - app._hand_paid('order', r.id) end, 'refund_waiting'$n$);
+select pg_temp.patch_fn('app._concierge_admin(uuid,jsonb)'::regprocedure, $o$'paid_from', r.paid_from, 'refund_waiting'$o$, $n$'paid_from', r.paid_from, 'due_cents', case when r.status in ('quoted', 'expired') and r.amount > 0 and not exists (select 1 from pb.invoice i where i.request_id = r.id and i.refunded_at is not null) then round(r.amount * 100) - app._hand_paid('order', r.id) end, 'pay_waiting', app._pay_waiting('order:' || r.id), 'refund_waiting'$n$);
 select pg_temp.patch_fn('app._concierge_admin(uuid,jsonb)'::regprocedure, $o$'status', p.status, 'fiat_value'$o$, $n$'status', case when p.status in ('mismatch', 'unmatched') and exists (select 1 from pb.hand_payment h where lower(h.ref) = lower(p.txid) and app._pay_live(h)) then 'recorded' else p.status end, 'fiat_value'$n$);
-select pg_temp.patch_fn('app._licensees(uuid,jsonb)'::regprocedure, $o$'paid_at', i.paid_at, 'txid', i.txid$o$, $n$'paid_at', i.paid_at, 'part_cents', case when i.status = 'open' then app._hand_paid('licence', i.id) else 0 end, 'by_hand', i.status = 'paid' and i.txid is null, 'txid', i.txid$n$);
+select pg_temp.patch_fn('app._licensees(uuid,jsonb)'::regprocedure, $o$'paid_at', i.paid_at, 'txid', i.txid$o$, $n$'paid_at', i.paid_at, 'pay_waiting', case when i.status = 'open' then app._pay_waiting('licence:' || i.id) end, 'part_cents', case when i.status = 'open' then app._hand_paid('licence', i.id) else 0 end, 'by_hand', i.status = 'paid' and i.txid is null, 'txid', i.txid$n$);
 select pg_temp.patch_fn('app.biz_licence(uuid)'::regprocedure, $o$'address', case when i.status = 'open' then i.address end,$o$, $n$'part_cents', case when i.status = 'open' then app._hand_paid('licence', i.id) else 0 end, 'address', case when i.status = 'open' and app._hand_paid('licence', i.id) = 0 then i.address end,$n$);
 -- what an email says is what is due, or what was paid
 select pg_temp.patch_fn('app._licence_mail(uuid,text)'::regprocedure, $o$'amount', i.pay_amount || ' ' || i.token$o$, $n$'amount', case when i.status = 'paid' and i.txid is null then i.amount::text when i.status = 'open' and app._hand_paid('licence', i.id) > 0 then (i.amount - app._hand_paid('licence', i.id) / 100.0)::numeric(20, 2)::text else i.pay_amount::text end || ' ' || i.token$n$);
-select pg_temp.patch_fn('app._licence_invoice_void(uuid,jsonb)'::regprocedure, $o$  update pb.licence_invoice set status = 'void'$o$, $n$  if app._hand_paid('licence', (p ->> 'id')::uuid) > 0 then raise exception 'Part of it is paid. Move or take back that payment first, under Payments.' using errcode = '22023'; end if;
+select pg_temp.patch_fn('app._licence_invoice_void(uuid,jsonb)'::regprocedure, $o$  update pb.licence_invoice set status = 'void'$o$, $n$  if app._pay_waiting('licence:' || (p ->> 'id')) is not null then raise exception 'A payment for it waits for a second Admin. That is decided first, under Approvals.' using errcode = '22023'; end if;
+  if app._hand_paid('licence', (p ->> 'id')::uuid) > 0 then raise exception 'Part of it is paid. Move or take back that payment first, under Payments.' using errcode = '22023'; end if;
   update pb.licence_invoice set status = 'void'$n$);
 -- a commission is paid out only while its order is paid
 select pg_temp.patch_fn('app._payout_owed(date)'::regprocedure, $o$c.statement_id is null and$o$, $n$c.statement_id is null and not app._order_unpaid(c.request_id) and$n$);
 select pg_temp.patch_fn('app._payout_run_make(uuid,jsonb)'::regprocedure, $o$c.status = 'owed' and c.statement_id is null and$o$, $n$c.status = 'owed' and c.statement_id is null and not app._order_unpaid(c.request_id) and$n$);
-select pg_temp.patch_fn('app._referral_commission_paid(uuid,jsonb)'::regprocedure, $o$  if (select app._over_one_admin($o$, $n$  if exists (select 1 from pb.referral_commission where id = (p ->> 'id')::bigint and app._order_unpaid(request_id)) then raise exception 'Its order is not paid any more.' using errcode = '22023'; end if;
-  if (select app._over_one_admin($n$);
+select pg_temp.patch_fn('app._referral_commission_paid(uuid,jsonb)'::regprocedure, $o$  v_why := (select app._second_admin($o$, $n$  if exists (select 1 from pb.referral_commission where id = (p ->> 'id')::bigint and app._order_unpaid(request_id)) then raise exception 'Its order is not paid any more.' using errcode = '22023'; end if;
+  v_why := (select app._second_admin($n$);
 select pg_temp.patch_fn('app._close_blocks(uuid)'::regprocedure, $o$q.cardholder_id = p_id and q.status = 'quoted') then 'a concierge payment on its way' end,$o$, $n$q.cardholder_id = p_id and q.status = 'quoted') then 'a concierge payment on its way' end,
     case when exists (select 1 from pb.concierge_request where cardholder_id = p_id and status = 'quoted' and paid_from = 'hand') then 'a concierge order that is part paid' end,$n$);
 select pg_temp.patch_fn('app._delete_blockers(uuid)'::regprocedure, $o$    union all select 9, 'Our team still$o$, $n$    union all select 7, 'A concierge order is part paid.' where exists (select 1 from pb.concierge_request where cardholder_id = p_holder and status = 'quoted' and paid_from = 'hand')
@@ -374,7 +386,9 @@ comment on column pb.cardholder.merged_into is 'This account was joined to that 
 -- a posting address is sealed for the account it was typed in, so the card keeps that account's number when it moves
 alter table pb.card_shipment add column sealed_for uuid; -- locks-ok: a new empty column
 -- the addresses of joined accounts: each still signs in, to the account that stayed
-create table pb.cardholder_email (email citext primary key check (length(email) <= 254), cardholder_id uuid not null references pb.cardholder (id) on delete cascade, added_at timestamptz not null default now());
+-- what came with an address is known, so it can go with it: the account it was (from_id), and that account's Telegram and passkeys
+create table pb.cardholder_email (email citext primary key check (length(email) <= 254), cardholder_id uuid not null references pb.cardholder (id) on delete cascade, added_at timestamptz not null default now(), from_id uuid not null, telegram_user_id bigint);
+alter table pb.passkey add column from_id uuid; -- locks-ok: a new empty column
 create index cardholder_email_holder on pb.cardholder_email (cardholder_id);
 create table pb.account_merge (
   id uuid primary key default gen_random_uuid(), keep_id uuid not null references pb.cardholder (id) on delete cascade, drop_id uuid not null references pb.cardholder (id) on delete cascade check (drop_id <> keep_id),
@@ -528,23 +542,36 @@ begin
   perform app._bump('support', 'cards', 'holder:' || m.keep_id, 'holder:' || m.drop_id);
   return jsonb_build_object('ok', true, 'say', 'Stopped. Nothing changed and our team is told.');
 end $$;
--- an address that came with a joined account signs in no more: with the same proof as a change of the main address. Its links stop, every other sign-in ends, money actions wait
+-- what goes with one of these addresses, and what signs in after that
+create function app._email_ways(c pb.cardholder, e pb.cardholder_email) returns jsonb language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
+  select jsonb_build_object('email', e.email, 'passkeys', count(*) filter (where k.from_id = e.from_id), 'telegram', coalesce(c.telegram_user_id = e.telegram_user_id, false),
+    'left', jsonb_build_object('email', c.email, 'passkeys', count(*) filter (where k.from_id is distinct from e.from_id), 'telegram', c.telegram_user_id is not null and c.telegram_user_id is distinct from e.telegram_user_id))
+    from pb.passkey k where k.cardholder_id = c.id $$;
+-- an address that came with a joined account signs in no more, and neither do the passkeys and the Telegram of that account: with the same proof as a change of the main address. Its links stop, every other sign-in ends, money actions wait
 create function app.ch_email_remove(p_sid uuid, p_email text) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
-declare c pb.cardholder := app._ch_need(p_sid); v_email citext; v_h int := app._setting_num('account_change_hold_hours', 24)::int;
+declare c pb.cardholder := app._ch_need(p_sid); e pb.cardholder_email; w jsonb; v_h int := app._setting_num('account_change_hold_hours', 24)::int;
 begin
   if not app._rate('chemailx:' || c.id, 10, interval '1 hour') then raise exception 'Too many tries. Wait an hour.' using errcode = '22023'; end if;
-  select e.email into v_email from pb.cardholder_email e where e.cardholder_id = c.id and e.email = btrim(p_email)::citext for update;
-  if v_email is null then raise exception 'That address does not sign in to this account any more.' using errcode = '22023'; end if;
+  select * into c from pb.cardholder where id = c.id for update;
+  select * into e from pb.cardholder_email x where x.cardholder_id = c.id and x.email = btrim(p_email)::citext for update;
+  if e.email is null then raise exception 'That address does not sign in to this account any more.' using errcode = '22023'; end if;
   perform app._need_proof(p_sid, c);
-  delete from pb.cardholder_email where email = v_email and cardholder_id = c.id;
-  delete from pb.cardholder_login where cardholder_id = c.id and email = v_email and used_at is null;
+  w := app._email_ways(c, e);
+  if w #>> '{left,email}' is null and not (w #>> '{left,telegram}')::boolean and w #>> '{left,passkeys}' = '0' then raise exception 'Nothing else signs you in. Add another way first.' using errcode = '22023'; end if;
+  delete from pb.cardholder_email where email = e.email and cardholder_id = c.id;
+  delete from pb.cardholder_login where cardholder_id = c.id and email = e.email and used_at is null;
+  delete from pb.passkey where cardholder_id = c.id and from_id = e.from_id;
+  if (w ->> 'telegram')::boolean then
+    delete from pb.cardholder_tg_token where cardholder_id = c.id and used_at is null; delete from pb.tg_web_login where cardholder_id = c.id and used_at is null;
+    update pb.cardholder set telegram_user_id = null, telegram_username = null where id = c.id;
+  end if;
   update pb.cardholder_session set revoked_at = now() where cardholder_id = c.id and revoked_at is null and id <> p_sid;
   update pb.cardholder set money_out_hold_until = greatest(coalesce(money_out_hold_until, now()), now() + make_interval(hours => v_h)) where id = c.id;
-  perform app._audit_write('cardholder_email_removed', 'cardholder', c.id::text, '{}');
+  perform app._audit_write('cardholder_email_removed', 'cardholder', c.id::text, jsonb_build_object('passkeys', w -> 'passkeys', 'telegram', w -> 'telegram'));
   perform app._bump('support', 'holder:' || c.id);
-  return jsonb_build_object('ok', true, 'removed', v_email, 'main', c.email, 'hours', v_h);
+  return w || jsonb_build_object('ok', true, 'hours', v_h);
 end $$;
-select pg_temp.patch_fn('app._op_security(pb.cardholder,jsonb)'::regprocedure, $o$jsonb_build_object('pin_set',$o$, $n$jsonb_build_object('merge', app._merge_mine(c), 'more_emails', coalesce((select jsonb_agg(e.email order by e.added_at) from pb.cardholder_email e where e.cardholder_id = c.id), '[]'), 'pin_set',$n$);
+select pg_temp.patch_fn('app._op_security(pb.cardholder,jsonb)'::regprocedure, $o$jsonb_build_object('pin_set',$o$, $n$jsonb_build_object('merge', app._merge_mine(c), 'more_emails', coalesce((select jsonb_agg(app._email_ways(c, e) order by e.added_at) from pb.cardholder_email e where e.cardholder_id = c.id), '[]'), 'pin_set',$n$);
 
 create function app._merge_do(p_staff uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare m pb.account_merge; v_why text[]; r jsonb;
@@ -606,6 +633,7 @@ begin
   if exists (select 1 from pb.todo where dedupe = 'support:' || d.id and done_at is null) then
     perform app._todo_close('support:' || d.id); perform app._todo('Reply to a cardholder', '/staff/cardholders/' || k.id, 'support', 'support:' || k.id);
   end if;
+  update pb.passkey set from_id = d.id where cardholder_id = d.id and from_id is null;
   foreach t in array array['card', 'card_case', 'card_pass', 'card_tx', 'card_mail', 'concierge_request', 'dispute', 'dispute_evidence', 'fund_quote', 'holder_note', 'holder_notice', 'invoice', 'passkey', 'redemption', 'review', 'support_message', 'support_photo', 'threeds', 'tier_change', 'step_up'] loop
     execute format('update pb.%I set cardholder_id = $1 where cardholder_id = $2', t) using k.id, d.id;
   end loop;
@@ -648,7 +676,9 @@ begin
       tier = case when v_up then d.tier else k.tier end, tier_source = case when v_up then d.tier_source else k.tier_source end, tier_since = case when v_up then d.tier_since else k.tier_since end, tier_paid_until = case when v_up then d.tier_paid_until else k.tier_paid_until end, tier_grace_until = case when v_up then d.tier_grace_until else k.tier_grace_until end
    where id = k.id;
   update pb.cardholder_email set cardholder_id = k.id where cardholder_id = d.id;
-  if k.email is not null and d.email is not null then insert into pb.cardholder_email (email, cardholder_id) values (d.email, k.id); end if;
+  if k.email is not null and d.email is not null then
+    insert into pb.cardholder_email (email, cardholder_id, from_id, telegram_user_id) values (d.email, k.id, d.id, case when not exists (select 1 from pb.cardholder_email e where e.cardholder_id = k.id and e.telegram_user_id = d.telegram_user_id) then d.telegram_user_id end);
+  end if;
 
   update pb.account_merge set status = 'done', done_at = now(), done_by = p_staff, approval_id = p_approval, moved = jsonb_build_object('balance_cents', v_bal, 'points', v_points, 'cards', v_cards) where id = m.id;
   perform app._todo_close('merge:' || m.id);
@@ -661,7 +691,7 @@ begin
 end $$;
 select pg_temp.patch_fn('app._friend_joined()'::regprocedure, $o$  if new.referred_by is null or$o$, $n$  if current_setting('app.joining', true) = '1' or new.referred_by is null or$n$);
 select pg_temp.patch_fn('app._adm_card_shipment_address(uuid,jsonb)'::regprocedure, $o$(select cardholder_id from pb.card where id = s.card_id)$o$, $n$coalesce(s.sealed_for, (select cardholder_id from pb.card where id = s.card_id))$n$);
-select pg_temp.patch_fn('app._audit_row()'::regprocedure, $o$when 'card_approval' then array['summary']$o$, $n$when 'card_approval' then array['summary'] when 'cardholder_email' then array['email'] when 'account_merge' then array['reason']$n$);
+select pg_temp.patch_fn('app._audit_row()'::regprocedure, $o$when 'card_approval' then array['summary']$o$, $n$when 'card_approval' then array['summary'] when 'cardholder_email' then array['email', 'telegram_user_id'] when 'account_merge' then array['reason']$n$);
 -- declined: nothing moved, the confirmation of the person still stands
 select pg_temp.patch_fn('app._adm_card_approval_decide(uuid,jsonb)'::regprocedure, $o$    return jsonb_build_object('ok', true, 'approved', false);$o$, $n$    if a.kind = 'account_merge' then update pb.account_merge set status = 'proven', approval_id = null where id = (a.payload ->> 'id')::uuid and status = 'waiting'; end if;
     return jsonb_build_object('ok', true, 'approved', false);$n$);
@@ -705,6 +735,8 @@ select pg_temp.patch_fn('app._person_history(uuid,jsonb)'::regprocedure, $o$wher
 select pg_temp.patch_fn('app._staff_search(uuid,jsonb)'::regprocedure, $o$from pb.cardholder where lower(email::text) like v_like or$o$, $n$from pb.cardholder where lower(email::text) like v_like or id in (select e.cardholder_id from pb.cardholder_email e where lower(e.email::text) like v_like) or$n$);
 select pg_temp.patch_fn('app._adm_card_overview(uuid,jsonb)'::regprocedure, $o$or email::text ilike '%' || (p ->> 'q') || '%'$o$, $n$or email::text ilike '%' || (p ->> 'q') || '%' or id in (select e.cardholder_id from pb.cardholder_email e where e.email::text ilike '%' || (p ->> 'q') || '%')$n$);
 select pg_temp.patch_fn('app._cardholder_get(uuid,jsonb)'::regprocedure, $o$where l.email = c.email order$o$, $n$where l.email = c.email or l.email in (select e.email from pb.cardholder_email e where e.cardholder_id = c.id) order$n$);
+select pg_temp.patch_fn('app._cardholders(uuid,jsonb)'::regprocedure, $o$c.erased_at, c.is_test$o$, $n$c.erased_at, c.merged_into, c.is_test$n$);
+select pg_temp.patch_fn('app._lead_acted(uuid)'::regprocedure, $o$(h.email = l.email or$o$, $n$(h.id = app._holder_of_email(l.email) or$n$);
 select pg_temp.patch_fn('app._campaign_audience(text)'::regprocedure, $o$c.email = l.email and$o$, $n$c.id = app._holder_of_email(l.email) and$n$);
 select pg_temp.patch_fn('app._lead_gone_quiet(pb.lead,timestamptz)'::regprocedure, $o$(c.email = l.email or$o$, $n$(c.id = app._holder_of_email(l.email) or$n$);
 select pg_temp.patch_fn('app._lead_tz(uuid)'::regprocedure, $o$h.email = l.email or$o$, $n$h.id = app._holder_of_email(l.email) or$n$);

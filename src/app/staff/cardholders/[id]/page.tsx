@@ -25,7 +25,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const [d, me, h, replies, notes, merge] = await Promise.all([read<D | null>('staff', 'cardholder', { id }), getSession(), cardHolder(id), settle(read<SavedReply[]>('staff', 'saved_replies'), [], 'saved replies'),
     tab === 'notes' ? read<Array<{ id: number; at: string; body: string; by: string | null }>>('staff', 'holder_notes', { id }) : [], read<MergeView>('staff', 'merge_view', { id })]);
   if (!d) notFound();
-  const c = d.cardholder, path = `/staff/cardholders/${id}`, admin = !!me && isAdmin(me), name = holderName({ email: c.email, telegram: h?.telegram ?? null, erased_at: c.erased_at });
+  const c = d.cardholder, path = `/staff/cardholders/${id}`, admin = !!me && isAdmin(me), name = holderName({ email: c.email, telegram: h?.telegram ?? null, erased_at: c.erased_at, merged_into: merge.into });
   return (<>
     <Head title={name} purpose="One cardholder: the account at a glance, then money, cards, cases and notes." topics={['support', 'cases']}>
       <p className="tags"><Badge status={c.erased_at ? 'deleted' : c.status} />{h && !c.erased_at && <Badge status={h.tier} />}{c.person_only && <Badge status="only a person writes" />}</p>

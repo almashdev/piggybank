@@ -1,6 +1,6 @@
 // The customer portal client and its pure helpers (no React Native import, so node --test runs it). Server contract:
 // src/server/mobile-account.ts in the site. Every read and write is the one the site's account page makes.
-import type { MyMerge } from './merge';
+import type { MoreEmail, MyMerge } from './merge';
 import type { Towns } from './address-help';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import { day, isoDay, shortDay } from './dates.ts';
@@ -63,7 +63,7 @@ export interface TierRow { key: string; name: string; rank: number; design: stri
 export interface Tier { tier: string; source: string; paid_until: string | null; grace_until: string | null; renew_from: string | null; vault_pref: number | null; waitlist: number; spend_90d_cents: number; vault_left: number; vault_free: number[]; my_vault: { number: number; status: string } | null; balance_cents: number; fee_bps: number; tiers: TierRow[] }
 export interface Refer { code: string; bps: number; active_usd: number; invited: number; active: number; month_cents: number; lifetime_cents: number; pending_cents: number; people: Array<{ alias: string; active: boolean; earned_cents: number }>; payouts: Array<{ cents: number; status: string; due_at: string; paid_at: string | null }> }
 export interface Board { month: string; on: boolean; name: string | null; me: { rank: number; active: number; earned: string } | null; prizes: string; rows: Array<{ rank: number; name: string; active: number; earned: string; avatar: number; me: boolean }> }
-export interface Security { /** absent while an older website answers */ merge?: MyMerge | null; more_emails?: string[]; pin_set: boolean; pin_locked_until: string | null; recovery_left: number; last_sign_in_at: string | null; money_out_hold_until: string | null; telegram: boolean; email: string | null; low_balance_usd: number; code_name: string; email_change: { to: string; at: string } | null; reveals: Array<{ ok: boolean; at: string }> }
+export interface Security { /** absent while an older website answers */ merge?: MyMerge | null; more_emails?: MoreEmail[]; pin_set: boolean; pin_locked_until: string | null; recovery_left: number; last_sign_in_at: string | null; money_out_hold_until: string | null; telegram: boolean; email: string | null; low_balance_usd: number; code_name: string; email_change: { to: string; at: string } | null; reveals: Array<{ ok: boolean; at: string }> }
 export interface Sess { id: string; device: string; place: string | null; created_at: string; last_seen_at: string; current: boolean }
 export interface Thread { hours: number; waiting_since: string | null; reply_by: string | null; messages: Array<{ at: string; who: 'you' | 'us' | 'system'; body: string; by: string | null; case: string | null; case_id: string | null; photos: Array<{ id: string; type: string }> }> }
 export interface Case { id: string; number: string; type: string; reason: string; restricted: string; needs: string; status: string; first_reply_due: string; decision_due: string; first_reply_at: string | null; decision: string | null; outcome: string | null; return_cents: number | null; return_status: string; created_at: string; messages: Array<{ author: string; body: string; at: string; name: string | null }> }

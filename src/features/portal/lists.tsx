@@ -34,7 +34,7 @@ export const leads: DataListDef<Lead> = {
     { name: 'owner', label: 'Owner', options: [['none', 'No owner'], ['some', 'Has an owner']], test: (l, v) => (v === 'none') === !l.owner_id }]
 };
 export interface Holder { id: string; email: string | null; telegram: string | null; tier: string; balance_cents: number; restricted: boolean; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; erased_at?: string | null; is_test: boolean; waiting: number }
-export const holderName = (c: Pick<Holder, 'email' | 'telegram' | 'erased_at'>) => c.email ?? (c.telegram ? `@${c.telegram}` : c.erased_at ? 'Deleted account' : 'Telegram cardholder');
+export const holderName = (c: Pick<Holder, 'email' | 'telegram' | 'erased_at'> & { merged_into?: string | null }) => c.email ?? (c.telegram ? `@${c.telegram}` : c.erased_at ? 'Deleted account' : c.merged_into ? 'Joined account' : 'Telegram cardholder');
 const leaving = (c: Holder) => !!c.deletion_requested_at && !c.erased_at;
 export const cardholders: DataListDef<Holder> = {
   list: 'cardholders', cap: 2000, rowKey: (c) => c.id,

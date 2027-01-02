@@ -1,13 +1,14 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition, type ReactNode } from 'react';
+import { fieldName } from '@/components/field-problem';
 
 /** The form that sends a bill with its file. A refusal keeps everything that was typed. */
 export function BillForm({ children, submit = 'Save the bill', className }: { children: ReactNode; submit?: string; className?: string }) {
   const [st, setSt] = useState<{ ok?: string; error?: string } | null>(null), [pending, start] = useTransition(), router = useRouter(), form = useRef<HTMLFormElement>(null);
   const send = () => start(async () => {
     const f = form.current!, bad = [...f.querySelectorAll<HTMLInputElement>('input,select,textarea')].filter((i) => !i.checkValidity());
-    if (bad.length) { setSt({ error: `Check: ${bad.map((i) => i.labels?.[0]?.textContent?.trim() || i.name).join(', ')}.` }); bad[0]!.focus(); return; }
+    if (bad.length) { setSt({ error: `Check: ${bad.map(fieldName).join(', ')}.` }); bad[0]!.focus(); return; }
     try {
       const r = await fetch('/admin/books/file', { method: 'POST', body: new FormData(f) }), j = (await r.json().catch(() => ({ error: 'The upload did not finish. Try again.' }))) as { ok?: string; error?: string };
       setSt(j);

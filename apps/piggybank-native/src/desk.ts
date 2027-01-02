@@ -49,7 +49,7 @@ export const dueIs = (t: Todo, v: string, now = Date.now()): boolean => (v === '
 export const dueWords = (t: Pick<Todo, 'due'>): string => (t.due ? `due ${dueDay(t.due)}` : '');
 
 // ---- Cardholders
-export const holderName = (c: { email: string | null; telegram?: string | null; erased_at?: string | null }): string => c.email ?? (c.telegram ? `@${c.telegram}` : c.erased_at ? 'Deleted account' : 'Telegram cardholder');
+export const holderName = (c: { email: string | null; telegram?: string | null; erased_at?: string | null; merged_into?: string | null }): string => c.email ?? (c.telegram ? `@${c.telegram}` : c.erased_at ? 'Deleted account' : c.merged_into ? 'Joined account' : 'Telegram cardholder');
 
 // ---- the weeks of the social queue, in the time zone every time on the screen has
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

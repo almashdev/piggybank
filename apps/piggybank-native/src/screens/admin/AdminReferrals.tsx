@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { P, Row } from '../../ui/ui';
 import { siteBase } from '../../session';
 import { adminApi } from '../../admin-api';
-import { money, partOf, sums, today, when, type FieldDef } from '../../admin-form';
+import { money, partOf, secondAdminRule, sums, today, when, type FieldDef } from '../../admin-form';
 import { niceDate } from '../../dates';
 import { DateField } from '../../ui/pickers';
 import { FileLink } from '../staff/files';
@@ -38,7 +38,7 @@ function Payouts({ filter }: { filter: Fl }) {
   return <Page filter={filter} deps={[until]} load={() => rd<Payouts>('payouts', { until })} blocks={(d, reload) => [
     { id: 'owed', node: <Section title={`Owed up to ${niceDate(d.until)}`} hint="One statement for each partner and coin. No money is sent by itself: you make each transfer and note it here."><DateField label="Everything earned up to" value={until} onChange={(v) => setUntil(v || today())} />
       {d.owed.map((o) => <Row key={o.partner + o.token} title={o.partner} detail={orders(o.n)} trailing={money(o.cents, o.token)} />)}
-      {d.owed.length ? <Act title="Make the list" kind="primary" name="payout_run_make" p={{ until: d.until }} done="Made. Pay each one, then note its transfer." confirm={`Above $${Number(d.limit_usd)} a second Admin approves the list first.`} onDone={reload} /> : <P quiet>Nothing is owed up to this day.</P>}</Section> },
+      {d.owed.length ? <Act title="Make the list" kind="primary" name="payout_run_make" p={{ until: d.until }} done="Made. Pay each one, then note its transfer." confirm={secondAdminRule(d.limit_usd)} onDone={reload} /> : <P quiet>Nothing is owed up to this day.</P>}</Section> },
     { id: 'lists', node: <Section title="Payout lists" hint={d.runs.length ? undefined : 'No list yet.'} /> },
     ...d.runs.map((r) => ({ id: r.id, find: `${r.up_to} ${r.rows.map((s) => s.partner).join(' ')}`, node: <Section title={`Up to ${niceDate(r.up_to)}`} hint={`Made by ${r.by ?? 'a former member'}, ${when(r.created_at)}${r.approver ? `. Approved by ${r.approver}` : ''}`}>
       <Status s={STATE[r.status] ?? r.status} />

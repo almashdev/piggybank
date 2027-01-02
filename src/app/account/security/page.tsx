@@ -7,7 +7,7 @@ import { proofNeed } from '@/server/account-security';
 import { call } from '@/lib/db/repo';
 import { ProofField } from '@/features/account/ProofField';
 import { MergeConfirm } from '@/features/account/MergeConfirm';
-import type { MyMerge } from '@/features/card/merge';
+import { beforeRemove, type MoreEmail, type MyMerge } from '@/features/card/merge';
 import { PasskeyAdd, PasskeyRemove, type PasskeyRow } from '@/features/account/Passkey';
 import { emailRemoveAction } from '@/server/actions/account';
 import { cardAct, recoveryCodesAction } from '@/server/actions/card';
@@ -15,7 +15,7 @@ import { Fold, Footer, Section } from '@/features/card/ui';
 import { at, future } from '@/features/card/format';
 
 export const metadata = { title: 'Security' };
-interface S { merge: MyMerge | null; more_emails: string[]; pin_set: boolean; pin_locked_until: string | null; recovery_left: number; last_sign_in_at: string | null; money_out_hold_until: string | null; telegram: boolean; email: string | null; low_balance_usd: number; reveals: Array<{ ok: boolean; at: string }>; code_name: string; email_change: { to: string; at: string } | null }
+interface S { merge: MyMerge | null; more_emails: MoreEmail[]; pin_set: boolean; pin_locked_until: string | null; recovery_left: number; last_sign_in_at: string | null; money_out_hold_until: string | null; telegram: boolean; email: string | null; low_balance_usd: number; reveals: Array<{ ok: boolean; at: string }>; code_name: string; email_change: { to: string; at: string } | null }
 interface Sess { id: string; device: string; place: string | null; created_at: string; last_seen_at: string; current: boolean }
 const Hidden = ({ op }: { op: string }) => <><input type="hidden" name="_op" value={op} /><input type="hidden" name="_path" value="/account/security" /></>;
 export default async function Page({ searchParams }: { searchParams: Promise<{ recovered?: string }> }) {
@@ -56,9 +56,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
     </Section>}
     {s.more_emails.length > 0 && <Section title="Other addresses that sign you in">
       <p className="muted">They came with an account that was joined to this one. Whoever reads email at one of them can sign in here and use your balance, cards and points. Remove an address you no longer use.</p>
-      <ul className="acc-list">{s.more_emails.map((e) => <li key={e} className="acc-row"><strong style={{ overflowWrap: 'anywhere' }}>{e}</strong></li>)}</ul>
+      <ul className="acc-list">{s.more_emails.map((e) => <li key={e.email} className="acc-row"><span style={{ minWidth: 0 }}><strong style={{ overflowWrap: 'anywhere' }}>{e.email}</strong><br /><span className="hint">If you remove it: {beforeRemove(e).replace(/^./, (x) => x.toLowerCase())}</span></span></li>)}</ul>
       {n && <Fold title="Remove an address"><ActionForm action={emailRemoveAction} submit="Remove this address" small>
-        <div className="field"><label className="label" htmlFor="emx">Address</label><select className="input" id="emx" name="email" required>{s.more_emails.map((e) => <option key={e}>{e}</option>)}</select></div>
+        <div className="field"><label className="label" htmlFor="emx">Address</label><select className="input" id="emx" name="email" required>{s.more_emails.map((e) => <option key={e.email}>{e.email}</option>)}</select></div>
         <ProofField n={n} id="emx-proof" />
         <p className="hint">Its sign-in links stop at once, every other device is signed out, and money actions wait a day. We write to both addresses.</p></ActionForm></Fold>}
     </Section>}

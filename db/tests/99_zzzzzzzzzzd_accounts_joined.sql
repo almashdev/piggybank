@@ -114,6 +114,10 @@ select test.ok('it is in the audit log with both Admins', exists (select 1 from 
 select test.throws('done once', $$select pg_temp.d('a', 'admin_do', 'merge_do', jsonb_build_object('id', (select id from t_m)))$$, 'finished');
 -- wherever a person is found by an address, the old address finds the one account
 insert into pb.lead (id, name, email, source, form, is_test, status) values (test.id('jlead'), 'Join Lead', 'jdrop@example.test', 'form', 'contact', true, 'new');
+update pb.lead set owner_id = test.id('staff:Joinsup'), claimed_at = now() where id = test.id('jlead');
+select test.eq('nobody acted on the lead yet', app._lead_acted(test.id('jlead')), false);
+insert into pb.support_message (cardholder_id, direction, body, staff_id, at) values (test.id('jkeep'), 'out', 'Here is your answer', test.id('staff:Joinsup'), now() + interval '1 second');
+select test.ok('an answer in support counts for the lead with the old address', app._lead_acted(test.id('jlead')));
 insert into pb.mail_thread (id, address, subject, last_in_at) values (test.id('jth'), 'jdrop@example.test', 'Old address', now());
 insert into pb.mail_message (thread_id, direction, body, ses_id) values (test.id('jth'), 'in', 'It is me', 'join-ses-1');
 insert into pb.tg_file (mail_id, storage_key, name, content_type, bytes, sha256) select id, 'email/jo/in.png', 'in.png', 'image/png', 10, repeat('c', 64) from pb.mail_message where ses_id = 'join-ses-1';
@@ -139,7 +143,11 @@ select test.throws('not without proof', $$select app.ch_email_remove(test.id('s:
 update pb.cardholder_session set created_at = now() where id = test.id('s:jkeep');
 select test.throws('never the main address', $$select app.ch_email_remove(test.id('s:jkeep'), 'jkeep@example.test')$$, 'does not sign in to this account');
 select test.throws('nobody removes the address of another person', $$select app.ch_email_remove(test.id('s:jother'), 'jdrop@example.test')$$, 'does not sign in to this account');
-select test.eq('removed, and both addresses are known for the email', app.ch_email_remove(test.id('s:jkeep'), ' JDROP@example.test ') - 'hours', '{"ok": true, "main": "jkeep@example.test", "removed": "jdrop@example.test"}'::jsonb);
+-- its passkey and its Telegram came with it, so they go with it. A passkey made after the joining stays
+insert into pb.passkey (id, cardholder_id, public_key, alg, name) values ('joinpasskey0000000009', test.id('jkeep'), repeat('k', 60), -7, 'Laptop');
+select test.eq('the Security page says it before', app.ch_get(test.id('s:jkeep'), 'security') #> '{more_emails,0}', '{"email": "jdrop@example.test", "passkeys": 1, "telegram": true, "left": {"email": "jkeep@example.test", "passkeys": 1, "telegram": false}}'::jsonb);
+select test.eq('removed, and the answer says what went and what stays', app.ch_email_remove(test.id('s:jkeep'), ' JDROP@example.test ') - 'hours' - 'ok', '{"email": "jdrop@example.test", "passkeys": 1, "telegram": true, "left": {"email": "jkeep@example.test", "passkeys": 1, "telegram": false}}'::jsonb);
+select test.eq('only the passkey of the person is left, and no Telegram', (select string_agg(name, ',') from pb.passkey where cardholder_id = test.id('jkeep')) || ':' || (select (telegram_user_id is null and telegram_username is null)::text from pb.cardholder where id = test.id('jkeep')), 'Laptop:true');
 select test.ok('its link signs in nobody', app.ch_login_finish(repeat('9d', 32)) is null);
 select test.ok('the other sign-in ended, this one stays, and money actions wait', app.ch_session((select sid from t_in)) is null and app.ch_session(test.id('s:jkeep')) is not null and (select money_out_hold_until > now() + interval '23 hours' from pb.cardholder where id = test.id('jkeep')));
 select test.ok('it finds no account any more', app._holder_of_email('jdrop@example.test') is null and app.ch_get(test.id('s:jkeep'), 'security') -> 'more_emails' = '[]');
@@ -182,3 +190,17 @@ select app.deletion_tick();
 select test.ok('a deletion takes the joined account with it', (select delete_due_at <= now() from pb.cardholder where id = test.id('jfriend')));
 select app.deletion_erase(test.id('jother'));
 select test.ok('and the address of the joined account', not exists (select 1 from pb.cardholder_email where email = 'jfriend@example.test') and not exists (select 1 from pb.comms_mail where to_address = 'jfriend@example.test'));
+
+-- ------------------------------------------------------------------ 6. an account that had another one in it: each address takes only what came with it
+select pg_temp.person('jc1', 0, 0, 978200011), pg_temp.person('jc2', 0, 0), pg_temp.person('jc3', 0, 0);
+insert into pb.passkey (id, cardholder_id, public_key, alg, name) values ('joinpasskey00000000c1', test.id('jc1'), repeat('k', 60), -7, 'First'), ('joinpasskey00000000c2', test.id('jc2'), repeat('k', 60), -7, 'Second');
+create function pg_temp.join(p_keep text, p_drop text) returns void language plpgsql as $$ declare v uuid; begin
+  insert into pb.account_merge (keep_id, drop_id, status, reason, keep_ok_at, drop_ok_at) values (test.id(p_keep), test.id(p_drop), 'proven', 'The same person', now(), now()) returning id into v; perform app._merge_apply(test.id('staff:Joinone'), v, null); end $$;
+select pg_temp.join('jc2', 'jc1'), pg_temp.join('jc3', 'jc2');
+select test.eq('each came with its own', (select string_agg((x ->> 'email') || ' ' || (x ->> 'passkeys') || ' ' || (x ->> 'telegram'), ', ' order by x ->> 'email') from jsonb_array_elements(app.ch_get(test.id('s:jc3'), 'security') -> 'more_emails') x), 'jc1@example.test 1 true, jc2@example.test 1 false');
+select app.ch_email_remove(test.id('s:jc3'), 'jc2@example.test');
+select test.eq('the first one keeps its passkey and its Telegram', (select string_agg(name, ',') from pb.passkey where cardholder_id = test.id('jc3')) || ':' || (select telegram_user_id from pb.cardholder where id = test.id('jc3')), 'First:978200011');
+-- somebody without another way in keeps the last one
+alter table pb.cardholder disable trigger user; update pb.cardholder set email = null where id = test.id('jc3'); alter table pb.cardholder enable trigger user;
+select test.throws('never the last way in', $$select app.ch_email_remove(test.id('s:jc3'), 'jc1@example.test')$$, 'Nothing else signs you in');
+select test.eq('and then nothing is gone', (select count(*) from pb.passkey where cardholder_id = test.id('jc3')), 1::bigint);
