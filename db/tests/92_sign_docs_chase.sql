@@ -31,6 +31,17 @@ update app.sign_doc_notice set sent_at = now() where sent_at is null;
 select app._sign_chase(pg_temp.noon(12)), app._sign_chase(pg_temp.noon(16)) \g /dev/null
 select test.eq('after two reminders no third email', pg_temp.tell(pg_temp.v('doc')), 'nothing');
 select test.eq('but one To do for the team', (select string_agg(title, '|') from pb.todo where url = '/staff/documents/' || pg_temp.v('doc') and done_at is null), (select number from app.sign_doc where id = pg_temp.v('doc')::uuid) || ': Duo Second has not signed after the reminders. Call them, or withdraw it.');
+update app.sign_doc_signer set signed_at = now() where doc_id = pg_temp.v('doc')::uuid and signed_at is null;
+select app._sign_chase(pg_temp.noon(16)) \g /dev/null
+select test.ok('the To do closes when they signed', not exists (select 1 from pb.todo where url = '/staff/documents/' || pg_temp.v('doc') and done_at is null and title like '%has not signed%'));
+-- an email that did not go out is no reason to forget the person; a link that ended long ago stays ended
+insert into sd values ('lost', pg_temp.ready('chase')), ('old', pg_temp.ready('chase')); select pg_temp.send('chase', pg_temp.v('lost')), pg_temp.send('chase', pg_temp.v('old')) \g /dev/null
+update app.sign_doc_signer set told_at = null where doc_id = pg_temp.v('lost')::uuid;
+update app.sign_doc_signer set told_at = now() - interval '90 days', link_until = now() - interval '76 days' where doc_id = pg_temp.v('old')::uuid;
+select app._sign_chase(pg_temp.noon(4)) \g /dev/null
+select test.ok('the one whose first email was lost is reminded', pg_temp.tell(pg_temp.v('lost')) like 'document_reminder duo%');
+select test.eq('a document of months ago is not', pg_temp.tell(pg_temp.v('old')), 'nothing');
+update app.sign_doc set status = 'withdrawn' where id in (pg_temp.v('lost')::uuid, pg_temp.v('old')::uuid);
 -- a reminder that waits is dropped when the document is withdrawn
 insert into sd values ('gone', pg_temp.ready('chase')); select pg_temp.send('chase', pg_temp.v('gone')) \g /dev/null
 select app._sign_chase(pg_temp.noon(4)) \g /dev/null
