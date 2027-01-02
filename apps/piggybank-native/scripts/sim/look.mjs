@@ -7,12 +7,14 @@
 // kept by the site, whole sentences in the lowest field and the chat above the keyboard, an answer in the chat, a form that keeps its words while the phone folds, a signature and a slider that keep the finger, and pages opened again without a signal. The run fails when the app stopped, a page shows an error, a press found nothing or a picture is
 // missing; result.json says which. What it could not press it still opens by its link, so one fault never costs the other pictures.
 import { start, sleep, why, KINDS } from './device.mjs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { drag, spot, tabSpot, trouble, words } from './screen.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i < 0 ? d : process.argv[i + 1]; };
 const kind = arg('kind'), app = arg('app'), out = arg('out'), from = arg('people'), only = (arg('only') ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 if (!KINDS.includes(kind) || !app || !out || !from) { console.error('usage: see the top of this file'); process.exit(2); }
+if ((!only.length || only.includes('proofs')) && !existsSync(process.env.HAND ?? '')) { console.error(`the finger is not at HAND (${process.env.HAND}): nothing it proves would be looked at`); process.exit(2); }
 const ask = async (path) => { const r = await fetch(`${from}${path}`); if (!r.ok) throw new Error(`the demo stack said ${r.status} to ${path}`); return r.json(); };
 const people = await ask('/people'), names = ['proofs', ...Object.keys(people), 'by-hand'], who = names.filter((n) => !only.length || only.includes(n));
 if (only.some((n) => !names.includes(n))) { console.error(`--only knows: ${names.join(', ')}`); process.exit(2); }
@@ -151,7 +153,8 @@ async function proofs(shape) {
   }, { twice: true });
   await d.step(`${n}: a signature keeps its strokes`, async () => {
     await ask('/person?who=starter'); await d.launch(); await d.open('staff/agreement', 5000); await bring('Signature box');
-    const at = spot(d.tree(), 'Signature box'); d.swipe(at.x - 60, at.y - 45, at.x - 60, at.y + 45); await sleep(1000); d.swipe(at.x - 100, at.y, at.x + 100, at.y); await sleep(1500); await look(`${n}-signature`);
+    const at = spot(d.tree(), 'Signature box'); const stroke = (...a) => { try { d.swipe(...a); } catch (e) { if (!/Input stopped/.test(why(e))) throw e; } };   // one cut off is still a stroke: the page says below what it kept
+    stroke(at.x - 60, at.y - 45, at.x - 60, at.y + 45); await sleep(1000); stroke(at.x - 100, at.y, at.x + 100, at.y); await sleep(1500); await look(`${n}-signature`);
     const t = d.tree(), now = spot(t, 'Signature box'); if (!now || Math.abs(now.y - at.y) > 3 || !/Signature drawn/.test(words(t))) throw new Error('the page moved or went away under a stroke');
   }, { twice: true });
   // the parts that were on the website only (REQ-092), as an Admin

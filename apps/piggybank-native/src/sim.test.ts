@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { placeOf } from './links.ts';
@@ -51,6 +51,14 @@ test('every page the seed names for a person opens its own screen, not the list 
   for (const p of pages) { const at = placeOf(`/${p}`); assert.ok(at?.k === 'go' && at.name && !(p.startsWith('admin/') && at.name === 'StaffAlerts'), p); }
 });
 
+test('the finger of the films comes with the kit of the app, and a run without it stops at once', () => {
+  for (const f of ['bin/sim-hand.mjs', 'assets/sim-hand/Hand.swift', 'assets/sim-hand/project.yml']) assert.ok(existsSync(join(root, 'node_modules/@almash/kit', f)), f);
+  const mac = readFileSync(join(flows, 'apps-native-mac.yml'), 'utf8');
+  assert.match(mac, /node_modules\/@almash\/kit" bin\/sim-hand\.mjs assets\/sim-hand\n/); assert.match(mac, /HAND="\$GITHUB_WORKSPACE\/app\/bin\/sim-hand\.mjs"/);
+  const r = spawnSync(process.execPath, ['scripts/sim/look.mjs', '--kind', 'iphone', '--app', 'x', '--people', 'http://127.0.0.1:1', '--out', 'x', '--only', 'proofs'], { cwd: root, encoding: 'utf8', env: { ...process.env, HAND: '/nowhere' } });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /the finger is not at HAND/);
+});
 test('without a reader, the tabs of the iPhone Duo are found by their place', () => {
   assert.deepEqual([0, 4].map((i) => tabSpot(false, i, 5)), [{ x: 38, y: 618 }, { x: 344, y: 618 }]);
   assert.deepEqual([0, 3].map((i) => tabSpot(true, i, 4)), [{ x: 46, y: 47 }, { x: 46, y: 233 }]);
