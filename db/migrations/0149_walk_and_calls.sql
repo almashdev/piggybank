@@ -35,11 +35,29 @@ insert into pb.setting (key, value, label, grp, kind, lo, hi, whole) values
   ('page_walk_max', '1500', 'Public pages the site walks through at night to find faults (0 stops it)', 'search', 'number', 0, 5000, true),
   ('page_walk_slow_seconds', '3', 'A public page is slow when it takes longer than this many seconds, twice in a row', 'search', 'number', 1, 60, true);
 
+-- The phones stay quiet at night: the To dos of the walk send no phone alert of their own. In the morning there is one alert for what is new, and the
+-- same fault is told once (pb.reminder keeps what was told for 90 days, also when it was gone for some nights).
+select pg_temp.patch_fn('app._staff_phone_notice()'::regprocedure, $o$'lead', 'support') then$o$, $n$'lead', 'support', 'page_walk') then$n$);
+create function app._page_walk_tell(p_now timestamptz) returns integer
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare v_local timestamp := p_now at time zone 'America/Toronto'; v_keys text[]; v_titles text[]; n integer;
+begin
+  if extract(hour from v_local) not between 8 and 20 then return 0; end if;
+  select array_agg(t.dedupe order by t.created_at, t.dedupe), array_agg(t.title order by t.created_at, t.dedupe) into v_keys, v_titles from pb.todo t
+   where t.dedupe like 'walk:%' and t.done_at is null and t.created_at > p_now - interval '60 days' and not exists (select 1 from pb.reminder r where r.kind = 'page_walk' and r.key = t.dedupe);
+  n := coalesce(cardinality(v_keys), 0);
+  if n = 0 or not app._alert('health', 'normal', case when n = 1 then 'The night check found a problem on the site' else 'The night check found ' || n || ' problems on the site' end,
+      array_to_string(v_titles[1:3], E'\n') || case when n > 3 then E'\nand ' || n - 3 || ' more' else '' end, '/admin/health#walk', 'walk:' || v_local::date, true) then return 0; end if;
+  insert into pb.reminder (kind, key) select 'page_walk', k from unnest(v_keys) k on conflict do nothing;
+  return n;
+end $$;
+
 -- What to walk now: null by day, when the night is done, or when the walk is off. 02:00 to 05:00 in Toronto.
 create function app.page_walk_due(p_now timestamptz default now()) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_local timestamp := p_now at time zone 'America/Toronto'; v_max int := app._setting_num('page_walk_max', 1500)::int; w pb.page_walk;
 begin
+  perform app._page_walk_tell(p_now);
   if v_max = 0 or extract(hour from v_local) not between 2 and 4 then return null; end if;
   insert into pb.page_walk (night, started_at) values (v_local::date, p_now) on conflict (night) do nothing;
   select * into w from pb.page_walk where night = v_local::date;
@@ -168,23 +186,36 @@ create function app._call_tz(p_tz text) returns text
 language sql stable set search_path = pg_catalog, public, pg_temp as $$ select coalesce((select name from pg_timezone_names where name = left(p_tz, 64)), 'America/Toronto') $$;
 
 -- Book: the person is a lead like from every other form, with one call ahead at a time
-create function app.call_book(p jsonb) returns jsonb
+create function app._call_book(p jsonb) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v_at timestamptz; v_email citext := app._email_norm(p ->> 'email')::citext; v_lead jsonb; k pb.licence_call;
 begin
   if not (app.call_slots() ->> 'on')::boolean then raise exception 'Calls cannot be booked right now. Send us a message and we find a time.' using errcode = '22023'; end if;
   if btrim(coalesce(p ->> 'name', '')) = '' then raise exception 'Enter your name.' using errcode = '22023'; end if;
-  if not app._rate('call:' || coalesce(p ->> 'ip_key', v_email::text, ''), 5, interval '1 hour') then raise exception 'Too many tries. Wait an hour, or send us a message.' using errcode = '22023'; end if;
+  if v_email is null or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$' then raise exception 'Enter a valid email address.' using errcode = '22023'; end if;
   begin v_at := (p ->> 'at')::timestamptz; exception when others then v_at := null; end;
   if v_at is null then raise exception 'Choose a day and a time.' using errcode = '22023'; end if;
   perform pg_advisory_xact_lock(hashtextextended('app.licence_call', 0));
   if not exists (select 1 from app._call_free() x where x = v_at) then raise exception 'That time was just taken. Choose another one.' using errcode = '22023'; end if;
-  if exists (select 1 from pb.licence_call c join pb.lead l on l.id = c.lead_id where l.email = v_email and c.status = 'planned' and c.ends_at > now()) then
-    raise exception 'This address already has a call. Open the link in its email to move it.' using errcode = '22023'; end if;
+  -- an address that has a call gets the email of that call again. The form says the same either way: nobody learns here who has a call
+  select c.* into k from pb.licence_call c join pb.lead l on l.id = c.lead_id where l.email = v_email and c.status = 'planned' and c.ends_at > now() order by c.starts_at limit 1;
+  if k.id is not null then return app._call_json(k) || '{"again": true}'; end if;
   v_lead := app.lead_capture(p || jsonb_build_object('source', 'form', 'form', 'licensing_call'));
   insert into pb.licence_call (lead_id, starts_at, ends_at, tz) values ((v_lead ->> 'lead_id')::uuid, v_at, v_at + make_interval(mins => app._setting_num('call_minutes', 30)::int), app._call_tz(p ->> 'tz')) returning * into k;
   perform app._call_told(k, 'A call is booked', 'Booked a call for ' || app._call_when(v_at) || '.', 'new');
   return app._call_json(k) || jsonb_build_object('created', v_lead -> 'created');
+end $$;
+-- Every try counts, a refused one too: a refusal is an answer here, never an error that takes the count back. The address of the visitor, the email
+-- address that would get the mail, and, for the app, which has no bot check, all of its bookings together.
+create function app.call_book(p jsonb) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare v_email text := left(app._email_norm(p ->> 'email'), 254);
+  v_from boolean := app._rate('call:' || coalesce(p ->> 'ip_key', v_email, ''), 5, interval '1 hour'); v_to boolean := app._rate('callto:' || coalesce(v_email, ''), 5, interval '1 day');
+  v_app boolean := (p ->> 'app') is distinct from 'true' or app._rate('callapp', 20, interval '1 hour');
+begin
+  if not (v_from and v_to and v_app) then return jsonb_build_object('refused', 'Too many tries. Wait a while, or send us a message.'); end if;
+  return app._call_book(p);
+exception when invalid_parameter_value then return jsonb_build_object('refused', sqlerrm);
 end $$;
 -- The private page of a call. The server has checked the link.
 create function app.call_get(p_id uuid) returns jsonb
@@ -252,7 +283,7 @@ select pg_temp.patch_fn('app.reminders_due()'::regprocedure, $o$  -- the daily t
   -- the daily team summary, once$n$);
 
 do $$ declare f regprocedure; begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('page_walk_due', '_page_walk_todos', 'page_walk_store', '_call_windows', '_call_free', 'call_slots', '_call_json', '_call_when', '_call_told', '_call_tz', 'call_book', 'call_get', '_call_change', 'call_change', '_call_team') loop
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('page_walk_due', '_page_walk_todos', 'page_walk_store', '_call_windows', '_call_free', 'call_slots', '_call_json', '_call_when', '_call_told', '_call_tz', '_call_book', '_page_walk_tell', 'call_book', 'call_get', '_call_change', 'call_change', '_call_team') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;

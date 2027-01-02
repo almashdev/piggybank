@@ -154,7 +154,7 @@ For a super admin: open **Team**.
 1. Open **Health and owner steps**. Owner steps still open are listed; press **Mark done** when one is done, **Undo** if not.
 2. Jobs that failed are listed first, with the reason the provider gave. Each one tries again by itself. **Last had work** says when a job last did something: a job that runs well and never has work may be cut off. A job that failed stays on the list until it runs well again.
 3. The job page watch opens our main pages every hour. It fails when a page carries a script that is not ours or a security header changed. Look at it the same day: such a script can read what people type.
-4. Every night after 02:00 the site opens its own public pages, slowly, as a visitor does. **Public pages at night** lists what it found: a page that does not answer, has no title or not one main heading, hides from search engines, is slow, or has a broken link. Each new problem is one To do, and it closes by itself the night after it is fixed. In **Settings**, Search, you set how many pages a night, and 0 stops it.
+4. Every night after 02:00 the site opens its own public pages, slowly, as a visitor does. **Public pages at night** lists what it found: a page that does not answer, has no title or not one main heading, hides from search engines, is slow, or has a broken link. Each new problem is one To do. No phone rings at night: after 8:00 one alert sums up what is new. A To do closes by itself the night after it is fixed. In **Settings**, Search, you set how many pages a night, and 0 stops it.
 5. Bug reports have their own page: press **Open bug reports**. In the phone app you open a report there too, see its pictures and set its status.
 
 ## Self-healing {#self-healing}

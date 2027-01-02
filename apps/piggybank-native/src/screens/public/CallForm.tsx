@@ -29,7 +29,7 @@ function Book({ b }: { b: CallBlock }) {
   const [slots, setSlots] = useState(b.slots), [at, setAt] = useState(''), [v, setV] = useState({ name: '', email: '', message: '' }), [news, setNews] = useState(false);
   const [msg, setMsg] = useState<Said2>(null), [busy, setBusy] = useState(false);
   const set = (k: keyof typeof v) => (t: string) => setV((o) => ({ ...o, [k]: t }));
-  if (!slots.length) return <P>Every time of the next two weeks is taken. Write to us below and we find a time.</P>;
+  if (!slots.length && !msg?.ok) return <P>Every time of the next two weeks is taken. Write to us below and we find a time.</P>;
   const submit = async () => {
     const missing = [!v.name.trim() && 'Name', !EMAIL.test(v.email.trim()) && 'Email'].filter(Boolean);
     if (missing.length) return setMsg({ ok: false, text: `Check: ${missing.join(', ')}.` });
@@ -37,8 +37,8 @@ function Book({ b }: { b: CallBlock }) {
     const r = await pub.callBook({ ...v, email: v.email.trim(), at: at || slots[0]!, tz: ownZone(), consent_marketing: news, vid: await visitorId() });
     setBusy(false);
     if (!r.ok) return setMsg({ ok: false, text: r.error });
-    if (r.data.call) return open(`/call/${r.data.call.call!.token}`);
-    setSlots(r.data.slots ?? []); setAt(''); setMsg({ ok: false, text: r.data.message });   // the time was just taken: the list is the new one
+    setSlots(r.data.slots ?? []); setAt(''); setMsg({ ok: r.data.booked === true, text: r.data.message });   // the list is the new one
+    if (r.data.booked) setV({ name: '', email: '', message: '' });
   };
   return (
     <Card>

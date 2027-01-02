@@ -2,7 +2,6 @@
 import { pageField } from '@almash/kit/track';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { call, dbMessage } from '@/lib/db/repo';
 import { CHECK_FAILED, formGuard as guard } from '../form-guard';
 import { ipHash } from '@/lib/server/session';
@@ -10,7 +9,7 @@ import { dailyKey, visitorId } from '../public';
 import { askStatusUpdates } from '../status-updates';
 import { queueEmail } from '../mail';
 import { refAttach } from '../referral';
-import { bookCall, callPath, changeCall } from '../calls';
+import { BOOKED, bookCall, callPath, changeCall } from '../calls';
 import type { FormState } from '@/components/client';
 
 // Public forms. Each one: honeypot, Turnstile when configured, then one database function that holds the rate limit
@@ -60,17 +59,16 @@ export async function statusSubAction(_: FormState, fd: FormData): Promise<FormS
   try { return { ok: await askStatusUpdates(String(fd.get('email') ?? '')) }; } catch (e) { return { error: dbMessage(e) }; }
 }
 
-/** A call about the licence: the person lands on the private page of the call, and the email carries the same link. */
+/** A call about the licence. The private page of the call opens from the email alone. */
 export async function bookCallAction(_: FormState, fd: FormData): Promise<FormState> {
   const bad = await guard(fd);
   if (bad) return { error: bad, bot: bad === CHECK_FAILED };
-  let to: string;
   try {
-    const c = await bookCall({ ...(await ctx(fd)), email: String(fd.get('email') ?? ''), name: String(fd.get('name') ?? ''), message: String(fd.get('message') ?? ''), at: String(fd.get('at') ?? ''), tz: String(fd.get('tz') ?? ''), consent_marketing: fd.get('consent_marketing') === 'on' });
-    if (c.created) await refAttach('lead', c.lead_id);
-    to = callPath(c.id);
-  } catch (e) { revalidatePath('/licensing'); return { error: dbMessage(e) }; }   // a time that was just taken leaves the list
-  redirect(to);
+    const r = await bookCall({ ...(await ctx(fd)), email: String(fd.get('email') ?? ''), name: String(fd.get('name') ?? ''), message: String(fd.get('message') ?? ''), at: String(fd.get('at') ?? ''), tz: String(fd.get('tz') ?? ''), consent_marketing: fd.get('consent_marketing') === 'on' });
+    if ('refused' in r) { revalidatePath('/licensing'); return { error: r.refused }; }   // a time that was just taken leaves the list
+    if (r.lead) await refAttach('lead', r.lead);
+    return { ok: BOOKED };
+  } catch (e) { return { error: dbMessage(e) }; }
 }
 /** The guest moves or cancels the call on its private page. */
 export async function changeCallAction(_: FormState, fd: FormData): Promise<FormState> {

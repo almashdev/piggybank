@@ -1,5 +1,5 @@
 import 'server-only';
-import { callWhen } from '@/features/calls/times';
+import { callWhen, guestName } from '@/features/calls/times';
 import { meetingFile } from '@/features/team/calendar';
 import { hmacHex, safeEqual } from '@/lib/crypto/enc';
 import { call } from '@/lib/db/repo';
@@ -25,7 +25,7 @@ const entry = (c: Call, to?: { name: string; email: string }, cancel = false) =>
   meetingFile('call', { id: c.id, at: c.at, minutes: c.minutes, title: 'Call with PiggyBank about the licence', where: c.link, about: `Move or cancel the call: ${env.origin()}${callPath(c.id)}` }, env.emailFrom(), to, cancel);
 /** The entry as a file, for the button on the private page. */
 export const callFile = (c: Call): string => entry(c);
-export const callVars = (c: Call) => ({ name: c.name, when: callWhen(c.at, c.tz), minutes: c.minutes, place: c.link ?? 'The link is on the page of your call.', link: `${env.origin()}${callPath(c.id)}` });
+export const callVars = (c: Call) => ({ name: guestName(c.name), when: callWhen(c.at, c.tz), minutes: c.minutes, place: c.link ?? 'The link is on the page of your call.', link: `${env.origin()}${callPath(c.id)}` });
 /** The call as the app draws it, with the times it can move to. */
 export async function callBlock(c: Call): Promise<CallBlock> {
   const on = c.status === 'planned' && !c.over;
@@ -33,14 +33,22 @@ export async function callBlock(c: Call): Promise<CallBlock> {
 }
 /** The guest hears what happened. The minute in the key: a move there and back is told again, a second press is not. */
 async function tell(c: Call, what: 'booked' | 'moved' | 'cancelled'): Promise<void> {
-  await queueEmail(`call_${what}`, c.to, callVars(c), `call:${c.id}:${what}:${c.at}:${Math.floor(Date.now() / 60_000)}`, null, entry(c, { name: (c.name ?? c.to).replace(/\p{Cc}+/gu, ' '), email: c.to }, what === 'cancelled'));
+  await queueEmail(`call_${what}`, c.to, callVars(c), `call:${c.id}:${what}:${c.at}:${Math.floor(Date.now() / 60_000)}`, null, entry(c, { name: guestName(c.name) ?? c.to, email: c.to }, what === 'cancelled'));
 }
 
-export async function bookCall(p: Record<string, unknown>): Promise<Call> { 
-  const c = await call<Call>('call_book', { p });
+/** The one answer to a booking. It is the same when the address had a call already (its email goes out again), so the form tells nobody who has one. */
+export const BOOKED = 'Check your email: it has the time of your call, the video link, and the page where you move or cancel it. One address has one call at a time, so if you had a call already, the email is about that one.';
+/** Books the call and sends its email. `refused`: the words for the form. */
+export async function bookCall(p: Record<string, unknown>): Promise<{ refused: string } | { lead: string | null }> {
+  const c = await call<(Call & { again?: boolean; refused?: undefined }) | { refused: string }>('call_book', { p });
+  if (c.refused !== undefined) return { refused: c.refused };
+  if (c.again) {   // once an hour at most
+    await queueEmail('call_booked', c.to, callVars(c), `call:${c.id}:again:${Math.floor(Date.now() / 3_600_000)}`, null, entry(c, { name: guestName(c.name) ?? c.to, email: c.to })).catch(() => undefined);
+    return { lead: null };
+  }
   // the call stands: a failed email must not send the person back to the form
   await tell(c, 'booked').catch(() => call('site_error_log', { p: { kind: 'server', path: '/licensing', message: 'The email of a booked call could not be queued' } }).catch(() => undefined));
-  return c;
+  return { lead: c.created ? c.lead_id : null };
 }
 /** The guest moves the call to an available time, or cancels it. Null: the link is not valid. */
 export async function changeCall(token: string, to: { at?: string; cancel?: boolean }): Promise<Call | null> {
