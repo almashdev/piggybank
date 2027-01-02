@@ -31,6 +31,8 @@
     "/admin/audit app.ch_recovery_sign_in": "the tries are listed on this page, no single person",
     "/admin/cards app._lb_prize_tick": "it is about all prizes of the month",
     "/admin/seo app.job_seo_missing": "the missing facts are listed and entered on this page",
+    "/admin/seo app.offer_fail": "the answer of the search engine and what was told today stand on this page",
+    "/admin/health app.slow_pages_tick": "the slow pages are listed on this page",
     "/staff/inbox app.waiting_sweep": "it is about everyone who waits, longest first",
     "/staff/leads app._lead_alerts": "it is about all leads without an owner, oldest first",
     "/admin/agents app._agent_follow_watch": "it is about all leads that wait, no single one"

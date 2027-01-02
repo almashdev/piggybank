@@ -35,7 +35,9 @@ export function proxy(req: NextRequest) {
   }
   const nonce = newNonce();
   const dev = process.env.NODE_ENV === 'development';
-  let csp = cspHeader(nonce, { turnstile: !!process.env.TURNSTILE_SITE_KEY, upgrade: req.nextUrl.protocol === 'https:' });
+  // pdf.js draws a PDF to sign: WebAssembly for some pictures in it. The team reaches such a page from any page of its portal without a new load
+  const pdf = /^\/(staff|admin|sign\/pdf)(\/|$)/.test(req.nextUrl.pathname);
+  let csp = cspHeader(nonce, { wasm: pdf, turnstile: !!process.env.TURNSTILE_SITE_KEY, upgrade: req.nextUrl.protocol === 'https:' });
   if (dev) csp = csp.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'");
   // card details: the reveal screen frames the issuer's own secure view (the fake issuer's is on this site, a live
   // issuer's on its origin, set in ISSUER_DISPLAY_ORIGIN); only that view may be framed, and only by this site

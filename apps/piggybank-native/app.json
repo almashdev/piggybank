@@ -299,6 +299,16 @@
             {
               "scheme": "https",
               "host": "piggybank.cards",
+              "path": "/answers"
+            },
+            {
+              "scheme": "https",
+              "host": "piggybank.cards",
+              "pathPrefix": "/answers/"
+            },
+            {
+              "scheme": "https",
+              "host": "piggybank.cards",
               "path": "/spend"
             },
             {

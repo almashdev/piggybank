@@ -12,10 +12,7 @@ export const dynamic = 'force-dynamic';
 interface Game { on: boolean; title: string; prizes: string[] }
 const state = async (): Promise<Game> => { try { return await call<Game>('game_state'); } catch { return { on: false, title: '', prizes: [] }; } };
 
-export async function generateMetadata() {
-  const g = await state();
-  return meta({ title: 'PiggyBank games', path, noindex: !g.on, description: 'Guess the cookies in the glass pig for a welcome prize when the draw is open, and play Right network, a quick game about sending crypto to the right place.' });
-}
+export const metadata = meta({ title: 'PiggyBank games', path, description: 'Guess the cookies in the glass pig for a welcome prize when the draw is open, and play Right network, a quick game about sending crypto to the right place.' });
 export default async function Page() {
   const [g, d] = await Promise.all([state(), siteData()]), routes = (d?.assets ?? []).map((a) => ({ symbol: a.symbol, network: a.network, label: a.label })), free = playable(routes);
   return (
