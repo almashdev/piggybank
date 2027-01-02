@@ -166,6 +166,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2027-01-01-at-once': ['staff#social', 'admin#social', 'growth#social'],
   'p2027-01-01-emails-leads': ['staff#leads', 'staff#inbox', 'admin#settings', 'cardholder#concierge', 'cardholder#business'],
   'p2026-12-26-app-rest': ['staff#getting-started', 'staff#leads', 'staff#account-view', 'staff#social', 'admin#social', 'admin#lead-dashboard'],
   'p2026-12-26-same': ['staff#getting-started', 'staff#inbox', 'admin#getting-started', 'growth#getting-started'],
