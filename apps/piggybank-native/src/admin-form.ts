@@ -62,7 +62,7 @@ export const usd = (cents: number | string | null | undefined): string => {
   return `${c < 0 ? '-' : ''}$${(Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 /** What a request for a second Admin is about; the site has the same words in src/features/card/format.ts. */
-export const APPROVAL: Record<string, string> = { adjust: 'Balance correction', deposit_release: 'Held deposit', tier_rules: 'Tier rules', broadcast: 'Broadcast', case_return: 'Balance return', setting: 'Setting', concierge_refund: 'Concierge refund', prize: 'Leaderboard prize' };
+export const APPROVAL: Record<string, string> = { adjust: 'Balance correction', deposit_release: 'Held deposit', tier_rules: 'Tier rules', broadcast: 'Broadcast', case_return: 'Balance return', setting: 'Setting', concierge_refund: 'Concierge refund', prize: 'Leaderboard prize', payout_run: 'Partner payouts', payment_fix: 'Corrected payment' };
 /** The issuer's decline codes in plain words, the same as on the site (src/features/card/format.ts). */
 const DECLINES: Record<string, string> = { mcc_blocked_user: 'Kind of shop blocked by the person', mcc_blocked_program: 'Kind of shop the card does not support', merchant_blocked: 'Shop blocked by the person', channel_disabled: 'Way of paying switched off by the person', '3ds_failed': 'Online check not approved' };
 export const declineWord = (code: string): string => DECLINES[code] ?? label(code);

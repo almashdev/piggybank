@@ -84,6 +84,7 @@
   "vault_free": {"roles": ["cardholder"], "channels": ["email", "inbox", "push", "telegram"], "surfaces": ["alert"], "opens": "/account/tier"},
   "wallet_ready": {"roles": ["cardholder"], "channels": ["email", "inbox", "push", "telegram"], "surfaces": ["alert"], "opens": "/account/cards"},
   "licence_invoice": {"roles": ["business_admin"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an invoice goes by email"},
+  "invoice_sent": {"roles": ["visitor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the company or person we invoice has no account"},
   "licence_due": {"roles": ["business_admin"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an invoice reminder goes by email"},
   "licence_overdue": {"roles": ["business_admin"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an invoice reminder goes by email"},
   "licence_paid": {"roles": ["business_admin"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a receipt goes by email"},

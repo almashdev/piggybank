@@ -3,51 +3,45 @@ import { useState } from 'react';
 import { Button, Note, P, Row } from '../../ui/ui';
 import { PickField } from '../../ui/pickers';
 import { adminApi } from '../../admin-api';
-import { pickFile, pickMedia, type Picked } from '../../attach';
 import { niceDate } from '../../dates';
 import { useAuth } from '../../auth';
 import { useNav } from '../../nav';
 import { money, partOf, today, when, type FieldDef } from '../../admin-form';
 import { FileLink } from '../staff/files';
 import { b64 } from './files';
-import { Act, Form, Page, Section, Status, Tiles, rd } from './kit';
+import { InvoicesView, MB, PAID, PaymentsView, RepeatingView, askedFirst, usePick, type Fl } from './BookParts';
+import { Act, Fold, Form, Page, Section, Status, Tiles, rd } from './kit';
 
 // Bills and rates (the site's /admin/books): receipts with a second Admin's approval, the rate of each day, and the card ledger, the
 // issuer, the bank and the wallet beside the books. The views are switched with the filter; the reports are on Accounting.
-interface Bill { mine: boolean; id: string; supplier: string; bill_no: string | null; bill_on: string; currency: string; total_cents: number; tax_cents: number; tax_claim: boolean; account: string; note: string | null; paid_from: string | null; paid_on: string | null; status: string; by: string | null; decider: string | null; decision_note: string | null; booked: boolean }
+interface Bill { mine: boolean; id: string; supplier: string; bill_no: string | null; bill_on: string; currency: string; total_cents: number; tax_cents: number; tax_claim: boolean; account: string; note: string | null; paid_from: string | null; paid_on: string | null; status: string; by: string | null; decider: string | null; decision_note: string | null; booked: boolean; /** the repeating bill it came from, then it may still wait for its receipt */ plan_id?: string | null; file_type?: string | null }
 interface Bills { currency: string; accounts: Array<{ code: string; name: string }> | null; waiting: number; unpaid: number; rows: Bill[] }
 interface Rates { currency: string; source: string; usd_tokens: string; missing: Array<{ base: string; first_day: string; last_day: string; events: number }>; rows: Array<{ day: string; base: string; quote: string; rate: number; source: string; by: string | null }> }
 interface Rec { currency: string; waiting: number; missing: number; failed: number; today_open: number; card: Array<{ code: string; name: string; usd_cents: number; today_cents: number | null; book_cents: number }>;
   issuer: { at: string; balances_cents: number; holds_cents: number; issuer_cents: number | null; mismatches: number; pending_topups: number } | null; accounts: Array<{ code: string; name: string; cents: number }>;
   checks: Array<{ id: string; name: string; on_day: string; stated_cents: number; stated_currency: string; stated_base_cents: number; book_cents: number; note: string | null; by: string | null }> }
-type Fl = { title: string; options: Array<[string, string]>; value: string; onChange: (v: string) => void };
-const VIEWS: Array<[string, string]> = [['bills', 'Bills and receipts'], ['rates', 'Exchange rates'], ['reconcile', 'Reconcile']];
+const VIEWS: Array<[string, string]> = [['bills', 'Bills and receipts'], ['repeating', 'Repeating bills'], ['invoices', 'Invoices we send'], ['payments', 'Payments'], ['rates', 'Exchange rates'], ['reconcile', 'Reconcile']];
 const STATUSES: Array<[string, string]> = [['all', 'All'], ['waiting', 'Waiting'], ['approved', 'Approved'], ['declined', 'Declined']];
-const PAID: Array<[string, string]> = [['1010', 'Bank account'], ['1100', 'Crypto wallet']];
-const MB = 15;
 
-export function AdminBooks({ view: asked, status }: { view?: string; status?: string }) {
+export function AdminBooks({ view: asked, status, on }: { view?: string; status?: string; /** the entry a To do points at */ on?: string }) {
   const [view, setView] = useState(partOf(VIEWS, asked, 'bills'));
   const filter: Fl = { title: 'View', options: VIEWS, value: view, onChange: setView };
   if (view === 'rates') return <RatesView filter={filter} />;
   if (view === 'reconcile') return <Reconcile filter={filter} toRates={() => setView('rates')} />;
-  return <BillsView filter={filter} first={partOf(STATUSES, status, 'all')} />;
+  const intro = { id: 'intro', node: <Intro /> };
+  if (view === 'repeating') return <RepeatingView filter={filter} intro={intro} on={on} />;
+  if (view === 'invoices') return <InvoicesView filter={filter} intro={intro} on={on} />;
+  if (view === 'payments') return <PaymentsView filter={filter} intro={intro} />;
+  return <BillsView filter={filter} first={partOf(STATUSES, status, 'all')} on={on} />;
 }
 function Intro() {
   const { push } = useNav();
-  return <Section title="Bills and rates" hint="Bills with their receipts, daily exchange rates, and a check of the books with the card ledger, the bank and the wallet."><Button title="Open the reports" kind="quiet" onPress={() => push('AdminAccounting')} /></Section>;
+  return <Section title="Bills and rates" hint="Bills, invoices we send, recorded payments, exchange rates, and a check of the books with the card ledger, the bank and the wallet."><Button title="Open the reports" kind="quiet" onPress={() => push('AdminAccounting')} /></Section>;
 }
 
 /** A new bill with its photo or PDF. A refusal keeps everything that was typed, the file too. */
 function BillForm({ currency, accounts, onSaved }: { currency: string; accounts: Array<{ code: string; name: string }>; onSaved: (say: string) => void }) {
-  const [file, setFile] = useState<Picked | null>(null);
-  const [bad, setBad] = useState('');
-  const take = (pick: () => Promise<Picked | { error: string } | null>) => async () => {
-    setBad('');
-    const f = await pick().catch(() => ({ error: 'The file could not be opened. Try again.' }));
-    if (!f) return;
-    if ('error' in f) setBad(f.error); else if ((f.size ?? 0) > MB * 1048576) setBad(`The file is larger than ${MB} MB.`); else setFile(f);
-  };
+  const { file, buttons } = usePick();
   const fields: FieldDef[] = [{ key: 'supplier', label: 'Supplier', required: true }, { key: 'bill_no', label: 'Bill number (optional)' }, { key: 'bill_on', label: 'Date on the bill', kind: 'date', required: true },
     { key: 'total', label: 'Total, tax included', kind: 'digits', required: true }, { key: 'tax', label: 'GST/HST in it', kind: 'digits' }, { key: 'currency', label: 'Currency, such as CAD', init: currency, required: true },
     { key: 'account', label: 'What it was for', kind: 'select', options: accounts.map((a) => [a.code, a.name]), required: true },
@@ -55,10 +49,7 @@ function BillForm({ currency, accounts, onSaved }: { currency: string; accounts:
     { key: 'tax_claim', label: "Claim the GST/HST back (the bill shows the supplier's tax number)", kind: 'check', as: 'b', init: 'true' }];
   return <>
     <P quiet>{`A photo or a PDF, up to ${MB} MB. A second Admin approves it, then it is posted by itself. A bill in another currency waits for the rate of its day.`}</P>
-    <Button title="Take a picture" kind="quiet" onPress={take(() => pickMedia('camera', ['images']))} />
-    <Button title="Choose a photo" kind="quiet" onPress={take(() => pickMedia('library', ['images']))} />
-    <Button title="Choose a file (JPEG, PNG or PDF)" kind="quiet" onPress={take(() => pickFile(MB))} />
-    {bad ? <Note kind="bad">{bad}</Note> : file ? <Note kind="ok">{`Ready to send: ${file.name || 'a photo'}`}</Note> : null}
+    {buttons}
     <Form fields={fields} submit="Save the bill" done="Saved." onDone={(d) => onSaved((d as { message: string }).message)}
       call={async (p) => {
         if (!file) return { ok: false, code: 'bad_request', error: 'Choose the receipt or the bill.' };
@@ -67,12 +58,20 @@ function BillForm({ currency, accounts, onSaved }: { currency: string; accounts:
       }} />
   </>;
 }
+/** The receipt of a bill that came by itself. */
+function AddReceipt({ id, onDone }: { id: string; onDone: () => void }) {
+  const { file, buttons } = usePick();
+  return <>{buttons}{file ? <Act title="Add the receipt" kind="primary" done="Saved." onDone={onDone} call={async () => {
+    const data = await b64(file.uri).catch(() => '');
+    return data ? adminApi.post('/admin/books-upload', { id, b64: data }) : { ok: false as const, code: 'bad_request' as const, error: 'The file could not be read. Choose it again.' };
+  }} /> : null}</>;
+}
 function billFacts(x: Bill): string {
   return [niceDate(x.bill_on), x.bill_no ? `Number ${x.bill_no}` : '', x.account, `GST/HST ${money(x.tax_cents, x.currency)}${x.tax_cents > 0 && !x.tax_claim ? ', not claimed' : ''}`,
-    x.paid_on ? `Paid ${niceDate(x.paid_on)} from the ${x.paid_from === '1100' ? 'crypto wallet' : 'bank account'}` : 'Not paid yet', `Added by ${x.by ?? 'a former member'}`, x.decider ? `Decided by ${x.decider}` : '',
+    x.paid_on ? `Paid ${niceDate(x.paid_on)} from the ${x.paid_from === '1100' ? 'crypto wallet' : 'bank account'}` : 'Not paid yet', `${x.plan_id ? 'Came by itself, set up by' : 'Added by'} ${x.by ?? 'a former member'}`, x.decider ? `Decided by ${x.decider}` : '',
     x.status === 'approved' ? (x.booked ? 'In the books' : 'Goes into the books within a minute, once its rate is known') : ''].filter(Boolean).join('. ');
 }
-function BillsView({ filter, first }: { filter: Fl; first: string }) {
+function BillsView({ filter, first, on }: { filter: Fl; first: string; on?: string }) {
   const { staff } = useAuth();
   const [status, setStatus] = useState(first);
   const [form, setForm] = useState<Bills | null>(null);
@@ -85,12 +84,12 @@ function BillsView({ filter, first }: { filter: Fl; first: string }) {
       { id: 'tiles', node: <Tiles items={[{ k: 'Waiting for approval', v: d.waiting, warn: d.waiting > 0, onPress: () => setStatus('waiting') }, { k: 'Approved, not paid', v: d.unpaid, onPress: () => setStatus('approved') }]} /> },
       { id: 'status', node: <PickField label="Status" value={status} options={STATUSES} onChange={setStatus} /> },
       ...(d.rows.length ? [] : [{ id: 'none', node: <P quiet>{status === 'all' ? 'No bills yet. Add the first one with the button at the top.' : 'No bills with this status.'}</P> }]),
-      ...d.rows.map((x) => ({ id: x.id, find: `${x.supplier} ${x.bill_no ?? ''} ${x.account} ${x.note ?? ''}`, node: (
+      ...askedFirst(d.rows, on).map((x) => ({ id: x.id, find: `${x.supplier} ${x.bill_no ?? ''} ${x.account} ${x.note ?? ''}`, node: (
         <Section title={`${x.supplier}: ${money(x.total_cents, x.currency)}`} hint={billFacts(x)}>
           <Status s={x.status} />
           {x.note ? <P>{x.note}</P> : null}
           {x.decision_note ? <P quiet>{`Note: ${x.decision_note}`}</P> : null}
-          <FileLink title="Open the file" load={() => adminApi.post('/admin/books/file', { id: x.id })} />
+          {x.plan_id && !x.file_type ? <Fold title="Add the receipt">{(close) => <AddReceipt id={x.id} onDone={() => { close(); void reload(); }} />}</Fold> : <FileLink title="Open the file" load={() => adminApi.post('/admin/books/file', { id: x.id })} />}
           {x.status === 'waiting' ? <>
             {x.mine && staff?.role !== 'super_admin' ? <P quiet>Another Admin approves a bill you entered.</P> : <Act title="Approve" kind="primary" name="bill_decide" p={{ id: x.id, to: 'approved' }} done="Approved." confirm={`${x.supplier}, ${money(x.total_cents, x.currency)}. It is posted to the books.`} onDone={reload} />}
             <Form fields={[{ key: 'note', label: 'Why it is declined', required: true }]} name="bill_decide" set={{ id: x.id, to: 'declined' }} submit="Decline" done="Declined." onDone={reload} /></> : null}

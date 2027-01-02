@@ -12,7 +12,7 @@ export const label = (s: string | null | undefined): string => (s ? s.replace(/_
 /** The issuer's decline codes in plain words, for the team. */
 const DECLINES: Record<string, string> = { mcc_blocked_user: 'Kind of shop blocked by the person', mcc_blocked_program: 'Kind of shop the card does not support', merchant_blocked: 'Shop blocked by the person', channel_disabled: 'Way of paying switched off by the person', '3ds_failed': 'Online check not approved' };
 /** What a request for a second Admin is about (pb.card_approval.kind); the app has the same words in admin-form.ts. */
-export const APPROVAL: Record<string, string> = { adjust: 'Balance correction', deposit_release: 'Held deposit', tier_rules: 'Tier rules', broadcast: 'Broadcast', case_return: 'Balance return', setting: 'Setting', concierge_refund: 'Concierge refund', prize: 'Leaderboard prize' };
+export const APPROVAL: Record<string, string> = { adjust: 'Balance correction', deposit_release: 'Held deposit', tier_rules: 'Tier rules', broadcast: 'Broadcast', case_return: 'Balance return', setting: 'Setting', concierge_refund: 'Concierge refund', prize: 'Leaderboard prize', payout_run: 'Partner payouts', payment_fix: 'Corrected payment' };
 export const declineWord = (code: string): string => DECLINES[code] ?? label(code);
 /** One line of the audit log in words; the app has the same in admin-form.ts. A write through the team's door is named by what it did. */
 const DID: Record<string, string> = { row_insert: 'Added', row_update: 'Changed', row_delete: 'Removed' };

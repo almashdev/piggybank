@@ -5,7 +5,7 @@ export type Fetch = (url: string, init: Init) => Promise<Reply>;
 type Raw = (url: string, init: Init & { signal: AbortSignal }) => Promise<Reply>;
 
 const UPLOAD = /\/(staff\/social\/media|staff\/documents\/new|admin\/[a-z-]*upload[a-z-]*|admin\/investors\/document)$/;
-const FILE = /\/(account\/(statement|evidence\/file|support\/file)|staff\/file|staff\/documents\/(open|page|file)|admin\/(books|documents|accounting)\/file)$/;
+const FILE = /\/(account\/(statement|evidence\/file|support\/file)|staff\/file|staff\/documents\/(open|page|file)|admin\/(books|documents|accounting|invoice|payout)\/file)$/;
 const WRITE = /\/(account\/(act|quote|quote\/confirm|confirm\/run|reveal|recovery|pin-reset\/start|pin-reset\/finish|physical|delete|delete\/cancel|concierge\/act|business\/act|settings\/act)|staff\/(do|act|documents\/act|lead-email|growth\/campaign-test|view-as)|admin\/(documents\/send|licensing\/key|careers\/interview|careers\/interview-cancel)|terms\/ack|support|notifications)$/;
 export function limitFor(url: string, method: string): { ms: number; write: boolean } {
   const p = url.split('?')[0]!;

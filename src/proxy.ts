@@ -7,7 +7,7 @@ import { accountPath } from '@/features/card/links';
 
 // Before every page and route: the crawler shield (portals and filtered views only: every public page is open to search, REQ-112), the cross-site write guard, the nonce CSP and the fixed security
 // headers. Webhooks and the tick authenticate themselves (a secret header), so the origin guard lets them through.
-const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'partners', 'sign', 'tg'], queryViewPattern: /^\/(spend|top-up|compare|alternatives)(\/|$)/ });
+const { shield } = createShield({ portalSegments: [...DEFAULT_PORTAL_SEGMENTS, 'partners', 'sign', 'invoice', 'tg'], queryViewPattern: /^\/(spend|top-up|compare|alternatives)(\/|$)/ });
 const SIGNED = ['/api/webhooks/', '/api/tick', '/api/unsubscribe'];
 // a test copy of the site (PB_STAGE=staging) is closed to search engines on every answer
 const STAGING = stageOf() === 'staging';
@@ -64,7 +64,7 @@ export function proxy(req: NextRequest) {
   const next = req.nextUrl.pathname === '/account/sign-in' ? accountPath(req.nextUrl.searchParams.get('next')) : '/account';
   if (next !== '/account') res.cookies.set('pb_next', next, { httpOnly: true, sameSite: 'lax', secure: req.nextUrl.protocol === 'https:', path: '/account', maxAge: 1800 });
   const seg = req.nextUrl.pathname.split('/')[1] ?? '';
-  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'sign', 'r', 'search', 'fake-issuer', 'tg'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); if (!req.nextUrl.pathname.startsWith('/api/search/')) res.headers.set('cache-control', 'no-store'); }
+  if (['admin', 'staff', 'account', 'sign-in', 'api', 'partners', 'sign', 'invoice', 'r', 'search', 'fake-issuer', 'tg'].includes(seg)) { res.headers.set('x-robots-tag', 'noindex, nofollow'); if (!req.nextUrl.pathname.startsWith('/api/search/')) res.headers.set('cache-control', 'no-store'); }
   if (STAGING) res.headers.set('x-robots-tag', 'noindex, nofollow');
   return res;
 }

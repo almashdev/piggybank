@@ -34,6 +34,7 @@ import { signDocs } from './sign-docs';
 import { statusChannel, statusProbe } from './status-checks';
 import { watchPages } from './page-watch';
 import { calendarAttachment } from '@/features/team/calendar';
+import { invoiceAttachment } from './sent-invoice';
 import { allFailed, didWork, type Outcome } from './send-outcome';
 import { channelHealth, publishDue, pullInbox, pullMetrics, refreshTokens, socialTick } from './social';
 
@@ -63,7 +64,7 @@ export async function sendTelegramQueue(limit = 20): Promise<number> {
 const FOLLOW_UP = new Set(['lead_follow_up', 'form_finish', 'lead_answer']);
 
 async function sendEmailQueue(): Promise<number> {
-  const due = await call<Array<{ id: string; code: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; from_address: string | null; from_name: string | null; calendar: string | null; headers: Record<string, string> | null }>>('email_due', { p_limit: 20 });
+  const due = await call<Array<{ id: string; code: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; from_address: string | null; from_name: string | null; calendar: string | null; headers: Record<string, string> | null; invoice_id: string | null }>>('email_due', { p_limit: 20 });
   const out: Outcome[] = [];
   // an answer to any of our emails comes to the inbox, once we receive email
   const replies = due.length && mailInOn() ? (await publicSettings()).support_email : '';
@@ -71,7 +72,9 @@ async function sendEmailQueue(): Promise<number> {
   const from = (m: (typeof due)[number]) => licenseeFrom(m.from_name, m.from_address) ?? env.emailFrom();
   for (const { row: m, of } of joinDue(due.map((d) => ({ ...d, to: d.to_address, text: d.body_text, attempts: d.attempts - 1, sender: from(d), unsubscribeUrl: FOLLOW_UP.has(d.code) ? unsubUrl(d.to_address) : undefined })))) {
     const files = of.flatMap((x) => (x.calendar ? [calendarAttachment(x.calendar)] : []));
-    const r = await sendMail({ from: m.sender, to: m.to, subject: m.subject, html: m.html, text: m.text,
+    let broken = '';   // an invoice never leaves without its PDF, and one that cannot be made holds up no other email
+    for (const x of of) if (x.invoice_id) await invoiceAttachment(x.invoice_id).then((f) => files.push(f), (e: Error) => { broken = `The PDF was not made: ${e.message}`.slice(0, 200); });
+    const r: Awaited<ReturnType<typeof sendMail>> = broken ? { ok: false, error: broken, own: false } : await sendMail({ from: m.sender, to: m.to, subject: m.subject, html: m.html, text: m.text,
       headers: m.category === 'marketing' || FOLLOW_UP.has(m.code) ? unsubscribeHeaders(unsubUrl(m.to)) : m.headers ?? undefined, ...(replies && !m.from_address ? { reply_to: replies } : {}), ...(files.length ? { attachments: files } : {}) });
     for (const { id } of of) await call('email_done', { p_id: id, p_ok: r.ok, p_provider: r.ok && r.provider !== 'fake' ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
     out.push(r);
@@ -205,6 +208,7 @@ async function sendDigests(): Promise<number> {
 
 /** The books: post every money event that has no entry yet, once (dated in Toronto), then send the monthly statement the database returns. */
 async function postLedger(): Promise<number> {
+  await call('books_tick');   // bills that repeat and invoices that are late, before the books are posted
   const r = await call<{ posted: number; failed: number; notices: Array<{ code: string; to: string[]; vars: Record<string, string> }> }>('ledger_sweep', { p_limit: 500 });
   for (const n of r.notices) for (const to of n.to) await queueEmail(n.code, to, n.vars, `ledger:${n.vars.month}:${to}`);
   return r.posted;

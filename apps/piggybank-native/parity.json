@@ -102,6 +102,7 @@
  "/legal/[doc]": "LegalItem",
  "/licensing": "SitePage",
  "/non-kyc-crypto-card": "SitePage",
+ "/invoice/[key]": "none: a private invoice link from an email, opened in the browser",
  "/partners/[code]/[key]": "PartnersItemItem",
  "/physical-card": "SitePage",
  "/play": "Play",
