@@ -27,7 +27,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       {d.same.map((o) => <div className="between" key={o.id}><p><Link href={`/staff/leads/${o.id}`}>{who(o)}</Link> <span className="hint">{label(o.source)} · {when(o.created_at)}</span></p><Do name="lead_merge" path={path} set={{ id, other: o.id }} submit="Join into this lead" done="Joined." confirm="The other lead goes, and its notes, messages and visits move here. This cannot be undone." /></div>)}</div>}
     <div className="panel"><h2>Contact</h2>
       {d.quiet && <Do name="lead_follow_up" path={path} set={{ id }} submit={l.source === 'unfinished_form' && l.status === 'new' ? 'Send the finish link' : 'Follow up'} done="Sent. It goes once." confirm={l.source === 'unfinished_form' && l.status === 'new' ? 'They get one short email with a link to the form. It is sent once, ever.' : `They get one short message ${d.way === 'telegram' ? 'in Telegram' : 'by email'}, signed with your first name. It is sent once, ever.`} />}
-      {l.email && <LeadEmailBox to={l.email} send={emailLead.bind(null, id)} />}
+      {l.email ? <LeadEmailBox to={l.email} send={emailLead.bind(null, id)} />
+        : <Do name="lead_email_add" path={path} set={{ id }} submit="Add the address" done="Added. You can write to them now."><input className="input" name="email" type="email" required maxLength={254} aria-label="Their email address" placeholder="Their email address" autoComplete="off" /></Do>}
       {l.has_telegram && <p>Telegram{l.telegram_username ? `: @${l.telegram_username}` : ''}. {d.chat ? <Link href={`/staff/inbox?open=telegram:${d.chat}`}>Open the chat to reply</Link> : <Link href="/staff/inbox?channel=telegram&show=all">Open the inbox to reply</Link>}</p>}
       {l.message && <p className="bubble">{l.message}</p>}
       <div className="row">

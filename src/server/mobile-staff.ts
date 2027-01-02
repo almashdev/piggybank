@@ -20,6 +20,7 @@ import { bugPicture, bugReportRoute } from './bug-report';
 import { sendTelegramQueue } from './jobs';
 import { queueEmail, sendCampaignTest } from './mail';
 import { sendLead } from './lead-email';
+import { calendarFile } from './calendar';
 import { CARE_DAYS, holidaysBetween, torontoToday } from '@/features/growth/holidays';
 import { clearSharedReads } from '@almash/kit/src/db/index.ts';
 
@@ -205,6 +206,11 @@ export const staffRoutes: Ext = async (req, path, body) => {
         const f = await bugPicture(s.sid, id, Number(body.n));
         if (!f) throw new ApiRefusal('not_found', 'That file was not found.', 404);
         return { type: f.type, name: 'picture', base64: Buffer.from(f.body).toString('base64') };
+      }
+      if (kind === 'townhall' || kind === 'interview') {   // for the phone's own calendar
+        const c = await calendarFile((tier, name) => call('door', { p_sid: s.sid, p_call: `${tier}_read`, p_name: name, p: {} }), kind, id);
+        if (!c) throw new ApiRefusal('not_found', 'That was moved or cancelled. Pull down to load the page again.', 404);
+        return { type: 'text/calendar', name: c.name, base64: Buffer.from(c.body).toString('base64') };
       }
       const name = Object.hasOwn(STAFF_FILES, kind) ? STAFF_FILES[kind] : undefined;
       if (!name || !/^[0-9a-f-]{36}$/.test(id)) throw bad('That file was not found.');

@@ -29,6 +29,7 @@ import { purgeBotFiles, syncBotProfile } from './bot';
 import { makeSignedCopies } from './esign';
 import { statusChannel, statusProbe } from './status-checks';
 import { watchPages } from './page-watch';
+import { calendarAttachment } from '@/features/team/calendar';
 import { allFailed, didWork, type Outcome } from './send-outcome';
 import { channelHealth, publishDue, pullInbox, pullMetrics, refreshTokens, socialTick } from './social';
 
@@ -58,13 +59,14 @@ export async function sendTelegramQueue(limit = 20): Promise<number> {
 const FOLLOW_UP = new Set(['lead_follow_up', 'form_finish', 'lead_answer']);
 
 async function sendEmailQueue(): Promise<number> {
-  const due = await call<Array<{ id: string; code: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; from_address: string | null; from_name: string | null }>>('email_due', { p_limit: 20 });
+  const due = await call<Array<{ id: string; code: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; from_address: string | null; from_name: string | null; calendar: string | null }>>('email_due', { p_limit: 20 });
   const out: Outcome[] = [];
   // emails to one person that are due now go as one (kit email/combine): one send, the same result for each. The database already counted this try
   const from = (m: (typeof due)[number]) => licenseeFrom(m.from_name, m.from_address) ?? env.emailFrom();
   for (const { row: m, of } of joinDue(due.map((d) => ({ ...d, to: d.to_address, text: d.body_text, attempts: d.attempts - 1, sender: from(d), unsubscribeUrl: FOLLOW_UP.has(d.code) ? unsubUrl(d.to_address) : undefined })))) {
+    const files = of.flatMap((x) => (x.calendar ? [calendarAttachment(x.calendar)] : []));
     const r = await sendMail({ from: m.sender, to: m.to, subject: m.subject, html: m.html, text: m.text,
-      headers: m.category === 'marketing' || FOLLOW_UP.has(m.code) ? unsubscribeHeaders(unsubUrl(m.to)) : undefined });
+      headers: m.category === 'marketing' || FOLLOW_UP.has(m.code) ? unsubscribeHeaders(unsubUrl(m.to)) : undefined, ...(files.length ? { attachments: files } : {}) });
     for (const { id } of of) await call('email_done', { p_id: id, p_ok: r.ok, p_provider: r.ok && r.provider !== 'fake' ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
     out.push(r);
   }
@@ -257,6 +259,8 @@ const JOBS: Job[] = [
   { name: 'crash_sweep', every: 60, run: () => call('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: sendAdminDigests },
   { name: 'account_deletion', every: 5, run: deleteAccounts },
+  { name: 'slow_pages', every: 60, run: () => call('slow_pages_tick') },   // team pages that opened slowly yesterday (0144)
+  { name: 'milestones', every: 1, run: () => call('milestone_tick') },   // visitors at once, requests in a day (0144)
   { name: 'purge', every: 1440, run: () => call('job_purge') },
   { name: 'notices_purge', every: 1440, run: () => call('holder_notices_purge') }
 ];
@@ -267,7 +271,8 @@ type JobResult = { name: string; ok: boolean; ms: number; error?: string };
  *  engine. A failing report or engine never stops the tick: it shows as the `heal` result. Messages lose emails and numbers first. */
 async function healStep(out: JobResult[]): Promise<void> {
   const t0 = Date.now();
-  const rows = (r: JobResult[]) => r.map((x) => ({ name: x.name, ok: x.ok, error: x.error ? maskPersonal(x.error) : null }));
+  // the names of every job go first: a failure of a job that is no longer in the plan is forgotten (0144)
+  const rows = (r: JobResult[]) => [{ plan: JOBS.map((j) => j.name) }, ...r.map((x) => ({ name: x.name, ok: x.ok, error: x.error ? maskPersonal(x.error) : null }))];
   try {
     const again = await call<string[]>('heal_tick_report', { p: rows(out) });
     const redo: JobResult[] = [];

@@ -1,3 +1,4 @@
+import { emailHint } from '@almash/kit/src/forms/email-hint.ts';
 import { clock, day, isoDay } from './dates.ts';
 import { deskScreen, type Channel } from './desk.ts';
 export { day, when } from './dates.ts';
@@ -32,7 +33,7 @@ export const hasGap = (s: string): boolean => /\{(name|case)\}/.test(s);
 export const firstName = (n: string | null | undefined): string => { const w = (n ?? '').trim(); return !w || w.includes('@') || /^(Telegram|Website) /.test(w) ? 'there' : w.split(/\s+/)[0]!; };
 /** A moment as a date field holds it, in Toronto time: 2026-12-24T09:30. */
 export const torontoStamp = (at: string | number | Date): string => `${isoDay(at)}T${clock(at)}`;
-export type Fld = { name: string; kind?: 'text' | 'long' | 'number' | 'date' | 'select' | 'bool' | 'datetime' | 'url' | 'decimal' | 'signed'; required?: boolean; min?: number; max?: number };
+export type Fld = { name: string; kind?: 'text' | 'long' | 'number' | 'date' | 'select' | 'bool' | 'datetime' | 'url' | 'email' | 'decimal' | 'signed'; required?: boolean; min?: number; max?: number };
 /**
  * Turn what a person typed into door arguments, the way the site's act() does (numbers as numbers, booleans as
  * booleans) and with the site's own checks, so a bad value is refused before the call. Returns the problem in words.
@@ -45,6 +46,7 @@ export function formValues(fields: Fld[], v: Record<string, string>): { ok: true
     if (!raw) { if (f.required) return { ok: false, error: 'Fill in every field that is needed.' }; if (f.kind === 'select') p[f.name] = ''; else if (f.kind !== 'number') p[f.name] = ''; continue; }
     if (f.min !== undefined && raw.length < f.min) return { ok: false, error: `That is too short (at least ${f.min} characters).` };
     if (f.max !== undefined && raw.length > f.max) return { ok: false, error: `That is too long (at most ${f.max} characters).` };
+    if (f.kind === 'email') { const hint = emailHint(raw); if (hint) return { ok: false, error: `${hint}.` }; }
     if (f.kind === 'number') { const n = Number(raw); if (Number.isNaN(n)) return { ok: false, error: 'Enter a number.' }; p[f.name] = n; }
     else p[f.name] = raw;
   }

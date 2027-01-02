@@ -46,9 +46,9 @@ How to use this file:
 - Done when: piggybank.cards answers from its own server through Cloudflare.
 
 ### REQ-003 Every reference platform upgrade and fix is ported here by copying the code
-- Status: in progress: ported through Dec 4 as logged, later pieces per change record
-- Proof: docs/port/port-log.md, docs/port/parity-gaps.md, docs/changes/
-- Test: GAP
+- Status: in progress: every feature of the reference platform and of the kit has a line in the catalog (Jan 2 2027). Open there: email intake, a call booked by a licensee's lead, invoices to anyone, a weekly look at search, names for the agents, a daily second reader, and the lines marked Partly
+- Proof: docs/port/catalog.md, docs/port/port-log.md, docs/changes/2027-01-02-0144_watch.md and 2027-01-02-0145_people.md
+- Test: src/lib/catalog.test.ts (each line has a state and a proof or a reason), db/tests/99_zzzzzzzzzz_watch.sql, db/tests/99_zzzzzzzzzza_people.sql
 - Asked: Nov 20 10:52, Nov 26, Nov 28 18:52
 - Owner: "all of this gets done across ALL businesses" / "For [platform] builds, just copy the relevant code. Don't build from scratch."
 - Rule: Every reference platform upgrade and fix (releases and hotfixes) is ported to PiggyBank by copying the reference platform code and its tests, changing only names, branding, words and data. Only the parts that fit PiggyBank (see the brand port map, the platform repo REQ-002). No reference platform name, data or car wording reaches a user here. The porting work is done, not only written up.
@@ -120,9 +120,9 @@ How to use this file:
 - Done when: each tool works in this build for a test person in every staff role it applies to.
 
 ### REQ-009 Growth: Growth operator role, backlinks, ChatGPT profile, social content calendar, holiday promos
-- Status: partly built: monthly content calendar with approval (0033, 0059). Open: Growth role, backlink tracker, ChatGPT profile, promo schedule (REQ-081)
-- Proof: db/migrations/0033, 0059, src/app/staff/social
-- Test: db/tests/33_social.sql, 35_social_growth.sql
+- Status: built: the growth role, the backlink and listings tracker, the weekly logs of the business and ChatGPT profiles, the AI answers log and the holiday campaigns (0076), the content calendar with approval (0033, 0059). Open, with the owner: the social accounts are not connected and nobody claimed the ChatGPT profile, so neither is in use
+- Proof: db/migrations/0076_growth_role_and_desk.sql (role_door, growth_link, growth_profile_log, holiday_key), 0033_social.sql, 0059_social_kit.sql, src/features/growth/ui.tsx, src/app/staff/social
+- Test: db/tests/76_growth.sql, 33_social.sql, 35_social_growth.sql
 - Asked: Nov 18, Nov 20, Nov 29, Nov 30, Dec 2
 - Owner: "This will have to get done across all businesses." (backlinks, Nov 30) / Growth operator: "Roll it out to every [platform] business" (Nov 30) / "an auto-generated CONTENT CALENDAR per business, approved by staff before anything goes live" (Nov 20)
 - Rule: PiggyBank gets a Growth operator portal (marketing, ads, SEO, backlinks, promos, campaigns, reviews), a repeatable backlink and listings tracker, a claimed ChatGPT business profile checked weekly, a monthly social content calendar per channel that staff approve before anything posts, and promos scheduled ahead of every holiday and event.
@@ -164,9 +164,9 @@ How to use this file:
 - Done when: payments run through the chosen provider in production, with webhooks, refunds and tests.
 
 ### REQ-013 The master spec and this file hold everything; nothing lives only in chat
-- Status: in progress: docs brought up to date Dec 24
+- Status: in progress by its nature: each new instruction is added here before the work. The master spec is from Dec 24 and does not yet tell what came after
 - Proof: docs/owner/master-spec.md, this file
-- Test: GAP
+- Test: src/lib/requirements.test.ts (each number once, each with a status, a proof, a test and a Done when). That no instruction is missing is checked by a person
 - Asked: Nov 27, Dec 2
 - Owner: "Nothing lives only in chat." / "Every instruction from this chat written into each repo's docs/owner/requirements.md ... committed and pushed." (Dec 2)
 - Rule: Every new owner instruction for this business is added here (his words, date, Done when) before work starts, and docs/owner/master-spec.md is kept current.
@@ -235,27 +235,27 @@ How to use this file:
 - Done when: no Xero code in any repo; each site has a books page.
 
 ### REQ-020 AI agents per VA role, supervised
-- Status: in progress
-- Proof: REQ-050 below (one agent for each staff role, supervised on the Agents page)
-- Test: db/tests/66_role_agents.sql
+- Status: built, not in use: one agent for each staff role of this brand, supervised by its own Admins on the Agents page, not shared with the platform (REQ-011). Open: an Admin switches them on, and a real escalation is handled
+- Proof: docs/agents, db/migrations/0066_role_agents.sql, 0124_agents_always_answer.sql (an unfinished item goes to a person), src/features/agents/AgentsPage.tsx
+- Test: db/tests/66_role_agents.sql, 99_zzzz_agents_always.sql
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "they should exist for every business. But for [platform] businesses, they can probably be shared, or they could be supervised by a [platform] master agent maybe, or something."
 - Rule: After the builds, VA-role agents exist for the platform businesses, shared or under the platform master agent, supervised by an Admin or a full-time VA.
 - Done when: the setup is chosen with the owner and a test escalation is handled.
 
 ### REQ-050 An agent for every staff role
-- Status: in progress (built and tested; every agent is off until an Admin switches it on)
+- Status: built and tested, not in use: every agent is off until an Admin switches it on. Open: the keys on the server, the academies, the first supervised answer. Since Jan 2 a message the team asks for goes out (0145)
 - Proof: docs/agents (the tools, the rules and one brief for each of support, growth, admin and super_admin); db/migrations/0066_role_agents.sql and 0085_growth_agent.sql; db/migrations/0094_agent_guards.sql (stricter rules) and 0102_agent_chat.sql (a chat is answered after about 2 minutes); src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx at /staff/agents and /admin/agents; apps/piggybank-native/src/screens/staff/StaffAgents.tsx
-- Test: db/tests/66_role_agents.sql, 85_growth_agent.sql, src/features/agents/after.test.ts, tests/lint/smoke.mjs (the agents block)
+- Test: db/tests/66_role_agents.sql, 85_growth_agent.sql, 99_zzzzzzz_lead_answers.sql, 99_zzzzzzzz_agents_learn.sql, 99_zzzzzzzzzza_people.sql, src/features/agents/after.test.ts, tests/lint/smoke.mjs (the agents block)
 - Asked: Dec 24 2026
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"
 - Rule: one agent for each staff role of the database. It works through the same door as a person of that role, with a list of tools and nothing else; it previews every change; admin and super_admin agents only prepare. Money, cards, limits, access and settings are never a tool. Lost funds, a blocked card and fraud go to a person at once.
 - Done when: merged, deployed, the keys made on the server, each academy passed, and the support agent has answered its first real question under supervision.
 
 ### REQ-021 Map every notification and email, then add the missing ones (platform REQ-030, REQ-035)
-- Status: mostly done: registry and its check are in place; open: staff alert rules by role
-- Proof: docs/notifications/registry.md
-- Test: kit check-notification-registry (in scripts/check.sh), db/tests/46_notification_matrix.sql
+- Status: done in code: the registry, its check, and the staff alert rules by role, channel and quiet hours at /admin/alerts (since 0079). On the live site once this is deployed
+- Proof: docs/notifications/registry.md, docs/notifications/map.json, db/migrations/0079_comms_status_terms.sql:390 (staff_alert_event, staff_alert_rule)
+- Test: kit check-notification-registry (in scripts/check.sh), db/tests/46_notification_matrix.sql, 79_comms_status_terms.sql
 - Asked: Dec 5 09:30 Toronto
 - Owner: "Make sure all notifications and emails are mapped out for [platform] businesses"
 - Rule: every event in this business has a registry entry (recipient, channel, template, wired in code). Each Verified gap is built with this business's branding and sender; Candidate gaps are checked against the code first. Email goes through Amazon SES only.

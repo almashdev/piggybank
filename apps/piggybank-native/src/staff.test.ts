@@ -95,3 +95,8 @@ test('a due day and a cut message read as words', () => {
   assert.match(dueDay('2026-12-23'), /Dec 23,? 2026/);
   assert.equal(cutLine('Short.', 140), 'Short.'); assert.equal(cutLine(null, 140), undefined); assert.equal(cutLine('Open Security an', 16), 'Open Security...');
 });
+test('a typing mistake in an email address is told before it is sent', () => {
+  const f = [{ name: 'email', kind: 'email' as const, required: true }];
+  assert.deepEqual(formValues(f, { email: 'sam@gmailcom' }), { ok: false, error: 'Missing a dot after the @.' });
+  assert.deepEqual(formValues(f, { email: ' sam@example.test ' }), { ok: true, p: { email: 'sam@example.test' } });
+});

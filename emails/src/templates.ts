@@ -140,7 +140,12 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
   interview_invite: (x) => ({
     category: 'transactional', subject: `Your interview with PiggyBank: ${v(x, 'when')}`, preheader: 'The time, the place and what to do next.',
     blocks: [{ h: `Hello ${v(x, 'name', 'there')}, we would like to meet you` }, { p: `Role: ${v(x, 'role')}. When: ${v(x, 'when')}. It takes about ${v(x, 'minutes')} minutes.` }, { p: `Where: ${v(x, 'place')}` },
-      { p: 'If the time does not work for you, answer this email with two times that do. If you got an earlier email with another time, this one replaces it.' }]
+      { p: 'The entry for your calendar is attached.' }, { p: 'If the time does not work for you, answer this email with two times that do. If you got an earlier email with another time, this one replaces it.' }]
+  }),
+  interview_reminder: (x) => ({
+    category: 'transactional', subject: `Your interview with PiggyBank is soon: ${v(x, 'when')}`, preheader: 'The time and the place once more.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}, we meet soon` }, { p: `Role: ${v(x, 'role')}. When: ${v(x, 'when')}. It takes about ${v(x, 'minutes')} minutes.` }, { p: `Where: ${v(x, 'place')}` },
+      { p: 'If you cannot come, answer this email and we find another time.' }]
   }),
   interview_cancelled: (x) => ({
     category: 'transactional', subject: 'Your interview with PiggyBank is cancelled', preheader: 'The interview does not take place.',
