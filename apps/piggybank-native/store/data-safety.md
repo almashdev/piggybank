@@ -4,7 +4,7 @@ Type these in Play Console, App content, Data safety.
 
 - Is all data encrypted in transit? **Yes.**
 - Can people ask for deletion? **Yes**: in the app (More, Delete account) and at https://piggybank.cards/delete-account.
-- Is data shared with third parties? **Yes, only to run the service**: the card issuer (card and payment data) and the delivery company (name and address of a physical card). Google counts these as service providers, so the answer in the form is **No sharing**.
+- Is data shared with third parties? **Yes, only to run the service**: the card issuer (card and payment data), the delivery company (name and address of a physical card) and AI services run by Cloudflare and Anthropic (messages you write to us, to write answers). Google counts these as service providers, so the answer in the form is **No sharing**.
 
 | Data type | Collected | Optional | Why |
 |---|---|---|---|

@@ -43,3 +43,5 @@ Category: Finance. No second category. Unrestricted web access: no. Gambling: no
 - Account deletion: in the app (More, Delete account) and at https://piggybank.cards/delete-account.
 - Sign-in for the reviewer: make a cardholder account on the live site with an email address the company controls, set a password in Settings, and type both only into the sign-in fields. Give it a card and a few made-up payments if the issuer allows.
 - Who sends it: the store account of the company that runs the card programme (Apple guidelines 3.1.5 and 5.1.1 ask that of money and crypto apps). The listing claims no licence. If a store asks for one, the answer comes from that company and the issuer agreement.
+
+Messages to support may be read by AI services run by Cloudflare and Anthropic, to write answers. They act for the company: no tracking, no use of their own.
