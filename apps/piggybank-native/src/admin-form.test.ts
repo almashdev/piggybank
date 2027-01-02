@@ -19,6 +19,8 @@ test('missing fields are listed and nothing is built', () => {
 test('a bad number, a number out of range and bad JSON are refused in plain words', () => {
   assert.equal(buildParams(fields, { name: 'a', rate: 'x', included: 'false', extra: '1' }).ok, false);
   assert.equal(buildParams(fields, { name: 'a', rate: '51', included: 'false', extra: '1' }).ok, false);
+  const long: FieldDef[] = [{ key: 'notes', label: 'Notes', kind: 'long', max: 5 }];
+  assert.equal(buildParams(long, { notes: '12345 ' }).ok, true); assert.deepEqual(buildParams(long, { notes: '123456' }), { ok: false, error: 'Notes: at most 5 characters.' });
   const j = buildParams(fields, { name: 'a', rate: '1', included: 'false', extra: '{' });
   assert.equal(j.ok === false && j.error, 'Extra: that value is not in the allowed form.');
 });

@@ -15,8 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
     return (<><Head title="Leads" purpose="Every way people reach us, and what became of them." topics={['leads']} />{tabs}<LeadDashboard d={d} base="/staff/leads?status=dashboard" currency="USD" words={{ request: 'Accounts', win: 'Cards' }} /></>);
   }
   const rows = (await read<Lead[]>('staff', 'leads', { status })).map((l) => ({ ...l, locked: leadTurn(l, me.staff_id, admin).locked }));
-  // hot leads: the highest interest first (it cools with time), otherwise the newest first
-  if (status === 'hot') rows.sort((a, b) => b.score - a.score || b.created_at.localeCompare(a.created_at));
+  // the order comes from the database: highest interest first where somebody has to act
   // calls about the licence: the next one first
   if (status === 'calls') rows.sort((a, b) => (a.call_at ?? '').localeCompare(b.call_at ?? ''));
   return (<>

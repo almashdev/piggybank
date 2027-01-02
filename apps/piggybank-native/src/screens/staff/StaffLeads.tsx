@@ -34,7 +34,7 @@ export function StaffLeads({ status: first, owner: whose }: { status?: string; o
   const { push } = useNav();
   const { staff } = useAuth();
   const admin = staff?.role === 'admin' || staff?.role === 'super_admin';
-  const status = chosen === 'dashboard' && !admin ? 'open' : chosen, tabs = admin ? [...TABS, DASH] : TABS;
+  const status = chosen === 'dashboard' && !admin ? 'open' : chosen, hotFirst = !['new', 'won', 'lost'].includes(status) /* the order the database gives */, tabs = admin ? [...TABS, DASH] : TABS;
   if (status === 'dashboard') return <LeadDashboard tabs={<Tabs name="Leads" value={status} options={tabs} onChange={setStatus} />} />;
   return (
     <StaffList title="Leads" purpose="Everyone who started the bot or left an email. Claim a lead to own it. Interest comes from what they did on the site and cools down with time. A new lead is on offer to one person first, then to all of Support, then to everyone. A claimed lead that nobody answers in time goes back to the team." topics={['leads']} deps={[status]}
@@ -42,8 +42,8 @@ export function StaffLeads({ status: first, owner: whose }: { status?: string; o
       pick={{ title: 'Select leads', choices: status === 'quiet' ? [FOLLOW, ...PICK] : PICK }}
       filter={{ value: status, options: tabs, onChange: setStatus }}
       more={[{ title: 'Interest', value: level, options: [['', 'Any'], ['hot', 'Hot'], ['warm', 'Warm'], ['cold', 'Cold']], onChange: setLevel }, { title: 'From', value: src, options: [['', 'Anywhere'], ...Object.entries(LEAD_SOURCES)], onChange: setSrc },
-        { title: 'Owner', value: owner, options: [['', 'Anyone'], ['none', 'No owner'], ['some', 'Has an owner']], onChange: setOwner }, { title: 'Order', value: order, options: [['', status === 'hot' ? 'Highest interest' : 'Newest first'], status === 'hot' ? ['new', 'Newest first'] : ['hot', 'Highest interest']], onChange: setOrder }]}
-      rows={(rows) => rows.filter((l) => (!level || l.level === level) && (!src || l.source === src) && (!owner || (owner === 'none') === !l.owner_id)).sort((order || status) === 'hot' ? hottest : status === 'calls' && !order ? nextCall : newest).map((l) => ({ id: l.id, title: leadName(l),
+        { title: 'Owner', value: owner, options: [['', 'Anyone'], ['none', 'No owner'], ['some', 'Has an owner']], onChange: setOwner }, { title: 'Order', value: order, options: [['', status === 'calls' ? 'Next call first' : hotFirst ? 'Highest interest' : 'Newest first'], hotFirst && status !== 'calls' ? ['new', 'Newest first'] : ['hot', 'Highest interest']], onChange: setOrder }]}
+      rows={(rows) => rows.filter((l) => (!level || l.level === level) && (!src || l.source === src) && (!owner || (owner === 'none') === !l.owner_id)).sort(order ? (order === 'hot' ? hottest : newest) : status === 'calls' ? nextCall : () => 0).map((l) => ({ id: l.id, title: leadName(l),
         detail: [l.call_at ? `Call ${when(l.call_at)}` : '', whyOf(l), `${label(l.level)} ${l.score} · ${label(l.status)} · ${cameFrom(l)}${l.is_test ? ', test' : ''} · ${l.owner ?? 'no owner'}`, leadTurn(l, staff?.staff_id ?? '', admin).line ?? ''].filter(Boolean).join('\n'), trailing: when(l.created_at), onPress: () => push('StaffLeadsItem', { id: l.id }) }))} />
   );
 }

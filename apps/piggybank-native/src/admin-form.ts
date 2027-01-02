@@ -7,6 +7,7 @@ export interface FieldDef {
   key: string; label: string; kind?: FieldKind; options?: Array<[string, string]>; required?: boolean; init?: string; hint?: string;
   /** How the value is sent: s text (default), n number, b true or false, j JSON */
   as?: 's' | 'n' | 'b' | 'j';
+  /** a number's limits; on a text, `max` is the most letters it takes */
   min?: number; max?: number;
 }
 export type Values = Record<string, string>;
@@ -30,6 +31,7 @@ export function buildParams(fields: FieldDef[], v: Values, set: Record<string, u
       p[f.key] = n;
     } else if (f.as === 'b') p[f.key] = raw === 'true' || raw === 'on';
     else if (f.as === 'j') { try { p[f.key] = JSON.parse(raw); } catch { return { ok: false, error: `${f.label}: that value is not in the allowed form.` }; } }
+    else if (f.max !== undefined && raw.trim().length > f.max) return { ok: false, error: `${f.label}: at most ${f.max} characters.` };
     else p[f.key] = raw.trim();
   }
   return { ok: true, p };
