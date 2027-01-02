@@ -12,8 +12,7 @@ interface W { kind: string; ref: string; who: string; line: string | null; since
 const KIND: Record<string, string> = { telegram: 'Telegram', chat: 'Website chat', support: 'Support', case: 'Case', dispute: 'Dispute', social: 'Social', lead: 'Lead', deposit: 'Top-up', return: 'Send money back', approval: 'Approval', shipment: 'Physical card', todo: 'To-do' };
 const SHOW: Array<[string, string, (w: W) => boolean]> = [['', 'All', () => true], ['late', 'Late', (w) => w.late], ['money', 'Money', (w) => w.money], ['messages', 'Messages', (w) => w.action === 'Reply'], ['leads', 'Leads', (w) => w.kind === 'lead']];
 export default async function Page({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
-  await requireStaff('/staff');
-  const show = (await searchParams).show ?? '';
+  const show = (await searchParams).show ?? '', me = await requireStaff('/staff');
   // one failed read leaves a note, not a broken page (release 46 port: per-section fallbacks)
   const [w, r] = await Promise.all([settled(read<{ total: number; rows: W[] }>('staff', 'work'), 'work list'), settled(read<D>('staff', 'dashboard'), 'dashboard')]);
   const d = r.value, all = w.value?.rows ?? [], rows = all.filter((SHOW.find(([k]) => k === show) ?? SHOW[0]!)[2]);
@@ -21,7 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const total = w.value?.total ?? 0;
   const lead = !w.ok ? 'The work list did not load.' : total ? `${total === 1 ? '1 thing waits' : `${total} things wait`} for a person: late first, then money, hot leads and the longest wait.` : 'Nothing waits for a person right now.';
   return (<>
-    <TodayHero link={Link} eyebrow={toronto({ weekday: 'long', month: 'long', day: 'numeric' })} title={`Good ${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}`}
+    <TodayHero link={Link} eyebrow={toronto({ weekday: 'long', month: 'long', day: 'numeric' })} title={`Good ${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}, ${me.name.split(' ')[0]}`}
       lead={d ? lead : `${lead} The numbers did not load.`} actions={[{ label: 'Inbox', href: '/staff/inbox' }, { label: 'Leads', href: '/staff/leads' }, { label: 'Cardholders', href: '/staff/cardholders' }]}
       tiles={d ? [
         { label: 'People waiting for a reply', value: d.unanswered, href: '/staff/inbox', urgent: true }, { label: 'New leads without an owner', value: d.leads_unowned, href: '/staff/leads?status=new&owner=none', urgent: true },
