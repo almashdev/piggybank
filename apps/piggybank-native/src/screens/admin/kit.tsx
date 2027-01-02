@@ -97,7 +97,7 @@ export function Input({ f, value, onChange }: { f: FieldDef; value: string; onCh
   const k = f.kind;
   return (
     <View>
-      <Field label={f.required ? `${f.label} (needed)` : f.label} value={value} onChangeText={onChange} multiline={k === 'long'} style={k === 'long' ? { minHeight: 110, textAlignVertical: 'top' } : undefined}
+      <Field label={f.required ? `${f.label} (needed)` : f.label} value={value} onChangeText={onChange} maxLength={f.as === 'n' ? undefined : f.max} multiline={k === 'long'} style={k === 'long' ? { minHeight: 110, textAlignVertical: 'top' } : undefined}
         keyboardType={k === 'digits' ? 'decimal-pad' : k === 'email' ? 'email-address' : k === 'url' ? 'url' : 'default'} autoCapitalize={k === 'email' || k === 'url' ? 'none' : 'sentences'} />
       {f.hint ? <P quiet>{f.hint}</P> : null}
     </View>
