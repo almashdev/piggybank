@@ -49,6 +49,7 @@ language sql stable set search_path = pg_catalog, public, pg_temp as $$
       union all select to_char(p_now at time zone 'UTC', 'YYYY-MM-DD"T"HH24'), 1 where not p_ok) x group by k) y
 $$;
 revoke all on function app._fail_hours(jsonb, boolean, timestamptz) from public, anon, authenticated, service_role;
+-- locks-ok: one row for each job of the minute tick, a few dozen
 update pb.heal_tick_run set fails_24h = 0 where fails_24h <> 0;
 select pg_temp.patch_fn('app.heal_tick_report(jsonb, timestamptz)'::regprocedure, $o$       fails_24h = case when excluded.ok then t.fails_24h * (case when t.at > p_now - interval '24 hours' then 1 else 0 end)
                         else (case when t.at > p_now - interval '24 hours' then t.fails_24h else 0 end) + 1 end;$o$, $n$       fail_hours = app._fail_hours(t.fail_hours, excluded.ok, p_now),
