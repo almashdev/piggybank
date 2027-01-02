@@ -1,0 +1,47 @@
+-- 0143: the site's own pages and the grids are told to Bing once, a share a day; a refusal waits; Google gone is a problem.
+select test.suite('every page told');
+delete from pb.indexnow_queue where true;
+update pb.page_offer set part = null, pos = 0, offered = 0, day = null, day_sent = 0, next_at = now() - interval '1 minute', fails = 0, error = null, done_at = null where id;
+set role service_role;
+select test.eq('a new page joins the queue, a bad address does not', app.indexnow_own('[{"path":"/fees","lastmod":"2026-12-24"},{"path":"/answers","lastmod":null},{"path":"bad"},{"path":"/x?y=1"}]'), 2);
+select test.eq('nothing changed: nothing is told again', app.indexnow_own('[{"path":"/fees","lastmod":"2026-12-24"},{"path":"/answers","lastmod":null}]'), 0);
+select test.eq('both are due', app.indexnow_due(100), '["/answers", "/fees"]'::jsonb);
+select app.indexnow_done(array['/fees', '/answers'], true);
+select test.eq('new content is told again', app.indexnow_own(jsonb_build_array(jsonb_build_object('path', '/fees', 'lastmod', now() + interval '1 second'))), 1);
+select test.eq('the first share starts at the beginning, with the whole day', app.offer_due() - 'indexnow_key', '{"pos": 0, "part": null, "max": 10000}'::jsonb);
+select test.ok('it is held while it is sent', app.offer_due() is null);
+select app.offer_store('crypto', 6000, 6000, false);
+select test.eq('the rest of the day is what is left', app.offer_due() - 'indexnow_key', '{"pos": 6000, "part": "crypto", "max": 4000}'::jsonb);
+select app.offer_store('crypto', 10000, 4000, false);
+select test.ok('the day is full', app.offer_due() is null);
+select test.eq('tomorrow goes on from there', (app.offer_due(now() + interval '1 day') ->> 'pos')::int, 10000);
+select app.offer_fail('IndexNow answered 403'); select app.offer_fail('IndexNow answered 403');
+select test.ok('a refusal waits a day', app.offer_due(now() + interval '20 hours') is null);
+reset role;
+select test.eq('two refusals ask nobody', (select count(*) from pb.todo where dedupe = 'page_offer'), 0::bigint);
+select app.offer_fail('IndexNow answered 403'); select app.offer_fail('IndexNow answered 403');
+select test.eq('the third opens one To do with the answer', (select count(*) from pb.todo where dedupe = 'page_offer' and done_at is null and title like '%403%'), 1::bigint);
+select app.offer_store('places', 1, 1, false);
+select test.eq('a notice that went out closes it', (select count(*) from pb.todo where dedupe = 'page_offer' and done_at is null), 0::bigint);
+select test.eq('the Admin page shows the count', app._seo_admin(null, '{}') -> 'offer' ->> 'offered', '10001');
+update pb.setting set value = 'true' where key = 'site_closed_to_search';
+select test.ok('a closed site tells nobody', app.offer_due(now() + interval '3 days') is null);
+update pb.setting set value = 'false' where key = 'site_closed_to_search'; update pb.setting set value = '0' where key = 'indexnow_daily_max';
+select test.ok('0 stops it', app.offer_due(now() + interval '3 days') is null);
+update pb.setting set value = '10000' where key = 'indexnow_daily_max';
+select app.offer_store(null, 0, 5, true);
+select test.ok('after the last page it is done', app.offer_due(now() + interval '3 days') is null);
+-- Google gone
+delete from pb.crawler_minute where true;
+create function pg_temp.gone() returns text language sql as $$ select string_agg(p ->> 'detail', '') from jsonb_array_elements(app._crawl_problems()) p where p ->> 'key' = 'crawler_gone' $$;
+insert into pb.crawler_minute (minute, engine, hits) values (date_trunc('minute', now()) - interval '10 days', 'google', 690), (date_trunc('minute', now()) - interval '3 days', 'google', 20), (date_trunc('minute', now()) - interval '1 day', 'bing', 9000);
+select test.ok('a small site is left alone', pg_temp.gone() is null);
+update pb.crawler_minute set hits = 9000 where hits = 690;
+select test.ok('a site Google stopped reading is told, with both numbers', pg_temp.gone() like '20 pages in the last 7 days, and 9000 in the best%');
+insert into pb.crawler_minute (minute, engine, hits) values (date_trunc('minute', now()) - interval '2 days', 'google', 1900);
+select test.ok('a normal dip is not', pg_temp.gone() is null);
+-- REQ-073, the whole way: the sync gets the day a guide changed, and a stale one is listed for the Admin with its reason
+update pb.gsc_link set status = 'connected', last_sync_day = null, last_attempt_at = null; delete from pb.gsc_rewrite_queue where true;
+select test.ok('each published guide has its day in the sync', (select j -> 'content_dates' ? '/guides/which-network-to-use' from (select app.gsc_sync_begin('[]') j) x));
+select app.gsc_sync_finish('{"ok": true, "window_start": "2026-11-01", "window_end": "2026-11-28", "totals": {}, "candidates": [{"path": "/guides/which-network-to-use", "reason": "stale", "clicks": 9, "impressions": 30}]}');
+select test.ok('the stale guide is on the Search Console list', app._gsc_view(null, '{}') -> 'rewrite' @> '[{"path": "/guides/which-network-to-use", "reason": "stale"}]');

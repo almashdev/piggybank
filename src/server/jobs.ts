@@ -2,8 +2,10 @@ import 'server-only';
 import { call } from '@/lib/db/repo';
 import { telegram } from '@/integrations/telegram';
 import { gscSync } from '@/integrations/search';
-import { FIXED_PAGES } from '@/lib/site';
-import { seoSitemap } from './seo';
+import { INDEXNOW_ENDPOINT, indexNowBody, indexNowKey, indexNowSubmit } from '@almash/kit/src/seo/indexnow.ts';
+import { nextOffer, type OfferPlace } from '@/lib/seo-grid/offer';
+import { stageOf } from '@/lib/stage';
+import { seoParts, sitePages } from './seo-grid';
 import { sendMail } from '@/integrations/mail';
 import { env } from '@/lib/server/env';
 import { queueAdmins, queueAsked, queueEmail, queueGreeting } from './mail';
@@ -27,8 +29,10 @@ import { fundWaiting } from './deposits';
 import { appLink, isAccountLink } from '@/features/card/links';
 import { purgeBotFiles, syncBotProfile } from './bot';
 import { makeSignedCopies } from './esign';
+import { signDocs } from './sign-docs';
 import { statusChannel, statusProbe } from './status-checks';
 import { watchPages } from './page-watch';
+import { calendarAttachment } from '@/features/team/calendar';
 import { allFailed, didWork, type Outcome } from './send-outcome';
 import { channelHealth, publishDue, pullInbox, pullMetrics, refreshTokens, socialTick } from './social';
 
@@ -58,13 +62,14 @@ export async function sendTelegramQueue(limit = 20): Promise<number> {
 const FOLLOW_UP = new Set(['lead_follow_up', 'form_finish', 'lead_answer']);
 
 async function sendEmailQueue(): Promise<number> {
-  const due = await call<Array<{ id: string; code: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; from_address: string | null; from_name: string | null }>>('email_due', { p_limit: 20 });
+  const due = await call<Array<{ id: string; code: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; from_address: string | null; from_name: string | null; calendar: string | null }>>('email_due', { p_limit: 20 });
   const out: Outcome[] = [];
   // emails to one person that are due now go as one (kit email/combine): one send, the same result for each. The database already counted this try
   const from = (m: (typeof due)[number]) => licenseeFrom(m.from_name, m.from_address) ?? env.emailFrom();
   for (const { row: m, of } of joinDue(due.map((d) => ({ ...d, to: d.to_address, text: d.body_text, attempts: d.attempts - 1, sender: from(d), unsubscribeUrl: FOLLOW_UP.has(d.code) ? unsubUrl(d.to_address) : undefined })))) {
+    const files = of.flatMap((x) => (x.calendar ? [calendarAttachment(x.calendar)] : []));
     const r = await sendMail({ from: m.sender, to: m.to, subject: m.subject, html: m.html, text: m.text,
-      headers: m.category === 'marketing' || FOLLOW_UP.has(m.code) ? unsubscribeHeaders(unsubUrl(m.to)) : undefined });
+      headers: m.category === 'marketing' || FOLLOW_UP.has(m.code) ? unsubscribeHeaders(unsubUrl(m.to)) : undefined, ...(files.length ? { attachments: files } : {}) });
     for (const { id } of of) await call('email_done', { p_id: id, p_ok: r.ok, p_provider: r.ok && r.provider !== 'fake' ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
     out.push(r);
   }
@@ -83,25 +88,38 @@ async function sendNotices(): Promise<number> {
   return queueAsked('comms', 100, (m) => (m.code === 'status_incident' ? { ...m.vars, stop_link: statusSubUrl(m.to, 'stop') } : FOLLOW_UP.has(m.code) ? { ...m.vars, stop_link: unsubUrl(m.to) } : m.vars));
 }
 
-/** IndexNow: changed, gated pages only. 429 waits for Retry-After; other failures back off in the database. */
-/** Search Console, once a day (the database holds the gate): the pages inspected are the fixed pages and the gated pages of the sitemap. */
+/** Search Console, once a day (the database holds the gate): the pages inspected are all pages of the site outside the grids. */
 async function syncSearchConsole(): Promise<void> {
-  await gscSync({ begin: async () => call<{ due: boolean }>('gsc_sync_begin', { p_pages: [...FIXED_PAGES.map((p) => ({ path: p.path })), ...(await seoSitemap()).map((r) => ({ path: r.path }))] }), finish: (p) => call('gsc_sync_finish', { p }) });
+  await gscSync({ begin: async () => call<{ due: boolean }>('gsc_sync_begin', { p_pages: (await sitePages()).map((r) => ({ path: r.path })) }), finish: (p) => call('gsc_sync_finish', { p }) });
 }
 
+/** IndexNow: pages that are new or changed. 429 waits for Retry-After; other failures back off in the database. */
 async function sendIndexNow(): Promise<number> {
   const s = await call<{ closed: boolean; indexnow_key: string | null }>('search_state');
-  if (s.closed || !s.indexnow_key || !/^[a-f0-9]{32}$/.test(s.indexnow_key)) return 0;
+  if (s.closed || stageOf() === 'staging') return 0;
   const paths = await call<string[]>('indexnow_due', { p_limit: 100 });
   if (!paths.length) return 0;
   const origin = env.origin();
   if (env.fake()) { await call('indexnow_done', { p_paths: paths, p_ok: true }); return paths.length; }
-  const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(10_000),
-    body: JSON.stringify({ host: new URL(origin).host, key: s.indexnow_key, keyLocation: `${origin}/indexnow.txt`, urlList: paths.map((p) => origin + p) }) });
+  const r = await fetch(INDEXNOW_ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(10_000), body: JSON.stringify(indexNowBody(origin, indexNowKey(origin, s.indexnow_key), paths)) });
   const retry = Number(r.headers.get('retry-after'));
   await call('indexnow_done', { p_paths: paths, p_ok: r.ok, p_retry_after: r.status === 429 && retry > 0 ? retry : r.status >= 500 ? 600 : null });
   if (!r.ok) throw new Error(`IndexNow answered ${r.status}`);
   return paths.length;
+}
+
+/** Every page told to Bing (0143): the site's own pages when they are new or their content changed, and a day's share of the grids, the
+ *  strongest first, until all are told. A refusal waits a day; the third in a row opens a To do. */
+async function offerPages(): Promise<number> {
+  if (stageOf() === 'staging') return 0;
+  await call('indexnow_own', { p_pages: await sitePages() });
+  const due = await call<(OfferPlace & { max: number; indexnow_key: string | null }) | null>('offer_due');
+  if (!due) return 0;
+  const w = nextOffer(await seoParts(), due, due.max), origin = env.origin();
+  try { if (w.paths.length && !env.fake()) await indexNowSubmit(origin, indexNowKey(origin, due.indexnow_key), w.paths); }
+  catch (e) { await call('offer_fail', { p_error: (e as Error).message.slice(0, 200) }); return 0; }
+  await call('offer_store', { p_part: w.to.part, p_pos: w.to.pos, p_sent: w.paths.length, p_end: w.end });
+  return w.paths.length;
 }
 
 /** Crypto payments: look once at each receiving address that has an open quote or licence invoice (test chain in fake
@@ -229,6 +247,9 @@ const JOBS: Job[] = [
   { name: 'greetings', every: 1, run: sendGreetings },
   { name: 'email', every: 1, run: sendEmailQueue },
   { name: 'signed_copies', every: 1, run: makeSignedCopies },
+  { name: 'signed_pdfs', every: 1, run: () => signDocs.copies() },
+  { name: 'signed_pdfs_clear', every: 60, run: () => signDocs.clearFiles() },
+  { name: 'signed_pdfs_check', every: 1440, run: () => signDocs.check() },
   { name: 'payments', every: 1, run: watchPayments },
   { name: 'leads_unassigned', every: 1, run: () => call('job_leads_unassigned') },
   { name: 'lead_follow', every: 5, run: () => call('lead_follow') },   // forms left unfinished (0114)
@@ -251,12 +272,15 @@ const JOBS: Job[] = [
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'usage', every: 5, run: () => call('job_usage') },
   { name: 'indexnow', every: 5, run: sendIndexNow },
+  { name: 'offer_pages', every: 60, run: offerPages },   // every page told to Bing, a share a day (0143)
   { name: 'gsc', every: 30, run: syncSearchConsole },
   { name: 'seo_missing', every: 1440, run: () => call('job_seo_missing') },
   { name: 'health', every: 5, run: health },
   { name: 'crash_sweep', every: 60, run: () => call('crash_todos_sweep') },
   { name: 'admin_digest', every: 15, run: sendAdminDigests },
   { name: 'account_deletion', every: 5, run: deleteAccounts },
+  { name: 'slow_pages', every: 60, run: () => call('slow_pages_tick') },   // team pages that opened slowly yesterday (0144)
+  { name: 'milestones', every: 1, run: () => call('milestone_tick') },   // visitors at once, requests in a day (0144)
   { name: 'purge', every: 1440, run: () => call('job_purge') },
   { name: 'notices_purge', every: 1440, run: () => call('holder_notices_purge') }
 ];
@@ -267,7 +291,8 @@ type JobResult = { name: string; ok: boolean; ms: number; error?: string };
  *  engine. A failing report or engine never stops the tick: it shows as the `heal` result. Messages lose emails and numbers first. */
 async function healStep(out: JobResult[]): Promise<void> {
   const t0 = Date.now();
-  const rows = (r: JobResult[]) => r.map((x) => ({ name: x.name, ok: x.ok, error: x.error ? maskPersonal(x.error) : null }));
+  // the names of every job go first: a failure of a job that is no longer in the plan is forgotten (0144)
+  const rows = (r: JobResult[]) => [{ plan: JOBS.map((j) => j.name) }, ...r.map((x) => ({ name: x.name, ok: x.ok, error: x.error ? maskPersonal(x.error) : null }))];
   try {
     const again = await call<string[]>('heal_tick_report', { p: rows(out) });
     const redo: JobResult[] = [];

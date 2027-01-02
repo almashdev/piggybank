@@ -7,6 +7,7 @@ import { ScrollOff, useBarScroll } from '@almash/kit/src/native-app/rn/bar-head.
 import { BarTitle, GlideScroll } from '@almash/kit/src/native-app/rn/bar-title.tsx';
 import { Done } from '@almash/kit/native-app/Done';
 import { pointed } from '../shared/sums';
+import { emailHint } from '@almash/kit/src/forms/email-hint.ts';
 import { labelKeys, typingFor } from '@almash/kit/native-app/typing';
 import { voice } from '@almash/kit/native-app/voice-slot';
 import { HIT, motion, radius, space, type, useLayout, useTheme } from './theme';
@@ -103,7 +104,9 @@ export function Button({ title, onPress, kind = 'primary', busy, disabled = fals
 export function Field(p: TextInputProps & { label: string; error?: string }) {
   const Speak = voice.parts?.Speak;
   const { c } = useTheme();
-  const [on, setOn] = useState(false), [raw, setRaw] = useState<string | null>(null);
+  const [on, setOn] = useState(false), [raw, setRaw] = useState<string | null>(null), [left, setLeft] = useState(false);
+  // "sam@gmailcom" is told under the field once the person leaves it
+  const hint = p.error ?? (left && !on && p.keyboardType === 'email-address' ? emailHint(p.value ?? '') : null);
   if (useReadOnly() && p.returnKeyType !== 'search') return null;
   const amount = p.keyboardType === 'decimal-pad' || p.keyboardType === 'numeric' || p.keyboardType === 'numbers-and-punctuation';
   // A phone that writes 12,50 has a comma key and no point, and a person here writes 1,250. The box shows what was typed; the page gets
@@ -112,10 +115,10 @@ export function Field(p: TextInputProps & { label: string; error?: string }) {
   return (
     <View style={{ gap: space.xs }}>
       <Text style={[s.label, { color: c.text2 }]}>{p.label}</Text>
-      <TextInput placeholderTextColor="#8D8A9C" selectionColor={c.ink} accessibilityLabel={p.label} keyboardAppearance="dark" {...typingFor(p.label)} {...p} {...labelKeys(p)} value={shown} onChangeText={amount && p.onChangeText ? (t) => { setRaw(t); p.onChangeText!(pointed(t)); } : p.onChangeText} onFocus={(e) => { setOn(true); p.onFocus?.(e); }} onBlur={(e) => { setOn(false); p.onBlur?.(e); }}
-        style={[s.input, { color: c.text, borderColor: p.error ? c.bad : on ? c.ink : c.line, backgroundColor: c.card }, p.style]} />
+      <TextInput placeholderTextColor="#8D8A9C" selectionColor={c.ink} accessibilityLabel={p.label} keyboardAppearance="dark" {...typingFor(p.label)} {...p} {...labelKeys(p)} value={shown} onChangeText={amount && p.onChangeText ? (t) => { setRaw(t); p.onChangeText!(pointed(t)); } : p.onChangeText} onFocus={(e) => { setOn(true); p.onFocus?.(e); }} onBlur={(e) => { setOn(false); setLeft(true); p.onBlur?.(e); }}
+        style={[s.input, { color: c.text, borderColor: hint ? c.bad : on ? c.ink : c.line, backgroundColor: c.card }, p.style]} />
       {Speak && p.multiline && p.value !== undefined && p.onChangeText && p.editable !== false ? <Speak value={p.value} onText={p.onChangeText} max={p.maxLength} /> : null}
-      {p.error ? <Text accessibilityLiveRegion="polite" style={{ color: c.bad, fontSize: type.small }}>{p.error}</Text> : null}
+      {hint ? <Text accessibilityLiveRegion="polite" style={{ color: c.bad, fontSize: type.small }}>{hint}</Text> : null}
     </View>
   );
 }
