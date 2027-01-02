@@ -247,6 +247,7 @@ const JOBS: Job[] = [
   { name: 'reminders', every: 5, run: sendReminders },
   { name: 'waiting', every: 5, run: () => call('waiting_sweep') },   // people who wait for an answer (0120)
   { name: 'page_watch', every: 60, run: watchPages },
+  { name: 'slow_pages', every: 60, run: () => call('slow_pages_tick') },   // one To do a day about slow team pages (0138)
   { name: 'email_changes', every: 5, run: finishEmailChanges },
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'usage', every: 5, run: () => call('job_usage') },
@@ -269,7 +270,7 @@ async function healStep(out: JobResult[]): Promise<void> {
   const t0 = Date.now();
   const rows = (r: JobResult[]) => r.map((x) => ({ name: x.name, ok: x.ok, error: x.error ? maskPersonal(x.error) : null }));
   try {
-    const again = await call<string[]>('heal_tick_report', { p: rows(out) });
+    const again = await call<string[]>('heal_tick_report', { p: [{ plan: JOBS.map((j) => j.name) }, ...rows(out)] });
     const redo: JobResult[] = [];
     for (const j of JOBS.filter((x) => again.includes(x.name))) {
       const t1 = Date.now();

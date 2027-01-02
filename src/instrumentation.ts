@@ -2,6 +2,9 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs' || process.env.TICK !== 'on') return;
   const { runTick } = await import('./server/jobs');
+  // how long the team pages take to open: the pattern of the page and the time, nothing about a person (0138)
+  const [{ watchPages }, { call }] = await Promise.all([import('@almash/kit/page-time'), import('@/lib/db/repo')]);
+  watchPages({ save: (rows) => call('page_time_add', { p: rows }) });
   const g = globalThis as { __pbTick?: ReturnType<typeof setInterval> };
   if (g.__pbTick) return;
   let busy = false;

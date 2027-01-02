@@ -3,18 +3,22 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { read } from '@/lib/server/session';
 import { settle } from '@/lib/settle';
+import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
+import '@almash/kit/ui/lead-email.css';
+import { emailLead } from '@/server/actions/portal';
 import { label, usd } from '@/features/card/format';
 import { CaseCard, type Case } from './CaseCard';
 import { Composer, type SavedReply } from './Composer';
-import { pageName, type Channel } from './inbox';
-import type { Lead } from './lists';
-import { Badge, Do, when } from './ui';
+import { CHANNELS, pageName, type Channel } from './inbox';
+import { who, type Lead } from './lists';
+import { Badge, Do, waited, when } from './ui';
 
 interface Tg { chat: { chat_id: string; username: string | null; first_name: string | null; status: string; lead_id: string | null }; messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; auto: boolean; send_status: string | null; error: string | null; by: string | null; files?: Array<{ id: string; name: string; type: string }> | null }> }
 interface Web { chat: { id: string; status: string; ai: boolean; path: string | null; created_at: string; lead_id: string | null; contact_email?: string | null; contact_telegram?: string | null }; messages: Array<{ id: number; at: string; sender: 'visitor' | 'staff' | 'ai' | 'system'; body: string; by: string | null }> }
 interface Hold { cardholder: { id: string; email: string | null; status: string; reach?: Reach }; messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; by: string | null; photos?: string[] }> }
 interface Soc { id: string; channel_name: string; kind: string; author: string; body: string; at: string; why: string | null; status: string; reply_text: string | null; auto: boolean; by: string | null; replied_at: string | null; due_at: string | null; error: string | null }
-export interface Person { unconfirmed?: boolean; lead: Lead | null; holder: { id: string; name: string; person_only: boolean; status: string; tier: string; balance_cents: number; joined: string; cards: number; cases: Array<{ id: string; number: string; type: string; status: string }> } | null }
+export interface Person { linked?: { by: string | null; at: string } | null; guess?: { id: string; name: string } | null; taken?: string | null; mine?: boolean; waits?: boolean; done?: boolean;
+  threads?: Array<{ channel: Channel; ref: string; since: string | null; last_at: string; line: string | null }>; unconfirmed?: boolean; lead: Lead | null; holder: { id: string; name: string; person_only: boolean; status: string; tier: string; balance_cents: number; joined: string; cards: number; cases: Array<{ id: string; number: string; type: string; status: string }> } | null }
 const WHO = { visitor: 'Visitor', staff: 'Team', ai: 'Assistant (automatic)', system: 'Shown to the visitor' };
 const Bubble = ({ out, body, small, children }: { out: boolean; body: string; small: string; children?: ReactNode }) => <p className={`bubble${out ? ' bubble--out' : ''}`}>{body}{children}<small>{small}</small></p>;
 /** Photos a cardholder sent to support, and photos or files sent to the bot: opened from the message itself. */
@@ -22,8 +26,28 @@ export const Photos = ({ ids }: { ids?: string[] }) => (ids?.length ? <span clas
 const Files = ({ files }: { files?: Array<{ id: string; name: string; type: string }> | null }) => (files?.length ? <span className="bubble-files">{files.map((f) => <a key={f.id} href={`/staff/inbox/file/${f.id}`} download>{f.type === 'application/pdf' ? 'Open the PDF' : 'Open the photo'}{f.name === 'photo' ? '' : `: ${f.name}`}</a>)}</span> : null);
 export const first = (n: string | null | undefined) => { const w = (n ?? '').trim(); return !w || w.includes('@') || /^(Telegram|Website) /.test(w) ? 'there' : w.split(/\s+/)[0]!; };
 
+/** Every conversation of this person, when there is more than one. */
+function Theirs({ person, channel, id, href }: { person: Person | null; channel: Channel; id: string; href?: (open: string) => string }) {
+  const t = person?.threads ?? [];
+  if (!href || t.length < 2) return null;
+  const many = (c: Channel) => t.filter((x) => x.channel === c).length > 1;
+  return <nav className="tabs tabs--small" aria-label="Their conversations">{t.map((x) => <Link key={x.channel + x.ref} href={href(`${x.channel}:${x.ref}`)} aria-current={x.channel === channel && x.ref === id ? 'page' : undefined}>{CHANNELS[x.channel]}{many(x.channel) ? `, ${when(x.last_at)}` : ''}{x.since ? ` · waits ${waited(x.since)}` : ''}</Link>)}</nav>;
+}
+/** Who has this conversation, and whether it still needs an answer. Nothing here is sent to the person. */
+function Marks({ person: p, channel, id, path, children }: { person: Person | null; channel: Channel; id: string; path: string; children?: ReactNode }) {
+  const set = (act: string) => ({ channel, ref: id, do: act }), mine = ['telegram', 'chat', 'support'].includes(channel);
+  return (<>{p?.taken && !p.mine && <p className="hint">{p.taken} has this conversation. Ask before you answer.</p>}
+    <div className="acts">{mine && p && (p.mine ? <Do name="inbox_mark" path={path} set={set('give_back')} submit="Give it back" done="Given back. Anyone can answer." />
+      : <Do name="inbox_mark" path={path} set={{ ...set('take'), from: p.taken ?? '' }} submit={p.taken ? `Take it from ${p.taken}` : 'Take it'} done="Yours. The agents leave it to you." confirm={p.taken ? `${p.taken} has this conversation now. It becomes yours.` : undefined} />)}
+      {p?.waits && <Do name="inbox_mark" path={path} set={set('no_answer')} submit="No answer needed" done="It waits no more. Their next message brings it back." />}
+      {p?.done && <Do name="inbox_mark" path={path} set={set('answer_again')} submit="It needs an answer after all" done="It waits again." />}{children}</div></>);
+}
+
 /** The middle pane: the messages of one conversation, whatever the channel, with the channel's own actions and the one reply box. */
-export async function Thread({ channel, id, path, admin, replies, next, person }: { channel: Channel; id: string; path: string; admin: boolean; replies: SavedReply[]; next?: string; person: Person | null }) {
+export async function Thread(p: { channel: Channel; id: string; path: string; admin: boolean; replies: SavedReply[]; next?: string; person: Person | null; href?: (open: string) => string }) {
+  return <><Theirs person={p.person} channel={p.channel} id={p.id} href={p.href} />{await Conversation(p)}</>;
+}
+async function Conversation({ channel, id, path, admin, replies, next, person }: Parameters<typeof Thread>[0]) {
   const gone = <p className="empty">This conversation is not here any more. Choose another one from the list.</p>;
   const box = { path, draft: `${channel}-${id}`, replies, next, vars: { name: first(person?.lead?.name) } };
   if (channel === 'telegram') {
@@ -33,8 +57,8 @@ export async function Thread({ channel, id, path, admin, replies, next, person }
     return (<><header className="desk__head"><h2>{name}</h2><p className="tags"><Badge status="telegram" /><Badge status={t.chat.status} /></p></header>
       <div className="desk__log" aria-label="Messages" role="log">{t.messages.map((m) => <Bubble key={m.id} out={m.direction === 'out'} body={m.body} small={`${m.direction === 'in' ? 'Them' : m.auto ? 'Bot' : m.by ?? 'Team'} · ${when(m.at)}${m.direction === 'out' && m.send_status !== 'sent' ? ` · ${m.send_status}${m.error ? `: ${m.error}` : ''}` : ''}`}><Files files={m.files} /></Bubble>)}</div>
       {t.chat.status !== 'blocked' && <Composer {...box} name="inbox_reply" set={{ chat_id: id }} max={4096} submit="Send in Telegram" vars={{ name: first(t.chat.first_name) }} />}
-      <div className="acts">{t.chat.status === 'open' ? <Do name="inbox_set_status" path={path} set={{ chat_id: id, status: 'closed' }} submit="Close chat" done="Closed." /> : <Do name="inbox_set_status" path={path} set={{ chat_id: id, status: 'open' }} submit="Reopen" done="Open again." />}
-        {t.chat.status !== 'blocked' && <Do name="inbox_set_status" path={path} set={{ chat_id: id, status: 'blocked' }} submit="Block this chat" done="Blocked." confirm="The bot stops answering this person and nobody can write to them until you reopen the chat." />}</div></>);
+      <Marks person={person} channel={channel} id={id} path={path}>{t.chat.status === 'open' ? <Do name="inbox_set_status" path={path} set={{ chat_id: id, status: 'closed' }} submit="Close chat" done="Closed." /> : <Do name="inbox_set_status" path={path} set={{ chat_id: id, status: 'open' }} submit="Reopen" done="Open again." />}
+        {t.chat.status !== 'blocked' && <Do name="inbox_set_status" path={path} set={{ chat_id: id, status: 'blocked' }} submit="Block this chat" done="Blocked." confirm="The bot stops answering this person and nobody can write to them until you reopen the chat." />}</Marks></>);
   }
   if (channel === 'chat') {
     const t = await read<Web | null>('staff', 'chat', { id });
@@ -43,19 +67,29 @@ export async function Thread({ channel, id, path, admin, replies, next, person }
       {(t.chat.contact_email || t.chat.contact_telegram) && <p>{[t.chat.contact_email && `Left an email: ${t.chat.contact_email}. An answer they do not see here goes there by itself.`, t.chat.contact_telegram && `Telegram name: @${t.chat.contact_telegram}. Write to them there only if they asked for it.`].filter(Boolean).join(' ')}</p>}</header>
       <div className="desk__log" role="log" aria-label="Messages">{t.messages.map((m) => <Bubble key={m.id} out={m.sender !== 'visitor'} body={m.body} small={`${m.sender === 'staff' ? m.by ?? 'Team' : WHO[m.sender]} · ${when(m.at)}`} />)}</div>
       <Composer {...box} name="chat_reply" set={{ id }} max={2000} submit="Send reply" />
-      {t.chat.status === 'open' && <div className="acts"><Do name="chat_close" path={path} set={{ id }} submit="Close chat" done="Closed." /></div>}</>);
+      <Marks person={person} channel={channel} id={id} path={path}>{t.chat.status === 'open' && <Do name="chat_close" path={path} set={{ id }} submit="Close chat" done="Closed." />}</Marks></>);
   }
   if (channel === 'support') {
     const t = await read<Hold | null>('staff', 'cardholder', { id });
     if (!t) return gone;
     return (<><header className="desk__head"><h2>{person?.holder?.name ?? t.cardholder.email ?? 'Cardholder'}</h2><p className="tags"><Badge status="support" /></p></header>
       <div className="desk__log" role="log" aria-label="Messages">{t.messages.map((m) => <Bubble key={m.id} out={m.direction === 'out'} body={m.body} small={`${m.direction === 'in' ? 'Cardholder' : m.by ?? 'Team'} · ${when(m.at)}`}><Photos ids={m.photos} /></Bubble>)}</div>
-      {t.cardholder.status === 'active' ? <Composer {...box} name="cardholder_reply" set={{ id }} max={4000} submit="Send reply" note={replyNote(t.cardholder.reach)} /> : <p className="hint">This account is closed.</p>}</>);
+      {t.cardholder.status === 'active' ? <Composer {...box} name="cardholder_reply" set={{ id }} max={4000} submit="Send reply" note={replyNote(t.cardholder.reach)} /> : <p className="hint">This account is closed.</p>}
+      <Marks person={person} channel={channel} id={id} path={path} /></>);
   }
   if (channel === 'case') {
     const k = (await read<Case[]>('staff', 'card_cases', { id, status: '' }))[0];
     if (!k) return gone;
     return (<><header className="desk__head"><h2>{k.number} · {label(k.type)}</h2><p className="hint">{person?.holder?.name}</p></header><CaseCard k={k} admin={admin} path={path} replies={replies} next={next} heading={false} name={first(person?.lead?.name)} /></>);
+  }
+  if (channel === 'lead') {
+    const d = await read<{ lead: Lead; notes: Array<{ at: string; body: string; by: string | null }> } | null>('staff', 'lead', { id });
+    if (!d) return gone;
+    const l = d.lead, sent = d.notes.filter((n) => n.body.startsWith('Emailed: ')).reverse();
+    return (<><header className="desk__head"><h2>{who(l)}</h2><p className="tags"><Badge status="contact form" /><Badge status={l.status} /></p><p className="hint">Written on {pageName(l.path, 'the site')}. Your answer goes by email; their answer to it goes to our mailbox, not here.</p></header>
+      <div className="desk__log" role="log" aria-label="Messages">{l.message && <Bubble out={false} body={l.message} small={`${who(l)} · ${when(l.created_at)}`} />}{sent.map((n) => <Bubble key={n.at} out body={n.body.slice(9)} small={`${n.by ?? 'Team'} · ${when(n.at)} · by email`} />)}</div>
+      {l.email ? <LeadEmailBox to={l.email} send={emailLead.bind(null, id)} /> : <p className="hint">They left no email address. Look at the lead for another way to reach them.</p>}
+      <Marks person={person} channel={channel} id={id} path={path}><Link className="btn btn--sm" href={`/staff/leads/${id}`}>Open the lead</Link></Marks></>);
   }
   const m = (await settle(read<Soc[]>('staff', 'social_inbox', { status: 'all' }), [], 'social inbox')).find((x) => x.id === id);
   if (!m) return gone;
@@ -65,16 +99,21 @@ export async function Thread({ channel, id, path, admin, replies, next, person }
 }
 
 /** The right pane: who this is, across the lead and the cardholder account. */
-export function PersonPane({ p }: { p: Person | null }) {
-  if (!p?.lead && !p?.holder) return <p className="hint">Nothing is known about this person yet. They become a lead when they leave an email or start the bot.</p>;
-  const l = p.lead, h = p.holder;
+export function PersonPane({ p, at }: { p: Person | null; at: { channel: Channel; ref: string } }) {
+  const l = p?.lead, h = p?.holder, set = (act: string) => ({ channel: at.channel, ref: at.ref, do: act });
+  const all = h ? `/staff/cardholders/${h.id}?tab=history` : l ? `/staff/leads/${l.id}#history` : null;
   return (<>
+    {p?.guess && <section><h3>The same person?</h3><p>They typed the address or name of <Link href={`/staff/cardholders/${p.guess.id}`}>{p.guess.name}</Link>. Anyone can type it, so ask something only they know.</p>
+      <div className="acts"><Do name="inbox_mark" path="/staff/inbox" set={{ ...set('link'), holder: p.guess.id }} submit="Yes, link them" done="Linked. It is one conversation now." /><Do name="inbox_mark" path="/staff/inbox" set={{ ...set('not_them'), holder: p.guess.id }} submit="Not them" done="Kept apart." quiet /></div></section>}
+    {!l && !h && <p className="hint">Nothing is known about this person yet. They become a lead when they leave an email or start the bot.</p>}
     {(h?.person_only || l?.person_only) && <p className="tags"><Badge status="only a person writes" /></p>}
     {h && <section><h3>Cardholder</h3><p><Link href={`/staff/cardholders/${h.id}`}>{h.name}</Link></p>
       <dl className="pairs"><div><dt>Tier</dt><dd>{label(h.tier)}</dd></div><div><dt>Balance</dt><dd>{usd(h.balance_cents)}</dd></div><div><dt>Cards</dt><dd>{h.cards}</dd></div><div><dt>Status</dt><dd>{label(h.status)}</dd></div></dl>
-      {h.cases.length > 0 && <ul className="plain">{h.cases.map((k) => <li key={k.id}><Link href={`/staff/cases?id=${k.id}`}>{k.number}</Link> {label(k.type)}, {label(k.status).toLowerCase()}</li>)}</ul>}</section>}
+      {h.cases.length > 0 && <ul className="plain">{h.cases.map((k) => <li key={k.id}><Link href={`/staff/cases?id=${k.id}`}>{k.number}</Link> {label(k.type)}, {label(k.status).toLowerCase()}</li>)}</ul>}
+      {p?.linked && <><p className="hint">{p.linked.by ?? 'A colleague'} linked this conversation. The person is not signed in here: say nothing about the account.</p><Do name="inbox_mark" path="/staff/inbox" set={set('unlink')} submit="Undo the link" done="Apart again." quiet /></>}</section>}
     {l && <section><h3>Lead</h3><p><Link href={`/staff/leads/${l.id}`}>{l.name || l.email || (l.telegram_username ? `@${l.telegram_username}` : 'Telegram lead')}</Link></p><p className="tags"><Badge status={l.status} /><Badge status={l.level} /></p>{l.why && <p className="hint">{l.why}</p>}
-      {p.unconfirmed && <p className="hint">Address not confirmed. It was typed in a form. Say nothing about an account until the person signs in.</p>}
+      {p?.unconfirmed && <p className="hint">Address not confirmed. It was typed in a form. Say nothing about an account until the person signs in.</p>}
       <p className="hint">{l.owner ? `Owner: ${l.owner}` : 'No owner yet.'}</p>{!l.owner_id && <Do name="lead_claim" path="/staff/inbox" set={{ id: l.id }} submit="Claim this lead" done="Yours." />}</section>}
+    {all && <p><Link href={all}>Messages and history</Link></p>}
   </>);
 }

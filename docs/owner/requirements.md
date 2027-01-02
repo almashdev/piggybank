@@ -478,3 +478,12 @@ How to use this file:
 - Owner: "These apps shouldn't be spotted by me. Sorry, these bugs in the app. I mean, you should be spotting them out yourself. So please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone" and "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again."
 - Rule: side by side, two pages fill the window to its edge. On a phone and in half a window at most three round buttons stand in the bar, the rest is in its menu, so a title is read whole. No day is cut out of a moment's text: after 7 p.m. that is tomorrow.
 - Done when: the 607 pictures of Dec 26 were looked at, every fault they show is fixed with a test, and the open and the folded iPhone Duo, typing and one sent photo are seen right in new pictures.
+
+### REQ-094 One conversation for each person, slow pages are found, a failed job stays visible
+- Status: in progress (built and tested; open: live)
+- Proof: db/migrations/0138_one_person.sql, docs/changes/2027-01-02-0138_one_person.md, src/app/staff/inbox/page.tsx, src/features/portal/History.tsx, apps/piggybank-native/src/screens/staff/desk.tsx
+- Test: db/tests/99_zzzzzzzzz_one_person.sql, apps/piggybank-native/src/desk.test.ts, tests/lint/smoke.mjs
+- Asked: Jan 2 2027
+- Owner: "make sure that all the changes are being applied to the rest of the builds" and "I want a permanent fix"
+- Rule: one person is one conversation over every channel. What somebody typed is only a suggestion until a person of the team says yes, and that can be undone. No page and no job fails quietly.
+- Done when: it is live, and the team answers a person who wrote in two places from one row.

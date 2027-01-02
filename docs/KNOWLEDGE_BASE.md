@@ -89,6 +89,8 @@ Holiday greetings (migration 0108, REQ-088, off): `app.greeting_open`, `greeting
 
 January 1 (migration 0132, REQ-150): what people leave unfinished, leads nobody took and chat answers nobody saw run in the job `follow_ups` (`app.job_follow_ups`, every five minutes; each part takes the time as a parameter and works by day). A new email to an address typed in a form goes on the list in `app.email_queue`, so it shares the small daily number, and it carries no typed words. A business writes to a cardholder only through `app._biz_words`. "Nothing was charged" is said only while `quoted_at` is null. A bounce goes through `app.email_bounced`.
 
+January 2 (migration 0138, platform REQ-150): the inbox is one row a person (`app._inbox_people`); what the team decided about a conversation is in `pb.inbox_state` under the key of its To do (`tg:`, `chat:`, `support:`, `lead:`). Slow team pages: `pb.page_time`, job `slow_pages`. The tick sends its whole plan first, so a failed job stays on Self-healing until it works.
+
 ## Open
 
 See docs/handoff/NEXT.md and docs/handoff/GO_LIVE.md.

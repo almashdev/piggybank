@@ -2,6 +2,15 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-one-person', date: '2027-01-02', summary: 'The inbox shows one conversation for each person, and you can search it.',
+    items: [
+      'Telegram, support, cases, website chat and contact forms of one person are one row. Buttons above the messages open each of them.',
+      'Search the inbox for a name, an address or words, answered or not.',
+      'Press Take it, Give it back or No answer needed under the messages. The agents and the alerts follow what you choose.',
+      'The same person? suggests a cardholder when somebody typed their address. Link them only when you are sure. You can undo it.',
+      'History on a cardholder or a lead has every message, email and update. All of this is in the phone app too.',
+      'Admins: a to-do names team pages that open slowly, and a job that failed stays visible until it works.'
+    ] },
   { release: 'p2027-01-01-emails-leads', date: '2027-01-01', summary: 'Nobody is left halfway, and a quiet lead gets one good message.',
     items: [
       'Leads has a new tab, Gone quiet: press Follow up, or tick several, and each gets one short message. A form left unsent gets its link.',
@@ -161,6 +170,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2027-01-02-one-person': ['staff#inbox', 'staff#cardholders', 'admin#self-healing'],
   'p2027-01-01-emails-leads': ['staff#leads', 'staff#inbox', 'admin#settings', 'cardholder#concierge', 'cardholder#business'],
   'p2026-12-26-app-rest': ['staff#getting-started', 'staff#leads', 'staff#account-view', 'staff#social', 'admin#social', 'admin#lead-dashboard'],
   'p2026-12-26-same': ['staff#getting-started', 'staff#inbox', 'admin#getting-started', 'growth#getting-started'],

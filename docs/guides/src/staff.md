@@ -19,7 +19,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 | Menu item | What it is for |
 | --- | --- |
 | **Today** | Everything that waits for a person |
-| **Inbox** | Telegram, website chat, support, cases and social in one list |
+| **Inbox** | One conversation for each person: Telegram, website chat, support, cases, contact forms and social |
 | **Leads** | People who showed interest on the site |
 | **Cardholders** | Cardholder accounts, their card side and their messages |
 | **Cases** | Account actions and support cases, with their promised times |
@@ -40,17 +40,21 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 > Important: Never ask a cardholder for their full card number, security code or PIN. The site never shows or stores them.
 
 ## Answer people in the inbox {#inbox}
-> blurb: Every channel in one list, the longest wait first.
+> blurb: One conversation for each person over every channel, the longest wait first.
 
-1. Open **Inbox**. **Waiting** shows everyone who waits for an answer. **Mine** shows the ones you answer. **All** shows the answered ones too. Pick a channel above the list if you want only that one.
-2. Open a conversation. The messages are in the middle, and who the person is stands beside them (below them on a small screen).
+1. Open **Inbox**. **Waiting** shows everyone who waits for an answer. **Mine** shows the ones you answer. **All** shows the answered ones too. Pick a channel above the list if you want only that one. **Search** finds a name, an address or words in every channel, answered or not.
+2. Open a conversation. The messages are in the middle, and who the person is stands beside them (below them on a small screen). When the person wrote in more than one place, each place is a button above the messages, with how long it waits. In the app these buttons are under **Who this is**.
 3. Pick from **Saved replies** or write your own. Read it before you send. What you type is kept on this device until you send it.
 4. Press the send button, or **Send and next** to open the next person who waits. The phone app has the same Inbox: choose the channel with the button above the list.
 5. When a chat is answered, press **Close chat**. A visitor can leave an email or a Telegram name: you see it above the messages. An answer they have not seen after five minutes goes to that email by itself. So write it in the chat as always. A new message opens it again, or press **Reopen**.
 6. Photos and PDF files people send are in the conversation: open them there, on the website or in the app. Card numbers people type are hidden before you see the chat.
 7. Spam or abuse in Telegram: press **Block this chat**.
-8. Nobody waits without limit. After an hour without an answer the team gets an urgent alert and the to-do is back on the list. After 4 hours the Admins get an email, and again every day. No answer is needed, for example after "thank you"? Press **Done** on its to-do, and the alerts stop.
+8. Nobody waits without limit. After an hour without an answer the team gets an urgent alert and the to-do is back on the list. After 4 hours the Admins get an email, and again every day. No answer is needed, for example after "thank you"? Press **No answer needed** under the messages, and the alerts stop. Their next message brings the conversation back.
 9. When a person wants to hear from people only, open their lead or their account and press **Only a person writes**. Agents, automatic answers, news and reminders leave them alone. Notices about security, cards and payments still go.
+10. Press **Take it** when you look something up first: the team sees your name and the agents leave it to you. Press **Give it back** when you cannot finish it. To take one from a colleague, ask first.
+11. **The same person?** beside the messages means that somebody typed the address or the name of a cardholder. Anyone can type it. Ask something only they know, then press **Yes, link them** or **Not them**. **Undo the link** puts them apart again. A linked person is still not signed in there, so say nothing about the account.
+12. A question from a contact form is under **Forms**. Your answer goes by email.
+13. **Messages and history** shows everything one person wrote and got, newest first: every channel, emails and updates. It is on the page of the cardholder (**History**) and of the lead.
 
 > Good to know: While you talk with someone, the automatic answers wait, so the person hears from you only.
 
@@ -89,11 +93,11 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 3. A source with many people and few accounts needs a better page. A source with few people and many accounts needs more of your time.
 
 ## Help a cardholder {#cardholders}
-> blurb: One page per person, in six tabs.
+> blurb: One page per person, in seven tabs.
 
 1. Open **Cardholders** and open the account. **Summary** says what waits, the balance, the tier and the last events.
 2. **Money** lists top-ups, payments and the balance history. **Cards** shows each card and its state. **Cases** lists cases and disputes.
-3. **Notes** is for the team only. The person never sees them.
+3. **History** has every message, email and update of the person. **Notes** is for the team only. The person never sees them.
 4. Answer the messages in the **Inbox**. The line beside the reply box says where the answer goes: by email, or by Telegram when no email reaches the person. When neither does, they see it only in their account.
 5. An Admin finds the account actions under **Account actions**. Each one says what will happen before it asks you to confirm.
 6. A person who deletes the account does it alone: the account closes after 30 days and everything personal is erased. You get a to-do only when money or an open case is in the way.

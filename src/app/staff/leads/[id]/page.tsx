@@ -6,12 +6,13 @@ import { isAdmin, read, requireStaff } from '@/lib/server/session';
 import { emailLead } from '@/server/actions/portal';
 import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
+import { History } from '@/features/portal/History';
 import { PersonOnly } from '@/features/portal/PersonOnly';
 import { who, type Lead } from '@/features/portal/lists';
 
 interface Detail { lead: Lead; quiet: boolean; way: string | null; same: Lead[]; chat: string | null; notes: Array<{ at: string; body: string; by: string | null }>; signals: Array<{ at: string; kind: string; path: string; label: string }> }
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ before?: string }> }) {
+  const { id } = await params, { before } = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [me, d] = await Promise.all([requireStaff(`/staff/leads/${id}`), read<Detail | null>('staff', 'lead', { id })]);
   if (!d) notFound();
@@ -42,6 +43,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <Do name="lead_note" path={path} set={{ id }} submit="Add note" inline={false}><textarea className="input" name="body" aria-label="Note" required maxLength={2000} /></Do>
       {d.notes.map((n) => <p className="bubble" key={n.at}>{n.body}<small>{n.by} · {when(n.at)}</small></p>)}
     </div>
+    <History lead={id} before={before} path={path} />
     <h2>What they did on the site</h2>
     <Table rows={d.signals} rowKey={(g) => g.at + g.kind} empty="No visit is linked to this lead." cols={[{ label: 'When', cell: (g) => when(g.at) }, { label: 'What', cell: (g) => g.label }, { label: 'Page', cell: (g) => g.path }]} />
   </>);

@@ -953,6 +953,15 @@ try {
   await submit(`/staff/inbox?show=all&open=chat:${chatId}`, page.body, (f) => f.includes('value="chat_reply"'), { body: 'Hello. A person here. How can we help?' });
   chat = JSON.parse((await get('/api/chat')).body);
   ok('the staff reply appears in the visitor chat and closes the to-do', chat.messages.at(-1).sender === 'staff' && chat.messages.at(-1).body.includes('A person here') && sql(`select count(*) from pb.todo where dedupe = 'chat:${chatId}' and done_at is null`) === '0');
+  // 0138: one conversation a person. Somebody types Amy's address in the contact form: suggested, linked by a person, undone
+  { const form = sql(`insert into pb.lead (name, email, source, form, message, path) values ('Form Writer', 'amy@example.test', 'form', 'contact', 'Smoke: may I ask something?', '/contact') returning id`), at = `/staff/inbox?open=lead:${form}`, mark = (act) => (f) => f.includes('value="inbox_mark"') && f.includes(`value="${act}"`);
+    page = await get('/staff/inbox?q=may+I+ask'); ok('the inbox search finds a contact form by its words', page.body.includes('Form Writer') && page.body.includes(`open=lead:${form}`));
+    page = await get(at); ok('the form opens with its message and Amy is only suggested', page.body.includes('Smoke: may I ask something?') && page.body.includes('value="not_them"') && !page.body.includes('value="unlink"'));
+    await submit(at, page.body, mark('link'), {}); page = await get(at);
+    ok('after a yes it is one conversation with her support messages', page.body.includes('value="unlink"') && page.body.includes('Their conversations') && page.body.includes(`open=support:${amyId}`));
+    page = await get(`/staff/cardholders/${amyId}?tab=history`); ok('her history has the form and the support messages', page.body.includes('Smoke: may I ask something?') && page.body.includes('It has arrived now.'));
+    page = await get(at); await submit(at, page.body, mark('unlink'), {}); page = await get(at); ok('undone, and not suggested again', !page.body.includes('value="unlink"') && !page.body.includes('value="not_them"'));
+    await submit(at, page.body, mark('no_answer'), {}); ok('no answer needed: it is not in the waiting list', !(await get('/staff/inbox')).body.includes(`open=lead:${form}`)); }
   page = await get('/staff/reviews');
   ok('staff see the new review', page.body.includes('Smoke review: quick answer'));
   await submit('/staff/reviews', page.body, (f) => f.includes('value="published"'), {});
@@ -1155,7 +1164,7 @@ try {
   // layout fault fails the run (the pages used to throw "Hydration failed" after every refresh, and nothing noticed)
   {
     const browser = await openBrowser(), cookies = [...jar].filter(([k]) => k !== 'pb_acct_dev');
-    const desk = [`/staff/cardholders/${amyId}`, ...['money', 'cards', 'cases', 'notes', 'actions'].map((t) => `/staff/cardholders/${amyId}?tab=${t}`), `/staff/leads/${lead}`, TG, `/staff/inbox?show=all&open=chat:${chatId}`, `/staff/inbox?show=all&open=support:${amyId}`];
+    const desk = [`/staff/cardholders/${amyId}`, ...['money', 'cards', 'cases', 'history', 'notes', 'actions'].map((t) => `/staff/cardholders/${amyId}?tab=${t}`), `/staff/leads/${lead}`, TG, `/staff/inbox?show=all&open=chat:${chatId}`, `/staff/inbox?show=all&open=support:${amyId}`, `/staff/inbox?show=all&q=amy`, `/staff/inbox?show=all&open=lead:${sql(`select id from pb.lead where name = 'Form Writer'`)}`];
     for (const [role, paths] of [['super_admin', [...STAFF_PAGES, ...ADMIN_PAGES, ...desk]], ['admin', ['/admin', '/admin/cards', '/staff', '/admin/settings']], ['support', [...STAFF_PAGES, ...desk]], ['growth', GROWTH_PAGES]]) {
       sql(`update pb.staff set role = '${role}' where email = 'owner@example.test'`);
       const f = await crawl({ browser, base: BASE, cookies, paths });

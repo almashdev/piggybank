@@ -24,13 +24,14 @@ test('the working list has the words, the filters and the waits of the website',
 });
 test('the inbox: the channels of the website, each opens the screen that answers it, and who is next', () => {
   assert.deepEqual(CHANNELS, webInbox.CHANNELS);
-  assert.deepEqual((Object.keys(CHANNELS) as Array<keyof typeof CHANNELS>).map((c) => deskScreen(c, '7').name), ['StaffInboxItem', 'StaffChatItem', 'StaffCardholdersItem', 'StaffCases', 'StaffSocial']);
+  assert.deepEqual((Object.keys(CHANNELS) as Array<keyof typeof CHANNELS>).map((c) => deskScreen(c, '7').name), ['StaffInboxItem', 'StaffChatItem', 'StaffCardholdersItem', 'StaffCases', 'StaffSocial', 'StaffLeadsItem']);
   const rows = [T({ ref: '1' }), T({ ref: '2' }), T({ ref: '3', since: null }), T({ ref: '4', channel: 'case' })];
   assert.equal(nextUp(rows, 'chat', '1')?.ref, '2');
   assert.equal(nextUp(rows, 'chat', '2')?.ref, '4');   // the answered one is passed over
   assert.equal(nextUp(rows, 'case', '4')?.ref, '1');   // the last one goes back to the longest wait
   assert.equal(nextUp(rows, 'chat', 'gone')?.ref, '1');
   assert.equal(nextUp([rows[0]!], 'chat', '1'), null);
+  assert.equal(nextUp([T({ ref: '1', refs: ['chat:1', 'support:9'] }), T({ ref: '2' })], 'support', '9')?.ref, '2');   // another conversation of the same person is not the next person
 });
 test('to-dos: late by the Toronto day, late ones first, then the due day, then the newest', () => {
   const t = (id: string, due: string | null, created_at = ago(1), done_at: string | null = null): Todo => ({ id, title: id, url: null, source: 'x', due, created_at, done_at, held: null });

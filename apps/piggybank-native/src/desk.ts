@@ -18,17 +18,17 @@ export const SHOW: Array<[string, string, (w: Work) => boolean]> = [['', 'All', 
 export const workWhen = (w: Pick<Work, 'due' | 'late' | 'since'>, now = Date.now()): string => (w.due ? (w.late ? `due ${dueWhen(w.due)}` : `due ${dueWhen(w.due)}, waiting ${waited(w.since, now)}`) : `waiting ${waited(w.since, now)}`);
 
 // ---- the Inbox: every channel
-export const CHANNELS = { telegram: 'Telegram', chat: 'Website chat', support: 'Support', case: 'Cases', social: 'Social' } as const;
+export const CHANNELS = { telegram: 'Telegram', chat: 'Website chat', support: 'Support', case: 'Cases', social: 'Social', lead: 'Forms' } as const;
 export type Channel = keyof typeof CHANNELS;
-export interface Thread { channel: Channel; ref: string; who: string; line: string | null; last_at: string; since: string | null; due: string | null; status: string; owner: string | null; mine: boolean }
+export interface Thread { channel: Channel; ref: string; who: string; line: string | null; last_at: string; since: string | null; due: string | null; status: string; owner: string | null; mine: boolean; /** the other channels of the same person, and every conversation of theirs as channel:ref */ also?: Channel[]; refs?: string[] }
 /** The screen that answers a conversation. */
 export function deskScreen(channel: Channel, ref: string): { name: string; params: Record<string, string> } {
   return channel === 'telegram' ? { name: 'StaffInboxItem', params: { chat: ref } } : channel === 'chat' ? { name: 'StaffChatItem', params: { id: ref } } : channel === 'support' ? { name: 'StaffCardholdersItem', params: { id: ref } }
-    : channel === 'case' ? { name: 'StaffCases', params: { id: ref } } : { name: 'StaffSocial', params: { msg: ref } };
+    : channel === 'lead' ? { name: 'StaffLeadsItem', params: { id: ref } } : channel === 'case' ? { name: 'StaffCases', params: { id: ref } } : { name: 'StaffSocial', params: { msg: ref } };
 }
 /** "Send and next": the next one below this that waits, else the first that waits. */
 export function nextUp(rows: Thread[], channel: string, ref: string): Thread | null {
-  const me = (r: Thread) => r.channel === channel && r.ref === ref, here = rows.findIndex(me);
+  const me = (r: Thread) => (r.channel === channel && r.ref === ref) || !!r.refs?.includes(`${channel}:${ref}`), here = rows.findIndex(me);
   return (here >= 0 ? rows.slice(here + 1).find((r) => r.since) : undefined) ?? rows.find((r) => r.since && !me(r)) ?? null;
 }
 
