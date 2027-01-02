@@ -37,7 +37,7 @@ function useButtons(sw: Switch, side: boolean): { buttons: Buttons; chat: ReactN
   const buttons = useCallback<Buttons>((at, push): ReturnType<Buttons> => {
     const s = sideOf(at), { portals, portal, choose } = sw;
     const ports = side || portals.length < 2 ? null : { label: `${portal.label}. Change portal`, icon: 'swap' as const, sf: 'arrow.left.arrow.right', items: portals.map((p) => ({ label: p.label, on: p.id === portal.id, onPress: () => choose(p.id) })) };
-    const team = (screen: string, item: { label: string; icon: 'tasks' | 'bell' | 'search' | 'help' | 'pencil'; sf: string; badge?: number }, p?: Record<string, unknown>) => (staff && mayOpen(staff.role, screen) ? { ...item, onPress: () => push(screen, p) } : null);
+    const team = (screen: string, item: { label: string; icon: 'tasks' | 'bell' | 'search' | 'help' | 'pencil'; sf: string; badge?: number }, p?: Record<string, unknown>) => (staff && mayOpen(staff, screen) ? { ...item, onPress: () => push(screen, p) } : null);
     if (s === 'team') return { portals: ports,
       todo: team('StaffTodos', { label: 'To do', icon: 'tasks', sf: 'checklist' }),
       alerts: team('StaffAlerts', { label: 'Alerts', icon: 'bell', sf: 'bell', badge: alerts || undefined }),

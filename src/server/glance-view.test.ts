@@ -59,6 +59,8 @@ test('Edit Widget lists the subjects of the person, and the chip says what waits
   // Support never reads of approvals, and Growth has one subject
   assert.deepEqual(say({ kind: 'staff', role: 'support', waiting: 0, todos: 0, leads: 0, approvals: 3 }), ['New leads: 0 new leads, 0, -', 'To do: 0 things to do, 0, -']);
   assert.deepEqual(say({ kind: 'staff', role: 'growth', posts: 3 }), []);
+  // Support with Growth has the posts beside the desk
+  assert.deepEqual(say({ kind: 'staff', role: 'support', waiting: 0, todos: 0, leads: 0, posts: 2 }), ['New leads: 0 new leads, 1, -', 'Posts: 2 posts need you, 0, -', 'To do: 0 things to do, 1, -']);
 });
 test('an ended sign-in shows nothing, so its card ends', () => { const v = see({ kind: 'none' }); assert.deepEqual([v.board, v.more, v.live], [null, [], []]); });
 test('what a phone says about itself is read strictly', () => {

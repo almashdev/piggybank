@@ -145,7 +145,7 @@ async function watchPayments(): Promise<number> {
   return routes.length;
 }
 
-/** Reminders and the daily team summary: the database says what is due, each once; the emails go through the outbox. */
+/** Reminders and the team's summaries: the database says what is due, each once; the emails go through the outbox. */
 async function sendReminders(): Promise<number> {
   type Due = Array<{ code: string; to: string; vars: Record<string, string | number>; dedupe: string; business_id?: string }>;
   const due = [...(await call<Due>('reminders_due')), ...(await call<Due>('review_asks_due'))];

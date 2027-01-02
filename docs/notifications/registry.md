@@ -55,7 +55,9 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 | `concierge_quote` | cardholder | transactional | A business answers a concierge request with a price | yes |
 | `concierge_paid` | cardholder | transactional | A concierge payment reaches the set confirmations | yes |
 | `staff_invite` | staff | staff | The super admin invites a team member | yes |
-| `staff_daily_digest` | staff | staff | Once a day when something is open | yes |
+| `staff_digest_morning` | staff | staff | At 8:00 Toronto time, when something waits for the person: the open items of their own roles, each line opens it | yes |
+| `staff_digest_evening` | staff | staff | At 18:00 Toronto time (not on Sunday), when something is still open or was done that day | yes |
+| `staff_digest_weekly` | staff | staff | On Sunday at 18:00 Toronto time, in place of the evening one: the numbers of the week and what is open | yes |
 | `staff_site_alert` | admins | staff | The health check finds something stuck | yes |
 | `staff_site_recovered` | admins | staff | The health check passes again after a failure | yes |
 | `cardholder_digest` | cardholder | transactional | A cardholder who chose a daily or weekly digest has held updates | yes |
@@ -122,6 +124,8 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 ## Staff alerts by role
 
 `pb.staff_alert_event` lists every alert the team can get. `pb.staff_alert_rule` holds one row per event, role and channel (email, push, Telegram): on or off, with quiet hours. An Admin sets them at /admin/alerts, and the sender reads them each time (`app._staff_allows`). A person's own switches under Settings can only make it quieter. A to-do is always made.
+
+A person with two roles (Support and Growth) hears what either role may hear. An alert with `pb.alert.staff_ids` is for those people only, in the list and on the phone: a lead on offer to one person, the second wave of a lead, a lead that went back or was given to somebody (`app._alert_to`, 0151). Each one opens that exact lead.
 
 ## How a cardholder hears
 

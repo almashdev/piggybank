@@ -7,7 +7,8 @@ import { renderLicensee, type EmailBrand } from './licensee.ts';
 
 // Every email this business sends, by code. emails/catalogue.json lists the same codes with who gets each and why;
 // emails/check.mjs fails when the two differ or when a template leaves the brand theme.
-export type Vars = Record<string, string | number | null | undefined>;
+export type Vars = Record<string, string | number | null | undefined | Array<DigestRow | [string, number]>>;
+export interface DigestRow { title: string; url: string; note: string }
 const v = (x: Vars, k: string, d = ''): string => (x[k] === null || x[k] === undefined || x[k] === '' ? d : String(x[k]));
 const lines = (s: string): string[] => s.split('\n').map((l) => l.trim()).filter(Boolean);
 const LICENCE_ROWS = (x: Vars): Array<[string, string]> => [['Invoice', v(x, 'number')], ['Business', v(x, 'business')], ['Period', v(x, 'period')], ['Send exactly', v(x, 'amount')], ['Network', v(x, 'network')], ['Due', v(x, 'due')]];
@@ -21,6 +22,15 @@ const signMail = (code: SignMailCode, why: string) => (x: Vars): Mail => {
   return { category: staff ? 'staff' : 'transactional', subject: w.subject, preheader: w.preheader, ...(staff ? {} : { why }),
     blocks: [{ h: w.heading }, ...w.paragraphs.map((p) => ({ p })), { rows: w.rows }, ...(w.button ? [{ button: { label: w.button.label, href: w.button.url } }] : []), ...(note ? [{ p: note }] : []),
       ...(code === 'document_to_sign' || code === 'document_reminder' ? [{ p: 'We never ask for a card number, a PIN or a recovery phrase in a document.' }] : [])] };
+};
+const first = (x: Vars) => v(x, 'name', 'there').split(/\s+/)[0];
+/** A summary of the team (app._staff_digests): the lines and numbers of this person's own roles, each line opens its own item. */
+const digest = (x: Vars, subject: string, h: string, period = ''): Mail => {
+  const rows = (Array.isArray(x.rows) ? x.rows : []) as DigestRow[], facts = (Array.isArray(x.facts) ? x.facts : []) as Array<[string, number]>, n = Number(x.count) || 0, more = n - rows.length;
+  const waits = n === 0 ? 'Nothing waits for you.' : n === 1 ? '1 thing waits for you.' : `${n} things wait for you.`;
+  return { category: 'staff', subject: `${subject}: ${waits.slice(0, -1).toLowerCase()}`, preheader: rows.length ? `First: ${rows[0]!.title}` : waits, why: 'You get this because you are on the PiggyBank team. Switch each summary on or off under My notifications.',
+    blocks: [{ h }, ...(facts.length ? [{ p: `${period}:` }, { rows: facts.map(([k, c]): [string, string] => [k, String(c)]) }] : []), { p: waits },
+      { links: rows.map((r) => ({ label: r.title.length > 100 ? `${r.title.slice(0, 97).trimEnd()}...` : r.title, href: r.url, note: r.note })) }, ...(more > 0 ? [{ p: `And ${more} more in the portal.` }] : []), { button: { label: 'Open my list', href: v(x, 'home', '/staff') } }] };
 };
 const SIGNER = 'You get this because PiggyBank sent you a document to sign.';
 
@@ -200,12 +210,9 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     blocks: [{ h: `Welcome to the team, ${v(x, 'name', 'there')}.` }, { p: 'Your first password comes from the person who invited you, never by email. Sign in, then scan the code with an authenticator app and save your recovery codes.' },
       { button: { label: 'Sign in', href: '/sign-in' } }]
   }),
-  staff_daily_digest: (x) => ({
-    category: 'staff', subject: 'PiggyBank today: what is open', preheader: `${v(x, 'todos', '0')} to-dos, ${v(x, 'support', '0')} cardholders waiting.`,
-    blocks: [{ h: 'What is open today' }, { rows: [['To-dos', v(x, 'todos', '0')], ['Leads without an owner', v(x, 'leads', '0')], ['Cardholders waiting for a reply', v(x, 'support', '0')], ...(v(x, 'requests') ? [['Concierge requests without a price', v(x, 'requests')] as [string, string]] : [])] },
-      ...(v(x, 'items') ? [{ p: 'Waiting longest:' }, { list: lines(v(x, 'items')) }] : []),
-      { button: { label: 'Open the portal', href: '/staff' } }]
-  }),
+  staff_digest_morning: (x) => digest(x, 'Your morning at PiggyBank', `Good morning, ${first(x)}.`),
+  staff_digest_evening: (x) => digest(x, 'Your day at PiggyBank', `Your day, ${first(x)}.`, 'Today'),
+  staff_digest_weekly: (x) => digest(x, 'Your week at PiggyBank', `Your week, ${first(x)}.`, 'The last 7 days'),
   staff_site_alert: (x) => ({
     category: 'staff', subject: 'PiggyBank needs attention', preheader: v(x, 'note', 'Something on the site is stuck.'),
     blocks: [{ h: 'Something on the site is stuck' }, { p: v(x, 'note', 'The health check found a problem.') }, { button: { label: 'Open the health page', href: '/admin/health' } }]

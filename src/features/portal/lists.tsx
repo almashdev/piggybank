@@ -1,3 +1,4 @@
+import { stop } from '@almash/kit/time';
 import Link from 'next/link';
 import { longDate } from '@/lib/dates';
 import { label, usd } from '@/features/card/format';
@@ -9,9 +10,16 @@ import { Badge, Do, waited, when } from './ui';
 
 // Every list of the portals in one place: its columns, filters and sort order, and how it is read. The page and the CSV
 // route (/staff/export/<list>) use the same definition, so the file holds exactly what the screen shows.
-export interface Lead { id: string; person_only: boolean; created_at: string; last_in_at?: string; name: string | null; email: string | null; telegram_username: string | null; has_telegram: boolean; message: string | null; source: string; form: string | null; path: string | null; visitor: string | null; status: string; owner_id: string | null; owner: string | null; score: number; level: string; is_test: boolean; why: string | null; last_signal_at: string | null; /** the next call about the licence */ call_at?: string | null }
+export interface Lead { /** on offer to a colleague now (set by the page) */ locked?: boolean; id: string; person_only: boolean; created_at: string; last_in_at?: string; name: string | null; email: string | null; telegram_username: string | null; has_telegram: boolean; message: string | null; source: string; form: string | null; path: string | null; visitor: string | null; status: string; owner_id: string | null; owner: string | null; offered_to?: string | null; offered?: string | null; offered_until?: string | null; claim_ends_at?: string | null; score: number; level: string; is_test: boolean; why: string | null; last_signal_at: string | null; /** the next call about the licence */ call_at?: string | null }
 export const who = (l: Lead) => l.name || l.email || (l.telegram_username ? `@${l.telegram_username}` : 'Telegram lead');
 const opts = (xs: string[]): Array<[string, string]> => xs.map((x) => [x, label(x)]);
+
+/** Whose turn a new lead is: on offer to one person, or claimed and to be answered in time. `locked`: not this person's to claim now. */
+export function leadTurn(l: Lead, me: string, admin: boolean): { line: string | null; locked: boolean } {
+  if (l.offered_to && l.offered_until) return l.offered_to === me ? { line: `On offer to you until ${stop(when(l.offered_until))}`, locked: false } : { line: `On offer to ${l.offered} until ${stop(when(l.offered_until))} After that anybody can claim it.`, locked: !admin };
+  if (l.owner_id && l.status === 'new' && l.claim_ends_at) return { line: `${l.owner_id === me ? 'Answer it or write a note' : `${l.owner} answers it`} before ${when(l.claim_ends_at)}, or it goes back to the team.`, locked: true };
+  return { line: null, locked: false };
+}
 
 export const leads: DataListDef<Lead> = {
   list: 'leads', cap: 2000, rowKey: (l) => l.id,
@@ -20,7 +28,7 @@ export const leads: DataListDef<Lead> = {
     { label: 'Interest', text: (l) => l.score, sort: 'interest', cell: (l) => <><Badge status={l.level} /> {l.score}{l.why && <span className="why">{l.why}{l.last_signal_at ? `, ${waited(l.last_signal_at)} ago` : ''}</span>}</> },
     { label: 'Status', text: (l) => l.status, sort: 'status', cell: (l) => <Badge status={l.status} /> },
     { label: 'From', text: (l) => `${l.source}${l.form ? ` (${l.form})` : ''}${l.is_test ? ', test' : ''}` },
-    { label: 'Owner', text: (l) => l.owner, sort: 'owner', cell: (l) => l.owner ?? <Do name="lead_claim" path="/staff/leads" set={{ id: l.id }} submit="Claim" done="Yours." guide="lead-claim" /> },
+    { label: 'Owner', text: (l) => l.owner, sort: 'owner', cell: (l) => l.owner ?? (l.locked ? <span className="hint">On offer to {l.offered}</span> : <Do name="lead_claim" path="/staff/leads" set={{ id: l.id }} submit="Claim" done="Yours." guide="lead-claim" />) },
     { label: 'Created', text: (l) => l.created_at, sort: 'created', cell: (l) => when(l.created_at) }],
   filters: [{ name: 'level', label: 'Interest', options: opts(['hot', 'warm', 'cold']), test: (l, v) => l.level === v }, { name: 'from', label: 'From', options: opts(['form', 'telegram', 'email', 'game', 'staff']), test: (l, v) => l.source === v },
     { name: 'owner', label: 'Owner', options: [['none', 'No owner'], ['some', 'Has an owner']], test: (l, v) => (v === 'none') === !l.owner_id }]

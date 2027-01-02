@@ -11,7 +11,7 @@ import { isAdmin, read, requireStaff } from '@/lib/server/session';
 export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const s = await requireStaff('/staff/documents'), q = ((await searchParams).q ?? '').slice(0, 60), rows = await read<DocRow[]>('staff', 'sign_docs', { q }), words = signWords(s.role);
   return (<>
-    <Head title="PDFs to sign" purpose="Upload a PDF, check the places to fill in, and send it to the people who sign." more={`Everyone gets the signed PDF with its certificate. ${whoSees(s.role)}`} topics={['sign_docs']}>
+    <Head title="PDFs to sign" purpose="Upload a PDF, check the places to fill in, and send it to the people who sign." more={`Everyone gets the signed PDF with its certificate. ${whoSees(s)}`} topics={['sign_docs']}>
       {isAdmin(s) && <p className="hint">To write the text here and fill in its fields, open <Link href="/admin/documents">Documents to sign</Link>.</p>}</Head>
     <section className="panel"><h2>New PDF</h2><SignDocUpload words={words} /></section>
     <h2 className="h-sm">Documents</h2>

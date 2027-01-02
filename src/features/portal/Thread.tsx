@@ -10,7 +10,7 @@ import { label, usd } from '@/features/card/format';
 import { CaseCard, type Case } from './CaseCard';
 import { Composer, type SavedReply } from './Composer';
 import { asideWords, CHANNELS, maybeCustomer, pageName, type Channel } from './inbox';
-import { who, type Lead } from './lists';
+import { leadTurn, who, type Lead } from './lists';
 import { Badge, Do, waited, when } from './ui';
 
 interface Tg { chat: { chat_id: string; username: string | null; first_name: string | null; status: string; lead_id: string | null }; messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; auto: boolean; send_status: string | null; error: string | null; by: string | null; files?: Array<{ id: string; name: string; type: string }> | null }> }
@@ -117,8 +117,8 @@ async function Conversation({ channel, id, path, admin, replies, next, person }:
 }
 
 /** The right pane: who this is, across the lead and the cardholder account. */
-export function PersonPane({ p, at }: { p: Person | null; at: { channel: Channel; ref: string } }) {
-  const l = p?.lead, h = p?.holder, b = p?.business, set = (act: string) => ({ channel: at.channel, ref: at.ref, do: act });
+export function PersonPane({ p, at, me, admin }: { p: Person | null; at: { channel: Channel; ref: string }; me: string; admin: boolean }) {
+  const l = p?.lead, h = p?.holder, b = p?.business, turn = l ? leadTurn(l, me, admin) : null, set = (act: string) => ({ channel: at.channel, ref: at.ref, do: act });
   const all = h ? `/staff/cardholders/${h.id}?tab=history` : l ? `/staff/leads/${l.id}#history` : null;
   return (<>
     {p?.guess && <section><h3>The same person?</h3><p>{p.by_address ? 'This came from the address of ' : 'They typed the address or name of '}<Link href={`/staff/cardholders/${p.guess.id}`}>{p.guess.name}</Link>. {p.by_address ? 'The address is not verified: anybody can write one in an email. Ask something only they know.' : 'Anyone can type it, so ask something only they know.'}</p>
@@ -133,7 +133,7 @@ export function PersonPane({ p, at }: { p: Person | null; at: { channel: Channel
     {b && <section><h3>Business</h3><p>{b.name}</p></section>}
     {l && <section><h3>Lead</h3><p><Link href={`/staff/leads/${l.id}`}>{l.name || l.email || (l.telegram_username ? `@${l.telegram_username}` : 'Telegram lead')}</Link></p><p className="tags"><Badge status={l.status} /><Badge status={l.level} /></p>{l.why && <p className="hint">{l.why}</p>}
       {p?.unconfirmed && <p className="hint">Address not confirmed. It was typed in a form. Say nothing about an account until the person signs in.</p>}
-      <p className="hint">{l.owner ? `Owner: ${l.owner}` : 'No owner yet.'}</p>{!l.owner_id && at.channel !== 'lead' && <Do name="lead_claim" path="/staff/inbox" set={{ id: l.id }} submit="Claim this lead" done="Yours." />}</section>}
+      <p className="hint">{l.owner ? `Owner: ${l.owner}. They answer this person; an Admin may step in.` : 'No owner yet.'}{turn?.line ? ` ${turn.line}` : ''}</p>{!l.owner_id && at.channel !== 'lead' && !turn?.locked && <Do name="lead_claim" path="/staff/inbox" set={{ id: l.id }} submit="Claim this lead" done="Yours." />}</section>}
     {all && <p><Link href={all}>Messages and history</Link></p>}
   </>);
 }

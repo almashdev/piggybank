@@ -110,7 +110,6 @@ select test.eq('a view-as session runs out by itself', (select v from t_rd where
 delete from pb.reminder;
 insert into pb.pay_address (token, network, address) values ('USDT', 'remind', 'TEST-REMINDER-ADDRESS-0001') on conflict do nothing;
 create temp table t_rq as select app.cg_request((select dan from t_x), test.id('ro'), 'remind me') as id;
-update pb.setting set value = '0' where key = 'digest_hour_utc';
 select test.eq('a fresh request is not reminded', (select count(*) from jsonb_array_elements(app.reminders_due()) x where x ->> 'code' = 'business_request_waiting'), 0::bigint);
 update pb.concierge_request set created_at = now() - interval '5 hours' where id = (select id from t_rq);
 select test.eq('a request that waited goes to the business admin once', (select string_agg(x ->> 'to', ',') from jsonb_array_elements(app.reminders_due()) x where x ->> 'code' = 'business_request_waiting'), 'typed-once@example.test');
@@ -119,7 +118,8 @@ select app.biz_quote((select cara from t_x), (select id from t_rq), 10, 'USDT', 
 select test.eq('a quote with time left is not reminded', (select count(*) from jsonb_array_elements(app.reminders_due()) x where x ->> 'code' = 'concierge_quote_reminder'), 0::bigint);
 update pb.concierge_request set expires_at = now() + interval '10 minutes' where id = (select id from t_rq);
 select test.eq('a quote about to run out is reminded once', (select string_agg(x ->> 'to', ',') from jsonb_array_elements(app.reminders_due()) x where x ->> 'code' = 'concierge_quote_reminder'), 'dan@example.test');
-select test.eq('the daily summary went to every active team member once', (select count(*) from pb.reminder where kind = 'staff_digest'), (select count(*) from pb.staff where status = 'active'));
+select app._staff_digests(((now() at time zone 'America/Toronto')::date + time '08:30') at time zone 'America/Toronto'), app._staff_digests(((now() at time zone 'America/Toronto')::date + time '08:30') at time zone 'America/Toronto') \g /dev/null
+select test.eq('the morning summary went to every active person of the desk once', (select count(*) from pb.reminder where kind = 'staff_digest' and split_part(key, ':', 3) in (select id::text from pb.staff where role <> 'growth')), (select count(*) from pb.staff where status = 'active' and role <> 'growth'));
 update pb.support_message set at = now() - interval '5 hours' where body = 'Dan again.';
 -- a test account wakes nobody, a real one does (0120)
 select app.waiting_sweep();
