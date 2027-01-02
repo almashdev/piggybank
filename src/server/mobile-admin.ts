@@ -32,6 +32,7 @@ import { simulator } from './card';
 import { runSimulation } from './card-sim';
 import { ApiRefusal, bad, obj, savedSay, sentFile, str } from './mobile-core';
 import { saveSocialFile, type MediaRules } from './social-file';
+import { invoiceFile, payoutFile } from './sent-invoice';
 import { once } from './uploads';
 import { isInvestorToken, linkTokenOf } from './investor-link';
 import type { Ext } from './mobile-ext';
@@ -184,6 +185,9 @@ export const adminRoutes: Ext = async (req, path, body) => {
       const r = await saveBill((kind, name, p) => door(s, kind, 'admin', name, p), (k) => (typeof body[k] === 'string' ? body[k] : ''), body.tax_claim === true || body.tax_claim === 'true', await sentFile(body, body.b64));
       return { message: savedSay(r) };
     }
+    // the PDFs of an invoice to anyone and of a partner's payout statement (src/server/sent-invoice.ts)
+    case 'POST /admin/invoice/file': { const s = await staff(req); return fileOut(await invoiceFile((name, p) => door(s, 'read', 'admin', name, p), str(body.id, 40))); }
+    case 'POST /admin/payout/file': { const s = await staff(req); return fileOut(await payoutFile((name, p) => door(s, 'read', 'admin', name, p), str(body.id, 40))); }
     case 'POST /admin/books/file': { const s = await staff(req); return fileOut(await billFile((kind, name, p) => door(s, kind, 'admin', name, p), str(body.id, 40))); }
     // Documents to sign: each published text with the fields it asks for, the send, and the signed PDF (src/server/esign.ts).
     case 'POST /admin/documents': {

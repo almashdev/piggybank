@@ -93,6 +93,7 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 | `vault_free` | cardholder | transactional | A Vault number is free for the next person on the waitlist | yes |
 | `wallet_ready` | cardholder | transactional | Apple Pay and Google Pay go live, for people who asked | yes |
 | `licence_invoice` | business admin | transactional | A licence invoice is issued | yes |
+| `invoice_sent` | a company or person we invoice | transactional | An Admin sends an invoice to anyone, or sends it again | yes |
 | `licence_due` | business admin | transactional | A licence invoice is due in 3 days and still open | yes |
 | `licence_overdue` | business admin | transactional | A licence invoice passes its due date unpaid | yes |
 | `licence_paid` | business admin | transactional | A licence invoice is paid | yes |

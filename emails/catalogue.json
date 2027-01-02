@@ -83,6 +83,7 @@
   {"code": "licence_invoice", "to": "business admin", "category": "transactional", "when": "A licence invoice is issued", "vars": ["number", "business", "period", "amount", "network", "due"]},
   {"code": "licence_due", "to": "business admin", "category": "transactional", "when": "A licence invoice is due in 3 days and still open", "vars": ["number", "business", "period", "amount", "network", "due"]},
   {"code": "licence_overdue", "to": "business admin", "category": "transactional", "when": "A licence invoice passes its due date unpaid", "vars": ["number", "business", "period", "amount", "network", "due"]},
+  {"code": "invoice_sent", "to": "a company or person we invoice", "category": "transactional", "when": "An Admin sends an invoice to anyone, or sends it again; the PDF goes with it", "vars": ["number", "buyer", "amount", "due", "page"]},
   {"code": "licence_paid", "to": "business admin", "category": "transactional", "when": "A licence invoice is paid", "vars": ["number", "business", "period", "amount", "network"]},
   {"code": "applicant_result", "to": "applicant", "category": "transactional", "when": "Staff invite an applicant, make an offer or decline", "vars": ["name", "title", "result"]},
   {"code": "status_confirm", "to": "visitor", "category": "transactional", "when": "Someone asks for status updates by email (they confirm the address first)", "vars": ["link"]},

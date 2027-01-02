@@ -10,16 +10,21 @@ type Door = <T>(kind: 'read' | 'do', name: string, p: Record<string, unknown>) =
 export const BILL_MAX = RULES.document.maxBytes;
 const TEXT = ['supplier', 'bill_no', 'bill_on', 'currency', 'total', 'tax', 'account', 'note', 'paid_from', 'paid_on'] as const;
 
-export async function saveBill(door: Door, field: (key: (typeof TEXT)[number]) => string, taxClaim: boolean, bytes: Uint8Array): Promise<Saved> {
+/** With the id of a bill that came by itself (a repeating bill, 0148) only its receipt is added. */
+export async function saveBill(door: Door, field: (key: (typeof TEXT)[number] | 'id') => string, taxClaim: boolean, bytes: Uint8Array): Promise<Saved> {
   if (!bytes.length) return no('Choose the receipt or the bill.');
   const c = checkUpload(bytes, RULES.document);
   if (!c.ok) return no(c.message);
+  const id = field('id');
+  if (id && !/^[0-9a-f-]{36}$/.test(id)) return no('That bill was not found.');
   const key = storageKey('bills', c.ext), store = fileStore();
   await store.put(key, bytes, c.contentType);
   try {
-    await door('do', 'bill_save', { ...Object.fromEntries(TEXT.map((k) => [k, field(k)])), tax_claim: taxClaim, file_key: key, file_type: c.contentType, file_sha256: createHash('sha256').update(bytes).digest('hex') });
+    const file = { file_key: key, file_type: c.contentType, file_sha256: createHash('sha256').update(bytes).digest('hex') };
+    if (id) await door('do', 'bill_file_add', { id, ...file });
+    else await door('do', 'bill_save', { ...Object.fromEntries(TEXT.map((k) => [k, field(k)])), tax_claim: taxClaim, ...file });
   } catch (e) { await store.delete(key).catch(() => undefined); return failed(e); }
-  return { ok: 'Saved. It goes into the books once it is approved.' };
+  return { ok: id ? 'Saved. The receipt is with its bill.' : 'Saved. It goes into the books once it is approved.' };
 }
 /** The file of one bill with its name, or null when there is none. */
 export async function billFile(door: Door, id: string): Promise<{ body: Uint8Array; contentType: string; name: string } | null> {

@@ -19,7 +19,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 | **Concierge** | Businesses, widget origins, receiving addresses, requests |
 | **Tax, codes and invoices** | Tax rules, promo codes and invoices |
 | **Accounting** | The books: trial balance, profit and loss, GST/HST return, what partners are owed |
-| **Bills and rates** | Supplier bills, daily exchange rates, comparing with statements |
+| **Bills and rates** | Supplier bills, bills that repeat, invoices we send, recorded payments, daily exchange rates, comparing with statements |
 | **Profit** | What each cardholder and each sign-up month earns |
 | **Licensing** | Each licensee: plan, keys, invoices and domain |
 | **Transparency** | The monthly balance statement and changes of terms ahead |
@@ -55,6 +55,10 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 2. The books are kept in one currency. Add the rate of a day and press **Save the rate**, or choose the Bank of Canada as the source. A to-do says which day is missing; entries wait until it is there.
 3. To check an account, type the balance on its statement and press **Compare**.
 4. The card business is posted once a day, after the day is over.
+5. A bill that comes every month or every year: open **Repeating bills**, fill it in once and press **Save the repeating bill**. Another Admin approves it. Then each bill is in the books on its day by itself, and a to-do asks you to pay it and to add the receipt. The page shows the next day. **Stop** ends it; the bills that came stay.
+6. To invoice a company or a person who is not a licensee, open **Invoices we send**. Write the lines, the tax, the currency and the due date and press **Save as a draft**. Look at the PDF, then press **Send it**: it gets the next number and goes out by email with the PDF. A sent invoice is never changed: press **Cancel the invoice** and send a new one.
+7. When the money arrives, press **Record a payment** and enter its reference. An invoice paid in crypto to one of our addresses marks itself as paid when the exact amount arrives. A late one is marked **Overdue** and makes a to-do.
+8. A payment typed by mistake: open **Payments**. **Correct it** puts the right one beside it, **Take it back** is for one that never happened. Both keep the old entry and your reason. Above the limit for one Admin, a second Admin approves it first.
 
 ## Profit {#profit}
 1. Open **Profit** to see income, costs and margin per cardholder and per sign-up month.
@@ -132,6 +136,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 2. **Holiday greetings**, on the same page: one short email on each holiday to cardholders who ticked the news box, with a few points for people who use their card in a country you allow. At the top, **Who gets what today** counts who gets points and who gets words only. Points go only to people we know are in a country on the list, which starts with Canada. Somebody whose country we do not know, or who signed in from another country in the last 90 days, gets an email that does not name points. Press **Change the countries** to change the list, and check the promotion rules of a country before you add it. It is off at first. To start, enter the postal address in **Settings**, open Change the gift, tick **Send a greeting on each holiday** and press **Save**. A change of the points waits for a second Admin. **Edit** changes the words or the day of one holiday, or stops it. Nothing goes on a day a campaign goes.
    Nobody gets two such emails within two days. A campaign waits for the people who just had another one and goes on by itself; when its holiday is over or its promo code has ended, the rest get nothing. Who had a campaign in the last two days gets no greeting, only its points.
 3. Open **Referral partners**. Press **Add partner** with a name, link code and rate. Send a commission first, then press **Mark paid** and enter the reference of the transfer. The partner sees it on their page and gets an email with the reference.
+4. To pay everyone in one go, open **Pay the partners**, choose the day up to which you pay and press **Make the list**. Above the limit for one Admin, a second Admin approves it. Send each transfer yourself, press **Mark as paid** and enter its reference. Each partner has a statement as a PDF. **Stop this list** puts what is not paid back to owed.
 
 ## The team {#team}
 For a super admin: open **Team**.

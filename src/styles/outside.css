@@ -6,3 +6,6 @@
 }
 .partner-rows td { white-space: nowrap; }
 @media (max-width: 39.99rem) { .partner-rows thead { display: none; } .partner-rows :is(tbody, tr) { display: block; } .partner-rows tr { padding: var(--s-3); border-bottom: 1px solid var(--line); } .partner-rows tr:last-child { border-bottom: 0; } .partner-rows td { display: flex; justify-content: space-between; gap: var(--s-4); padding: var(--s-1) 0; border: 0; } .partner-rows td::before { content: attr(data-label); color: var(--text-2); } }
+/* an invoice of ours for the one who pays it (0148) */
+.inv-no { white-space: nowrap; } .inv-get { margin-top: var(--s-4); } .inv-note { white-space: pre-line; overflow-wrap: anywhere; } .inv-addr { overflow-wrap: anywhere; white-space: normal; } .inv-text { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.partner-rows + .facts, .desk .scroll + .facts { margin-top: var(--s-4); } .desk .facts small { display: block; white-space: pre-line; }

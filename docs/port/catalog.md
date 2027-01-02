@@ -76,10 +76,10 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | An order paid twice is seen the same day | Here | `db/migrations/0069_access_and_approvals.sql:522` |
 | Refund of a concierge order | Here | `db/migrations/0069_access_and_approvals.sql:556` |
 | Licence invoices by themselves, with a pay page | Here | `db/migrations/0014_licensing.sql:215` |
-| An invoice to any person or company | Not built | Invoices exist for licences and concierge orders only. Copy the reference platform's invoice editor. |
-| Record, move and correct a payment by hand | Partly | `db/migrations/0069_access_and_approvals.sql:162` An Admin corrects a card balance. A payment itself cannot be moved. |
-| Partner payouts in one approved run | Partly | `src/app/admin/referrals/page.tsx:26` Each is marked as paid one by one. No monthly statement. |
-| Recurring bills with a reminder | Partly | `src/server/bills.ts:13` A bill is added each time by hand. |
+| An invoice to any person or company | Here | `db/migrations/0148_bills_invoices_payouts.sql:311` |
+| Record, move and correct a payment by hand | Here | `db/migrations/0148_bills_invoices_payouts.sql:603` |
+| Partner payouts in one approved run | Here | `db/migrations/0148_bills_invoices_payouts.sql:463` |
+| Recurring bills with a reminder | Here | `db/migrations/0148_bills_invoices_payouts.sql:73` |
 | Documents to sign online, with a certificate | Here | `db/migrations/0074_team_desk.sql:682` |
 | Any PDF, with places to fill in, to several signers | Partly | `src/features/portal/SendDocument.tsx:14` One signer and our own texts here. The rest is being built on another branch. |
 | Card payments, bank transfers, deposits, payment plans | Does not fit | People pay in crypto. No card processor. |

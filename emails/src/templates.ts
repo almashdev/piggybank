@@ -223,6 +223,11 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     category: 'transactional', safe: true, subject: `Licence invoice ${v(x, 'number')} for ${v(x, 'period')}`, preheader: `Due ${v(x, 'due')}.`,
     blocks: [{ h: 'Your licence invoice' }, { rows: LICENCE_ROWS(x) }, LICENCE_NOTE, { button: { label: 'Pay the invoice', href: '/account/business' } }]
   }),
+  invoice_sent: (x) => ({
+    category: 'transactional', subject: `Invoice ${v(x, 'number')}: ${v(x, 'amount')} due ${v(x, 'due')}`, preheader: 'The PDF is attached. The page shows how to pay.', why: 'You get this because PiggyBank made an invoice for you.',
+    blocks: [{ h: `Invoice ${v(x, 'number')}` }, { rows: [['For', v(x, 'buyer')], ['To pay', v(x, 'amount')], ['Due', v(x, 'due')]] }, { p: 'The invoice is attached as a PDF. Its page shows how to pay and when your payment has arrived.' },
+      { button: { label: 'Open the invoice', href: v(x, 'page', '/contact') } }, { p: 'We never send a wallet address by email. If an email asks you to pay to one, do not pay and write to us.' }]
+  }),
   licence_due: (x) => ({
     category: 'transactional', safe: true, subject: `Licence invoice ${v(x, 'number')} is due ${v(x, 'due')}`, preheader: 'A short reminder.',
     blocks: [{ h: `Your licence invoice is due ${v(x, 'due')}` }, { rows: LICENCE_ROWS(x) }, LICENCE_NOTE, { p: 'Already sent it? It shows as paid when the network confirms it.' }, { button: { label: 'Pay the invoice', href: '/account/business' } }]
