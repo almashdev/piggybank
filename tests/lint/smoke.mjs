@@ -1297,7 +1297,7 @@ try {
   const seen = new Set(), queue = [...menu, G, ...['queue', 'plan', 'new', 'channels', 'answers', 'report'].map((v) => `/staff/social?view=${v}`), ...['links', 'campaigns', 'profile', 'chatgpt', 'ai', 'community', 'channels', 'search'].map((v) => `${G}?view=${v}`)];
   while (queue.length && seen.size < 80) { // every portal link a growth person can see opens
     const p = queue.shift(); if (seen.has(p) || /\/(media|sign-out)/.test(p)) continue; seen.add(p);
-    const x = await get(p); ok(`growth opens ${p}`, x.status === 200 && /<h1/.test(x.body), `${x.status} ${x.headers.get('location') ?? ''}`);
+    const x = await get(p); ok(`growth opens ${p}`, x.status === 200 && (/\/calendar\//.test(p) ? /^BEGIN:VCALENDAR/ : /<h1/).test(x.body), `${x.status} ${x.headers.get('location') ?? ''}`);
     for (const m of (/<main[\s\S]*<\/main>/.exec(x.body)?.[0] ?? '').matchAll(/href="(\/(?:staff|admin)[^"#]*)"/g)) queue.push(m[1].replace(/&amp;/g, '&'));
   }
   for (const p of ['/staff', '/staff/leads', '/staff/inbox', '/staff/cardholders', '/staff/todos', '/admin', '/admin/books', '/admin/profit', '/admin/campaigns']) { const x = await get(p); ok(`growth is sent away from ${p}`, x.status === 307, String(x.status)); }
