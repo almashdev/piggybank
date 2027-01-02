@@ -6,6 +6,7 @@ import { useAuth } from '../../auth';
 import { CopyLine } from '../account/parts';
 import { dueDay, label, torontoStamp, when } from '../../staff';
 import { siteBase } from './api';
+import { GreetingWho, type GreetingPlaces } from './GreetingWho';
 import { GrowthCampaigns } from './GrowthCampaigns';
 import { openLink } from './links';
 import { Choice, DoForm, Fold, Head, Page, Section, Tabs, Tap, Tiles, useGo, type FormField } from './kit';
@@ -114,7 +115,7 @@ function Links({ top, first }: { top: ReactNode; first?: string }) {
   );
 }
 
-interface GreetD { off: string | null; waiting: number | null; settings: { enabled: boolean; points: number }; rows: Array<{ code: string; name: string; greeting: string; message: string; solemn: boolean; enabled: boolean; next_on: string | null; last: { people: number; queued: number } | null }> }
+interface GreetD extends GreetingPlaces { off: string | null; waiting: number | null; settings: { enabled: boolean; points: number }; rows: Array<{ code: string; name: string; greeting: string; message: string; solemn: boolean; enabled: boolean; next_on: string | null; last: { people: number; queued: number } | null }> }
 /** Read only here, as on the site: an Admin changes the greetings under Campaigns. */
 function Greetings({ top }: { top: ReactNode }) {
   return (
@@ -124,6 +125,7 @@ function Greetings({ top }: { top: ReactNode }) {
           <Badge kind={d.settings.enabled ? 'ok' : 'warn'}>{d.settings.enabled ? 'On' : 'Off'}</Badge>
           {d.settings.enabled && d.off ? <Note kind="bad">{`Nothing goes out: ${d.off}.`}</Note> : null}
           {d.waiting !== null ? <P quiet>{`A change to ${d.waiting} points waits for a second Admin.`}</P> : null}</Section>
+        <GreetingWho d={d} />
         {d.rows.map((r) => <Section key={r.code} title={r.name} hint={`${r.next_on ? dueDay(r.next_on) : 'No date'} · ${!r.enabled ? 'Off' : r.last ? `Last: ${r.last.queued} of ${plural(r.last.people, 'person', 'people')}` : 'Not sent yet'}`}><P>{`${r.greeting}${r.solemn ? ', words only' : ''}`}</P></Section>)}
       </>)}
     </Page>
