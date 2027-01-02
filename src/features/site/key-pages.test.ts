@@ -45,3 +45,6 @@ test('every search page family draws the bar, and the bar holds the whole offer'
   assert.match(readFileSync(new URL('../../components/site.tsx', import.meta.url), 'utf8'), /OFFER_FAMILIES\.test\(path\) && <OfferBar/);
   assert.match(readFileSync(new URL('../../server/mobile-public-pages.ts', import.meta.url), 'utf8'), /OFFER_FAMILIES\.test\(p\.path\)/);
 });
+test('no page repeats the heading of the offer bar', () => {
+  for (const k of Object.values(KEY_PAGES)) assert.ok(!k.doc({ ...DATA, concierge_on: true }).sections.some((x) => x.h === 'What you get'), k.title);
+});

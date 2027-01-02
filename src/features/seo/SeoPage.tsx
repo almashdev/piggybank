@@ -10,7 +10,7 @@ import { factsSection, linkSection, stepsSection, textSection } from './viz';
 import { meta } from '@/features/site/content';
 import { buildPage, linkLabel, type Family, type SeoRow } from './page';
 import { CATEGORIES, USES, catBySlug, usageBySlug } from '@/lib/seo-grid/dims';
-import { modPath, NO_MODS, type Mods } from '@/lib/seo-grid/grid';
+import { modPath, takesKinds, NO_MODS, type Mods } from '@/lib/seo-grid/grid';
 import { inGrid, isRestricted, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
 import { restrictedPlaces, siteData } from '@/server/site-data';
 import { routesSection } from './facts';
@@ -70,7 +70,8 @@ export async function SeoPage({ family, a, b, c, mods = NO_MODS }: { family: Fam
   // Variants are linked from their base page only (one click deeper), and place variants from their neighbours: a crawler never walks category x use x place chains.
   const base = !(ctx.cat || ctx.use || ctx.place);
   const links: Array<{ title: string; items: Array<{ href: string; label: string }> }> = family === 'topup' ? [] : [
-    ...(base ? [{ title: 'By kind of spending', items: CATEGORIES.map((x) => ({ href: `${r.path}${modPath({ ...mods, cat: x.slug })}`, label: x.name })) }, { title: 'By use', items: USES.map((x) => ({ href: `${r.path}${modPath({ ...mods, use: x.slug })}`, label: x.name })) }] : []),
+    ...(base && takesKinds(family) ? [{ title: 'By kind of spending', items: CATEGORIES.map((x) => ({ href: `${r.path}${modPath({ ...mods, cat: x.slug })}`, label: x.name })) }] : []),
+    ...(base ? [{ title: 'By use', items: USES.map((x) => ({ href: `${r.path}${modPath({ ...mods, use: x.slug })}`, label: x.name })) }] : []),
     ...(near.length ? [{ title: `Near ${ctx.place!.name}`, items: near.map((q) => ({ href: `${r.path}${modPath({ ...mods, place: q.slug })}`, label: q.name })) }] : []),
     ...(ctx.place ? [{ title: `In ${ctx.place.name}`, items: [{ href: `/in/${ctx.place.slug}`, label: `The card in ${ctx.place.name}` }] }] : [])
   ];

@@ -41,7 +41,7 @@ The template is: address multipliers, a unique title, description and heading, t
 | Coin grid | token list facts, open top-up routes (smallest, time, confirmations), fee and calculator on the hub, text for the reason, feature and place | yes | reasons, features, spend page, nearby places, the place hub | yes |
 | Spend, top-up | open routes, sourced facts, steps, what to know | yes | networks, kinds, uses, nearby places, place hub, related | yes |
 | Coin and network comparisons | open routes, sourced facts side by side, what to weigh | yes | both sides, uses, nearby places, place hub | yes |
-| Card comparisons, alternatives | own sourced facts, not-affiliated sentence | yes, from facts | kinds, uses, nearby places, related | yes |
+| Card comparisons, alternatives | own sourced facts, not-affiliated sentence | yes, from facts | uses, nearby places, related | yes |
 | Place hubs | fee, card post to that country and its price | none | every spend and comparison page there, the main coins there, places inside and near | yes |
 | Card kinds and offers | prices, limits and tiers from settings | yes | each other, fees, terms | yes |
 | Answers and price, guides | figures filled from settings | where the page has them | guides, fees | yes |

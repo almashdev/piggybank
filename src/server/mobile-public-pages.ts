@@ -18,7 +18,7 @@ import { factsSection, linkSection, stepsSection, textSection } from '@/features
 import { FIXED_PAGES } from '@/lib/site';
 import { CATEGORIES, USES, catBySlug, usageBySlug } from '@/lib/seo-grid/dims';
 import { LETTERS, REASONS, FEATURES, MAJOR, SPEND_SLUG, coinBySlug, cryptoH1, cryptoPath, cryptoText, featureBySlug, allCoins, parseCrypto, reasonBySlug, safeBlocks, coinsByLetter } from '@/lib/seo-grid/crypto';
-import { modPath, NO_MODS, parseCompare, parseMods, type Mods } from '@/lib/seo-grid/grid';
+import { modPath, takesKinds, NO_MODS, parseCompare, parseMods, type Mods } from '@/lib/seo-grid/grid';
 import { anyPlace, childrenOf, countries, inGrid, isRestricted, nearby, placeBySlug, placeCtx, type WorldPlace } from '@/lib/seo-grid/places';
 import { compareText, gridBlocks, gridFaq, unsafe, variantH1, type Ctx, type Subject } from '@/lib/seo-grid/text';
 import { careers, reviewsPublic, seoHub } from './seo';
@@ -102,7 +102,8 @@ async function seoPage(family: Family, a: string, b?: string, c?: string, mods: 
   const near = ctx.place ? near6(placeBySlug(ctx.place.slug)!, cut) : [];
   const base = !(ctx.cat || ctx.use || ctx.place);
   const links: Array<{ title: string; items: Array<{ href: string; label: string }> }> = family === 'topup' ? [] : [
-    ...(base ? [{ title: 'By kind of spending', items: CATEGORIES.map((x) => ({ href: `${r.path}${modPath({ ...mods, cat: x.slug })}`, label: x.name })) }, { title: 'By use', items: USES.map((x) => ({ href: `${r.path}${modPath({ ...mods, use: x.slug })}`, label: x.name })) }] : []),
+    ...(base && takesKinds(family) ? [{ title: 'By kind of spending', items: CATEGORIES.map((x) => ({ href: `${r.path}${modPath({ ...mods, cat: x.slug })}`, label: x.name })) }] : []),
+    ...(base ? [{ title: 'By use', items: USES.map((x) => ({ href: `${r.path}${modPath({ ...mods, use: x.slug })}`, label: x.name })) }] : []),
     ...(near.length ? [{ title: `Near ${ctx.place!.name}`, items: near.map((q) => ({ href: `${r.path}${modPath({ ...mods, place: q.slug })}`, label: q.name })) }] : []),
     ...(ctx.place ? [{ title: `In ${ctx.place.name}`, items: [{ href: `/in/${ctx.place.slug}`, label: `The card in ${ctx.place.name}` }] }] : [])
   ];
