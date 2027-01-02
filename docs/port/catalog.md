@@ -44,7 +44,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | "Ok" and "thanks" wait for nobody | Here | `db/migrations/0145_people.sql:16` |
 | The person is only for a person: nothing automatic | Here | `db/migrations/0122_reply_reach.sql:40` |
 | A typing mistake in an email address is told before sending | Here | `src/components/field-problem.ts:1` |
-| A licensee's lead books a call from set hours | Not built | Only interviews have times, and an Admin plans those. Copy the reference platform's meeting booking. |
+| A licensee's lead books a call from set hours | Here | `src/server/calls.ts` On the licensing page, website and app, once an Admin has entered the hours and the link (0150). |
 | Visitors and requests reach a milestone: the team is told | Here | `db/migrations/0144_watch.sql:72` |
 | **Chat and inbox** | | |
 | One inbox for Telegram, the website chat, support, cases and social | Here | `db/migrations/0074_team_desk.sql:65` |
@@ -127,14 +127,14 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | A slow team page is named the next day | Here | `db/migrations/0144_watch.sql:50` |
 | A failed job stays on the list until it works | Here | `db/migrations/0144_watch.sql:15` |
 | Self-healing, and a repair that comes back by itself | Here | `db/migrations/0138_heal_back_on.sql:15` |
-| A nightly walk through every page | Partly | `tests/lint/portal-crawl.mjs` The walk runs with the checks before a release, not each night. |
+| A nightly walk through every page | Here | `src/server/page-watch.ts` Every public page each night, and a share of the search pages (0150). Team pages are walked before a release. |
 | Photo, place and item pages, filters, feeds | Does not fit | One product: no catalogue, no places and no photos of items. |
 | Recordings of visits | Does not fit | Kept off on purpose: people here expect privacy. |
 | **The phone app** | | |
 | A real app for iPhone and Android with every page of the site | Here | `apps/piggybank-native/parity.json` |
 | Camera, app lock, share sheet, push, widgets | Here | `apps/piggybank-native/package.json:47` |
 | Pages that open without signal | Here | `apps/piggybank-native/src/offline.ts` |
-| Speak instead of typing | Partly | `src/server/mobile-voice.ts:2` In the app only. The website has no such button. |
+| Speak instead of typing | Here | `src/components/speak.tsx` In the account and the team portal on the website, and in the app. |
 | Sample data for a look without an account | Here | `apps/piggybank-native/src/demo/index.ts` |
 | **Security and server** | | |
 | The database decides who may do what, tested | Here | `db/tests/02_security.sql:8` |
@@ -208,7 +208,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | Google stops reading: told within a day | Here | `db/migrations/0143_every_page_told.sql:84` |
 | Every page is offered to the search engines | Here | `db/migrations/0117_every_page_offered.sql:13` |
 | Every alert opens its own row | Partly | `db/migrations/0097_alert_opened.sql:21` See The team above. |
-| Every page walked each night | Partly | `tests/lint/portal-crawl.mjs` Before a release, not each night. |
+| Every page walked each night | Here | `src/server/page-watch.ts` Public pages each night, with a To do for each problem (0150). |
 | A drop in search is told each week | Not built | The weekly comparison needs Search Console connected on the live site. Copy the platform's weekly check. |
 | Every agent has a name | Not built | Waits for the owner's choice. |
 | A fresh reader of the agents' messages each day | Not built | See Agents above. |

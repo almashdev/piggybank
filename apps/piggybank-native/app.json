@@ -416,6 +416,11 @@
             {
               "scheme": "https",
               "host": "piggybank.cards",
+              "pathPrefix": "/call/"
+            },
+            {
+              "scheme": "https",
+              "host": "piggybank.cards",
               "path": "/licensing"
             },
             {

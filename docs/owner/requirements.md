@@ -46,9 +46,9 @@ How to use this file:
 - Done when: piggybank.cards answers from its own server through Cloudflare.
 
 ### REQ-003 Every reference platform upgrade and fix is ported here by copying the code
-- Status: in progress: every feature of the reference platform and of the kit has a line in the catalog (Jan 2 2027). Open there: email intake, a call booked by a licensee's lead, invoices to anyone, a weekly look at search, names for the agents, a daily second reader, and the lines marked Partly
-- Proof: docs/port/catalog.md, docs/port/port-log.md, docs/changes/2027-01-02-0144_watch.md and 2027-01-02-0145_people.md
-- Test: src/lib/catalog.test.ts (each line has a state and a proof or a reason), db/tests/99_zzzzzzzzzz_watch.sql, db/tests/99_zzzzzzzzzza_people.sql
+- Status: in progress: every feature of the reference platform and of the kit has a line in the catalog (Jan 2 2027). Open there: email intake, invoices to anyone, a weekly look at search, names for the agents, a daily second reader, and the lines marked Partly
+- Proof: docs/port/catalog.md, docs/port/port-log.md, docs/changes/2027-01-02-0144_watch.md, 2027-01-02-0145_people.md and 2027-01-02-0150_walk_and_calls.md
+- Test: src/lib/catalog.test.ts (each line has a state and a proof or a reason), db/tests/99_zzzzzzzzzz_watch.sql, db/tests/99_zzzzzzzzzza_people.sql, db/tests/99_zzzzzzzzzzb_walk_and_calls.sql, src/features/calls/times.test.ts, src/server/page-faults.test.ts
 - Asked: Nov 20 10:52, Nov 26, Nov 28 18:52
 - Owner: "all of this gets done across ALL businesses" / "For [platform] builds, just copy the relevant code. Don't build from scratch."
 - Rule: Every reference platform upgrade and fix (releases and hotfixes) is ported to PiggyBank by copying the reference platform code and its tests, changing only names, branding, words and data. Only the parts that fit PiggyBank (see the brand port map, the platform repo REQ-002). No reference platform name, data or car wording reaches a user here. The porting work is done, not only written up.

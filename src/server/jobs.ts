@@ -8,6 +8,7 @@ import { stageOf } from '@/lib/stage';
 import { seoParts, sitePages } from './seo-grid';
 import { sendMail } from '@/integrations/mail';
 import { env } from '@/lib/server/env';
+import { callVars, type Call } from './calls';
 import { queueAdmins, queueAsked, queueEmail, queueGreeting } from './mail';
 import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 import { licenseeFrom } from '../../emails/src/licensee.ts';
@@ -31,7 +32,7 @@ import { purgeBotFiles, syncBotProfile } from './bot';
 import { makeSignedCopies } from './esign';
 import { signDocs } from './sign-docs';
 import { statusChannel, statusProbe } from './status-checks';
-import { watchPages } from './page-watch';
+import { walkPages, watchPages } from './page-watch';
 import { calendarAttachment } from '@/features/team/calendar';
 import { allFailed, didWork, type Outcome } from './send-outcome';
 import { channelHealth, publishDue, pullInbox, pullMetrics, refreshTokens, socialTick } from './social';
@@ -142,7 +143,7 @@ async function watchPayments(): Promise<number> {
 async function sendReminders(): Promise<number> {
   type Due = Array<{ code: string; to: string; vars: Record<string, string | number>; dedupe: string; business_id?: string }>;
   const due = [...(await call<Due>('reminders_due')), ...(await call<Due>('review_asks_due'))];
-  for (const r of due) await queueEmail(r.code, r.to, r.vars, r.dedupe, r.business_id);
+  for (const r of due) await queueEmail(r.code, r.to, r.code === 'call_reminder' ? callVars(r.vars as unknown as Call) : r.vars, r.dedupe, r.business_id);
   return due.length;
 }
 
@@ -268,6 +269,7 @@ const JOBS: Job[] = [
   { name: 'reminders', every: 5, run: sendReminders },
   { name: 'waiting', every: 5, run: () => call('waiting_sweep') },   // people who wait for an answer (0120)
   { name: 'page_watch', every: 60, run: watchPages },
+  { name: 'page_walk', every: 1, run: () => walkPages() },   // at night, every public page (0150)
   { name: 'email_changes', every: 5, run: finishEmailChanges },
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'usage', every: 5, run: () => call('job_usage') },

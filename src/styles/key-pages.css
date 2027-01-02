@@ -9,3 +9,5 @@
 @media (hover: hover) { .gets a:hover b { color: var(--pink); } }
 @media (min-width: 40rem) { .gets ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 64rem) { .gets ul { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); } }
+/* Book a call: the day beside the time */
+.call-slots { display: grid; gap: var(--s-3); } @media (min-width: 30rem) { .call-slots { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } }

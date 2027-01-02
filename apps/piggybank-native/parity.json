@@ -112,6 +112,7 @@
  "/sign-in": "StaffSignIn",
  "/sign-in/second-factor": "StaffSignIn",
  "/sign/pdf/[token]": "none: a private signing link from an email, opened in the browser",
+ "/call/[token]": "SitePage",
  "/sign/[token]": "none: a private signing link from an email, opened in the browser",
  "/spend": "Spend",
  "/spend/[coin]": "SpendItem",

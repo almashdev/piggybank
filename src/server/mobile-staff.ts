@@ -20,6 +20,7 @@ import { bugPicture, bugReportRoute } from './bug-report';
 import { sendTelegramQueue } from './jobs';
 import { queueEmail, sendCampaignTest } from './mail';
 import { sendLead } from './lead-email';
+import { teamCall, type Call } from './calls';
 import { signDocsRoute } from './mobile-sign-docs';
 import { calendarFile } from './calendar';
 import { CARE_DAYS, holidaysBetween, torontoToday } from '@/features/growth/holidays';
@@ -115,7 +116,7 @@ export const staffRoutes: Ext = async (req, path, body) => {
       if (tier !== 'staff' && tier !== 'admin' && tier !== 'super') throw bad('Unknown tier.');
       const name = str(body.name, 80);
       // a PDF to sign has its own routes below: its file is checked and its emails are sent there
-      if (name === 'lead_email' || /^sign_doc_/.test(name) || !/^[a-z0-9_]+$/.test(name)) throw bad('Unknown name.');
+      if (name === 'lead_email' || name === 'licence_call' || /^sign_doc_/.test(name) || !/^[a-z0-9_]+$/.test(name)) throw bad('Unknown name.');
       const out = await call('door', { p_sid: s.sid, p_call: `${tier}_${route === 'POST /read' ? 'read' : 'do'}`, p_name: name, p: obj(body.p) });
       if (route === 'POST /do') clearSharedReads();
       // the Agents screen gets its changes in words: the page and the app use the same ones
@@ -171,6 +172,11 @@ export const staffRoutes: Ext = async (req, path, body) => {
       const r = await sendLead(s.name, str(body.id, 40), { subject: str(body.subject, 300), body: str(body.body, 20_100) }, (p) => call('door', { p_sid: s.sid, p_call: 'staff_do', p_name: 'lead_email', p }));
       if (!r.ok) throw bad(r.message);
       return {};
+    }
+    // a call about the licence: moved or cancelled, and the guest hears it by email, as on the lead's page
+    case 'POST /call': {
+      const s = await sess(req);
+      return { say: await teamCall((p) => call<Call>('door', { p_sid: s.sid, p_call: 'staff_do', p_name: 'licence_call', p }), { id: str(body.id, 40), at: str(body.at, 20), cancel: body.cancel === true }) };
     }
     // Guides and the academy (kit learn): the session says who.
     case 'GET /learn/guides': { const s = await sess(req); return guidesFor(s.sid, s.role); }

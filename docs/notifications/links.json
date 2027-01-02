@@ -6,6 +6,7 @@
   "datesAfter": "0136",
   "pages": {
     "/admin/accounting app.ledger_sweep": "the entry was not made, so it has no row: the page says how many are missing and an entry is posted here",
+    "/admin/health app._page_walk_todos": "one fault can be on many pages: they are listed in this part of the page",
     "/admin/health app.job_record": "it is about the site: the page shows each job",
     "/admin/settings app.email_queue": "the limit is set on this page",
     "/account/updates app._cardholder_reply": "the reply is the newest line of this page",

@@ -8,7 +8,9 @@ import { listData, type ListOptions } from '@almash/kit/list';
 import { ListRows, ListTools, SortPrefs } from '@almash/kit/list/tools';
 import '@almash/kit/list/list.css';
 import { ActionForm, Live } from '@/components/client';
+import { Speak } from '@/components/speak';
 import { ToastHost } from '@/components/toast';
+import { voiceOn } from '@/server/mobile-voice';
 import { seeAlerts } from '@/server/actions/alert-opened';
 import { act } from '@/server/actions/portal';
 import { signOutAction } from '@/app/sign-in/actions';
@@ -29,7 +31,7 @@ import { GROWTH_HOME } from '@/features/growth/role';
 export async function PortalShell({ s, children }: { s: Session; children: ReactNode }) {
   const [counts, sorts] = await Promise.all([s.role === 'growth' ? {} : settle(read<Record<string, number>>('staff', 'menu_counts'), {}, 'menu counts'), sortsOf(s.staff_id)]);
   return (
-    <div className="portal"><ToastHost /><FileTray as="staff" user={s.staff_id} />
+    <div className="portal"><ToastHost /><FileTray as="staff" user={s.staff_id} />{voiceOn() && <Speak who={s.staff_id} />}
       <aside className="side">
         <div className="side__top"><Link className="logo" href={s.role === 'growth' ? GROWTH_HOME : '/staff'}><b>Piggy</b>Bank<i /></Link><DeskKeys /></div>
         <PortalMenu groups={menuFor(s.role)} counts={counts} who={`${s.name} · ${s.role.replace('_', ' ')}`}>

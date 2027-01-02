@@ -65,8 +65,9 @@ Each line starts when the owner step in brackets is done. Commands run on the se
 | K | (10) Bot: nothing to run. Within 15 minutes the site sets the bot's commands and address by itself | Send `/start` to the bot: a lead appears at https://piggybank.cards/staff/leads |
 | L | `pb backup run`, `pb backup files`, `pb health`; then the GitHub workflow `restore-test` | `pb health` ends without a FAULT; the workflow restores every database from the bucket |
 | M | (12) Submit the sitemap in Search Console and Bing | Search Console shows the sitemap as read |
-| M2 | Voice in the phone app: a Cloudflare token that may only use Workers AI; `pb secret set piggybank/AI_API_KEY` and `piggybank/AI_API_BASE` (`.env.example` shows the form) | Signed in on a phone, **Speak instead of typing** stands under the support box |
+| M2 | Voice on the website and in the phone app: a Cloudflare token that may only use Workers AI; `pb secret set piggybank/AI_API_KEY` and `piggybank/AI_API_BASE` (`.env.example` shows the form) | Signed in on a phone, **Speak instead of typing** stands under the support box. On the website it stands in the box under Help, once you press in it |
 | M3 | In Admin, Settings, Chat: turn on **AI answers first and hands over to a person**. Without it every website chat waits for a person, also "What does a top-up cost?" | Ask that in the chat of the live site: the answer names the fee within seconds |
+| M4 | Calls about the licence, when the team wants them: in Admin, Settings, Licensing, enter the hours (Toronto time, like `Mon-Fri 10:00-12:00`) and the link of the video room. Without both, nobody can book | **Book a call** stands on https://piggybank.cards/licensing. Book one with your own address, then cancel it with the link in the email |
 | N | A free outside monitor on `https://piggybank.cards/api/health` | A test alert arrives |
 | O | A full look at every page on a phone and a computer, signed in as each role | A list with what was looked at; anything wrong is fixed first |
 

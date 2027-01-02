@@ -13,9 +13,9 @@ export const pageName = (path: string | null | undefined, none = ''): string => 
 
 // ---- Today
 export interface Work { kind: string; ref: string; who: string; line: string | null; since: string; due: string | null; late: boolean; hot: boolean; money: boolean; href: string; action: string }
-export const KIND: Record<string, string> = { telegram: 'Telegram', chat: 'Website chat', support: 'Support', case: 'Case', dispute: 'Dispute', social: 'Social', lead: 'Lead', deposit: 'Top-up', return: 'Send money back', approval: 'Approval', shipment: 'Physical card', todo: 'To-do' };
-export const SHOW: Array<[string, string, (w: Work) => boolean]> = [['', 'All', () => true], ['late', 'Late', (w) => w.late], ['money', 'Money', (w) => w.money], ['messages', 'Messages', (w) => w.action === 'Reply'], ['leads', 'Leads', (w) => w.kind === 'lead']];
-export const workWhen = (w: Pick<Work, 'due' | 'late' | 'since'>, now = Date.now()): string => (w.due ? (w.late ? `due ${dueWhen(w.due)}` : `due ${dueWhen(w.due)}, waiting ${waited(w.since, now)}`) : `waiting ${waited(w.since, now)}`);
+export const KIND: Record<string, string> = { telegram: 'Telegram', chat: 'Website chat', support: 'Support', case: 'Case', dispute: 'Dispute', social: 'Social', lead: 'Lead', call: 'Call', deposit: 'Top-up', return: 'Send money back', approval: 'Approval', shipment: 'Physical card', todo: 'To-do' };
+export const SHOW: Array<[string, string, (w: Work) => boolean]> = [['', 'All', () => true], ['late', 'Late', (w) => w.late], ['money', 'Money', (w) => w.money], ['messages', 'Messages', (w) => w.action === 'Reply'], ['leads', 'Leads', (w) => w.kind === 'lead' || w.kind === 'call']];
+export const workWhen = (w: Pick<Work, 'due' | 'late' | 'since'> & { kind?: string }, now = Date.now()): string => (w.due && w.kind === 'call' ? dueWhen(w.due) : w.due ? (w.late ? `due ${dueWhen(w.due)}` : `due ${dueWhen(w.due)}, waiting ${waited(w.since, now)}`) : `waiting ${waited(w.since, now)}`);
 
 // ---- the Inbox: every channel
 export const CHANNELS = { telegram: 'Telegram', chat: 'Website chat', support: 'Support', case: 'Cases', social: 'Social' } as const;

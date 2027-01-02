@@ -9,14 +9,14 @@ import { Badge, Do, waited, when } from './ui';
 
 // Every list of the portals in one place: its columns, filters and sort order, and how it is read. The page and the CSV
 // route (/staff/export/<list>) use the same definition, so the file holds exactly what the screen shows.
-export interface Lead { id: string; person_only: boolean; created_at: string; name: string | null; email: string | null; telegram_username: string | null; has_telegram: boolean; message: string | null; source: string; form: string | null; path: string | null; visitor: string | null; status: string; owner_id: string | null; owner: string | null; score: number; level: string; is_test: boolean; why: string | null; last_signal_at: string | null }
+export interface Lead { id: string; person_only: boolean; created_at: string; name: string | null; email: string | null; telegram_username: string | null; has_telegram: boolean; message: string | null; source: string; form: string | null; path: string | null; visitor: string | null; status: string; owner_id: string | null; owner: string | null; score: number; level: string; is_test: boolean; why: string | null; last_signal_at: string | null; /** the next call about the licence */ call_at?: string | null }
 export const who = (l: Lead) => l.name || l.email || (l.telegram_username ? `@${l.telegram_username}` : 'Telegram lead');
 const opts = (xs: string[]): Array<[string, string]> => xs.map((x) => [x, label(x)]);
 
 export const leads: DataListDef<Lead> = {
   list: 'leads', cap: 2000, rowKey: (l) => l.id,
   cols: [
-    { label: 'Lead', text: who, sort: 'name', cell: (l) => <Link href={`/staff/leads/${l.id}`}>{who(l)}</Link> },
+    { label: 'Lead', text: who, sort: 'name', cell: (l) => <><Link href={`/staff/leads/${l.id}`}>{who(l)}</Link>{l.call_at && <span className="why">Call {when(l.call_at)}</span>}</> },
     { label: 'Interest', text: (l) => l.score, sort: 'interest', cell: (l) => <><Badge status={l.level} /> {l.score}{l.why && <span className="why">{l.why}{l.last_signal_at ? `, ${waited(l.last_signal_at)} ago` : ''}</span>}</> },
     { label: 'Status', text: (l) => l.status, sort: 'status', cell: (l) => <Badge status={l.status} /> },
     { label: 'From', text: (l) => `${l.source}${l.form ? ` (${l.form})` : ''}${l.is_test ? ', test' : ''}` },

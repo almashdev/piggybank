@@ -17,3 +17,6 @@
 .narrow details { margin-top: var(--s-3); } .narrow details > summary { margin-bottom: var(--s-3); }
 .narrow section > form + p { margin-top: var(--s-3); }
 .narrow .ok-note strong.mono { display: block; margin-top: var(--s-2); white-space: pre-line; }
+/* "Speak instead of typing": the question before the first recording */
+.speak-ask { border: 1px solid var(--line-strong); border-radius: 20px; padding: var(--s-5); background: var(--ink-2); color: var(--text); width: min(26rem, calc(100vw - 32px)); } .speak-ask::backdrop { background: rgb(5 5 8 / 0.72); }
+.speak-ask h2 { margin: 0 0 var(--s-3); font-size: 1.375rem; } .speak-ask p { margin: 0 0 var(--s-3); } .speak-ask .row { margin-top: var(--s-4); } .speak-ask .btn { min-height: 44px; }
