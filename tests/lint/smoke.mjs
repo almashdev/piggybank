@@ -1375,7 +1375,11 @@ try {
   x = await submit('/admin/licensing', page.body, (f) => f.includes('What the key is for'), { label: 'Smoke site' });
   const shown = /pbk_[a-z0-9]{8}_[A-Za-z0-9_-]{20,}/.exec(x.body)?.[0];
   ok('an API key is shown once and only its hash is kept', !!shown && sql(`select count(*) from pb.api_key where key_hash = '${createHash('sha256').update(shown ?? '').digest('hex')}'`) === '1' && !(await get('/admin/licensing')).body.includes(shown), x.body.slice(0, 200));
-  sql(`update pb.staff set status = 'suspended' where email = 'owner@example.test'`);
+  // the last super admin cannot be suspended; with a second one they can
+  { const suspend = `update pb.staff set status = 'suspended' where email = 'owner@example.test'`; let refused = false;
+    if (sql(`select count(*) from pb.staff where role = 'super_admin' and status = 'active' and email <> 'owner@example.test'`) === '0') try { sql(suspend); } catch { refused = true; } else refused = true;
+    ok('the last super admin cannot be suspended', refused && sql(`select status from pb.staff where email = 'owner@example.test'`) === 'active');
+    sql(`insert into pb.staff (email, name, role, password_hash, status) values ('second-owner@example.test', 'Sam Second', 'super_admin', 'x', 'active')`); sql(suspend); }
   const out = await get('/staff');
   ok('a suspended person loses access on the next request', out.status === 307 && (out.headers.get('location') ?? '').includes('/sign-in'), String(out.status));
 } catch (e) { failed++; console.log(`FAIL smoke stopped: ${e.stack ?? e}`); console.log(log.slice(-1500)); }
