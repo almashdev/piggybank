@@ -7,7 +7,8 @@ import { renderLicensee, type EmailBrand } from './licensee.ts';
 
 // Every email this business sends, by code. emails/catalogue.json lists the same codes with who gets each and why;
 // emails/check.mjs fails when the two differ or when a template leaves the brand theme.
-export type Vars = Record<string, string | number | null | undefined>;
+export type Vars = Record<string, string | number | null | undefined | Array<DigestRow | [string, number]>>;
+export interface DigestRow { title: string; url: string; note: string }
 const v = (x: Vars, k: string, d = ''): string => (x[k] === null || x[k] === undefined || x[k] === '' ? d : String(x[k]));
 const lines = (s: string): string[] => s.split('\n').map((l) => l.trim()).filter(Boolean);
 const LICENCE_ROWS = (x: Vars): Array<[string, string]> => [['Invoice', v(x, 'number')], ['Business', v(x, 'business')], ['Period', v(x, 'period')], ['Send exactly', v(x, 'amount')], ['Network', v(x, 'network')], ['Due', v(x, 'due')]];
@@ -21,6 +22,15 @@ const signMail = (code: SignMailCode, why: string) => (x: Vars): Mail => {
   return { category: staff ? 'staff' : 'transactional', subject: w.subject, preheader: w.preheader, ...(staff ? {} : { why }),
     blocks: [{ h: w.heading }, ...w.paragraphs.map((p) => ({ p })), { rows: w.rows }, ...(w.button ? [{ button: { label: w.button.label, href: w.button.url } }] : []), ...(note ? [{ p: note }] : []),
       ...(code === 'document_to_sign' || code === 'document_reminder' ? [{ p: 'We never ask for a card number, a PIN or a recovery phrase in a document.' }] : [])] };
+};
+const first = (x: Vars) => v(x, 'name', 'there').split(/\s+/)[0];
+/** A summary of the team (app._staff_digests): the lines and numbers of this person's own roles, each line opens its own item. */
+const digest = (x: Vars, subject: string, h: string, period = ''): Mail => {
+  const rows = (Array.isArray(x.rows) ? x.rows : []) as DigestRow[], facts = (Array.isArray(x.facts) ? x.facts : []) as Array<[string, number]>, n = Number(x.count) || 0, more = n - rows.length;
+  const waits = n === 0 ? 'Nothing waits for you.' : n === 1 ? '1 thing waits for you.' : `${n} things wait for you.`;
+  return { category: 'staff', subject: `${subject}: ${waits.slice(0, -1).toLowerCase()}`, preheader: rows.length ? `First: ${rows[0]!.title}` : waits, why: 'You get this because you are on the PiggyBank team. Switch each summary on or off under My notifications.',
+    blocks: [{ h }, ...(facts.length ? [{ p: `${period}:` }, { rows: facts.map(([k, c]): [string, string] => [k, String(c)]) }] : []), { p: waits },
+      { links: rows.map((r) => ({ label: r.title.length > 100 ? `${r.title.slice(0, 97).trimEnd()}...` : r.title, href: r.url, note: r.note })) }, ...(more > 0 ? [{ p: `And ${more} more in the portal.` }] : []), { button: { label: 'Open my list', href: v(x, 'home', '/staff') } }] };
 };
 const SIGNER = 'You get this because PiggyBank sent you a document to sign.';
 
@@ -54,7 +64,9 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
   cardholder_security_notice: (x) => ({
     category: 'transactional', safe: true, subject: 'A change on your PiggyBank account', preheader: 'If this was you, nothing more is needed.',
     blocks: [{ h: 'A security change on your account' }, { p: v(x, 'what', 'A sign-in setting of your account was changed.') },
-      { p: 'If this was you, nothing more is needed. If it was not, sign in with the email link and write to support from your account page.' }, { button: { label: 'Open your account', href: '/account' } }]
+      // an address that no longer signs in gets no advice to sign in with it: that would open a new account
+      { p: x.gone ? 'If this was you, nothing more is needed. If it was not, write to us at once from this address.' : 'If this was you, nothing more is needed. If it was not, sign in with the email link and write to support from your account page.' },
+      { button: x.gone ? { label: 'Write to us', href: '/contact' } : { label: 'Open your account', href: '/account' } }]
   }),
   cardholder_email_change: (x) => ({
     category: 'transactional', safe: true, subject: 'Confirm your new email address', preheader: 'This link works once, for one hour.',
@@ -97,7 +109,12 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     blocks: [{ h: 'Here is our answer' }, ...v(x, 'reply').split(/\n{2,}/).filter(Boolean).map((p) => ({ p })), { p: 'To write back, open the chat again in the same browser. Your messages are still there.' }, { button: { label: 'Open the chat', href: '/#chat' } },
       { p: 'If you did not write to us, ignore this email.' }]
   }),
-  // The answer to a contact form, and up to three short messages when nothing comes back. A reply to this email reaches nobody, so it points to the chat.
+  // The team's answer to an email somebody sent us: it stands under their own email, and a reply comes back to the same conversation.
+  mail_reply: (x) => ({
+    category: 'transactional', subject: v(x, 'subject', 'Our answer to your email'), preheader: v(x, 'message').replace(/\s+/g, ' ').slice(0, 90), why: 'You get this because you wrote to us by email.',
+    blocks: [{ h: 'Our answer' }, ...v(x, 'message').split(/\n{2,}/).filter(Boolean).map((p) => ({ p })), { p: 'To write back, reply to this email. Never send a card number, a PIN or a recovery phrase: we never ask for one.' }]
+  }),
+  // The answer to a contact form, and up to three short messages when nothing comes back. It points to the chat: whether a reply reaches us depends on the setup.
   lead_answer: (x) => ({
     category: 'transactional', subject: v(x, 'subject', 'Our answer to your question'), preheader: 'A short message from our team.', why: v(x, 'why', 'You get this because you wrote to us on our website.'), unsubscribeUrl: v(x, 'stop_link') || undefined, unsubscribeLabel: 'Stop these emails',
     blocks: [{ h: v(x, 'subject', 'Our answer to your question') }, ...v(x, 'message').split(/\n{2,}/).filter(Boolean).map((p) => ({ p })), { button: { label: 'Write to us in the chat', href: '/#chat' } },
@@ -162,6 +179,24 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     category: 'transactional', subject: 'Your interview with PiggyBank is cancelled', preheader: 'The interview does not take place.',
     blocks: [{ h: `Hello ${v(x, 'name', 'there')}` }, { p: `The interview for ${v(x, 'role')} on ${v(x, 'when')} does not take place. If we plan a new time, you get a new email.` }, { p: 'Thank you for your interest in PiggyBank.' }]
   }),
+  call_booked: (x) => ({
+    category: 'transactional', subject: `Your call with PiggyBank: ${v(x, 'when')}`, preheader: 'The time, the link and how to move it.', why: 'You get this because this address booked a call on our licensing page.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}, your call is booked` }, { p: `When: ${v(x, 'when')}. It takes about ${v(x, 'minutes')} minutes.` }, { p: `Where: ${v(x, 'place')}` },
+      { p: 'We talk about the concierge licence for your business. The entry for your calendar is attached.' }, { button: { label: 'Move or cancel the call', href: v(x, 'link') } }]
+  }),
+  call_moved: (x) => ({
+    category: 'transactional', subject: `New time for your call with PiggyBank: ${v(x, 'when')}`, preheader: 'This time replaces the earlier one.', why: 'You get this because this address booked a call on our licensing page.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}, your call has a new time` }, { p: `When: ${v(x, 'when')}. It takes about ${v(x, 'minutes')} minutes.` }, { p: `Where: ${v(x, 'place')}` },
+      { p: 'This time replaces the earlier one. The entry for your calendar is attached.' }, { button: { label: 'Move or cancel the call', href: v(x, 'link') } }]
+  }),
+  call_reminder: (x) => ({
+    category: 'transactional', subject: `Your call with PiggyBank is soon: ${v(x, 'when')}`, preheader: 'The time and the link once more.', why: 'You get this because this address booked a call on our licensing page.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}, we talk soon` }, { p: `When: ${v(x, 'when')}. It takes about ${v(x, 'minutes')} minutes.` }, { p: `Where: ${v(x, 'place')}` }, { button: { label: 'Move or cancel the call', href: v(x, 'link') } }]
+  }),
+  call_cancelled: (x) => ({
+    category: 'transactional', subject: 'Your call with PiggyBank is cancelled', preheader: 'The call does not take place.', why: 'You get this because this address booked a call on our licensing page.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}` }, { p: `The call on ${v(x, 'when')} does not take place.` }, { p: 'Do you still want to talk? Choose another time on our licensing page.' }, { button: { label: 'Choose another time', href: '/licensing' } }]
+  }),
   sign_request: (x) => ({
     category: 'transactional', subject: `Please read and sign: ${v(x, 'title')}`, preheader: 'Read the document and sign it on our site.',
     blocks: [{ h: `Hello ${v(x, 'name', 'there')}, a document is ready for you` }, { p: `${v(x, 'title')}. Read it in full, then type your name to sign. The link is yours alone and works for 14 days.` }, { button: { label: 'Read and sign', href: v(x, 'link') } },
@@ -177,12 +212,9 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     blocks: [{ h: `Welcome to the team, ${v(x, 'name', 'there')}.` }, { p: 'Your first password comes from the person who invited you, never by email. Sign in, then scan the code with an authenticator app and save your recovery codes.' },
       { button: { label: 'Sign in', href: '/sign-in' } }]
   }),
-  staff_daily_digest: (x) => ({
-    category: 'staff', subject: 'PiggyBank today: what is open', preheader: `${v(x, 'todos', '0')} to-dos, ${v(x, 'support', '0')} cardholders waiting.`,
-    blocks: [{ h: 'What is open today' }, { rows: [['To-dos', v(x, 'todos', '0')], ['Leads without an owner', v(x, 'leads', '0')], ['Cardholders waiting for a reply', v(x, 'support', '0')], ...(v(x, 'requests') ? [['Concierge requests without a price', v(x, 'requests')] as [string, string]] : [])] },
-      ...(v(x, 'items') ? [{ p: 'Waiting longest:' }, { list: lines(v(x, 'items')) }] : []),
-      { button: { label: 'Open the portal', href: '/staff' } }]
-  }),
+  staff_digest_morning: (x) => digest(x, 'Your morning at PiggyBank', `Good morning, ${first(x)}.`),
+  staff_digest_evening: (x) => digest(x, 'Your day at PiggyBank', `Your day, ${first(x)}.`, 'Today'),
+  staff_digest_weekly: (x) => digest(x, 'Your week at PiggyBank', `Your week, ${first(x)}.`, 'The last 7 days'),
   staff_site_alert: (x) => ({
     category: 'staff', subject: 'PiggyBank needs attention', preheader: v(x, 'note', 'Something on the site is stuck.'),
     blocks: [{ h: 'Something on the site is stuck' }, { p: v(x, 'note', 'The health check found a problem.') }, { button: { label: 'Open the health page', href: '/admin/health' } }]
@@ -222,6 +254,11 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
   licence_invoice: (x) => ({
     category: 'transactional', safe: true, subject: `Licence invoice ${v(x, 'number')} for ${v(x, 'period')}`, preheader: `Due ${v(x, 'due')}.`,
     blocks: [{ h: 'Your licence invoice' }, { rows: LICENCE_ROWS(x) }, LICENCE_NOTE, { button: { label: 'Pay the invoice', href: '/account/business' } }]
+  }),
+  invoice_sent: (x) => ({
+    category: 'transactional', subject: `Invoice ${v(x, 'number')}: ${v(x, 'amount')} due ${v(x, 'due')}`, preheader: 'The PDF is attached. The page shows how to pay.', why: 'You get this because PiggyBank made an invoice for you.',
+    blocks: [{ h: `Invoice ${v(x, 'number')}` }, { rows: [['For', v(x, 'buyer')], ['To pay', v(x, 'amount')], ['Due', v(x, 'due')]] }, { p: 'The invoice is attached as a PDF. Its page shows how to pay and when your payment has arrived.' },
+      { button: { label: 'Open the invoice', href: v(x, 'page', '/contact') } }, { p: 'We never send a wallet address by email. If an email asks you to pay to one, do not pay and write to us.' }]
   }),
   licence_due: (x) => ({
     category: 'transactional', safe: true, subject: `Licence invoice ${v(x, 'number')} is due ${v(x, 'due')}`, preheader: 'A short reminder.',
@@ -288,8 +325,8 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
 Object.assign(TEMPLATES, CARD_TEMPLATES);
 
 /** Emails that go on their own beside the kinds the kit already keeps apart (sign-in, money, papers, late, safety,
- *  summaries, marketing): a change of address, and an alarm. */
-export const GO_ALONE: readonly string[] = ['cardholder_email_change', 'staff_alert'];
+ *  summaries, marketing): a change of address, an alarm, and an answer that stands under the person's own email. */
+export const GO_ALONE: readonly string[] = ['cardholder_email_change', 'staff_alert', 'mail_reply'];
 /** Emails to one person that are due in the same minute go as one (kit email/combine). */
 export function renderEmail(code: string, vars: Vars, facts: BrandFacts = {}, unsubscribeUrl?: string, brand?: EmailBrand | null): Rendered & { category: Mail['category'] } {
   const t = TEMPLATES[code];

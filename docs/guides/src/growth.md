@@ -17,7 +17,7 @@ You sign in with your own account and a second sign-in step. You land on the **G
 | **Visitors** | The live map: who is on the site, and from which countries |
 | **PDFs to sign** | Upload a PDF, such as a partner agreement, and get it signed |
 | **Agents** | The Growth agent: ask it to prepare something |
-| **My notifications** | Push, the daily email and your quiet hours |
+| **My notifications** | Push, your morning, evening and weekly summary, and your quiet hours |
 | **Academy** | Your training path |
 | **Bug reports** | What you reported, and its state |
 
@@ -31,6 +31,7 @@ You sign in with your own account and a second sign-in step. You land on the **G
 3. A job from an earlier week is marked. Finish it or ask an Admin why it is still there.
 4. Press **Add a job** for something only this week needs.
 5. On your phone, add the PiggyBank widget to the Home Screen. It shows how many posts need you, and a tap opens Social.
+6. When visits from Google went down, or an AI answer no longer names us, a job for it joins the list by itself. Press it to see the figures.
 
 ## Links and listings {#links}
 1. Open **Backlinks and listings** and press **Add a site**: its name, its kind, where to ask and who looks after it.

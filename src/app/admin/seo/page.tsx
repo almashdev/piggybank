@@ -18,7 +18,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ g
   const [s, g, q, terms] = await Promise.all([read<Seo>('admin', 'seo'), read<Gsc>('admin', 'gsc'), searchParams, read<Array<{ q: string; n: number; hits: number }>>('admin', 'search_terms')]);
   return (<>
     <Head title="SEO and facts" purpose="Which coins, networks, wallets and cards have pages, and the facts on them." more="A page is public and in the sitemap once its terms are on. Enter only numbers the card issuer has confirmed." topics={['seo']} />
-    <Tiles items={[{ k: 'Pages in the sitemap', v: s.indexable }, { k: 'Pages with every fact', v: s.pages.filter((p) => p.facts >= s.wanted).length }, { k: 'Facts', v: s.facts.length }, { k: 'Coin and place pages told to Bing', v: s.offer.offered.toLocaleString('en-CA') }, { k: 'Changed pages waiting for Bing', v: s.indexnow_waiting }]} />
+    <Tiles items={[{ k: 'Pages in the sitemap', v: s.indexable }, { k: 'Pages with every fact', v: s.pages.filter((p) => p.facts >= s.wanted).length }, { k: 'Facts', v: s.facts.length }, { k: 'Changed pages waiting for Bing', v: s.indexnow_waiting }]} />
+    <p className="hint">{s.offer.offered.toLocaleString('en-CA')} coin and place pages told to Bing.</p>
     {s.offer.error && <p role="alert" className="error">Bing did not take the last pages: {s.offer.error}. The site tries again within a day.</p>}
     <section id="missing"><h2>Facts still missing{s.missing.length ? ` (${s.missing.length})` : ''}</h2>
       {s.missing.length === 0 ? <p className="ok-note">Every public page has the facts it needs.</p> : <><p className="hint">Each page waits for facts from the card issuer or from you. Press a fact to fill it in below: enter only what is confirmed, with its source.</p>

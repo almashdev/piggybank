@@ -6,13 +6,16 @@ import { getHolder, hGet } from '@/server/account';
 import { proofNeed } from '@/server/account-security';
 import { call } from '@/lib/db/repo';
 import { ProofField } from '@/features/account/ProofField';
+import { MergeConfirm } from '@/features/account/MergeConfirm';
+import { beforeRemove, type MoreEmail, type MyMerge } from '@/features/card/merge';
 import { PasskeyAdd, PasskeyRemove, type PasskeyRow } from '@/features/account/Passkey';
+import { emailRemoveAction } from '@/server/actions/account';
 import { cardAct, recoveryCodesAction } from '@/server/actions/card';
 import { Fold, Footer, Section } from '@/features/card/ui';
 import { at, future } from '@/features/card/format';
 
 export const metadata = { title: 'Security' };
-interface S { pin_set: boolean; pin_locked_until: string | null; recovery_left: number; last_sign_in_at: string | null; money_out_hold_until: string | null; telegram: boolean; email: string | null; low_balance_usd: number; reveals: Array<{ ok: boolean; at: string }>; code_name: string; email_change: { to: string; at: string } | null }
+interface S { merge: MyMerge | null; more_emails: MoreEmail[]; pin_set: boolean; pin_locked_until: string | null; recovery_left: number; last_sign_in_at: string | null; money_out_hold_until: string | null; telegram: boolean; email: string | null; low_balance_usd: number; reveals: Array<{ ok: boolean; at: string }>; code_name: string; email_change: { to: string; at: string } | null }
 interface Sess { id: string; device: string; place: string | null; created_at: string; last_seen_at: string; current: boolean }
 const Hidden = ({ op }: { op: string }) => <><input type="hidden" name="_op" value={op} /><input type="hidden" name="_path" value="/account/security" /></>;
 export default async function Page({ searchParams }: { searchParams: Promise<{ recovered?: string }> }) {
@@ -24,6 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   return (<>
     <h1>Security</h1>
     {sp.recovered && <p className="alert is-info" role="status">You signed in with a recovery code. Your old PIN, password and passkeys are removed: set a new PIN below. Money actions wait until {stop(at(s.money_out_hold_until))} Connect your new Telegram account in <Link href="/account/settings">Settings</Link>, then make new codes.</p>}
+    {s.merge && n && <MergeConfirm m={s.merge} n={n} />}
     {s.email_change && <div className="card" role="status"><p><strong>Your email address changes on {at(s.email_change.at)}</strong> to <span className="mono">{s.email_change.to}</span>. Money actions wait until then.</p>
       {!ro && <ActionForm action={cardAct} submit="Keep my old address" className="inline" small><Hidden op="email_change_cancel" /></ActionForm>}</div>}
     <p className="muted">Last sign-in {at(s.last_sign_in_at) || 'now'}. PiggyBank will never ask for your PIN, CVV or Telegram code, and support never messages you first.</p>
@@ -49,6 +53,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
       {keys.length > 0 && <ul className="acc-list">{keys.map((k) => <li key={k.id} className="acc-row"><span><strong>{k.name}</strong><br /><span className="hint">Added {at(k.created_at)}{k.last_used_at ? `, last used ${at(k.last_used_at)}` : ''}</span></span></li>)}</ul>}
       <Fold title="Add a passkey for this device"><PasskeyAdd><ProofField n={n} id="pk-proof" /></PasskeyAdd></Fold>
       {keys.length > 0 && <Fold title="Remove a passkey"><PasskeyRemove keys={keys}><ProofField n={n} id="pkx-proof" /></PasskeyRemove></Fold>}
+    </Section>}
+    {s.more_emails.length > 0 && <Section title="Other addresses that sign you in">
+      <p className="muted">They came with an account that was joined to this one. Whoever reads email at one of them can sign in here and use your balance, cards and points. Remove an address you no longer use.</p>
+      <ul className="acc-list">{s.more_emails.map((e) => <li key={e.email} className="acc-row"><span style={{ minWidth: 0 }}><strong style={{ overflowWrap: 'anywhere' }}>{e.email}</strong><br /><span className="hint">If you remove it: {beforeRemove(e).replace(/^./, (x) => x.toLowerCase())}</span></span></li>)}</ul>
+      {n && <Fold title="Remove an address"><ActionForm action={emailRemoveAction} submit="Remove this address" small>
+        <div className="field"><label className="label" htmlFor="emx">Address</label><select className="input" id="emx" name="email" required>{s.more_emails.map((e) => <option key={e.email}>{e.email}</option>)}</select></div>
+        <ProofField n={n} id="emx-proof" />
+        <p className="hint">Its sign-in links stop at once, every other device is signed out, and money actions wait a day. We write to both addresses.</p></ActionForm></Fold>}
     </Section>}
     <Section title="Where you are signed in">
       <ul className="acc-list">{sess.map((x) => <li key={x.id} className="acc-row"><span><strong>{x.device}</strong>{x.current ? ' (this one)' : ''}<br /><span className="hint">{x.place ? `${x.place}. ` : ''}Signed in {at(x.created_at)}, last seen {at(x.last_seen_at)}</span></span>

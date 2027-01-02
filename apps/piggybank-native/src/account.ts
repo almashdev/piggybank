@@ -1,5 +1,7 @@
 // The customer portal client and its pure helpers (no React Native import, so node --test runs it). Server contract:
 // src/server/mobile-account.ts in the site. Every read and write is the one the site's account page makes.
+import type { MoreEmail, MyMerge } from './merge';
+import type { Towns } from './address-help';
 import type { Answer } from '@almash/kit/native-app/api-core';
 import { day, isoDay, shortDay } from './dates.ts';
 import { PAY_WORD } from './words.ts';
@@ -61,7 +63,7 @@ export interface TierRow { key: string; name: string; rank: number; design: stri
 export interface Tier { tier: string; source: string; paid_until: string | null; grace_until: string | null; renew_from: string | null; vault_pref: number | null; waitlist: number; spend_90d_cents: number; vault_left: number; vault_free: number[]; my_vault: { number: number; status: string } | null; balance_cents: number; fee_bps: number; tiers: TierRow[] }
 export interface Refer { code: string; bps: number; active_usd: number; invited: number; active: number; month_cents: number; lifetime_cents: number; pending_cents: number; people: Array<{ alias: string; active: boolean; earned_cents: number }>; payouts: Array<{ cents: number; status: string; due_at: string; paid_at: string | null }> }
 export interface Board { month: string; on: boolean; name: string | null; me: { rank: number; active: number; earned: string } | null; prizes: string; rows: Array<{ rank: number; name: string; active: number; earned: string; avatar: number; me: boolean }> }
-export interface Security { pin_set: boolean; pin_locked_until: string | null; recovery_left: number; last_sign_in_at: string | null; money_out_hold_until: string | null; telegram: boolean; email: string | null; low_balance_usd: number; code_name: string; email_change: { to: string; at: string } | null; reveals: Array<{ ok: boolean; at: string }> }
+export interface Security { /** absent while an older website answers */ merge?: MyMerge | null; more_emails?: MoreEmail[]; pin_set: boolean; pin_locked_until: string | null; recovery_left: number; last_sign_in_at: string | null; money_out_hold_until: string | null; telegram: boolean; email: string | null; low_balance_usd: number; code_name: string; email_change: { to: string; at: string } | null; reveals: Array<{ ok: boolean; at: string }> }
 export interface Sess { id: string; device: string; place: string | null; created_at: string; last_seen_at: string; current: boolean }
 export interface Thread { hours: number; waiting_since: string | null; reply_by: string | null; messages: Array<{ at: string; who: 'you' | 'us' | 'system'; body: string; by: string | null; case: string | null; case_id: string | null; photos: Array<{ id: string; type: string }> }> }
 export interface Case { id: string; number: string; type: string; reason: string; restricted: string; needs: string; status: string; first_reply_due: string; decision_due: string; first_reply_at: string | null; decision: string | null; outcome: string | null; return_cents: number | null; return_status: string; created_at: string; messages: Array<{ author: string; body: string; at: string; name: string | null }> }
@@ -69,7 +71,7 @@ export interface Disp { id: string; number: number; reason: string; status: stri
 export interface Ev { id: string; label: string; type: string; bytes: number; at: string }
 export interface Physical { tier: string; design: string; fee_cents: number; balance_cents: number; countries: string[]; vault_number: number | null; vault_free: number[]; open: { status: string; country: string; tracking: string | null; at: string; card: string } | null }
 export interface Offer { id: string; title: string; summary: string; business: string }
-export interface Req { id: string; status: string; created_at: string; note: string | null; category: string | null; date_from: string | null; date_to: string | null; budget: string | null; offer_id: string; paid_from: string | null; paid_cents: number | null; paid_points: number | null; offer: string; business: string; amount: string | null; token: string | null; network: string | null; pay_amount: string | null; address: string | null; expires_at: string | null; confirmations: number | null; who: string | null;
+export interface Req { id: string; status: string; created_at: string; note: string | null; category: string | null; date_from: string | null; date_to: string | null; budget: string | null; offer_id: string; paid_from: string | null; /** recorded by hand so far, while the order is part paid */ part_cents?: number; paid_cents: number | null; paid_points: number | null; offer: string; business: string; amount: string | null; token: string | null; network: string | null; pay_amount: string | null; address: string | null; expires_at: string | null; confirmations: number | null; who: string | null;
   price: string | null; discount: string | null; promo_code: string | null; tax_label: string | null; tax_rate: string | null; tax_amount: string | null; tax_included: boolean | null; invoice_id: string | null; reviewed: boolean;
   decline_reason?: string | null; asks?: Array<{ id: number; question: string; asked_at: string; answer: string | null; answered_at: string | null }> }
 export interface Concierge { offers: Offer[]; mine: Req[]; on: boolean; mode: string; reviews_on: boolean }
@@ -111,6 +113,7 @@ export function createAccount(c: Client) {
     reveal: (card: string, pin: string) => c.post<{ url: string; seconds: number; label: string }>('/account/reveal', { card, pin }),
     recoveryCodes: (proof: Record<string, string>) => c.post<{ codes: string[]; name: string }>('/account/recovery', proof),
     pinResetStart: () => c.post<Said>('/account/pin-reset/start', {}), pinResetFinish: (b: { token?: string; code?: string; new_pin: string }) => c.post<Said>('/account/pin-reset/finish', b),
+    towns: (country: string) => c.post<Towns>('/account/towns', { country }),
     physicalOrder: (b: Record<string, string>) => c.post<Said>('/account/physical', b),
     confirmGet: (t: string) => c.post<Confirm | null>('/account/confirm/get', { t }),
     confirmRun: (t: string, pin: string) => c.post<Said>('/account/confirm/run', { t, pin }),
@@ -128,7 +131,7 @@ export function createAccount(c: Client) {
     businessAct: (b: Record<string, unknown>) => c.post<Said>('/account/business/act', b),
     invoice: (id: string) => c.post<Invoice>('/account/invoice', { id }),
     settings: () => c.post<SignInSettings>('/account/settings', {}),
-    settingsAct: (b: Record<string, unknown>) => c.post<Said & { url?: string }>('/account/settings/act', b),
+    settingsAct: (b: Record<string, unknown>) => c.post<Said & { url?: string; code?: string }>('/account/settings/act', b),
     authOptions: () => c.post<{ open: boolean; password: boolean; telegram: boolean }>('/auth/options', {}),
     passwordSignIn: (email: string, password: string) => c.post<Session>('/auth/password', { email, password }),
     recover: (who: string, code: string) => c.post<Session>('/auth/recover', { who, code }),

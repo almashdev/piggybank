@@ -95,8 +95,8 @@ async function Body({ h, want }: { h: Holder; want: string }) {
         {!buy && <div className="two"><div className="field"><label className="label" htmlFor="mode">I choose</label>
           <select className="input" id="mode" name="mode"><option value="target_usd">Dollars I get</option><option value="send_amount">Coins I send</option></select></div>
         <div className="field"><label className="label" htmlFor="amount">How much</label><input className="input" id="amount" name="amount" inputMode="decimal" required pattern="[0-9]+(\.[0-9]{1,18})?" placeholder="100" /></div></div>}
-        {buy?.key === 'vault' && tier && <div className="field"><label className="label" htmlFor="vnum">Your Vault number</label><select className="input" id="vnum" name="number" defaultValue={tier.vault_pref ?? ''}><option value="">The next free one</option>{tier.vault_free.map((n) => <option key={n} value={n}>No. {String(n).padStart(3, '0')}</option>)}</select>
-          <p className="hint">It is yours if it is still free when your payment lands.</p></div>}
+        {buy?.key === 'vault' && tier && <div className="field"><label className="label" htmlFor="vnum">Your Vault number</label><select className="input" id="vnum" name="number" defaultValue={tier.vault_pref ?? ''}><option value="">The next available one</option>{tier.vault_free.map((n) => <option key={n} value={n}>No. {String(n).padStart(3, '0')}</option>)}</select>
+          <p className="hint">It is yours if it is still available when your payment lands.</p></div>}
       </ActionForm></div>
     </Section>}
     <Section title="Your top-ups">

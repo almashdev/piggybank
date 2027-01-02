@@ -9,12 +9,13 @@ import { longDate } from '../../lib/dates.ts';
 export interface LegalSection { h: string; p?: string[]; list?: string[]; rows?: Array<{ label: string; value: string; note?: string }> }
 export interface LegalDoc { title: string; h1?: string; kicker?: string; description: string; lead?: string; sections: LegalSection[]; cta?: { label: string; path: string } }
 type Tuple = { title: string; description: string; sections: Array<[string, string[]]> };
-export const LEGAL_VERSION = 'December 2026';
+export const LEGAL_VERSION = 'January 2027';
 
 const PRIVACY: LegalDoc = { title: 'Privacy notice', description: 'What PiggyBank collects on the website, in the bot and with the card, why, who sees it, how long it is kept, and how to have it erased.',
   lead: 'What we hold about you, why, for how long, and how to have it erased. In plain words.',
   sections: [
     { h: 'What we collect on the website', list: ['An email address and anything you type, when you send a form or a chat message.', 'What you typed and did not send: if you leave your email address in one of our forms and go without sending it, we keep it with the name you gave, the name of the form and its page for up to 90 days, so a person can offer to help you finish. We keep nothing else you typed, and it adds you to no mailing list. We do not do this if you declined the cookie, or if your browser sends Global Privacy Control. Ask us and we delete it.', 'A count of page visits tied to a first-party cookie if you accept it, or to a short-lived daily key if you decline.', 'The rough place of a visit: country, region, city and a position rounded to about 10 km. Our network provider works it out; we do not ask your device.', 'A salted hash in place of your IP address. It cannot be turned back into the address.'] },
+    { h: 'When you email us', p: ['We keep the address, the words and the photos or PDF files you send, with our answers, so that a person can help you. An email that no person wrote is deleted after 30 days, and others we set aside after 180.'] },
     { h: 'What we collect in the bot', list: ['Your Telegram user id, user name and first name.', 'The messages you send to the bot and our replies.'] },
     { h: 'What we collect when you have a card', list: [
       'How you sign in: your email address or your Telegram link, and scrambled copies of your password, spending PIN and recovery codes that we cannot read back.',
@@ -24,7 +25,7 @@ const PRIVACY: LegalDoc = { title: 'Privacy notice', description: 'What PiggyBan
       'Your shipping address, when you order a physical card. It is stored encrypted.',
       'Points, tier, referrals, orders, invoices, reviews, cases, disputes and the files you add to a dispute.',
       'Your sessions with the browser and the country of each sign-in, the devices that get our alerts and your notification choices.'] },
-    { h: 'Voice in the app', p: ['When you press "Speak instead of typing" or "Fill by voice", the recording goes through our server to Cloudflare, whose speech service turns it into words. We do not keep the recording. Never say a card number, a code or a PIN aloud there.'] },
+    { h: 'Voice instead of typing', p: ['When you press "Speak instead of typing" in your account on the website or in the app, or "Fill by voice" in the app, the recording goes through our server to Cloudflare, whose speech service turns it into words. We do not keep the recording. Never say a card number, a code or a PIN aloud there.'] },
     { h: 'Automatic answers', p: ['What you write to us in the chat, in a form or by email may be read by AI services run by Cloudflare and Anthropic, to write an answer. Our team can read it too. In our phone app, we ask you before your first chat message is sent. Never write a card number, a code or a PIN there.'] },
     { h: 'Alerts and errors in the phone app', p: ['If you turn on alerts, we keep the code your phone gives for sending them. We remove it when you turn alerts off or sign out. If something breaks in the app, it sends us the error message, the app version and the kind of phone system, with no name, email address or number in it.'] },
     { h: 'What we never collect', list: ['This website and the bot do not ask for or store identity documents.', 'We never ask for full card numbers, security codes or card PINs. The card issuer holds them and shows them only in its own secure view.'] },
@@ -34,7 +35,7 @@ const PRIVACY: LegalDoc = { title: 'Privacy notice', description: 'What PiggyBan
       'The funding processor: the deposit address made for you and each top-up sent to it.',
       'The screening provider: the wallet address and transaction id of a top-up, to check it for stolen or sanctioned funds. It does not get your name, email or Telegram link.',
       'The message carriers: Telegram for the bot, our email provider for email, and the push service of your phone or browser for alerts.',
-      'The speech service, Cloudflare: a recording you make in the app, only to turn it into words. It does not get your name or email.',
+      'The speech service, Cloudflare: a recording you make in your account or in the app, only to turn it into words. It does not get your name or email.',
       'A business you order from: your order and what you wrote in it.',
       'The AI services, run by Cloudflare and Anthropic: what you write to us, only to write an answer.',
       'Our own team, each person only as far as their role needs. Opening your account in read-only view is written in a log each time.',

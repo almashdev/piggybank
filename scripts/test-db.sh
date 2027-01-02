@@ -39,9 +39,12 @@ done
 
 echo "== tests"
 run "$DB_URL" -f "$ROOT/db/tests/helpers.sql" >/dev/null
-for f in "$ROOT"/db/tests/[0-9]*.sql; do echo "   $(basename "$f")"; run "$DB_URL" -f "$f" >/dev/null; done
+WARN="$(mktemp)"; trap 'rm -f "$WARN"' EXIT
+for f in "$ROOT"/db/tests/[0-9]*.sql; do echo "   $(basename "$f")"; run "$DB_URL" -f "$f" 2> >(tee -a "$WARN" >&2) >/dev/null; done
 echo "== summary"
 psql -X -q -At "$DB_URL" -f "$ROOT/db/tests/summary.sql"
 FAILED="$(psql -X -q -At "$DB_URL" -c "select count(*) from test.results where not passed")"
 [ "$FAILED" = "0" ] || { echo "FAILED: $FAILED assertion(s)"; exit 1; }
+# a check inside a transaction that is rolled back leaves no row, only its warning
+sleep 1; if grep -q 'WARNING:  FAIL  ' "$WARN"; then echo "FAILED: $(grep -c 'WARNING:  FAIL  ' "$WARN") assertion(s) in a rolled back part, see the warnings above"; exit 1; fi
 echo "ALL DB TESTS PASSED"

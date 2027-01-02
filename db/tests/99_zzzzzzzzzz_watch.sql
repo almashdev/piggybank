@@ -17,7 +17,7 @@ select test.ok('a fifth of the best week or more is none', app._crawl_problems('
 delete from pb.crawler_minute where minute >= '2031-01-01';
 
 -- 3. slow team pages
-select test.eq('times are stored, a wrong row is skipped', app.page_time_add('[{"route":"/staff/leads/[id]","ms":9000},{"route":"https://x","ms":1},{"route":"/staff","ms":"a"},{"route":"/staff","ms":-4}]'), 1);
+select test.eq('times are stored, a wrong row is skipped', app.page_time_add('[{"route":"/staff/leads/[id]","ms":9000},{"route":"https://x","ms":1},{"route":"/staff/leads?q=ann","ms":9000},{"route":"/staff","ms":"a"},{"route":"/staff","ms":-4}]'), 1);
 delete from pb.page_time;
 insert into pb.page_time (at, route, ms) select timestamptz '2031-05-01 16:00+00', '/staff/leads/[id]', 9000 from generate_series(1, 6);
 insert into pb.page_time (at, route, ms) select timestamptz '2031-05-01 16:00+00', '/admin/cards', 20000 from generate_series(1, 4);

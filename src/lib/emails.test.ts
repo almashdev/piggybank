@@ -26,6 +26,14 @@ test('only a statement credit says it can be undone', () => {
 test('sign-in, security, email change and quote emails carry the security line in both parts', () => {
   for (const c of ['cardholder_magic_link', 'cardholder_security_notice', 'cardholder_email_change', 'concierge_quote']) { const r = renderEmail(c, {}, F); assert.ok(r.html.includes(SAFE) && r.text.includes(SAFE), c); }
 });
+test('an address that no longer signs in is sent to our contact page, not to the sign-in that would open a new account', () => {
+  const gone = renderEmail('cardholder_security_notice', { what: 'The address s***@example.test no longer signs in to your account.', gone: 'yes' }, F), still = renderEmail('cardholder_security_notice', { what: 'The password was changed.' }, F);
+  assert.match(gone.text, /s\*\*\*@example\.test no longer signs in/); assert.match(gone.html, /\/contact"/); assert.doesNotMatch(gone.text, /sign in with the email link/);
+  assert.match(still.text, /sign in with the email link/); assert.match(still.html, /\/account"/);
+});
+test('the question about a second account says what the other one can do after it', () => {
+  assert.match(renderEmail('account_merge_ask', { other: 's***@example.test' }, F).text, /whoever signs in to s\*\*\*@example\.test can use the balance, cards and points of this account/);
+});
 test('every link follows the configured site address', () => {
   const r = renderEmail('fund_credited', {}, F);
   assert.ok(r.html.includes('https://staging.example.test/account')); assert.ok(!r.html.includes('piggybank.cards'));

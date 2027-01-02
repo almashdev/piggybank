@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   if (!s || s.aal !== 'aal2') return Response.json({ q, groups: [], signedIn: false }, { headers: head });
   if (q.length < 2) return Response.json({ q, groups: [], signedIn: true }, { headers: head });
   const [hits, sets] = await Promise.all([settle(read<H[]>('staff', 'search', { q }), [], 'search'), isAdmin(s) ? settle(read<Array<{ key: string; label: string; grp: string }>>('admin', 'settings'), [], 'settings') : []]);
-  const pages = rankItems(menuFor(s.role).flatMap((g) => g.items.map((i) => ({ t: i.n, s: g.n, h: i.h, g: 'pages', w: i.w }))), q, 6);
+  const pages = rankItems(menuFor(s).flatMap((g) => g.items.map((i) => ({ t: i.n, s: g.n, h: i.h, g: 'pages', w: i.w }))), q, 6);
   const found = rankItems(sets.map((x) => ({ t: x.label, s: x.grp, h: `/admin/settings?q=${encodeURIComponent(x.key)}`, g: 'settings', w: x.key.replace(/_/g, ' ') })), q, 4);
   const kinds = [...new Set(hits.map((h) => h.kind))];
   const groups = [...kinds.map((k) => ({ key: k.toLowerCase().replace(/\W+/g, '-'), label: k, rows: hits.filter((h) => h.kind === k).map((h) => ({ title: h.title, sub: h.note ?? '', href: h.url })) })),

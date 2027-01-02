@@ -2,6 +2,41 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-one-person', date: '2027-01-02', summary: 'The inbox shows one conversation for each person, and you can search it.',
+    items: [
+      'Telegram, email, support, cases, website chat and contact forms of one person are one row. Buttons above the messages open each of them.',
+      'Search the inbox for a name, an address or words, answered or not.',
+      'Press Take it, Give it back or No answer needed under the messages. The agents and the alerts follow what you choose.',
+      'The same person? suggests a cardholder when somebody typed their address. Link them only when you are sure. You can undo it.',
+      'History on a cardholder or a lead has every message, email, call and update. An email from their address says that the address is not verified. All of this is in the phone app too.'
+    ] },
+  { release: 'p2027-01-02-team-desk', date: '2027-01-02', summary: 'New leads come to one person at a time, and each of you has your own summaries.',
+    items: [
+      'A new lead is on offer to one person first, then to all of Support, then to everybody. The alert opens that lead. One person gets it.',
+      'A lead you claimed goes back to the team when nothing happens in time. The lead shows the time, and its history says why.',
+      'A morning, an evening and a weekly summary hold what waits for you. Each line opens its item. Switch each one on or off under My notifications.',
+      'One person can have Support and Growth together: both menus, both kinds of alerts, one summary.'
+    ] },
+  { release: 'p2027-01-02-mail-in', date: '2027-01-02', summary: 'Emails to our support address come to the inbox.',
+    items: [
+      'Email is a channel of the Inbox, on the website and in the phone app. Answer there: it goes out under their own email, and a reply comes back to the same conversation.',
+      'An address in an email proves nothing. Say nothing about an account: ask the person to sign in and write from Support, or from the bot.',
+      'Newsletters, receipts, spam and automatic answers wait under Set aside with the reason. Is one a real person? Press This is a customer.',
+      'It starts when an Admin has set up receiving email. Until then the channel is empty.'
+    ] },
+  { release: 'p2027-01-02-bills', date: '2027-01-02', summary: 'Bills that repeat, invoices to anyone, and partner payouts in one list.',
+    items: [
+      'Admins: a bill that repeats is entered once under Books and approved once by another Admin. It then comes into the books on its day, with a To do to pay it.',
+      'Write an invoice to any person or company under Books. They get an email with the PDF and a private page that says how to pay. It needs the company name, address and tax number in Settings first.',
+      'Referrals has one list of what is owed to partners. Check it, have a large one approved by a second Admin, pay it yourself, then enter the reference. Each partner gets a statement.',
+      'A payment written down wrong can be corrected with a reason. The first entry stays in the history.'
+    ] },
+  { release: 'p2027-01-02-calls', date: '2027-01-02', summary: 'Businesses can book a call, and you can speak instead of typing on the website.',
+    items: [
+      'A business books a call about the licence on the licensing page. The lead shows it, Calls in Leads lists them, and you can move or cancel one. It starts when an Admin enters the hours and the link in Settings, Licensing.',
+      'Press in a long box and choose Speak instead of typing. Your words appear in the box: read them before you send.',
+      'Admins: each night the site opens its own public pages. Health shows what it found, and each new problem is one To do that closes by itself when it is fixed.'
+    ] },
   { release: 'p2027-01-02-sign-docs', date: '2027-01-02', summary: 'Send any PDF to be filled in and signed.',
     items: [
       'PDFs to sign, in the menu: choose a PDF, and the places for a name, a date and a signature are found for you. Move them, or add your own.',
@@ -181,6 +216,11 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2027-01-02-team-desk': ['staff#leads', 'staff#notifications', 'admin#team'],
+  'p2027-01-02-one-person': ['staff#inbox', 'staff#cardholders'],
+  'p2027-01-02-bills': ['admin#books', 'admin#campaigns'],
+  'p2027-01-02-calls': ['staff#leads', 'staff#alerts', 'admin#licensing', 'admin#health', 'cardholder#app'],
+  'p2027-01-02-mail-in': ['staff#inbox'],
   'p2027-01-02-sign-docs': ['staff#documents', 'growth#documents', 'admin#documents'],
   'p2027-01-02-watch': ['staff#inbox', 'staff#leads', 'staff#agents', 'staff#alerts', 'staff#townhall', 'admin#interviews', 'admin#campaigns', 'admin#self-healing'],
   'p2027-01-01-emails-leads': ['staff#leads', 'staff#inbox', 'admin#settings', 'cardholder#concierge', 'cardholder#business'],

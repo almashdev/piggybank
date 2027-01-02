@@ -46,9 +46,12 @@ test('routeFor opens the screen a site link points to', () => {
   assert.deepEqual(routeFor('/staff/inbox/-100123'), { name: 'StaffInboxItem', params: { chat: '-100123' } });
   assert.deepEqual(routeFor('/staff/inbox?open=telegram:-100123'), { name: 'StaffInboxItem', params: { chat: '-100123' } });
   assert.deepEqual(routeFor('/staff/inbox?show=all&open=chat%3A7f3a'), { name: 'StaffChatItem', params: { id: '7f3a' } });
+  assert.deepEqual(routeFor('/staff/inbox?open=email:7f3a'), { name: 'StaffMailItem', params: { id: '7f3a' } });
   assert.deepEqual(routeFor('/staff/inbox?open=support:7f3a'), { name: 'StaffCardholdersItem', params: { id: '7f3a' } });
   assert.deepEqual(routeFor('/staff/inbox?open=case:7f3a'), { name: 'StaffCases', params: { id: '7f3a' } });
   assert.deepEqual(routeFor('/staff/inbox?open=social:7f3a'), { name: 'StaffSocial', params: { msg: '7f3a' } });
+  assert.deepEqual(routeFor('/staff/inbox?open=lead:7f3a'), { name: 'StaffLeadsItem', params: { id: '7f3a' } });
+  assert.deepEqual(routeFor('/staff/cardholders/7f3a?tab=history'), { name: 'StaffCardholdersItem', params: { id: '7f3a', tab: 'history' } });
   assert.deepEqual(routeFor('/staff/inbox?channel=chat'), { name: 'StaffInbox', params: { channel: 'chat' } });
   assert.deepEqual(routeFor('/staff/cardholders/7f3a?tab=money'), { name: 'StaffCardholdersItem', params: { id: '7f3a', tab: 'money' } });
   assert.deepEqual(routeFor('/staff/social?view=inbox'), { name: 'StaffSocial', params: { view: 'inbox' } });
@@ -67,14 +70,16 @@ test('a growth person sees and opens only the pages of the role', async () => {
   const { default: parity } = await import('../parity.json', { with: { type: 'json' } }) as unknown as { default: { pages?: Record<string, string> } & Record<string, unknown> };
   const pages = (parity.pages ?? parity) as Record<string, string>;
   for (const [, page] of web.matchAll(/\['(\/staff\/[a-z-]+)'/g)) { const s = pages[page!]; assert.ok(!s || s.startsWith('none') || GROWTH_SCREENS.includes(s), `${page} ${s}`); }
-  assert.equal(mayOpen('growth', 'StaffCardholders'), false); assert.equal(mayOpen('support', 'StaffCardholders'), true);
+  assert.equal(mayOpen({ role: 'growth' }, 'StaffCardholders'), false); assert.equal(mayOpen({ role: 'support' }, 'StaffCardholders'), true);
   const at = (u: string) => { const p = placeOf(u); assert.ok(p?.k === 'go'); return growthPlace(p); };
   assert.deepEqual(at('/staff'), { k: 'go', portal: 'team', tab: 'growth' });
   assert.deepEqual(at('/staff/leads'), { k: 'go', portal: 'team', tab: 'growth' });
   assert.deepEqual(at('/staff/visitors'), { k: 'go', portal: 'team', tab: 'visitors' });
   assert.deepEqual(at('/staff/growth'), { k: 'go', portal: 'team', tab: 'growth' });
   assert.deepEqual(at('/staff/growth?view=ai'), { k: 'go', portal: 'team', tab: 'growth', name: 'StaffGrowth', params: { view: 'ai' } });
-  assert.equal(mayOpen('support', 'StaffGrowth'), false); assert.equal(mayOpen('admin', 'StaffGrowth'), true); assert.equal(mayOpen('growth', 'StaffTownhall'), true); assert.equal(mayOpen('growth', 'StaffInbox'), false);
+  assert.equal(mayOpen({ role: 'support' }, 'StaffGrowth'), false); assert.equal(mayOpen({ role: 'admin' }, 'StaffGrowth'), true); assert.equal(mayOpen({ role: 'growth' }, 'StaffTownhall'), true); assert.equal(mayOpen({ role: 'growth' }, 'StaffInbox'), false);
+  const both = { role: 'support', roles: ['support', 'growth'] };
+  for (const s of ['StaffGrowth', 'StaffInbox', 'StaffLeads', 'StaffSocial']) assert.equal(mayOpen(both, s), true, s);
   assert.equal(at('/staff/social?view=inbox').tab, 'social'); assert.equal(at('/staff/guide').tab, 'more');
 });
 test('the live map: one dot a place, counts only, nothing for an unknown place', async () => {

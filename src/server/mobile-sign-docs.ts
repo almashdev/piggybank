@@ -24,7 +24,7 @@ const ask = (body: BodyInit, type?: string) => new Request('http://app.invalid/'
 export async function signDocsRoute(s: Session, what: string, body: Record<string, unknown>): Promise<unknown> {
   const read = <T>(name: string, p: Record<string, unknown>) => call<T>('door', { p_sid: s.sid, p_call: 'staff_read', p_name: name, p }).catch((e: unknown) => { throw new ApiRefusal('refused', dbMessage(e), 400); });
   const { party, find } = signWords(s.role), words = { party, find };
-  if (what === '') return { rows: await read<DocRow[]>('sign_docs', { q: str(body.q, 60) }), words, sees: whoSees(s.role) };
+  if (what === '') return { rows: await read<DocRow[]>('sign_docs', { q: str(body.q, 60) }), words, sees: whoSees(s) };
   if (what === 'people') return { people: await read<unknown[]>('sign_people', { q: str(body.q, 60) }) };
   if (what === 'new') {
     const bytes = await sentFile(body, body.b64), form = new FormData();

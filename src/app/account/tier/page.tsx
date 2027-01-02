@@ -41,11 +41,11 @@ async function Body({ h }: { h: Holder }) {
       {!h.view_as && t.price_cents && (t.key !== 'vault' || d.vault_left > 0) && <Ask label={`Get ${t.name} now · ${usd(t.price_cents)}`} primary>
         <p><strong>{usd(t.price_cents)} {t.one_time ? 'once, with the metal card and 12 months of the tier' : 'for a year'}.</strong> Your balance is {usd(d.balance_cents)}.</p>
         {d.balance_cents >= t.price_cents ? <ActionForm action={cardAct} submit={`Yes, buy ${t.name} for ${usd(t.price_cents)}`}><Op op="tier_buy" path={P} set={{ tier: t.key }} />
-          {t.key === 'vault' && <div className="field"><label className="label" htmlFor="vnum">Your number</label><select className="input" id="vnum" name="number" defaultValue={d.vault_pref ?? ''}><option value="">The next free one</option>{d.vault_free.map((n) => <option key={n} value={n}>{no(n)}</option>)}</select></div>}
+          {t.key === 'vault' && <div className="field"><label className="label" htmlFor="vnum">Your number</label><select className="input" id="vnum" name="number" defaultValue={d.vault_pref ?? ''}><option value="">The next available one</option>{d.vault_free.map((n) => <option key={n} value={n}>{no(n)}</option>)}</select></div>}
           {t.price_cents > 50000 && <PinField id={`tpin-${t.key}`} />}</ActionForm> : null}
         <p style={{ marginTop: 12 }}><Link href={`/account/topup?purpose=tier_${t.key}`}>Pay with crypto</Link>. The {d.fee_bps / 100}% funding fee is added and shown first.</p></Ask>}
       {!h.view_as && t.key === 'vault' && d.vault_left === 0 && (d.waitlist > 0 ? <ActionForm action={cardAct} submit="Leave the waitlist" className="between" quiet><p style={{ margin: 0 }}>You are number {d.waitlist} on the waitlist.</p><Op op="vault_wait" path={P} set={{ on: false }} /></ActionForm>
-        : <ActionForm action={cardAct} submit="Join the waitlist"><p>We tell you when a number is free.</p><Op op="vault_wait" path={P} set={{ on: true }} /></ActionForm>)}</div></Section>)}
+        : <ActionForm action={cardAct} submit="Join the waitlist"><p>We tell you when a number is available.</p><Op op="vault_wait" path={P} set={{ on: true }} /></ActionForm>)}</div></Section>)}
     {down.length > 0 && <Section title="Below yours">{down.map((t) => <Fold key={t.key} title={t.name}><Facts t={t} /></Fold>)}</Section>}
     <Section title="How tiers move"><p className="muted">They follow what you spent in the last 90 days. An upgrade happens at once. Points you have stay yours.</p><p className="muted">A tier only goes down at the quarterly review, after 30 days&apos; notice, and a paid tier lasts its whole term.</p></Section>
   </>);

@@ -48,7 +48,7 @@ test('a button nobody has draws nothing: no empty round button on an iPhone', ()
   assert.deepEqual(laid, { lead: [], main: [{ label: 'Search' }], more: [] });
 });
 test('a growth person gets the guide and the bug report, not the pages of the desk', () => {
-  assert.match(read('./shell.tsx'), /mayOpen\(staff\.role, screen\)/);
+  assert.match(read('./shell.tsx'), /mayOpen\(staff, screen\)/);
   for (const s of ['StaffGuide', 'StaffBug', 'StaffBugReport']) assert.ok(GROWTH_SCREENS.includes(s), s);
   for (const s of ['StaffTodos', 'StaffAlerts', 'StaffSearch']) assert.ok(!GROWTH_SCREENS.includes(s), s);
 });

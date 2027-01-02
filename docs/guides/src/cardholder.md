@@ -54,7 +54,7 @@ sort: 12
 
 ## Physical card {#physical}
 1. In Cards press **Order a physical card**. You get your tier's numberless card; Vault cards are black metal with your engraved number.
-2. Enter the address and press **Order my card**. The postal code is checked before you pay. We seal the address at once and delete it 90 days after delivery. You hear from us at each step.
+2. Choose the country first, then enter the address and press **Order my card**. The box for the city offers towns as you type; what you type stays on your screen until you order. The postal code is checked before you pay. We seal the address at once and delete it 90 days after delivery. You hear from us at each step.
 3. When it arrives, open **Cards**, switch on **I hold the card**, enter your PIN and press **Activate my card**.
 
 ## The referral leaderboard {#leaderboard}
@@ -73,6 +73,7 @@ sort: 12
 4. Forgot your PIN? Reset it with a link by email or a recovery code. Money actions then wait 24 hours.
 5. A sign-in on a new device sends you an alert. **Where you are signed in** lists every device; sign out any of them.
 6. A change of email waits 24 hours. The old address gets a link that stops it.
+7. You have two accounts? Ask support to join them. **Security** then asks you in both accounts. The first one shows a code; type it in the second one. Cards, balance, points and history come together, and both addresses still sign you in. So say yes only when both are yours: whoever signs in to one can then use the money of both. Not yours? Press **No, it is not mine**, also while our team is still joining them, and nothing is joined. Later you can take an address away: **Security**, **Other addresses that sign you in**, **Remove**. The passkeys and the Telegram account that came with it go too; the page says beforehand what goes and what still signs you in. Its links stop at once, your other devices are signed out, and money actions wait a day.
 
 ## Get help {#support}
 1. Open **Help**, write your message and press **Send to support**. Our team answers in the same thread, and you see by when. Simple questions may get an automated answer first, and you can ask for a person at any time.
@@ -106,7 +107,7 @@ sort: 12
 5. Follow a top-up. On an iPhone, a top-up you sent shows on the Lock Screen and in the Dynamic Island while the network confirms it, until it is on your card.
 6. Use the quick menu. Hold the app icon to freeze your cards, top up, see your last payments or write to support.
 7. No signal? The public pages, your home, cards, payments, top-ups and updates you opened in the last seven days still open, and say from when they are. They are sealed on this phone and go when you sign out.
-8. Press **Speak instead of typing** under a long box, such as a message to support. Read the words before you send, and leave out card numbers, codes and PINs.
+8. Press **Speak instead of typing** under a long box, such as a message to support. On the website the button shows in the box once you press in it, and the first time it tells you where the recording goes. Read the words before you send, and leave out card numbers, codes and PINs.
 
 > Good to know: The widget and the Lock Screen card never show your balance, an amount or your name.
 

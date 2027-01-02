@@ -9,8 +9,8 @@ import { settled } from '@/lib/settle';
 
 type D = Record<'live' | 'visitors_today' | 'bot_clicks_today' | 'leads_new' | 'leads_hot' | 'leads_unowned' | 'unanswered' | 'todos' | 'alerts_unseen' | 'owner_steps_open' | 'cases_late', number>;
 interface W { kind: string; ref: string; who: string; line: string | null; since: string; due: string | null; late: boolean; hot: boolean; money: boolean; href: string; action: string }
-const KIND: Record<string, string> = { telegram: 'Telegram', chat: 'Website chat', support: 'Support', case: 'Case', dispute: 'Dispute', social: 'Social', lead: 'Lead', deposit: 'Top-up', return: 'Send money back', approval: 'Approval', shipment: 'Physical card', todo: 'To-do' };
-const SHOW: Array<[string, string, (w: W) => boolean]> = [['', 'All', () => true], ['late', 'Late', (w) => w.late], ['money', 'Money', (w) => w.money], ['messages', 'Messages', (w) => w.action === 'Reply'], ['leads', 'Leads', (w) => w.kind === 'lead']];
+const KIND: Record<string, string> = { telegram: 'Telegram', email: 'Email', chat: 'Website chat', support: 'Support', case: 'Case', dispute: 'Dispute', social: 'Social', lead: 'Lead', call: 'Call', deposit: 'Top-up', return: 'Send money back', approval: 'Approval', shipment: 'Physical card', todo: 'To-do' };
+const SHOW: Array<[string, string, (w: W) => boolean]> = [['', 'All', () => true], ['late', 'Late', (w) => w.late], ['money', 'Money', (w) => w.money], ['messages', 'Messages', (w) => w.action === 'Reply'], ['leads', 'Leads', (w) => w.kind === 'lead' || w.kind === 'call']];
 export default async function Page({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   const show = (await searchParams).show ?? '', me = await requireStaff('/staff');
   // one failed read leaves a note, not a broken page (release 46 port: per-section fallbacks)
@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       <span className="work__kind">{KIND[x.kind] ?? x.kind}{x.late && <Badge status="late" />}{x.hot && <Badge status="hot" />}</span>
       <span className="work__who"><Link href={x.href}>{x.kind === 'todo' ? x.line : x.who}</Link></span>
       <span className="work__line" data-layout-ok>{x.kind === 'todo' ? '' : x.line}</span>
-      <span className="work__when" title={when(x.since)}>{x.due ? (x.late ? `due ${dueToronto(x.due)}` : `due ${dueToronto(x.due)}, waiting ${waited(x.since)}`) : `waiting ${waited(x.since)}`}</span>
+      <span className="work__when" title={when(x.since)}>{x.kind === 'call' ? when(x.due) : x.due ? (x.late ? `due ${dueToronto(x.due)}` : `due ${dueToronto(x.due)}, waiting ${waited(x.since)}`) : `waiting ${waited(x.since)}`}</span>
       <span className="work__do">{x.action === 'Claim' ? <Do name="lead_claim" path="/staff" set={{ id: x.ref }} submit="Claim" done="Yours." /> : x.action === 'Done' ? <><span data-done><Do name="todo_done" path="/staff" set={{ id: x.ref }} submit="Done" done="Done." /></span>{x.href !== '/staff/todos' && <Link className="btn btn--sm" href={x.href}>Open</Link>}</>
         : <Link className="btn btn--sm btn--primary" href={x.href}>{x.action}</Link>}</span></li>)}</ol>}
     {(w.value?.total ?? 0) > all.length && <p className="hint">Showing the first {all.length} of {w.value!.total}.</p>}

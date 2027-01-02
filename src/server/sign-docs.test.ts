@@ -7,7 +7,8 @@ import { TEMPLATES } from '../../emails/src/templates.ts';
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 test('each role searches the people it may see, and reads whose documents it sees', () => {
   assert.ok(!/lead|investor|applicant/.test(signWords('growth').find) && /lead/.test(signWords('support').find) && !/investor/.test(signWords('support').find) && /investor/.test(signWords('admin').find));
-  assert.match(whoSees('growth'), /Growth desk/); assert.match(whoSees('support'), /Support desk/); assert.equal(whoSees('admin'), whoSees('super_admin'));
+  assert.match(whoSees({ role: 'growth' }), /Growth desk/); assert.match(whoSees({ role: 'support' }), /Support desk/); assert.equal(whoSees({ role: 'admin' }), whoSees({ role: 'super_admin' }));
+  assert.match(whoSees({ role: 'support', roles: ['support', 'growth'] }), /the Support and the Growth desk/);
 });
 test('the emails of a PDF to sign send questions to the contact page: nobody reads a reply', () => {
   for (const code of ['document_to_sign', 'document_reminder', 'document_signed', 'document_withdrawn', 'staff_document_signed']) {

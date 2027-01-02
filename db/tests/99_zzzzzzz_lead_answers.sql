@@ -10,6 +10,9 @@ insert into app.academy_attempt (staff_id, section_id, correct, total, score_bps
 select app._agent_switch(role, true) from app.agent_role;
 update app.agent_role set max_per_day = 500, max_per_hour = 120 where true;
 delete from app.agent_item where status in ('queued', 'running');
+-- the clock of the follow-up has its own test (99_zzzzzzzzzzd_team_desk.sql): here it is day for everybody when a message leaves
+select pg_get_functiondef('app._agent_by_day(uuid,timestamptz)'::regprocedure) as by_day \gset
+create or replace function app._agent_by_day(p_lead uuid, p_now timestamptz) returns boolean language sql stable as $$ select p_now = now() or extract(hour from p_now at time zone 'America/Toronto') between 9 and 17 $$;
 select test.mk_staff('la_sup', 'support');
 create function pg_temp.lead(p text, p_status text default 'contacted') returns uuid language plpgsql as $$
 declare v uuid; begin
@@ -115,3 +118,4 @@ update app.agent_item set status = 'done', finished_at = now() where status = 'r
 update pb.lead set status = 'lost' where email like '%@lead-answer.example';
 select app._agent_follow_watch(pg_temp.n('-3 days'));
 select test.eq('the To do closes when none is late', (select count(*) from pb.todo where dedupe = 'agent:support:follow_ups_late' and done_at is null), 0::bigint);
+:by_day;

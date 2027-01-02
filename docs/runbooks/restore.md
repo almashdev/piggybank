@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Each database: a dump, restored into a scratch database and counted before it is kept | Every night, and before every deploy | The bucket, encrypted with our own key | All of the last 7 days, 4 Sundays, the first of the month for 3 months |
 | Every change to the database (WAL) | Every minute | The bucket, encrypted | Back to the older of the two newest weekly base copies |
-| Uploaded files | Every night | The bucket: private, but NOT encrypted with our own key. Changed and deleted versions are kept by day | 30 days |
+| Uploaded files | Every night | The bucket, encrypted (contents and file names) with a key made from the second saved key (`walg_key`), then every file compared with what the bucket holds. Changed and deleted versions are kept by day | 30 days |
 | Settings and keys of the server | Every night and with every deploy | The bucket, encrypted | The newest 14 |
 
 A second bucket at another company gets a copy of the first, third and fourth line every night (`pb backup configure-second`). A closed account or a deleted bucket never takes the only copy along. Changes by the minute (WAL) are only in the first one.
@@ -33,7 +33,7 @@ pb backup restore-files piggybank --yes                       # the newest copy
 pb backup restore-files piggybank --day 2026-12-20 --yes      # what was changed or deleted that day
 ```
 
-Files added since stay where they are.
+Files added since stay where they are. A copy made before the files were encrypted is read as it is. While both are in the bucket (the first encrypted night did not finish), the older one goes in first and the encrypted one on top, so no file is missed.
 
 ## To one moment in time
 
@@ -46,5 +46,5 @@ Files added since stay where they are.
 ## Proof
 
 - Every dump is restored before it counts as a backup.
-- GitHub, Actions, `restore-test`, Run workflow: restores the newest copy of every database from the bucket without the server. Run it once after setup, then once a month and after any change to the backups.
+- GitHub, Actions, `restore-test`, Run workflow: restores the newest copy of every database from the bucket without the server, and the uploaded files when the secret `BACKUP_WALG_KEY` (the second saved key) is in the environment `restore-test`. Run it once after setup, then once a month and after any change to the backups.
 - CI runs all commands on this page on every change (`infra/tests/server.test.sh`).

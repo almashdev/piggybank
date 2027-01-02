@@ -1,7 +1,7 @@
 import { day } from '@/features/card/format';
 
 // A concierge request as the account pages show it (app._cg_json).
-export interface Req { id: string; status: string; created_at: string; note: string | null; category: string | null; date_from: string | null; date_to: string | null; budget: string | null; again: boolean; offer_id: string; paid_from: string | null; paid_cents: number | null; paid_points: number | null;
+export interface Req { id: string; status: string; created_at: string; note: string | null; category: string | null; date_from: string | null; date_to: string | null; budget: string | null; again: boolean; offer_id: string; paid_from: string | null; /** recorded by hand so far, while the order is part paid */ part_cents?: number; paid_cents: number | null; paid_points: number | null;
   offer: string; business: string; amount: string | null; token: string | null; network: string | null; pay_amount: string | null; address: string | null; expires_at: string | null; confirmations: number | null; who: string | null;
   price: string | null; discount: string | null; promo_code: string | null; tax_label: string | null; tax_rate: string | null; tax_amount: string | null; tax_included: boolean | null; invoice_id: string | null; reviewed: boolean; decline_reason?: string | null; asks?: Ask[] }
 /** A question of the business about one request, and the cardholder's answer. */

@@ -15,6 +15,7 @@ import { compareText, unsafe } from '@/lib/seo-grid/text';
 import type { SeoRow } from './page';
 import { restrictedPlaces, siteData } from '@/server/site-data';
 import { routesSection } from './facts';
+import { PausedRoute, pausedMeta } from './PausedRoute';
 import { NotOffered, notOfferedMeta, restrictedRow } from './NotOffered';
 
 const placeOf = (segs: string[]): string | null => { const c = parseCompare(segs); return (c && parseMods(c.rest, { cats: false })?.place) ?? null; };
@@ -24,7 +25,7 @@ const SLUG = /^[a-z0-9-]{2,40}$/;
 async function read(family: 'spend_coin' | 'spend_pair', a: string, b?: string): Promise<SeoRow | null> {
   if (!SLUG.test(a) || (b && !SLUG.test(b))) return null;
   const r = await call<SeoRow>('seo_page', { p_family: family, p_a: a, p_b: b ?? null, p_c: null });
-  return r.status === 'ok' ? r : null;
+  return r.status === 'ok' || r.status === 'paused' ? r : null;
 }
 export async function comparePage(segs: string[]) {
   const c = parseCompare(segs); if (!c) return null;
@@ -33,6 +34,7 @@ export async function comparePage(segs: string[]) {
   const place = row ? placeCtx(row, await restrictedPlaces()) : null, use = usageBySlug(m.use);
   const [x, y] = c.kind === 'coins' ? [await read('spend_coin', c.a), await read('spend_coin', c.b)] : [await read('spend_pair', c.coin!, c.a), await read('spend_pair', c.coin!, c.b)];
   if (!x || !y) return null;
+  const paused = [x, y].find((r) => r.status === 'paused'); if (paused) return { paused };
   const side = (r: SeoRow, name: string) => ({ name, facts: r.facts, extra: c.kind === 'coins' ? (r.networks ?? []).map((n) => n.name) : [r.coin!.symbol] });
   const through = c.kind === 'networks' ? x.coin!.symbol : '';
   const text = compareText(c.kind, side(x, c.kind === 'coins' ? x.coin!.symbol : x.network!.name), side(y, c.kind === 'coins' ? y.coin!.symbol : y.network!.name), { use, place }, through);
@@ -42,12 +44,14 @@ export async function comparePage(segs: string[]) {
 export async function compareMetadata(segs: string[]): Promise<Metadata> {
   const cut = await restrictedRow(placeOf(segs)); if (cut) return notOfferedMeta(cut, `/in/${placeOf(segs)}`);
   const b = await comparePage(segs);
+  if (b && 'paused' in b) return pausedMeta(b.paused!);
   if (!b || b.bad) return { title: 'Page not found', robots: { index: false, follow: false } };
   return meta({ title: b.text.title, description: b.text.description, path: b.path, rawTitle: true });
 }
 export async function CompareCoins({ segs }: { segs: string[] }) {
   const cut = await restrictedRow(placeOf(segs)); if (cut) return <NotOffered row={cut} path={`/in/${placeOf(segs)}`} />;
-  const b = await comparePage(segs); if (!b || b.bad) { redirectIfRetired(`/compare/${segs.join('/')}`, retiredSlug); notFound(); }
+  const b = await comparePage(segs); if (b && 'paused' in b) return <PausedRoute row={b.paused!} />;
+  if (!b || b.bad) { redirectIfRetired(`/compare/${segs.join('/')}`, retiredSlug); notFound(); }
   const { text, place, use } = b; const set = await restrictedPlaces(), near = place ? nearby(placeBySlug(place.slug)!, 24).filter((q) => inGrid(q) && !isRestricted(q, set)).slice(0, 6) : [];
   const routes = routesSection(await siteData(), [b.x.coin!.symbol, b.y.coin!.symbol], b.c.kind === 'networks' ? [b.x.network!.slug, b.y.network!.slug] : undefined);
   return (

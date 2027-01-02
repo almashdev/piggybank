@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { ActionForm } from '@/components/client';
 import { Do, Head, Table, Tabs, Tiles, when } from '@/features/portal/ui';
-import { F, longDay } from '@/features/growth/fields';
+import { TakePayment } from '@/features/books/TakePayment';
+import type { Waits } from '@/features/books/words';
+import { F, longDay, money } from '@/features/growth/fields';
 import { torontoToday } from '@/features/growth/holidays';
 import { createApiKey } from '@/server/actions/growth';
 import { getSession, read } from '@/lib/server/session';
@@ -10,7 +12,7 @@ import { getSession, read } from '@/lib/server/session';
 const P = '/admin/licensing';
 interface Biz { id: string; slug: string; name: string; status: string; brand_name: string | null; logo_url: string | null; brand_color: string | null; sending_domain: string | null; sending_verified: boolean; from_local: string | null; white_label: boolean; licence_fee: number | null; licence_token: string | null; licence_network: string | null; billing_email: string | null;
   keys: Array<{ id: string; prefix: string; label: string; created_at: string; last_used_at: string | null; revoked_at: string | null }> }
-interface Inv { id: string; number: string; business: string; period: string; amount: number; pay_amount: string; token: string; network: string; status: string; issued_at: string; due_at: string | null; paid_at: string | null; txid: string | null }
+interface Inv { id: string; number: string; business: string; period: string; amount: number; pay_amount: string; token: string; network: string; status: string; issued_at: string; due_at: string | null; paid_at: string | null; part_cents: number; pay_waiting: Waits | null; by_hand: boolean; txid: string | null }
 interface D { businesses: Biz[]; invoices: Inv[]; routes: string[] }
 interface Risk { id: string; email: string | null; status: string; is_test: boolean; mismatched: number; expired: number; cancelled: number; hidden_reviews: number; score: number }
 const B = (tone: string, text: string) => <span className={`badge badge--${tone}`}>{text}</span>;
@@ -38,9 +40,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
           <Table rows={b.keys} rowKey={(x) => x.id} empty="No keys yet." cols={[{ label: 'Key', cell: (x) => <span className="mono">{x.prefix}...</span> }, { label: 'For', cell: (x) => <span className="cell-text">{x.label}</span> }, { label: 'Made', cell: (x) => when(x.created_at) }, { label: 'Last used', cell: (x) => (x.last_used_at ? when(x.last_used_at) : 'not yet') }, { label: 'State', cell: (x) => (x.revoked_at ? B('off', 'switched off') : <Do tier="admin" name="api_key_revoke" path={P} set={{ id: x.id }} submit="Switch off" done="Switched off." />) }]} />
           <ActionForm action={createApiKey} submit="Make a key" className="stack" small><input type="hidden" name="business_id" value={b.id} /><F id={`lk-${k}`} label="What the key is for"><input className="input" name="label" required maxLength={60} placeholder="Their website" /></F></ActionForm></details></section>); })}
     </>}
-    {view === 'invoices' && <><p className="hint">Made once a month for every active licensee with a fee, and emailed to its billing address and members. A payment is matched by its exact amount.</p>
+    {view === 'invoices' && <><p className="hint">Made once a month for every active licensee with a fee, and emailed to its billing address and members. A payment is matched by its exact amount. One that came another way is recorded here by hand.</p>
       <Table rows={d.invoices} rowKey={(i) => i.id} empty="No licence invoices yet." cols={[{ label: 'Number', cell: (i) => <span className="num">{i.number}</span> }, { label: 'Licensee', cell: (i) => <span className="cell-text">{i.business}</span> }, { label: 'Month', cell: (i) => <span className="num">{String(i.period).slice(0, 7)}</span> }, { label: 'Amount', cell: (i) => <span className="num">{i.pay_amount} {i.token} on {i.network}</span> },
-        { label: 'State', cell: (i) => (i.status === 'paid' ? B('ok', 'paid') : i.status === 'open' ? (late.includes(i) ? B('failed', 'late') : B('queued', 'open')) : B('off', i.status)) }, { label: 'Due', cell: (i) => <span className="num">{i.due_at ? longDay(torontoToday(new Date(i.due_at))) : ''}</span> }, { label: 'Paid', cell: (i) => when(i.paid_at) }, { label: '', cell: (i) => (i.status === 'open' ? <Do tier="admin" name="licence_invoice_void" path={`${P}?view=invoices`} set={{ id: i.id }} submit="Cancel it" done="Cancelled." /> : '') }]} /></>}
+        { label: 'State', cell: (i) => (i.status === 'paid' ? B('ok', 'paid') : i.status === 'open' ? (late.includes(i) ? B('failed', 'late') : B('queued', 'open')) : B('off', i.status)) }, { label: 'Due', cell: (i) => <span className="num">{i.due_at ? longDay(torontoToday(new Date(i.due_at))) : ''}</span> }, { label: 'Paid', cell: (i) => (i.by_hand ? <Link href="/admin/books?view=payments">{when(i.paid_at)}, recorded by hand</Link> : i.part_cents > 0 ? `${money(i.part_cents, i.token)} of ${money(Math.round(i.amount * 100), i.token)}` : when(i.paid_at)) }, { label: '', cell: (i) => (i.status === 'open' ? <div className="stack"><TakePayment target={`licence:${i.id}`} due={Math.round(i.amount * 100) - i.part_cents} currency={i.token} path={`${P}?view=invoices`} waits={i.pay_waiting} />{i.part_cents === 0 && !i.pay_waiting && <Do tier="admin" name="licence_invoice_void" path={`${P}?view=invoices`} set={{ id: i.id }} submit="Cancel it" done="Cancelled." />}</div> : '') }]} /></>}
     {view === 'risk' && <><p className="hint">Buyers with several payments that did not match, expired or cancelled orders, or hidden reviews in 90 days. It is a reason to look, not a verdict.</p>
       <Table rows={risk} rowKey={(r) => r.id} empty="Nobody to look at." cols={[{ label: 'Cardholder', cell: (r) => <Link className="cell-text" href={`/staff/cardholders/${r.id}`}>{r.email ?? 'Telegram account'}</Link> }, { label: 'Points', cell: (r) => <span className="num">{r.score}</span> }, { label: 'Payments that did not match', cell: (r) => r.mismatched }, { label: 'Expired', cell: (r) => r.expired }, { label: 'Cancelled', cell: (r) => r.cancelled }, { label: 'Hidden reviews', cell: (r) => r.hidden_reviews }]} /></>}
   </>);

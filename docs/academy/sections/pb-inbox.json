@@ -7,7 +7,7 @@
       "title": "Work from the top",
       "scenes": [
         {
-          "caption": "Today lists everything that waits, in the order to do it. The Inbox holds every conversation: Telegram, website chat, support, cases and social. The longest wait is first."
+          "caption": "Today lists everything that waits, in the order to do it. The Inbox holds one conversation for each person: Telegram, email, website chat, support, cases, contact forms and social. The longest wait is first."
         }
       ]
     },
@@ -18,7 +18,18 @@
           "caption": "Pick a saved reply or write your own, read it, then send. Send and next opens the next person who waits. Close chat when it is done; Block this chat for spam. The automatic answers wait while you talk with someone."
         },
         {
-          "caption": "Nobody waits without limit: after an hour the team gets an urgent alert, after 4 hours the Admins get an email, every day again. No answer needed? Press Done on the to-do. A person who wants to hear from people only: press Only a person writes on their lead or account."
+          "caption": "Nobody waits without limit: after an hour the team gets an urgent alert, after 4 hours the Admins get an email, every day again. A plain thank you? Press No answer needed. A person who wants to hear from people only: press Only a person writes on their lead or account."
+        }
+      ]
+    },
+    {
+      "title": "One person, one conversation",
+      "scenes": [
+        {
+          "caption": "Somebody who writes in Telegram and to support is one row. The buttons above the messages open each place. Take it tells the team that you are on it; Give it back lets somebody else answer."
+        },
+        {
+          "caption": "The same person? means a visitor typed the address or name of a cardholder, or an email came from it. Anyone can write it. Ask something only they know before you press Yes, link them. Undo the link puts them apart again."
         }
       ]
     },
@@ -197,12 +208,22 @@
     {
       "prompt": "Someone writes only \"thank you\". How do you stop the waiting alerts?",
       "options": [
-        "Press Done on the to-do",
+        "Press No answer needed",
         "Block the person",
         "Wait four hours"
       ],
       "answer": 0,
-      "explain": "Done says no answer is needed. A new message starts a new wait."
+      "explain": "Their next message starts a new wait."
+    },
+    {
+      "prompt": "A visitor in the website chat typed the address of a cardholder. What do you do?",
+      "options": [
+        "Tell them the balance",
+        "Ask something only they know before you link them",
+        "Close the chat"
+      ],
+      "answer": 1,
+      "explain": "Anyone can type an address. Only a signed-in person has proven who they are."
     }
   ]
 }

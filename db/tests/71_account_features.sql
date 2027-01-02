@@ -138,7 +138,7 @@ select pg_temp.gp('num', (select max(number)::text from pb.vault_unit where stat
 select app.ch_do(pg_temp.sid('tru'), 'vault_pref', jsonb_build_object('number', pg_temp.g('num')::int));
 select app._tier_set(pg_temp.g('tru')::uuid, 'vault', 'paid', 'paid', 'test');
 select test.eq('the chosen number is the one kept', (select number::text from pb.vault_unit where cardholder_id = pg_temp.g('tru')::uuid), pg_temp.g('num'));
-select test.throws('no wait while a number is free', $$select app.ch_do(pg_temp.sid('pig'), 'vault_wait', '{"on": true}')$$, 'free now');
+select test.throws('no wait while a number is available', $$select app.ch_do(pg_temp.sid('pig'), 'vault_wait', '{"on": true}')$$, 'available now');
 create temp table free68 as select number from pb.vault_unit where status = 'available';
 update pb.vault_unit set status = 'reserved', cardholder_id = null where false;
 create temp table fill68 as select number, gen_random_uuid() id from free68;

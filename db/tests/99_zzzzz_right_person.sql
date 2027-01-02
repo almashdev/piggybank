@@ -27,15 +27,12 @@ begin
 end $$;
 select test.eq('menu, Today and list say one number: support', pg_temp.counts((select sup from rp)), '1 1 1');
 select test.eq('and an Admin', pg_temp.counts((select adm from rp)), '3 3 3');
--- the morning email
-update pb.setting set value = '0' where key = 'digest_hour_utc';
-delete from pb.reminder where kind = 'staff_digest';
-create temp table rp_mail as select x ->> 'to' as "to", x -> 'vars' as v from jsonb_array_elements(app.reminders_due()) x where x ->> 'code' = 'staff_daily_digest';
-select test.eq('support reads its own number', (select v ->> 'todos' from rp_mail where "to" = 'rp-sup@example.test'), '1');
-select test.ok('and no title of an Admin', (select v ->> 'items' like 'rp review%' and v ->> 'items' not like '%rp bug%' from rp_mail where "to" = 'rp-sup@example.test'));
-select test.ok('and no line about concierge prices', (select not v ? 'requests' from rp_mail where "to" = 'rp-sup@example.test'));
-select test.eq('an Admin reads theirs', (select v ->> 'todos' from rp_mail where "to" = 'rp-adm@example.test'), '3');
-select test.ok('the growth role gets none', not exists (select 1 from rp_mail where "to" = 'rp-gro@example.test'));
+-- the summaries
+create function pg_temp.says(p uuid) returns text language sql as $$ select string_agg(title, ',' order by title) from app._digest_rows(p, now()) where title like 'rp %' $$;
+select test.eq('support reads its own work, and no title of an Admin', pg_temp.says((select sup from rp)), 'rp review');
+select test.ok('and no line of an Admin page', not exists (select 1 from rp, app._digest_rows(rp.sup, now()) d where d.url like '/admin/%'));
+select test.eq('an Admin reads theirs', pg_temp.says((select adm from rp)), 'rp bug,rp delete,rp review');
+select test.ok('the growth role reads nothing of the desk', not exists (select 1 from rp, app._digest_rows(rp.gro, now()) d where d.url !~ '^/staff/(growth|social|documents)'));
 -- a card that is paid and not sent
 create temp table rp_h as select gen_random_uuid() as id;
 insert into pb.cardholder (id, email, status) select id, 'rp-holder@example.test', 'active' from rp_h;
