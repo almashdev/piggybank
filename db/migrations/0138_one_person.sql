@@ -131,9 +131,10 @@ create function app._inbox_people(p_staff uuid, p jsonb) returns jsonb language 
   with s as (select left(btrim(coalesce(p ->> 'q', '')), 80) as q, nullif(p ->> 'channel', '') as channel, coalesce(p ->> 'show', 'waiting') as show),
   hit as materialized (select f.* from s, app._inbox_find(s.q) f where length(s.q) >= 2),
   -- a search looks up what it found, and the other conversations of those people, however old they are
-  known as materialized (select array_agg(distinct coalesce(hit.holder, (select o.holder from app._desk_threads(p_staff, true, array[hit.channel || ':' || hit.ref]) o))) as holders, array_agg(hit.channel || ':' || hit.ref) filter (where hit.ref is not null) as refs from hit),
+  asked as (select array_agg(hit.holder) filter (where hit.holder is not null) as holders, array_agg(hit.channel || ':' || hit.ref) filter (where hit.ref is not null) as refs from hit),
+  known as materialized (select a.refs, a.holders || (select array_agg(distinct x.holder) from app._inbox_rows(p_staff, true, coalesce(a.refs, '{}')) x where x.holder is not null) as holders from asked a where a.refs is not null or a.holders is not null),
   r as materialized (select x.* from s, app._inbox_rows(p_staff, s.show <> 'waiting' or s.q <> '') x
-    union select x.* from known k, app._inbox_rows(p_staff, true, k.refs || app._inbox_refs(k.holders)) x where k.refs is not null or k.holders is not null),
+    union select x.* from known k, app._inbox_rows(p_staff, true, k.refs || app._inbox_refs(k.holders)) x),
   keys as (select distinct r.key from r, s where s.q = '' or exists (select 1 from hit where hit.holder = r.holder or hit.channel = r.channel and hit.ref = r.ref) or r.who ilike '%' || replace(replace(replace(s.q, '\', '\\'), '%', '\%'), '_', '\_') || '%'),
   one as (select distinct on (r.key) r.* from r join keys using (key) cross join s
      where (s.channel is null or r.channel = s.channel) and (s.show <> 'mine' or r.owner_id = p_staff)
