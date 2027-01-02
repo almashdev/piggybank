@@ -35,7 +35,7 @@ const BASE = `http://127.0.0.1:${srv.address().port}`;
 const P = { About: '/about', Careers: '/careers', CareersItem: `/careers/${id.job}`, Compare: '/compare', CompareItem: '/compare/prepaid-card-vs-piggybank', CompareItemRest: '/compare/networks/usdt/bep20-vs-trc20', Contact: '/contact', Crypto: '/crypto', CryptoItemRest: '/crypto/bitcoin', CryptoListItem: '/crypto-list/b', AlternativesItem: '/alternatives/prepaid-card', AlternativesItemRest: '/alternatives/prepaid-card/for/travel',
   Faq: '/faq', Fees: '/fees', Guide: '/guide', Home: '/', HowItWorks: '/how-it-works', In: '/in', InItem: '/in/canada', LegalItem: '/legal/privacy', NotFound: '/nothing-here', Play: '/play', Reviews: '/reviews', Search: '/search', SitePage: '/tiers', Spend: '/spend', SpendItem: '/spend/usdt', SpendItemItem: '/spend/usdt/bep20', SpendItemItemRest: '/spend/usdt/bep20/at/airlines', Status: '/status', TopUpItemItemFromItem: '/top-up/usdt/bep20/from/metamask', Transparency: '/transparency', Unsubscribe: '/unsubscribe' };
 const params = { ...Object.fromEntries(Object.entries(P).map(([k, v]) => [k, { path: v }])), AccountCardsItemReveal: { id: id.card }, AccountConfirm: { t: 'A'.repeat(43) }, AccountInvoicesItem: { id: id.invoice }, AccountTransactionsItem: { id: id.tx }, UpdatesItem: { id: Number(id.update) },
-  StaffCardholdersItem: { id: id.holder }, StaffChatItem: { id: id.chat }, StaffInboxItem: { chat: id.tg }, StaffLeadsItem: { id: id.lead }, StaffAcademyItem: { slug: F.lesson }, StaffBugReport: { id: id.bug }, StaffDocumentsItem: { id: S.pdfs?.draft }, InvestorRead: { slug: 'business-plan' }, PartnersItemItem: { code: F.partner.code, secret: F.partner.secret } };
+  StaffCardholdersItem: { id: id.holder }, StaffChatItem: { id: id.chat }, StaffInboxItem: { chat: id.tg }, StaffMailItem: { id: id.mail }, StaffLeadsItem: { id: id.lead }, StaffAcademyItem: { slug: F.lesson }, StaffBugReport: { id: id.bug }, StaffDocumentsItem: { id: S.pdfs?.draft }, InvestorRead: { slug: 'business-plan' }, PartnersItemItem: { code: F.partner.code, secret: F.partner.secret } };
 const HOME = { card: ['/account', 'more'], team: ['/staff', 'more'], admin: ['/admin', 'overview'], investor: ['/investor', 'home'], explore: ['/', 'more'] };
 const portalOf = (n) => (/^(Admin)/.test(n) ? 'admin' : /^Staff(?!SignIn)/.test(n) ? 'team' : /^Investor/.test(n) ? 'investor' : /^(Card$|Account|Settings|Support|Updates)/.test(n) ? 'card' : 'explore');
 // screens that need another person's account: a business owner's, and the buyer of the sample invoice
@@ -235,7 +235,7 @@ if (mode === 'record') {
   for (const portal of ['card', 'explore', 'team', 'admin', 'investor']) {
     const g = await open('phone', portal, { route }); for (const t of ROOTS[portal]) await tab(g, t);
     for (const n of NAMES.filter((x) => portalOf(x) === portal && !WHO[x])) await page(g, portal, n);
-    if (portal === 'team') { await tab(g, 'leads'); await g.getByText('Dashboard', { exact: true }).last().click(); await quiet(g); }   // an answer behind a tab of its own
+    if (portal === 'team') { await tab(g, 'leads'); await g.getByText('Dashboard', { exact: true }).filter({ visible: true }).last().click(); await quiet(g); }   // an answer behind a tab of its own
     await g.context().close();
   }
   for (const [n, who] of Object.entries(WHO)) { const g = await open('phone', 'card', { route, who }); await page(g, 'card', n); await g.context().close(); }
