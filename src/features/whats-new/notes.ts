@@ -2,6 +2,11 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-01-at-once', date: '2027-01-01', summary: 'Choose the files of a carousel all at once in the phone app.',
+    items: [
+      'In the app, Add more files on a social post now takes several at once, in the order you tap them.',
+      'On a computer the staff pages fit better, and no text box makes a phone or tablet zoom in.'
+    ] },
   { release: 'p2027-01-01-emails-leads', date: '2027-01-01', summary: 'Nobody is left halfway, and a quiet lead gets one good message.',
     items: [
       'Leads has a new tab, Gone quiet: press Follow up, or tick several, and each gets one short message. A form left unsent gets its link.',
