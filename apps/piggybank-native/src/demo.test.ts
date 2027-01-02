@@ -25,7 +25,7 @@ test('every link for the pictures opens a place in the app, and each portal is t
   assert.deepEqual([...portals].sort(), ['admin', 'card', 'explore', 'investor', 'team']);
 });
 test('the recording holds made-up people only', () => {
-  const t = read('src/demo/answers.json');
+  const t = read('src/demo/answers.json').replace(/"base64": "[A-Za-z0-9+/=]+"/g, '"base64": ""');   // a picture's letters are not a key
   for (const m of t.match(/[\w.+-]+@[\w.-]+\w/g) ?? []) assert.match(m, /@(example\.test|piggybank\.cards)$/, m);
   assert.doesNotMatch(t, /127\.0\.0\.1|localhost|[0-9a-f]{64}|"(password|secret|pin|cvv|pan)":\s*"|"token":\s*"[^"]{12}/i);
 });

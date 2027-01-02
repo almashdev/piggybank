@@ -36,7 +36,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | Interest score with the reasons, and it cools down | Here | `db/migrations/0074_team_desk.sql:17` |
 | Where leads come from, in one view | Here | `db/migrations/0063_lead_dashboard.sql:49` |
 | A lead nobody took is brought up again, by day | Here | `db/migrations/0132_emails_and_leads.sql:224` |
-| Leads handed out in turns or waves | Not needed now | One small team: one person claims a lead. Turns help only with several salespeople. |
+| Leads handed out in turns or waves | Here | `db/migrations/0152_team_desk.sql` One person first, then the whole team; a claim runs out when nobody writes. |
 | Up to four messages to a person who asked and went quiet | Here | `db/migrations/0134_lead_answers.sql:43` |
 | The team emails a lead from its page | Here | `src/server/lead-email.ts:2` |
 | The team adds the email address of a lead that left none | Here | `db/migrations/0145_people.sql:116` |
@@ -82,7 +82,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | Partner payouts in one approved run | Here | `db/migrations/0149_bills_invoices_payouts.sql:463` |
 | Recurring bills with a reminder | Here | `db/migrations/0149_bills_invoices_payouts.sql:73` |
 | Documents to sign online, with a certificate | Here | `db/migrations/0074_team_desk.sql:682` |
-| Any PDF, with places to fill in, to several signers | Partly | `src/features/portal/SendDocument.tsx:14` One signer and our own texts here. The rest is being built on another branch. |
+| Any PDF, with places to fill in, to several signers | Here | `db/migrations/0142_sign_docs.sql` |
 | Card payments, bank transfers, deposits, payment plans | Does not fit | People pay in crypto. No card processor. |
 | Payroll, commissions for staff, staff cards | Does not fit | No sales staff with commission and no payroll in this product. |
 | **Agents** | | |
@@ -101,7 +101,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | To-dos, one for each event, that close by themselves | Here | `db/migrations/0103_todo_rules.sql:25` |
 | Alerts by role, channel and quiet hours | Here | `db/migrations/0079_comms_status_terms.sql:391` |
 | Who saw an alert, and who is told | Here | `db/migrations/0097_alert_opened.sql:21` |
-| Each alert opens its own row | Partly | `db/migrations/0097_alert_opened.sql:21` Alerts about applications, approvals, broadcasts, shipments, reviews, bills, staff and status open the list. It needs kit 0.126 and a migration for these places. |
+| Each alert opens its own row | Here | `db/migrations/0140_alert_rows.sql` |
 | One daily summary for the team, one for Admins | Here | `db/migrations/0010_account_extras.sql:319` |
 | Search over pages and records | Here | `src/app/staff/search/find/route.ts:14` |
 | Lists with find, filters and a sort that is remembered | Here | `db/migrations/0112_list_sorts.sql:7` |
@@ -120,8 +120,8 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | Search Console numbers in Admin | Here | `db/migrations/0048_search_console_sync.sql:126` |
 | Google or Bing gets errors: an alert | Here | `db/migrations/0052_crawl_watch.sql:78` |
 | Google stops reading the site: an alert | Here | `db/migrations/0143_every_page_told.sql:84` |
-| Questions buyers ask, in one kind of page | Not needed now | Being built on another branch. |
-| A weekly look at a drop in search and in AI answers | Partly | `db/migrations/0076_growth_role_and_desk.sql:90` The growth person writes the AI answers down. Nothing compares the weeks by itself. |
+| Questions buyers ask, in one kind of page | Here | `src/app/(site)/answers/page.tsx` |
+| A weekly look at a drop in search and in AI answers | Here | `db/migrations/0154_search_weeks.sql` The growth person writes the AI answers down; a drop becomes a job by itself. |
 | Text pages for AI readers | Here | `src/app/llms.txt/route.ts` |
 | Recent searches | Here | `src/components/search-box.tsx:2` |
 | A failed page is kept and told | Here | `db/migrations/0042_self_heal.sql:327` |
@@ -141,14 +141,14 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | The database decides who may do what, tested | Here | `db/tests/02_security.sql:8` |
 | Two steps for staff, passkeys too | Here | `db/migrations/0069_access_and_approvals.sql:3` |
 | Proof of work on forms | Here | `src/lib/auth/pow.ts` |
-| Nightly backup and restore test, second copy | Partly | `infra/lib/backup.sh:168` Dumps, changes by the minute, settings and uploaded files leave the server encrypted, each dump is restored and counted first, and `pb health` faults an old copy (`infra/lib/ops.sh:343`). It runs once the server is live and the owner has made both buckets. |
+| Nightly backup and restore test, second copy | Here | `infra/lib/backup.sh:168` Dumps, changes by the minute, settings and uploaded files leave the server encrypted, each dump is restored and counted first, and `pb health` faults an old copy (`infra/lib/ops.sh:343`). It runs once the server is live and both buckets exist. |
 | The audit log in words | Here | `src/features/card/format.ts:19` |
 
 ## Parts of the shared kit that are not used as they are
 
 | Feature | State | Proof, or the reason |
 |---|---|---|
-| answers | Not needed now | The questions pages are being built on another branch. |
+| answers | Here | `src/app/(site)/answers/page.tsx` |
 | attest | Here | `apps/piggybank-native/src/pow.ts` Own way: the phone proves work. The kit's device check was never tried on a real phone. |
 | audit | Here | `src/features/card/format.ts:19` Own words for each line. |
 | browse | Does not fit | No list of items. |
@@ -208,9 +208,9 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | A slow desk page is noticed first by us | Here | `db/migrations/0144_watch.sql:50` |
 | Google stops reading: told within a day | Here | `db/migrations/0143_every_page_told.sql:84` |
 | Every page is offered to the search engines | Here | `db/migrations/0117_every_page_offered.sql:13` |
-| Every alert opens its own row | Partly | `db/migrations/0097_alert_opened.sql:21` See The team above. |
+| Every alert opens its own row | Here | `db/migrations/0140_alert_rows.sql` |
 | Every page walked each night | Here | `src/server/page-watch.ts` Public pages each night, with a To do for each problem (0150). |
-| A drop in search is told each week | Not built | The weekly comparison needs Search Console connected on the live site. Copy the platform's weekly check. |
+| A drop in search is told each week | Here | `db/migrations/0154_search_weeks.sql` It speaks once Search Console is connected on the live site. |
 | Every agent has a name | Not built | Waits for the owner's choice. |
 | A fresh reader of the agents' messages each day | Not built | See Agents above. |
 | One sign-in, one waiting list and one inbox for several brands | Does not fit | This product stands alone, with no hub. |

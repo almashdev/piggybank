@@ -47,7 +47,7 @@ How to use this file:
 
 ### REQ-003 Every reference platform upgrade and fix is ported here by copying the code
 - Status: in progress: every feature of the reference platform and of the kit has a line in the catalog (Jan 2 2027). Email intake is built and waits for the owner's setup (GO_LIVE step 13c). Open there: a weekly look at search, names for the agents, a daily second reader, and the lines marked Partly
-- Proof: docs/port/catalog.md, docs/port/port-log.md, docs/changes/2027-01-02-0144_watch.md, 2027-01-02-0145_people.md, 2027-01-02-0148_mail_in.md, 2027-01-02-0149_bills_invoices_payouts.md 2027-01-02-0150_walk_and_calls.md and 2027-01-02-0153_money_and_accounts.md
+- Proof: docs/port/catalog.md, docs/port/port-log.md, docs/changes/2027-01-02-0144_watch.md, 2027-01-02-0145_people.md, 2027-01-02-0148_mail_in.md, 2027-01-02-0149_bills_invoices_payouts.md, 2027-01-02-0150_walk_and_calls.md and 2027-01-02-0153_money_and_accounts.md
 - Test: src/lib/catalog.test.ts (each line has a state and a proof or a reason), db/tests/99_zzzzzzzzzz_watch.sql, db/tests/99_zzzzzzzzzza_people.sql, db/tests/99_zzzzzzzzzzzz_mail_in.sql, src/features/mail-in/mail-in.test.ts, db/tests/99_zzzzzzzzzzc_payments_taken.sql, db/tests/99_zzzzzzzzzzd_accounts_joined.sql, db/tests/99_zzzzzzzzzze_public_routes.sql
 - Asked: Nov 20 10:52, Nov 26, Nov 28 18:52
 - Owner: "all of this gets done across ALL businesses" / "For [platform] builds, just copy the relevant code. Don't build from scratch."
@@ -408,7 +408,7 @@ How to use this file:
 - Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
 
 ### REQ-084 Phone app: fixed, native and ready for the stores
-- Status: in progress (merged with PR 79, both phone builds compile; open: the look on real Simulators)
+- Status: done in the code and seen on real Simulators (iPhone, iPad, iPhone Duo open and folded; pictures of Jan 1 and 2 2027 looked at one by one, a photo sent from the phone counted on the server); in the stores after the owner's accounts (docs/handoff/GO_LIVE.md 16)
 - Proof: apps/piggybank-native (parity.json lists every page and its screen), src/server/mobile*.ts
 - Test: apps/piggybank-native/src/*.test.ts, src/server/mobile-account.test.ts, the render checks (apps/piggybank-native/scripts/render) at phone, iPad and every iPhone Duo size, .github/workflows/app-opens.yml (the app starts and every screen opens, on every pull request that changes it), kit native-parity-check, native-words-check and native-app-check
 - Asked: Dec 24 2026
@@ -417,7 +417,7 @@ How to use this file:
 - Done when: merged with the suite green, and every page it touches was looked at on phone and desktop.
 
 ### REQ-087 Widgets, the Dynamic Island and alerts that open their page (platform REQ-120)
-- Status: in progress (merged with PR 79, both phone builds compile; open: the look on real Simulators)
+- Status: done in the code and seen on real Simulators (iPhone, iPad, iPhone Duo open and folded; pictures of Jan 1 and 2 2027 looked at one by one, a photo sent from the phone counted on the server); in the stores after the owner's accounts (docs/handoff/GO_LIVE.md 16)
 - Proof: db/migrations/0093_glance.sql, src/server/glance-view.ts, apps/piggybank-native/src/glance.ts and src/widgets, docs/notifications/map.json
 - Test: db/tests/93_glance.sql, apps/piggybank-native/src/glance.test.ts, the notification map check in scripts/check.sh
 - Asked: Dec 24 2026
@@ -444,7 +444,7 @@ How to use this file:
 - Done when: random addresses from every kind of sitemap file on the live site answer 200, say index and name themselves.
 
 ### REQ-090 The changes of December 26, and the investigations behind them
-- Status: in progress (built, every page seen at seven phone widths; open: the look on Simulators)
+- Status: done in the code and seen on real Simulators (iPhone, iPad, iPhone Duo open and folded; pictures of Jan 1 and 2 2027 looked at one by one, a photo sent from the phone counted on the server); in the stores after the owner's accounts (docs/handoff/GO_LIVE.md 16)
 - Proof: db/migrations/0120_waiting_and_late_messages.sql, src/server/page-watch.ts, src/server/mail-limits.ts, src/server/send-outcome.ts, infra/lib/backup.sh (backup_second), db/migrations/0122_reply_reach.sql
 - Test: db/tests/99_zzz_waiting_and_late.sql, db/tests/99_zzz_reply_reach.sql, src/server/page-faults.test.ts, src/server/mail-limits.test.ts, src/server/mobile-push.test.ts, infra/tests/server.test.sh
 - Asked: Dec 26 2026
@@ -453,7 +453,7 @@ How to use this file:
 - Done when: merged with the suite green, and every page of the site and the app was looked at in every width and on every device.
 
 ### REQ-091 The website and the app are the same, for every role
-- Status: in progress (built, compared and pressed on a test copy; open: the look on Simulators)
+- Status: done in the code and seen on real Simulators (iPhone, iPad, iPhone Duo open and folded; pictures of Jan 1 and 2 2027 looked at one by one, a photo sent from the phone counted on the server); in the stores after the owner's accounts (docs/handoff/GO_LIVE.md 16)
 - Proof: docs/changes/2026-12-26-0128_right_person_right_count.md, db/migrations/0128_right_person_right_count.sql, apps/piggybank-native/parity.json (three pages without a screen, each with its reason)
 - Test: db/tests/99_zzzzz_right_person.sql, apps/piggybank-native/src/desk.test.ts, apps/piggybank-native/src/countries.test.ts, src/lib/dates.test.ts, tests/lint/smoke.mjs
 - Asked: Dec 24 and 26 2026
@@ -462,7 +462,7 @@ How to use this file:
 - Done when: every page of every role was compared, every kind of button was pressed once by each role, the faults are fixed, and the new screens were seen on an iPhone, an iPad and an iPhone Duo.
 
 ### REQ-092 The last website-only parts, in the app
-- Status: in progress
+- Status: done in the code and seen on real Simulators (iPhone, iPad, iPhone Duo open and folded; pictures of Jan 1 and 2 2027 looked at one by one, a photo sent from the phone counted on the server); in the stores after the owner's accounts (docs/handoff/GO_LIVE.md 16)
 - Proof: apps/piggybank-native/src/view.ts, apps/piggybank-native/src/ui/pick.tsx, apps/piggybank-native/src/screens/staff/LeadDashboard.tsx, src/server/mobile-staff.ts
 - Test: apps/piggybank-native/src/view.test.ts, tests/lint/smoke.mjs
 - Asked: Dec 24 2026
@@ -471,7 +471,7 @@ How to use this file:
 - Done when: each part was used in the app against a test copy of the site, by each role that has it, and seen on an iPhone, an iPad and an iPhone Duo.
 
 ### REQ-093 The app uses the whole screen of an iPhone Duo, its titles stand whole, and a day is the day in Toronto
-- Status: in progress (built and seen right on a test copy; open: the look on the Simulators)
+- Status: done in the code and seen on real Simulators (iPhone, iPad, iPhone Duo open and folded; pictures of Jan 1 and 2 2027 looked at one by one, a photo sent from the phone counted on the server); in the stores after the owner's accounts (docs/handoff/GO_LIVE.md 16)
 - Proof: docs/changes/2027-01-01-duo-half-bar-days.md, docs/changes/2027-01-01-app-dates-tab-top.md, docs/changes/2027-01-01-app-typing-and-folds.md, apps/piggybank-native/src/ui/frame.ts, apps/piggybank-native/src/bar-map.ts, src/lib/dates.ts
 - Test: apps/piggybank-native/src/layout.test.ts, apps/piggybank-native/src/bar-map.test.ts, apps/piggybank-native/src/sim.test.ts, apps/piggybank-native/src/desk.test.ts, apps/piggybank-native/src/dates.test.ts, src/lib/dates.test.ts
 - Asked: Dec 24 and 31 2026
@@ -489,7 +489,7 @@ How to use this file:
 - Done when: the database test passes for all four.
 
 ### REQ-095 One conversation for each person, slow pages are found, a failed job stays visible
-- Status: in progress (built and tested; open: live)
+- Status: done in the code; live when the brand has its own server
 - Proof: db/migrations/0151_one_person.sql, docs/changes/2027-01-02-0151_one_person.md, db/migrations/0144_watch.sql (slow pages, failed jobs), src/app/staff/inbox/page.tsx, src/features/portal/History.tsx, apps/piggybank-native/src/screens/staff/desk.tsx
 - Test: db/tests/99_zzzzzzzzzzzzz_one_person.sql, db/tests/99_zzzzzzzzzz_watch.sql, apps/piggybank-native/src/desk.test.ts, tests/lint/smoke.mjs
 - Asked: Jan 2 2027

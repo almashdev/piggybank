@@ -121,7 +121,8 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 4. With Google Search Console connected, the page shows the words people searched and which pages need new text.
 5. Every page of the site is offered to Google, Bing and Brave by itself. The tiles show how many coin and place pages Bing has been told of and how many changed pages still wait. The setting "Pages told to Bing in one day" in **Settings** holds the pace; 0 stops it.
 6. When Google reads far fewer pages than before, or Bing refuses our notices three times in a row, a to-do opens and says what to check.
-7. The list Facts still missing names what the search pages cannot say yet, such as the card network. Pick one and the form opens with its name filled in. One to-do on Today points to this list until it is empty.
+7. When clearly fewer people come from Google than a week or four weeks ago, one to-do says from what to what. Small moves say nothing. A to-do also opens when an AI answer no longer names us.
+8. The list Facts still missing names what the search pages cannot say yet, such as the card network. Pick one and the form opens with its name filled in. One to-do on Today points to this list until it is empty.
 
 8. A coin or network that is paused for top-ups leaves every public page, the sitemap and the answers at once. Its own address says that it is paused and links to what is open. It comes back by itself when top-ups open again.
 

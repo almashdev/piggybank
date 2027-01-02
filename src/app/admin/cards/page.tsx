@@ -59,7 +59,7 @@ async function Overview({ q }: { q: string }) {
 }
 async function Approvals({ path }: { path: string }) {
   const rows = await read<Appr[]>('admin', 'card_approvals');
-  return (<section className="panel"><h2>Waiting for a second Admin</h2><p className="hint">Corrections, returns, refunds, prizes, payments recorded by hand and partner payouts above the limit (24 hours added up) or in a currency without a rate today, joined accounts that hold money, held deposits, tier rules, broadcasts and money settings. The Admin who asked cannot approve.</p>
+  return (<section className="panel"><h2>Waiting for a second Admin</h2><p className="hint">Money above the limit (24 hours added up) or without a rate today, joined accounts that hold money, held deposits, tier rules, broadcasts and money settings. The Admin who asked cannot approve.</p>
     {rows.length === 0 ? <p className="empty">Nothing is waiting.</p> : <Rows id="card-approvals" className="acc-list">{rows.map((a) => <li key={a.id} className="acc-row"><div>
       <p><span className="badge">{APPROVAL[a.kind] ?? label(a.kind)}</span> {a.summary}{a.holder && <> <Link href={`/staff/cardholders/${a.holder}`}>Open the cardholder</Link></>}</p>
       {a.diff.length > 0 && <ul className="acc-diff">{a.diff.map((d) => <li key={d.label}>{d.label}: <del>{d.old}</del> to <strong>{d.new}</strong></li>)}</ul>}

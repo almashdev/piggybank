@@ -38,6 +38,8 @@
     "/admin/health app.slow_pages_tick": "the slow pages are listed on this page",
     "/staff/inbox app.waiting_sweep": "it is about everyone who waits, longest first",
     "/staff/leads app._lead_alerts": "it is about all leads without an owner, oldest first",
-    "/admin/agents app._agent_follow_watch": "it is about all leads that wait, no single one"
+    "/admin/agents app._agent_follow_watch": "it is about all leads that wait, no single one",
+    "/admin/seo app._search_week_look": "the drop is of the whole site: its search figures and the pages to write again are this page",
+    "/staff/growth app._search_week_look": "one or more answers of one day: the list of AI answers is this view"
   }
 }
