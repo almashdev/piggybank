@@ -40,6 +40,7 @@
   {"code": "holiday_greeting", "to": "people who agreed to news", "category": "marketing", "when": "On a holiday, once, while an Admin has greetings switched on", "vars": ["greeting", "hello", "message", "points", "terms"]},
   {"code": "concierge_quote", "to": "cardholder", "category": "transactional", "when": "A business answers a concierge request with a price", "vars": ["offer", "amount", "network"]},
   {"code": "concierge_paid", "to": "cardholder", "category": "transactional", "when": "A concierge payment reaches the set confirmations", "vars": ["offer"]},
+  {"code": "staff_holiday_greeting", "to": "staff", "category": "staff", "when": "On nine holidays, once, while an Admin has it switched on", "vars": ["greeting", "name", "holiday"]},
   {"code": "staff_invite", "to": "staff", "category": "staff", "when": "The super admin invites a team member", "vars": ["name"]},
   {"code": "staff_daily_digest", "to": "staff", "category": "staff", "when": "Once a day when something is open", "vars": ["todos", "leads", "support", "requests", "items"]},
   {"code": "staff_site_alert", "to": "admins", "category": "staff", "when": "The health check finds something stuck", "vars": ["note"]},

@@ -39,6 +39,7 @@
   "holiday_greeting": {"roles": ["cardholder"], "channels": ["email"], "surfaces": [], "opens": null, "why": "news goes by email to people who agreed"},
   "concierge_quote": {"roles": ["cardholder"], "channels": ["email", "inbox"], "surfaces": ["widget"], "opens": "/account/concierge"},
   "concierge_paid": {"roles": ["cardholder"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/account/concierge"},
+  "staff_holiday_greeting": {"roles": ["staff"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a greeting: there is nothing to open"},
   "staff_invite": {"roles": ["staff"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the person has no sign-in yet: the email holds the link"},
   "staff_daily_digest": {"roles": ["staff"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a morning email of what is open: Today shows the same list"},
   "staff_site_alert": {"roles": ["admin"], "channels": ["email"], "surfaces": [], "opens": null, "why": "goes by email also when the app cannot send; the alert rules send the phone alert (staff_alert)"},

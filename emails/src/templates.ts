@@ -172,6 +172,11 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
   document_signed: signMail('document_signed', 'You get this because you signed a document of PiggyBank.'),
   document_withdrawn: signMail('document_withdrawn', 'You get this because you signed a document of PiggyBank.'),
   staff_document_signed: signMail('staff_document_signed', ''),
+  // A holiday, to the team (0147): a short word of thanks, no button.
+  staff_holiday_greeting: (x) => ({
+    category: 'staff', subject: v(x, 'greeting', 'Happy holidays'), preheader: 'Thank you for your work.',
+    blocks: [{ h: v(x, 'greeting', 'Happy holidays') }, { p: `Hi ${v(x, 'name', 'there')},` }, { p: 'Thank you for everything you do for PiggyBank and the people who use it. We wish you a good day with the people who matter to you.' }, { p: 'From all of us at PiggyBank.' }]
+  }),
   staff_invite: (x) => ({
     category: 'staff', subject: 'Your PiggyBank team sign-in', preheader: 'Set up your sign-in and your authenticator app.',
     blocks: [{ h: `Welcome to the team, ${v(x, 'name', 'there')}.` }, { p: 'Your first password comes from the person who invited you, never by email. Sign in, then scan the code with an authenticator app and save your recovery codes.' },
