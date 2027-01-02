@@ -6,7 +6,7 @@ import { settled } from '@/lib/settle';
 
 type D = Record<'live' | 'visitors_today' | 'bot_clicks_today' | 'leads_new' | 'leads_hot' | 'leads_unowned' | 'unanswered' | 'todos' | 'alerts_unseen' | 'owner_steps_open' | 'cases_late', number>;
 interface W { kind: string; ref: string; who: string; line: string | null; since: string; due: string | null; late: boolean; hot: boolean; money: boolean; href: string; action: string }
-const KIND: Record<string, string> = { telegram: 'Telegram', chat: 'Website chat', support: 'Support', case: 'Case', dispute: 'Dispute', social: 'Social', lead: 'Lead', deposit: 'Top-up', return: 'Send money back', approval: 'Approval', shipment: 'Physical card', todo: 'To-do' };
+const KIND: Record<string, string> = { telegram: 'Telegram', email: 'Email', chat: 'Website chat', support: 'Support', case: 'Case', dispute: 'Dispute', social: 'Social', lead: 'Lead', deposit: 'Top-up', return: 'Send money back', approval: 'Approval', shipment: 'Physical card', todo: 'To-do' };
 const SHOW: Array<[string, string, (w: W) => boolean]> = [['', 'All', () => true], ['late', 'Late', (w) => w.late], ['money', 'Money', (w) => w.money], ['messages', 'Messages', (w) => w.action === 'Reply'], ['leads', 'Leads', (w) => w.kind === 'lead']];
 export default async function Page({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   const show = (await searchParams).show ?? '', me = await requireStaff('/staff');

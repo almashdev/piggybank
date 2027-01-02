@@ -2,6 +2,13 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-mail-in', date: '2027-01-02', summary: 'Emails to our support address come to the inbox.',
+    items: [
+      'Email is a channel of the Inbox, on the website and in the phone app. Answer there: it goes out under their own email, and a reply comes back to the same conversation.',
+      'An address in an email proves nothing. Say nothing about an account: ask the person to sign in and write from Support, or from the bot.',
+      'Newsletters, receipts, spam and automatic answers wait under Set aside with the reason. Is one a real person? Press This is a customer.',
+      'It starts when an Admin has set up receiving email. Until then the channel is empty.'
+    ] },
   { release: 'p2027-01-02-sign-docs', date: '2027-01-02', summary: 'Send any PDF to be filled in and signed.',
     items: [
       'PDFs to sign, in the menu: choose a PDF, and the places for a name, a date and a signature are found for you. Move them, or add your own.',
@@ -181,6 +188,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2027-01-02-mail-in': ['staff#inbox'],
   'p2027-01-02-sign-docs': ['staff#documents', 'growth#documents', 'admin#documents'],
   'p2027-01-02-watch': ['staff#inbox', 'staff#leads', 'staff#agents', 'staff#alerts', 'staff#townhall', 'admin#interviews', 'admin#campaigns', 'admin#self-healing'],
   'p2027-01-01-emails-leads': ['staff#leads', 'staff#inbox', 'admin#settings', 'cardholder#concierge', 'cardholder#business'],

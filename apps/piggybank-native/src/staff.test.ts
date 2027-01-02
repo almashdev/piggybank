@@ -46,6 +46,7 @@ test('routeFor opens the screen a site link points to', () => {
   assert.deepEqual(routeFor('/staff/inbox/-100123'), { name: 'StaffInboxItem', params: { chat: '-100123' } });
   assert.deepEqual(routeFor('/staff/inbox?open=telegram:-100123'), { name: 'StaffInboxItem', params: { chat: '-100123' } });
   assert.deepEqual(routeFor('/staff/inbox?show=all&open=chat%3A7f3a'), { name: 'StaffChatItem', params: { id: '7f3a' } });
+  assert.deepEqual(routeFor('/staff/inbox?open=email:7f3a'), { name: 'StaffMailItem', params: { id: '7f3a' } });
   assert.deepEqual(routeFor('/staff/inbox?open=support:7f3a'), { name: 'StaffCardholdersItem', params: { id: '7f3a' } });
   assert.deepEqual(routeFor('/staff/inbox?open=case:7f3a'), { name: 'StaffCases', params: { id: '7f3a' } });
   assert.deepEqual(routeFor('/staff/inbox?open=social:7f3a'), { name: 'StaffSocial', params: { msg: '7f3a' } });

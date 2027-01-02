@@ -18,7 +18,7 @@ import { spreadOf } from '@almash/kit/src/platform/tick.ts';
 import { push } from '@/integrations/push';
 import { nativePushSender } from '@/integrations/push/native';
 import { runGlance } from './mobile-glance';
-import { statusSubUrl, unsubUrl } from './public';
+import { publicSettings, statusSubUrl, unsubUrl } from './public';
 import { joinDue } from '@almash/kit/email';
 import { unsubscribeHeaders } from '@almash/kit/src/email/outbox.ts';
 import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest.ts';
@@ -28,6 +28,7 @@ import { deleteAccounts } from './deletion';
 import { fundWaiting } from './deposits';
 import { appLink, isAccountLink } from '@/features/card/links';
 import { purgeBotFiles, syncBotProfile } from './bot';
+import { mailInOn, mailInSweep } from './mail-in';
 import { makeSignedCopies } from './esign';
 import { signDocs } from './sign-docs';
 import { statusChannel, statusProbe } from './status-checks';
@@ -62,14 +63,16 @@ export async function sendTelegramQueue(limit = 20): Promise<number> {
 const FOLLOW_UP = new Set(['lead_follow_up', 'form_finish', 'lead_answer']);
 
 async function sendEmailQueue(): Promise<number> {
-  const due = await call<Array<{ id: string; code: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; from_address: string | null; from_name: string | null; calendar: string | null }>>('email_due', { p_limit: 20 });
+  const due = await call<Array<{ id: string; code: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; from_address: string | null; from_name: string | null; calendar: string | null; headers: Record<string, string> | null }>>('email_due', { p_limit: 20 });
   const out: Outcome[] = [];
+  // an answer to any of our emails comes to the inbox, once we receive email
+  const replies = due.length && mailInOn() ? (await publicSettings()).support_email : '';
   // emails to one person that are due now go as one (kit email/combine): one send, the same result for each. The database already counted this try
   const from = (m: (typeof due)[number]) => licenseeFrom(m.from_name, m.from_address) ?? env.emailFrom();
   for (const { row: m, of } of joinDue(due.map((d) => ({ ...d, to: d.to_address, text: d.body_text, attempts: d.attempts - 1, sender: from(d), unsubscribeUrl: FOLLOW_UP.has(d.code) ? unsubUrl(d.to_address) : undefined })))) {
     const files = of.flatMap((x) => (x.calendar ? [calendarAttachment(x.calendar)] : []));
     const r = await sendMail({ from: m.sender, to: m.to, subject: m.subject, html: m.html, text: m.text,
-      headers: m.category === 'marketing' || FOLLOW_UP.has(m.code) ? unsubscribeHeaders(unsubUrl(m.to)) : undefined, ...(files.length ? { attachments: files } : {}) });
+      headers: m.category === 'marketing' || FOLLOW_UP.has(m.code) ? unsubscribeHeaders(unsubUrl(m.to)) : m.headers ?? undefined, ...(replies && !m.from_address ? { reply_to: replies } : {}), ...(files.length ? { attachments: files } : {}) });
     for (const { id } of of) await call('email_done', { p_id: id, p_ok: r.ok, p_provider: r.ok && r.provider !== 'fake' ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
     out.push(r);
   }
@@ -244,6 +247,7 @@ const JOBS: Job[] = [
   { name: 'bot_digest', every: 15, run: () => call('job_bot_digest') },
   { name: 'bot_profile', every: 15, run: syncBotProfile },
   { name: 'bot_files', every: 1440, run: purgeBotFiles },
+  { name: 'mail_in', every: 60, run: mailInSweep },
   { name: 'greetings', every: 1, run: sendGreetings },
   { name: 'email', every: 1, run: sendEmailQueue },
   { name: 'signed_copies', every: 1, run: makeSignedCopies },

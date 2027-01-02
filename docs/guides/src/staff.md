@@ -19,7 +19,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 | Menu item | What it is for |
 | --- | --- |
 | **Today** | Everything that waits for a person |
-| **Inbox** | Telegram, website chat, support, cases and social in one list |
+| **Inbox** | Telegram, email, website chat, support, cases and social in one list |
 | **Leads** | People who showed interest on the site |
 | **Cardholders** | Cardholder accounts, their card side and their messages |
 | **Cases** | Account actions and support cases, with their promised times |
@@ -49,7 +49,12 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 4. Press the send button, or **Send and next** to open the next person who waits. The phone app has the same Inbox: choose the channel with the button above the list.
 5. When a chat is answered, press **Close chat**. A visitor can leave an email or a Telegram name: you see it above the messages. An answer they have not seen after five minutes goes to that email by itself. So write it in the chat as always. A new message opens it again, or press **Reopen**.
 6. Photos and PDF files people send are in the conversation: open them there, on the website or in the app. Card numbers people type are hidden before you see the chat.
-7. Spam or abuse in Telegram: press **Block this chat**.
+7. Spam or abuse in Telegram: press **Block this chat**. In an email: press **Block this address**.
+8. **Email**: somebody wrote to our support address, or replied to one of our emails. Your answer goes out as an email under theirs, and what they write back comes to the same conversation. **Show the whole email** opens the older emails quoted under it. We keep JPEG and PNG photos and PDF files; a line under the message names what was left out.
+9. An address in an email proves nothing: anybody can write one. So say nothing about an account by email, also not that one exists. Ask the person to sign in and write from **Support**, or from the bot.
+10. **Set aside** holds emails that no person wrote, such as newsletters, receipts, spam and automatic answers, each with the reason. Look there now and then. Is one of them a real person? Open it and press **This is a customer**: it then waits for an answer like any other.
+
+> Good to know: **Email** stays empty until an Admin has set up receiving email.
 8. Nobody waits without limit. After an hour without an answer the team gets an urgent alert and the to-do is back on the list. After 4 hours the Admins get an email, and again every day. A message that only says "ok" or "thank you" waits for nobody and makes no to-do, unless it answers a question of ours. No answer is needed for another reason? Press **Done** on its to-do, and the alerts stop.
 9. When a person wants to hear from people only, open their lead or their account and press **Only a person writes**. Agents, automatic answers, news and reminders leave them alone. Notices about security, cards and payments still go.
 

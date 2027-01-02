@@ -37,6 +37,7 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 | `concierge_question_reminder` | cardholder | transactional | A day later the question has no answer (once) | yes |
 | `business_request_answered` | business admin | transactional | The cardholder answered the question of the business | yes |
 | `chat_reply` | visitor | transactional | The team answered a website chat and the visitor, who left an email, has not seen it after five minutes | yes |
+| `mail_reply` | visitor | transactional | The team or the Support agent answers an email somebody sent to us, under their own email | yes |
 | `lead_answer` | visitor | transactional | The Support agent answers a lead from a form, and writes up to three more times when nothing comes back | yes |
 | `lead_follow_up` | visitor | transactional | A person in the team presses Follow up on a lead that went quiet (once) | yes |
 | `form_finish` | visitor | transactional | A person in the team presses Send the finish link on a form left unsent (once) | yes |

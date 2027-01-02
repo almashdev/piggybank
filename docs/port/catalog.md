@@ -47,15 +47,15 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | A licensee's lead books a call from set hours | Not built | Only interviews have times, and an Admin plans those. Copy the reference platform's meeting booking. |
 | Visitors and requests reach a milestone: the team is told | Here | `db/migrations/0144_watch.sql:72` |
 | **Chat and inbox** | | |
-| One inbox for Telegram, the website chat, support, cases and social | Here | `db/migrations/0074_team_desk.sql:65` |
+| One inbox for Telegram, email, the website chat, support, cases and social | Here | `db/migrations/0074_team_desk.sql:65` |
 | Saved replies and Send and next | Here | `db/migrations/0074_team_desk.sql:203` |
 | The website chat: ready answers, the site's model, an agent, then a person | Here | `db/migrations/0130_agents_six_misses.sql:29` |
 | Two questions in one message get two answers | Here | `src/features/chat/guardrails.ts:4` |
 | The chat speaks first, a few times a visit | Here | `src/components/chat-nudge.tsx:3` |
 | A visitor leaves an email or a Telegram name in the chat | Here | `db/migrations/0132_emails_and_leads.sql:252` |
 | Cards with items in the chat | Does not fit | One product: there is no list of items to show. |
-| Emails to the business are read, filed and answered here | Not built | Email to our address does not reach this site. Large: copy the kit's mail-in module with its SQL (inbound-mail, mail-answer, mail-aside) and the mail provider's receiving rule. |
-| A customer set aside by a mail filter is found | Not built | Comes with the row above. |
+| Emails to the business are read, filed and answered here | Here | `db/migrations/0147_mail_in.sql:81` Off until the owner sets up receiving (GO_LIVE, step 13c). |
+| A customer set aside by a mail filter is found | Here | `db/migrations/0147_mail_in.sql:216` |
 | Phone calls, texts, missed calls, caller pop-up, voice | Does not fit | This brand has no phone line. Telegram is the main channel. |
 | Messages by a second chat app | Does not fit | Telegram is the main channel. |
 | **Marketing** | | |
@@ -153,7 +153,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | browse | Does not fit | No list of items. |
 | calendar | Here | `src/features/team/calendar.ts:2` |
 | css (older browsers) | Does not fit | It repairs a style tool this site does not use. |
-| inbox | Here | `db/migrations/0074_team_desk.sql:65` Own inbox, older than the kit's. The kit's history per person is part of the email intake. |
+| inbox | Here | `db/migrations/0074_team_desk.sql:65` Own inbox, older than the kit's. |
 | lens | Does not fit | Recordings of visits stay off: people here expect privacy. |
 | motion | Here | `src/app/globals.css:72` Own movements. Its email hint is taken from the kit's forms. |
 | page-time | Here | `src/instrumentation.ts:5` |
@@ -162,7 +162,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | sort | Here | `db/migrations/0112_list_sorts.sql:7` Through the kit's list tools. |
 | steps | Does not fit | No order with many hands in it. |
 | voice | Does not fit | No phone line. |
-| mail-in | Not built | Email intake, see Chat and inbox above. |
+| mail-in | Here | `src/features/mail-in/parse.ts:1` The kit reads the words and names the machines; files and the results of Amazon SES are read here. |
 | demo | Here | `apps/piggybank-native/src/demo/index.ts` Own sample data. |
 | SQL answer-order | Here | `db/migrations/0130_agents_six_misses.sql:29` |
 | SQL chat-cards | Does not fit | One product, no cards to show. |
@@ -172,7 +172,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | SQL hot-reasons | Here | `db/migrations/0074_team_desk.sql:17` |
 | SQL lead-email | Here | `db/migrations/0065_kit_050.sql:51` |
 | SQL lead-email-add | Here | `db/migrations/0145_people.sql:116` |
-| SQL mail-answer, mail-aside, mail-holder, inbound-mail | Not built | Email intake, see above. |
+| SQL mail-answer, mail-aside, mail-holder, inbound-mail | Here | `db/migrations/0147_mail_in.sql:81` Own version: one conversation is one row, and one address is one open lead. |
 | SQL freshness | Here | `db/migrations/0078_public_site.sql:4` |
 | SQL reply-words | Here | `db/migrations/0120_waiting_and_late_messages.sql:149` Own version in the waiting list and its To do. |
 | SQL six-misses | Here | `db/migrations/0130_agents_six_misses.sql:83` |

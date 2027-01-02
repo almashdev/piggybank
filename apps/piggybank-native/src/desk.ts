@@ -13,17 +13,24 @@ export const pageName = (path: string | null | undefined, none = ''): string => 
 
 // ---- Today
 export interface Work { kind: string; ref: string; who: string; line: string | null; since: string; due: string | null; late: boolean; hot: boolean; money: boolean; href: string; action: string }
-export const KIND: Record<string, string> = { telegram: 'Telegram', chat: 'Website chat', support: 'Support', case: 'Case', dispute: 'Dispute', social: 'Social', lead: 'Lead', deposit: 'Top-up', return: 'Send money back', approval: 'Approval', shipment: 'Physical card', todo: 'To-do' };
+export const KIND: Record<string, string> = { telegram: 'Telegram', email: 'Email', chat: 'Website chat', support: 'Support', case: 'Case', dispute: 'Dispute', social: 'Social', lead: 'Lead', deposit: 'Top-up', return: 'Send money back', approval: 'Approval', shipment: 'Physical card', todo: 'To-do' };
 export const SHOW: Array<[string, string, (w: Work) => boolean]> = [['', 'All', () => true], ['late', 'Late', (w) => w.late], ['money', 'Money', (w) => w.money], ['messages', 'Messages', (w) => w.action === 'Reply'], ['leads', 'Leads', (w) => w.kind === 'lead']];
 export const workWhen = (w: Pick<Work, 'due' | 'late' | 'since'>, now = Date.now()): string => (w.due ? (w.late ? `due ${dueWhen(w.due)}` : `due ${dueWhen(w.due)}, waiting ${waited(w.since, now)}`) : `waiting ${waited(w.since, now)}`);
 
 // ---- the Inbox: every channel
-export const CHANNELS = { telegram: 'Telegram', chat: 'Website chat', support: 'Support', case: 'Cases', social: 'Social' } as const;
+export const CHANNELS = { telegram: 'Telegram', email: 'Email', chat: 'Website chat', support: 'Support', case: 'Cases', social: 'Social' } as const;
 export type Channel = keyof typeof CHANNELS;
-export interface Thread { channel: Channel; ref: string; who: string; line: string | null; last_at: string; since: string | null; due: string | null; status: string; owner: string | null; mine: boolean }
+export interface Thread { channel: Channel; ref: string; who: string; line: string | null; last_at: string; since: string | null; due: string | null; status: string; owner: string | null; mine: boolean; why?: string | null }
+/** Why an email was set aside, in plain words. */
+export const ASIDE = { automatic: 'Sent by a machine', list: 'A newsletter', spam: 'Spam', pitch: 'Somebody who sells to us', receipt: 'A receipt or a bill', code: 'A sign-in code', bank: 'From a bank', virus: 'It carries a virus', forged: 'The sender is forged', bounce: 'An email of ours that came back', loop: 'From our own address',
+  too_many: 'More than 20 emails in one day from this address', many_new: 'Over the daily limit for new addresses', stop: 'They asked to stop our news, and we did' } as const;
+export type Aside = keyof typeof ASIDE;
+export const asideWords = (why: string | null | undefined): string => (why && Object.hasOwn(ASIDE, why) ? ASIDE[why as Aside] : 'Set aside');
+/** A code, a bank notice or a virus has nobody to answer: the database refuses it too. */
+export const maybeCustomer = (why: string | null | undefined): boolean => !['code', 'bank', 'virus'].includes(why ?? '');
 /** The screen that answers a conversation. */
 export function deskScreen(channel: Channel, ref: string): { name: string; params: Record<string, string> } {
-  return channel === 'telegram' ? { name: 'StaffInboxItem', params: { chat: ref } } : channel === 'chat' ? { name: 'StaffChatItem', params: { id: ref } } : channel === 'support' ? { name: 'StaffCardholdersItem', params: { id: ref } }
+  return channel === 'telegram' ? { name: 'StaffInboxItem', params: { chat: ref } } : channel === 'email' ? { name: 'StaffMailItem', params: { id: ref } } : channel === 'chat' ? { name: 'StaffChatItem', params: { id: ref } } : channel === 'support' ? { name: 'StaffCardholdersItem', params: { id: ref } }
     : channel === 'case' ? { name: 'StaffCases', params: { id: ref } } : { name: 'StaffSocial', params: { msg: ref } };
 }
 /** "Send and next": the next one below this that waits, else the first that waits. */

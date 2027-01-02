@@ -22,7 +22,7 @@ export const leads: DataListDef<Lead> = {
     { label: 'From', text: (l) => `${l.source}${l.form ? ` (${l.form})` : ''}${l.is_test ? ', test' : ''}` },
     { label: 'Owner', text: (l) => l.owner, sort: 'owner', cell: (l) => l.owner ?? <Do name="lead_claim" path="/staff/leads" set={{ id: l.id }} submit="Claim" done="Yours." guide="lead-claim" /> },
     { label: 'Created', text: (l) => l.created_at, sort: 'created', cell: (l) => when(l.created_at) }],
-  filters: [{ name: 'level', label: 'Interest', options: opts(['hot', 'warm', 'cold']), test: (l, v) => l.level === v }, { name: 'from', label: 'From', options: opts(['form', 'telegram', 'game', 'staff']), test: (l, v) => l.source === v },
+  filters: [{ name: 'level', label: 'Interest', options: opts(['hot', 'warm', 'cold']), test: (l, v) => l.level === v }, { name: 'from', label: 'From', options: opts(['form', 'telegram', 'email', 'game', 'staff']), test: (l, v) => l.source === v },
     { name: 'owner', label: 'Owner', options: [['none', 'No owner'], ['some', 'Has an owner']], test: (l, v) => (v === 'none') === !l.owner_id }]
 };
 export interface Holder { id: string; email: string | null; telegram: string | null; tier: string; balance_cents: number; restricted: boolean; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; erased_at?: string | null; is_test: boolean; waiting: number }

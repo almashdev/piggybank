@@ -9,7 +9,7 @@ import '@almash/kit/ui/lead-email.css';
 import { PersonOnly } from '@/features/portal/PersonOnly';
 import { who, type Lead } from '@/features/portal/lists';
 
-interface Detail { lead: Lead; quiet: boolean; way: string | null; same: Lead[]; chat: string | null; notes: Array<{ at: string; body: string; by: string | null }>; signals: Array<{ at: string; kind: string; path: string; label: string }> }
+interface Detail { lead: Lead; quiet: boolean; way: string | null; same: Lead[]; mail?: string | null; chat: string | null; notes: Array<{ at: string; body: string; by: string | null }>; signals: Array<{ at: string; kind: string; path: string; label: string }> }
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
@@ -29,6 +29,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       {d.quiet && <Do name="lead_follow_up" path={path} set={{ id }} submit={l.source === 'unfinished_form' && l.status === 'new' ? 'Send the finish link' : 'Follow up'} done="Sent. It goes once." confirm={l.source === 'unfinished_form' && l.status === 'new' ? 'They get one short email with a link to the form. It is sent once, ever.' : `They get one short message ${d.way === 'telegram' ? 'in Telegram' : 'by email'}, signed with your first name. It is sent once, ever.`} />}
       {l.email ? <LeadEmailBox to={l.email} send={emailLead.bind(null, id)} />
         : <Do name="lead_email_add" path={path} set={{ id }} submit="Add the address" done="Added. You can write to them now."><input className="input" name="email" type="email" required maxLength={254} aria-label="Their email address" placeholder="Their email address" autoComplete="off" /></Do>}
+      {d.mail && <p><Link href={`/staff/inbox?open=email:${d.mail}`}>Open the emails with this person</Link></p>}
       {l.has_telegram && <p>Telegram{l.telegram_username ? `: @${l.telegram_username}` : ''}. {d.chat ? <Link href={`/staff/inbox?open=telegram:${d.chat}`}>Open the chat to reply</Link> : <Link href="/staff/inbox?channel=telegram&show=all">Open the inbox to reply</Link>}</p>}
       {l.message && <p className="bubble">{l.message}</p>}
       <div className="row">
