@@ -46,7 +46,7 @@ export function MoreFiles({ postId, title, files, open, camera, mb, onDone }: { 
         <FileLink kind="more" id={f.id} title={`${f.type === 'video' ? 'Video' : 'File'} ${i + 2} of ${files.length + 1}`} />
         {open ? <Button title={`Remove file ${i + 2}`} kind="quiet" busy={busy} confirm={{ title: `Remove file ${i + 2}?`, body: `It comes off ${title}.`, yes: 'Remove' }} onPress={() => drop(f.id)} /> : null}
       </View>)}
-      {open ? <PostFile more postId={postId} title={`Add another file (a carousel, ${files.length + 1} now)`} camera={camera} mb={mb} onDone={onDone} /> : null}
+      {open && files.length < 9 ? <PostFile more room={9 - files.length} postId={postId} title={`Add more files (a carousel, ${files.length + 1} now)`} camera={camera} mb={mb} onDone={onDone} /> : null}
       {err ? <Note kind="bad">{err}</Note> : null}
     </View>
   );

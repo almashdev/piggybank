@@ -108,6 +108,11 @@ select app.door((select gro from t_b), 'staff_do', 'social_media_set', jsonb_bui
 create temp table t_h1 as select text_hash h from pb.social_variant v, t_so where v.post_id = t_so.post and channel_id = 'x';
 select app.door((select gro from t_b), 'staff_do', 'social_media_add', jsonb_build_object('id', (select post from t_so), 'key', 'social/2026/12/' || gen_random_uuid() || '.jpg', 'type', 'image', 'bytes', 10, 'sha256', repeat('b', 64)));
 select test.ok('another picture changes what is approved', (select v.text_hash <> t_h1.h from pb.social_variant v, t_so, t_h1 where v.post_id = t_so.post and channel_id = 'x'));
+-- files chosen together stand as they were tapped, whichever arrives first; a file added later comes after them
+create temp table t_pick as select gen_random_uuid() pick;
+select app.door((select gro from t_b), 'staff_do', 'social_media_add', jsonb_build_object('id', (select post from t_so), 'key', 'social/2026/12/' || gen_random_uuid() || '.jpg', 'type', 'image', 'bytes', 30 + n, 'sha256', repeat(n::text, 64), 'pick', pick, 'place', n)) from t_pick, unnest(array[2, 0, 1]) n;
+select test.eq('a carousel keeps the order its files were tapped in', (select string_agg(x ->> 'bytes', ',' order by o) from pb.social_post sp, t_so, jsonb_array_elements(app._social_more(sp.id)) with ordinality e(x, o) where sp.id = t_so.post and (x ->> 'bytes')::int >= 30), '30,31,32');
+delete from pb.social_media where pick = (select pick from t_pick);
 select test.ok('a carousel is refused on TikTok', (select lint::text like '%TikTok takes one video%' from pb.social_variant v, t_so where v.post_id = t_so.post and channel_id = 'tiktok'));
 select app.door((select gro from t_b), 'staff_do', 'social_edit', jsonb_build_object('id', (select v.id from pb.social_variant v, t_so where v.post_id = t_so.post and channel_id = 'x'), 'thread', E'The second post.\n---\nThe third post.'));
 select test.eq('a thread is split at the line of dashes', (select cardinality(thread) from pb.social_variant v, t_so where v.post_id = t_so.post and channel_id = 'x'), 2);
