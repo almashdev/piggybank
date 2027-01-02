@@ -5,6 +5,7 @@
   },
   "datesAfter": "0136",
   "pages": {
+    "/staff/inbox app.mail_in": "it is about many emails at once: they are listed under Set aside on this page",
     "/admin/accounting app.ledger_sweep": "the entry was not made, so it has no row: the page says how many are missing and an entry is posted here",
     "/admin/health app.job_record": "it is about the site: the page shows each job",
     "/admin/settings app.email_queue": "the limit is set on this page",

@@ -28,6 +28,7 @@
   {"code": "concierge_question_reminder", "to": "cardholder", "category": "transactional", "when": "A day later the question has no answer (once)", "vars": ["offer", "business", "question"]},
   {"code": "business_request_answered", "to": "business admin", "category": "transactional", "when": "The cardholder answered the question of the business", "vars": ["offer", "business"]},
   {"code": "chat_reply", "to": "visitor", "category": "transactional", "when": "The team answered a website chat and the visitor, who left an email, has not seen it after five minutes", "vars": ["reply"]},
+  {"code": "mail_reply", "to": "visitor", "category": "transactional", "when": "The team or the Support agent answers an email somebody sent to us", "vars": ["subject", "message"]},
   {"code": "lead_answer", "to": "visitor", "category": "transactional", "when": "The Support agent answers a lead from a form, and up to three more times when nothing comes back", "vars": ["subject", "message", "why", "stop_link"]},
   {"code": "lead_follow_up", "to": "visitor", "category": "transactional", "when": "A person in the team presses Follow up on a lead that went quiet (once)", "vars": ["from", "stop_link"]},
   {"code": "form_finish", "to": "visitor", "category": "transactional", "when": "A person in the team presses Send the finish link on a form left unsent (once)", "vars": ["from", "path", "stop_link"]},

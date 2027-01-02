@@ -10,7 +10,7 @@ import type { Lead } from './StaffLeads';
 
 // What every conversation of the one inbox has beside its messages, whatever the channel: who the person is (the website's right
 // pane) and "Send and next", which opens the next one that waits in the list the person came from.
-export interface Person { unconfirmed?: boolean; lead: Lead | null; holder: { id: string; name: string; person_only: boolean; status: string; tier: string; balance_cents: number; joined: string; cards: number; cases: Array<{ id: string; number: string; type: string; status: string }> } | null }
+export interface Person { unconfirmed?: boolean; by_address?: boolean; business?: { id: string; name: string } | null; lead: Lead | null; holder: { id: string; name: string; person_only: boolean; status: string; tier: string; balance_cents: number; joined: string; cards: number; cases: Array<{ id: string; number: string; type: string; status: string }> } | null }
 /** The list a conversation was opened from. */
 export type From = { show?: string; channel?: string };
 
@@ -30,10 +30,11 @@ export function useDesk(channel: Channel, ref: string, from?: From) {
 /** Who this is, across the lead and the cardholder account. */
 export function PersonFold({ p, onDone }: { p: Person | null; onDone: () => void }) {
   const go = useGo();
-  const h = p?.holder, l = p?.lead;
+  const h = p?.holder, l = p?.lead, b = p?.business;
   return (
     <Fold title="Who this is">{(close) => <>
-      {!h && !l ? <P quiet>Nothing is known about this person yet. They become a lead when they leave an email or start the bot.</P> : null}
+      {!h && !l && !b ? <P quiet>Nothing is known about this person yet. They become a lead when they leave an email or start the bot.</P> : null}
+      {p?.by_address && (h || b) ? <P quiet>Found by the email address only. That is no proof that the owner of the account wrote this.</P> : null}
       {h?.person_only || l?.person_only ? <P quiet>Only a person writes to them.</P> : null}
       {h ? <>
         <P>{`Cardholder: ${h.name}`}</P>
@@ -41,6 +42,7 @@ export function PersonFold({ p, onDone }: { p: Person | null; onDone: () => void
         <Button title="Open the cardholder" kind="quiet" onPress={() => { close(); go(`/staff/cardholders/${h.id}`); }} />
         {h.cases.map((k) => <Button key={k.id} title={`${k.number} ${label(k.type)}, ${label(k.status).toLowerCase()}`} kind="quiet" onPress={() => { close(); go(`/staff/cases?id=${k.id}`); }} />)}
       </> : null}
+      {b ? <P>{`Business: ${b.name}`}</P> : null}
       {l ? <>
         <P>{`Lead: ${leadName(l)}`}</P>
         {p?.unconfirmed ? <P quiet>Address not confirmed. It was typed in a form. Say nothing about an account until the person signs in.</P> : null}

@@ -97,7 +97,12 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     blocks: [{ h: 'Here is our answer' }, ...v(x, 'reply').split(/\n{2,}/).filter(Boolean).map((p) => ({ p })), { p: 'To write back, open the chat again in the same browser. Your messages are still there.' }, { button: { label: 'Open the chat', href: '/#chat' } },
       { p: 'If you did not write to us, ignore this email.' }]
   }),
-  // The answer to a contact form, and up to three short messages when nothing comes back. A reply to this email reaches nobody, so it points to the chat.
+  // The team's answer to an email somebody sent us: it stands under their own email, and a reply comes back to the same conversation.
+  mail_reply: (x) => ({
+    category: 'transactional', subject: v(x, 'subject', 'Our answer to your email'), preheader: v(x, 'message').replace(/\s+/g, ' ').slice(0, 90), why: 'You get this because you wrote to us by email.',
+    blocks: [{ h: 'Our answer' }, ...v(x, 'message').split(/\n{2,}/).filter(Boolean).map((p) => ({ p })), { p: 'To write back, reply to this email. Never send a card number, a PIN or a recovery phrase: we never ask for one.' }]
+  }),
+  // The answer to a contact form, and up to three short messages when nothing comes back. It points to the chat: whether a reply reaches us depends on the setup.
   lead_answer: (x) => ({
     category: 'transactional', subject: v(x, 'subject', 'Our answer to your question'), preheader: 'A short message from our team.', why: v(x, 'why', 'You get this because you wrote to us on our website.'), unsubscribeUrl: v(x, 'stop_link') || undefined, unsubscribeLabel: 'Stop these emails',
     blocks: [{ h: v(x, 'subject', 'Our answer to your question') }, ...v(x, 'message').split(/\n{2,}/).filter(Boolean).map((p) => ({ p })), { button: { label: 'Write to us in the chat', href: '/#chat' } },
@@ -288,8 +293,8 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
 Object.assign(TEMPLATES, CARD_TEMPLATES);
 
 /** Emails that go on their own beside the kinds the kit already keeps apart (sign-in, money, papers, late, safety,
- *  summaries, marketing): a change of address, and an alarm. */
-export const GO_ALONE: readonly string[] = ['cardholder_email_change', 'staff_alert'];
+ *  summaries, marketing): a change of address, an alarm, and an answer that stands under the person's own email. */
+export const GO_ALONE: readonly string[] = ['cardholder_email_change', 'staff_alert', 'mail_reply'];
 /** Emails to one person that are due in the same minute go as one (kit email/combine). */
 export function renderEmail(code: string, vars: Vars, facts: BrandFacts = {}, unsubscribeUrl?: string, brand?: EmailBrand | null): Rendered & { category: Mail['category'] } {
   const t = TEMPLATES[code];

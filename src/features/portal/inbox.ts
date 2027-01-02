@@ -1,5 +1,5 @@
 // The one inbox: what a conversation's address looks like and which channel is which. No imports: unit tested.
-export const CHANNELS = { telegram: 'Telegram', chat: 'Website chat', support: 'Support', case: 'Cases', social: 'Social' } as const;
+export const CHANNELS = { telegram: 'Telegram', email: 'Email', chat: 'Website chat', support: 'Support', case: 'Cases', social: 'Social' } as const;
 export type Channel = keyof typeof CHANNELS;
 /** "telegram:555010077" to its parts; anything that is not one conversation is null. */
 export function parseOpen(v: string | undefined): { channel: Channel; ref: string } | null {
@@ -8,6 +8,13 @@ export function parseOpen(v: string | undefined): { channel: Channel; ref: strin
   const ok = m[1] === 'telegram' ? /^-?\d{1,20}$/.test(m[2]!) : /^[0-9a-f-]{36}$/.test(m[2]!);
   return ok ? { channel: m[1] as Channel, ref: m[2]! } : null;
 }
+/** Why an email was set aside, in plain words. */
+export const ASIDE = { automatic: 'Sent by a machine', list: 'A newsletter', spam: 'Spam', pitch: 'Somebody who sells to us', receipt: 'A receipt or a bill', code: 'A sign-in code', bank: 'From a bank', virus: 'It carries a virus', forged: 'The sender is forged', bounce: 'An email of ours that came back', loop: 'From our own address',
+  too_many: 'More than 20 emails in one day from this address', many_new: 'Over the daily limit for new addresses', stop: 'They asked to stop our news, and we did' } as const;
+export type Aside = keyof typeof ASIDE;
+export const asideWords = (why: string | null | undefined): string => (why && Object.hasOwn(ASIDE, why) ? ASIDE[why as Aside] : 'Set aside');
+/** A code, a bank notice or a virus has nobody to answer: the database refuses it too. */
+export const maybeCustomer = (why: string | null | undefined): boolean => !['code', 'bank', 'virus'].includes(why ?? '');
 /** A page's address in words where the address says nothing. */
 export const pageName = (path: string | null | undefined, none = ''): string => (path === '/' ? 'Home page' : path || none);
 export function inboxHref(p: { show?: string; channel?: string; open?: string }): string {

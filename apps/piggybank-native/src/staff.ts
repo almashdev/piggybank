@@ -66,8 +66,8 @@ export function routeFor(url: string | null | undefined): { name: string; params
     academy: 'StaffAcademy', guide: 'StaffGuide', agreement: 'StaffAgreement', activity: 'StaffActivity', search: 'StaffSearch', social: 'StaffSocial', growth: 'StaffGrowth', townhall: 'StaffTownhall', passkeys: 'StaffPasskeys' };
   const name = pages[seg[1]!];
   if (!name) return null;
-  // the one inbox of the site names the open conversation in the address: telegram:<chat>, chat:<id>, support:<cardholder>, case:<id> or social:<message>
-  const open = seg[1] === 'inbox' && !seg[2] ? /^(telegram|chat|support|case|social):([0-9a-f-]{1,40})$/.exec(q.open ?? '') : null;
+  // the one inbox of the site names the open conversation in the address: telegram:<chat>, email:<id>, chat:<id>, support:<cardholder>, case:<id> or social:<message>
+  const open = seg[1] === 'inbox' && !seg[2] ? /^(telegram|email|chat|support|case|social):([0-9a-f-]{1,40})$/.exec(q.open ?? '') : null;
   if (open) return deskScreen(open[1] as Channel, open[2]!);
   if (seg[1] === 'bug-reports' && /^[0-9a-f-]{36}$/.test(q.id ?? '')) return { name: 'StaffBugReport', params: { id: q.id! } };
   const id = seg[2];
