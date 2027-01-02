@@ -1,3 +1,4 @@
+import { askRow } from '@almash/kit/native-app/row-first';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSavedFields } from '@almash/kit/native-app/useSavedFields';
 import { AppState, Text, View } from 'react-native';
@@ -216,5 +217,5 @@ export function useGo(): (url: string | null | undefined) => void {
   const { push } = useNav();
   const { go } = useAuth();
   // a team page opens on top; any other address (an Admin page) opens in its own portal
-  return useCallback((url) => { alertOpened(url); const r = routeFor(url); if (r) return push(r.name, r.params); const p = placeOf(url); if (p) go(p); }, [push, go]);
+  return useCallback((url) => { alertOpened(url); askRow(url); const r = routeFor(url); if (r) return push(r.name, r.params); const p = placeOf(url); if (p) go(p); }, [push, go]);
 }

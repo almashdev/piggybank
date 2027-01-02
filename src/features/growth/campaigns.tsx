@@ -39,7 +39,7 @@ export async function Campaigns({ d, path, admin }: { d: CampaignData; path: str
       <ul className="facts-line">{ahead.map((h) => <li key={h.key}><b>{h.name}</b> {longDay(h.on)}{d.campaigns.some((c) => day(c.holiday_on) === h.on && c.holiday === h.name) ? ', draft made' : ''}</li>)}</ul></section>
     <section className="panel"><details><summary>Write a new campaign</summary><Do tier={tier} name={save} path={path} submit="Save draft" done="Draft saved." inline={false}><Fields /></Do></details></section>
     {!d.campaigns.length && <p className="empty">No campaigns yet. The first holiday draft appears 21 days before the day.</p>}
-    {d.campaigns.map((c) => <section className="panel" key={c.id} id={c.id}><h2>{c.name} <State s={c.status} /></h2>
+    {d.campaigns.map((c) => <section className="panel" key={c.id} id={c.id} data-row={c.id}><h2>{c.name} <State s={c.status} /></h2>
       <ul className="facts-line">{c.holiday && <li><b>{c.holiday}</b> is on {longDay(day(c.holiday_on))}</li>}{html.has(c.id) && <><li>{c.send_on ? <>Goes out <b>{longDay(day(c.send_on))}</b></> : 'No send date yet'}</li><li>{c.tested_at ? `Test sent ${when(c.tested_at)}` : 'No test sent yet'}</li></>}{c.approved_at && <li>Approved by {c.approved_by ?? 'an Admin'} {when(c.approved_at)}</li>}</ul>
       <p><strong>{c.subject}</strong></p>
       {c.status === 'draft' && <details><summary>Edit</summary><Do tier={tier} name={save} path={path} set={{ id: c.id }} submit="Save draft" done="Draft saved." inline={false}><Fields c={c} /></Do></details>}
