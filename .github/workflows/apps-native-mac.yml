@@ -42,7 +42,8 @@ jobs:
           test -d "$APP"
           if [ "$PB_DEMO" = 1 ] && ! grep -q 'Corner Grocer' "$APP/main.jsbundle"; then echo 'The sample data is not in this build'; exit 1; fi
           if [ "$PB_DEMO" != 1 ] && ! grep -rqa '127.0.0.1:3133' "$APP"; then echo 'This build does not talk to the demo stack'; exit 1; fi
-          tar -czf "$RUNNER_TEMP/app.tgz" -C "$(dirname "$APP")" PiggyBank.app
+          # with the kit's finger beside it (Apple's own test tool, which types with the phone's keyboard up and picks a photo): always the kit the app has
+          tar -czf "$RUNNER_TEMP/app.tgz" -C "$PWD/$(dirname "$APP")" PiggyBank.app -C "$GITHUB_WORKSPACE/apps/piggybank-native/node_modules/@almash/kit" bin/sim-hand.mjs assets/sim-hand
       - uses: actions/upload-artifact@v4
         with: { name: 'simulator-app-${{ inputs.group }}', path: '${{ runner.temp }}/app.tgz', retention-days: 1, if-no-files-found: error }
   # on another Mac than the build: a build beside a Simulator's first start stands still
@@ -63,15 +64,11 @@ jobs:
       # The kit's own widget check, the same for every app that uses the kit, pinned: it puts the widget on the Home and Lock Screen as a
       # person does. It is not in the package, so it comes from the repository that package.json takes the kit from.
       - id: kit
-        if: ${{ !inputs.sample }}
+        if: matrix.device == 'widgets'
         run: echo "repo=$(node -p 'require("./package.json").dependencies["@almash/kit"].match(/^github:([^#]+)#/)[1]')" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: matrix.device == 'widgets'
         with: { repository: '${{ steps.kit.outputs.repo }}', ref: 616413cfbb9e8427510e73a7338ec8db7e3b6f31, path: tools, sparse-checkout: scripts, persist-credentials: false }
-      # The kit's finger, pinned: Apple's own test tool, which types with the phone's keyboard up and picks a photo.
-      - uses: actions/checkout@v4
-        if: ${{ !inputs.sample && matrix.device != 'widgets' }}
-        with: { repository: '${{ steps.kit.outputs.repo }}', ref: 7c4a33335750f30a3f94d46413f3993786e08cff, path: finger, persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Newest Xcode on the Mac
@@ -116,7 +113,7 @@ jobs:
           elif [ "$SAMPLE" = true ]; then node shots/ios.mjs --kind "$KIND" --app "$GITHUB_WORKSPACE/app/PiggyBank.app" --out "$GITHUB_WORKSPACE/pictures" $ALL
           else
             command -v xcodegen > /dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
-            HAND="$GITHUB_WORKSPACE/finger/bin/sim-hand.mjs" node sim/look.mjs --kind "$KIND" --app "$GITHUB_WORKSPACE/app/PiggyBank.app" --people http://127.0.0.1:3133 --out "$GITHUB_WORKSPACE/pictures" --only "$ONLY"
+            HAND="$GITHUB_WORKSPACE/app/bin/sim-hand.mjs" node sim/look.mjs --kind "$KIND" --app "$GITHUB_WORKSPACE/app/PiggyBank.app" --people http://127.0.0.1:3133 --out "$GITHUB_WORKSPACE/pictures" --only "$ONLY"
           fi
       - name: What went wrong
         if: failure()
