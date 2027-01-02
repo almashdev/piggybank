@@ -32,7 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ g
           <label className="label" htmlFor={`sf-${n}`}>{l}</label><input className="input" id={`sf-${n}`} name={n} placeholder={hint} defaultValue={v} required maxLength={max} /></div>)}
           <div className="field"><label className="label" htmlFor="sf-as">Checked on (empty: today)</label><input className="input" id="sf-as" name="as_of" type="date" /></div></div>
       </Do></section>
-    <h2>Facts ({s.facts.length})</h2>
+    <h2>Facts</h2>
     <Table rows={s.facts} rowKey={(f) => String(f.id)} empty="No facts yet. The fees page says that the schedule is being confirmed." cols={[
       { label: 'Subject', cell: (f) => <span className="mono whole">{f.subject}</span> }, { label: 'Fact', cell: (f) => f.label }, { label: 'Value', cell: (f) => f.value }, { label: 'Source', cell: (f) => `${f.source}, ${longDate(f.as_of)}` },
       { label: 'Action', cell: (f) => <Do tier="admin" name="seo_fact_delete" path={P} set={{ id: f.id }} submit="Remove" confirm="The public pages stop showing this fact at once." /> }]} />
