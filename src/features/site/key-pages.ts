@@ -102,7 +102,7 @@ export const KEY_PAGES = {
     doc: () => ({ h1: 'Our concierge, under your brand', cta: 'Ask in the bot',
       lead: 'Let your customers ask for a service, see one price and pay in crypto, on your own site and in your own name. We run the software. You set the offers and the prices.',
       sections: [
-        { h: 'What you get', ticks: ['A widget with your offers for your website. It works only on the sites you name.', 'Your brand on it, and emails from your own domain once we have checked it.', 'A business account: requests with the longest wait first, your price, your offers, sales by month and invoices.', 'API keys that read your own offers and orders, and nobody else\'s.', 'Payment in crypto, matched to the right order by our system.'] },
+        { h: 'What a licence includes', ticks: ['A widget with your offers for your website. It works only on the sites you name.', 'Your brand on it, and emails from your own domain once we have checked it.', 'A business account: requests with the longest wait first, your price, your offers, sales by month and invoices.', 'API keys that read your own offers and orders, and nobody else\'s.', 'Payment in crypto, matched to the right order by our system.'] },
         { h: 'How it goes', steps: [{ title: 'Write to us', body: 'Tell us what you offer and where your customers are. A person answers.' }, { title: 'We set you up', body: 'We add your business, your brand and your website. You add your offers.' }, { title: 'Your customers ask', body: 'You send one price for each request. When it is paid, you see it at once and the invoice is ready.' }] },
         { h: 'What it costs', text: 'One monthly licence fee, invoiced and paid in crypto. The fee depends on what you need, so ask us for a price.' }],
       faq: [
@@ -116,14 +116,17 @@ export type KeyPath = keyof typeof KEY_PAGES;
 /** Licensing sells the concierge: while the concierge is switched off the page is not indexed and nothing links to it. */
 export const keyPageOpen = (path: string, d: SiteData | null): boolean => path !== '/licensing' || !!d?.concierge_on;
 
-/** The page families whose own text says little about the rest of the offer. The site shell draws the bar on each of them. */
-export const OFFER_FAMILIES = /^\/(spend|top-up|compare|alternatives|crypto|crypto-list|in|guides?|fees|faq|how-it-works|transparency|reviews)(\/|$)/;
+/** Every search page family, the pages for one kind of card included (REQ-012: every offer on every page). The site shell draws the bar on each. */
+export const OFFER_FAMILIES = /^\/(spend|top-up|compare|alternatives|crypto|crypto-list|in|guides?|fees|faq|how-it-works|transparency|reviews|non-kyc-crypto-card|virtual-crypto-card|crypto-debit-card|physical-card|tiers|vault|refer|concierge|licensing)(\/|$)/;
 /** Everything a cardholder gets, one line each: the bar on every page family, built once from the live figures. */
 export function offerItems(d: SiteData): Array<{ label: string; value: string; href: string }> {
   const last = d.tiers[d.tiers.length - 1], most = Math.max(...d.tiers.map((t) => t.virtual_max)), share = Math.max(...d.tiers.map((t) => t.referral_bps));
+  const coins = new Set(d.assets.map((a) => a.symbol)).size;
   return [
+    { label: 'Top up with crypto', value: coins ? `${coins} ${coins === 1 ? 'coin' : 'coins'}, ${pct(d.fee_bps)} fee` : 'Coins and networks', href: '/spend' },
     { label: 'Virtual cards', value: `Up to ${most}, $0 each`, href: '/virtual-crypto-card' },
     { label: 'Physical card', value: `First one ${firstCard(d).toLowerCase()}`, href: '/physical-card' },
+    ...(d.vault.total > 0 ? [{ label: 'Metal Vault card', value: `${num(d.vault.total)} numbered cards`, href: '/vault' }] : []),
     { label: 'Tiers and points', value: last ? `Up to ${num(last.rate)} points per $1` : 'Points when you spend', href: '/tiers' },
     { label: 'Refer a friend', value: `Up to ${pct(share)} of their spending`, href: '/refer' },
     ...(d.concierge_on ? [{ label: 'Concierge', value: 'Travel booked by a person', href: '/concierge' }, { label: 'For business', value: 'License the concierge', href: '/licensing' }] : [])];

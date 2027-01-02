@@ -13,7 +13,8 @@ import { modPath, parseCompare, parseMods } from '@/lib/seo-grid/grid';
 import { inGrid, isRestricted, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
 import { compareText, unsafe } from '@/lib/seo-grid/text';
 import type { SeoRow } from './page';
-import { restrictedPlaces } from '@/server/site-data';
+import { restrictedPlaces, siteData } from '@/server/site-data';
+import { routesSection } from './facts';
 import { NotOffered, notOfferedMeta, restrictedRow } from './NotOffered';
 
 const placeOf = (segs: string[]): string | null => { const c = parseCompare(segs); return (c && parseMods(c.rest, { cats: false })?.place) ?? null; };
@@ -48,13 +49,15 @@ export async function CompareCoins({ segs }: { segs: string[] }) {
   const cut = await restrictedRow(placeOf(segs)); if (cut) return <NotOffered row={cut} path={`/in/${placeOf(segs)}`} />;
   const b = await comparePage(segs); if (!b || b.bad) { redirectIfRetired(`/compare/${segs.join('/')}`, retiredSlug); notFound(); }
   const { text, place, use } = b; const set = await restrictedPlaces(), near = place ? nearby(placeBySlug(place.slug)!, 24).filter((q) => inGrid(q) && !isRestricted(q, set)).slice(0, 6) : [];
+  const routes = routesSection(await siteData(), [b.x.coin!.symbol, b.y.coin!.symbol], b.c.kind === 'networks' ? [b.x.network!.slug, b.y.network!.slug] : undefined);
   return (
-    <Shell path={b.path} trail={[['Home', '/'], ['Compare', '/compare'], [text.h1]] as never}>
+    <Shell path={b.path} trail={[['Home', '/'], ['Compare', '/compare'], [text.h1]] as never} faq={text.faq}>
       <article className="wrap page bpage">
         <h1>{text.h1}</h1>
         {text.blocks.filter((x) => !x.heading).map((x) => x.paragraphs.map((t) => <p className="lead" key={t}>{t}</p>))}
         <TelegramButton from={b.path} label="Get the card" />
         <VizBoard sections={[
+          ...(routes ? [routes] : []),
           ...[0, 1].map((n) => ({ id: `side-${n}`, heading: text.head[n]!, icon: 'coin', paras: [] as string[], table: { head: ['Item', text.head[n]!], rows: text.rows.map((r) => [r[0]!, r[n + 1]!]) } })),
           ...text.blocks.filter((x) => x.heading).map((x, i) => textSection(`b${i}`, x.heading!, x.paragraphs, 'gauge')),
           ...(use ? [textSection('use', use.name, [use.plan.join(' ')], 'users')] : []),
@@ -64,6 +67,7 @@ export async function CompareCoins({ segs }: { segs: string[] }) {
         <VizBoard idPrefix="vz-links" sections={[linkSection('related', 'Related', [
           { href: b.x.path, label: `${b.x.coin!.symbol}${b.x.network ? ` on ${b.x.network.name}` : ''}` }, { href: b.y.path, label: `${b.y.coin!.symbol}${b.y.network ? ` on ${b.y.network.name}` : ''}` },
           ...(!use && !place ? USES.map((u) => ({ href: `${b.c.base}${modPath({ cat: null, use: u.slug, place: b.m.place })}`, label: u.name })) : []),
+          ...(place ? [{ href: `/in/${place.slug}`, label: `The card in ${place.name}` }] : []),
           ...(place ? near.map((q) => ({ href: `${b.c.base}${modPath({ cat: null, use: b.m.use, place: q.slug })}`, label: q.name })) : [])])]} />
         {place && <p className="muted">Place data: <a href="https://www.geonames.org">GeoNames</a> (CC BY 4.0).</p>}
       </article>
