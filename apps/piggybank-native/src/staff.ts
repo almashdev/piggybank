@@ -59,7 +59,7 @@ export function routeFor(url: string | null | undefined): { name: string; params
   const seg = m[1]!.split('/').filter(Boolean);
   const q = Object.fromEntries(new URLSearchParams(m[2] ?? '')) as Record<string, string>;
   if (seg[0] !== 'staff' || seg.length < 2) return null;
-  const pages: Record<string, string> = { todos: 'StaffTodos', agents: 'StaffAgents', unanswered: 'StaffInbox', inbox: 'StaffInbox', chat: 'StaffChat', leads: 'StaffLeads', cardholders: 'StaffCardholders', 'data-checks': 'StaffDataChecks', cases: 'StaffCases', disputes: 'StaffDisputes',
+  const pages: Record<string, string> = { todos: 'StaffTodos', agents: 'StaffAgents', unanswered: 'StaffInbox', inbox: 'StaffInbox', chat: 'StaffChat', leads: 'StaffLeads', cardholders: 'StaffCardholders', 'data-checks': 'StaffDataChecks', documents: 'StaffDocuments', cases: 'StaffCases', disputes: 'StaffDisputes',
     shipments: 'StaffShipments', reviews: 'StaffReviews', visitors: 'StaffVisitors', 'live-now': 'StaffLiveNow', notifications: 'StaffNotifications', alerts: 'StaffAlerts', bug: 'StaffBug', 'bug-reports': 'StaffBugReports',
     academy: 'StaffAcademy', guide: 'StaffGuide', agreement: 'StaffAgreement', activity: 'StaffActivity', search: 'StaffSearch', social: 'StaffSocial', growth: 'StaffGrowth', townhall: 'StaffTownhall', passkeys: 'StaffPasskeys' };
   const name = pages[seg[1]!];
@@ -71,6 +71,7 @@ export function routeFor(url: string | null | undefined): { name: string; params
   const id = seg[2];
   if (id) {
     if (seg[1] === 'leads') return { name: 'StaffLeadsItem', params: { id } };
+    if (seg[1] === 'documents') return { name: 'StaffDocumentsItem', params: { id } };
     if (seg[1] === 'chat') return { name: 'StaffChatItem', params: { id } };
     if (seg[1] === 'cardholders') return { name: 'StaffCardholdersItem', params: q.tab ? { id, tab: q.tab } : { id } };
     if (seg[1] === 'inbox') return { name: 'StaffInboxItem', params: { chat: id } };

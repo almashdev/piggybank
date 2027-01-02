@@ -1,0 +1,9 @@
+/* PDFs to sign (kit sign-docs) in this brand: the tokens of globals.css. The paper of the PDF stays white. */
+.sd { --sd-accent: var(--pink); --sd-on: #14060d; --sd-ink: var(--text); --sd-muted: var(--text-2); --sd-line: var(--line); --sd-strong: #7c7a8d; --sd-card: var(--surface); --sd-soft: var(--ink-3); --sd-input: var(--ink);
+  --sd-radius: 16px; --sd-radius-in: 12px; --sd-focus: var(--focus); --sd-bad: var(--bad); --sd-warn: var(--coin); --sd-link: var(--pink); }
+.sd .sd-btn { border-radius: var(--r-pill); }
+.panel > .sd { margin-top: var(--s-3); } .panel .sd-signer { background: var(--ink-2); }
+@media (max-width: 59.99rem) { .portal .sd { --sd-top: 57px; } }
+.sd .sd-card h2 { margin-top: 0; padding-top: 0; } .desk > .sd { margin-top: var(--s-5, 1.5rem); }
+/* a place can be thinner than a finger on a phone: what is pressed reaches past what is drawn */
+@media (pointer: coarse) { .sd button.sd-place { overflow: visible; } .sd button.sd-place > span { display: block; max-width: 100%; overflow: hidden; } .sd button.sd-place::after { content: ''; position: absolute; inset: -12px -10px; } }

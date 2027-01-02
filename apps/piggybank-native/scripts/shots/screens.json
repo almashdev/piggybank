@@ -105,6 +105,7 @@
 {"name":"StaffLiveNow","path":"staff/live-now"},
 {"name":"StaffNotifications","path":"staff/notifications"},
 {"name":"StaffPasskeys","path":"staff/passkeys"},
+{"name":"StaffDocuments","path":"staff/documents"},
 {"name":"StaffReviews","path":"staff/reviews"},
 {"name":"StaffSearch","path":"staff/search"},
 {"name":"StaffShipments","path":"staff/shipments"},

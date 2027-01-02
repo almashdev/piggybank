@@ -1,4 +1,5 @@
 import { markTogether } from '@almash/kit/email';
+import { signMailWords, type SignMailCode } from '@almash/kit/src/sign-docs/emails.ts';
 import { type BrandFacts } from './brand.ts';
 import { paragraphs, render, type Mail, type Rendered } from './layout.ts';
 import { CARD_TEMPLATES } from './card.ts';
@@ -12,6 +13,16 @@ const lines = (s: string): string[] => s.split('\n').map((l) => l.trim()).filter
 const LICENCE_ROWS = (x: Vars): Array<[string, string]> => [['Invoice', v(x, 'number')], ['Business', v(x, 'business')], ['Period', v(x, 'period')], ['Send exactly', v(x, 'amount')], ['Network', v(x, 'network')], ['Due', v(x, 'due')]];
 const INVESTOR = 'You get this because you have access to the PiggyBank investor portal.';
 const LICENCE_NOTE = { p: 'The receiving address is on your business page. We never send an address by email, so a forged email cannot redirect your payment.' };
+
+/** A PDF to sign (kit sign-docs): the kit's words. An email to this site is read by nobody, so questions go to the contact page. */
+const signMail = (code: SignMailCode, why: string) => (x: Vars): Mail => {
+  const w = signMailWords(code, { name: v(x, 'name', 'there'), number: v(x, 'number', 'your document'), title: v(x, 'title', 'A document'), due_on: v(x, 'due_on', 'the date on its page'), note: v(x, 'note', 'we changed our plans'), url: v(x, 'url', '/contact') });
+  const staff = code === 'staff_document_signed', note = w.note?.replace(/Reply to this email\./, 'Write to us at piggybank.cards/contact.');
+  return { category: staff ? 'staff' : 'transactional', subject: w.subject, preheader: w.preheader, ...(staff ? {} : { why }),
+    blocks: [{ h: w.heading }, ...w.paragraphs.map((p) => ({ p })), { rows: w.rows }, ...(w.button ? [{ button: { label: w.button.label, href: w.button.url } }] : []), ...(note ? [{ p: note }] : []),
+      ...(code === 'document_to_sign' || code === 'document_reminder' ? [{ p: 'We never ask for a card number, a PIN or a recovery phrase in a document.' }] : [])] };
+};
+const SIGNER = 'You get this because PiggyBank sent you a document to sign.';
 
 export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
   lead_welcome: (x) => ({
@@ -151,6 +162,11 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     blocks: [{ h: `Hello ${v(x, 'name', 'there')}, a document is ready for you` }, { p: `${v(x, 'title')}. Read it in full, then type your name to sign. The link is yours alone and works for 14 days.` }, { button: { label: 'Read and sign', href: v(x, 'link') } },
       { p: 'We never ask for a card number, a PIN or a recovery phrase in a document. If you did not expect this email, tell us before you open the link.' }]
   }),
+  document_to_sign: signMail('document_to_sign', SIGNER),
+  document_reminder: signMail('document_reminder', SIGNER),
+  document_signed: signMail('document_signed', 'You get this because you signed a document of PiggyBank.'),
+  document_withdrawn: signMail('document_withdrawn', 'You get this because you signed a document of PiggyBank.'),
+  staff_document_signed: signMail('staff_document_signed', ''),
   staff_invite: (x) => ({
     category: 'staff', subject: 'Your PiggyBank team sign-in', preheader: 'Set up your sign-in and your authenticator app.',
     blocks: [{ h: `Welcome to the team, ${v(x, 'name', 'there')}.` }, { p: 'Your first password comes from the person who invited you, never by email. Sign in, then scan the code with an authenticator app and save your recovery codes.' },

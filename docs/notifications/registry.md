@@ -17,6 +17,11 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 | `interview_invite` | applicant | transactional | An Admin plans or moves an interview | yes |
 | `interview_cancelled` | applicant | transactional | An Admin cancels a planned interview | yes |
 | `sign_request` | signer | transactional | An Admin sends a document to sign | yes |
+| `document_to_sign` | signer | transactional | The team sends a PDF to be filled in and signed: each signer gets a private link | yes |
+| `document_reminder` | signer | transactional | The team reminds a signer of a PDF, once a day at most | yes |
+| `document_signed` | signer | transactional | Everyone has signed a PDF and the signed copy is ready | yes |
+| `document_withdrawn` | signer who had signed | transactional | The team withdraws a PDF that somebody had signed already | yes |
+| `staff_document_signed` | staff | staff | Everyone has signed a PDF and the signed copy is ready | yes |
 | `cardholder_magic_link` | cardholder | transactional | A cardholder asks to sign in | yes |
 | `cardholder_support_reply` | cardholder | transactional | Staff reply to a cardholder's support message | yes |
 | `cardholder_security_notice` | cardholder | transactional | A password is set, changed or removed, or a change of email is asked for or done | yes |

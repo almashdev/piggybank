@@ -27,6 +27,7 @@ import { fundWaiting } from './deposits';
 import { appLink, isAccountLink } from '@/features/card/links';
 import { purgeBotFiles, syncBotProfile } from './bot';
 import { makeSignedCopies } from './esign';
+import { signDocs } from './sign-docs';
 import { statusChannel, statusProbe } from './status-checks';
 import { watchPages } from './page-watch';
 import { allFailed, didWork, type Outcome } from './send-outcome';
@@ -229,6 +230,9 @@ const JOBS: Job[] = [
   { name: 'greetings', every: 1, run: sendGreetings },
   { name: 'email', every: 1, run: sendEmailQueue },
   { name: 'signed_copies', every: 1, run: makeSignedCopies },
+  { name: 'signed_pdfs', every: 1, run: () => signDocs.copies() },
+  { name: 'signed_pdfs_clear', every: 60, run: () => signDocs.clearFiles() },
+  { name: 'signed_pdfs_check', every: 1440, run: () => signDocs.check() },
   { name: 'payments', every: 1, run: watchPayments },
   { name: 'leads_unassigned', every: 1, run: () => call('job_leads_unassigned') },
   { name: 'lead_follow', every: 5, run: () => call('lead_follow') },   // forms left unfinished (0114)

@@ -32,7 +32,8 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 | **Usage** | The last 30 days |
 | **KPIs** and **Reports** | The key counts, and the last 30 days day by day |
 | **Careers** | Roles, applications and interviews |
-| **Documents to sign** | Send a document, get the signed PDF back |
+| **Documents to sign** | Write a document here, send it, get the signed PDF back |
+| **PDFs to sign** | Upload any PDF, place the fields, send it to one or more people |
 | **Saved replies** | Ready answers for the inbox |
 | **Investors** | People, documents and updates of the investor portal |
 | **Prize game** | The prizes of the cookie jar game, and redeeming codes |
@@ -230,6 +231,8 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 1. Open **Documents to sign**. Write a document once and press **Publish**. A field in double braces is asked for each time you send it.
 2. Choose the document, fill in the person and the fields, and press **Send to sign**. The person gets a private link that works for 14 days.
 3. When they have signed, press **Signed PDF**. It holds the text, the signature and a certificate. **Withdraw** stops a link that is still open.
+4. Is the document a PDF already? Use **PDFs to sign** in the team menu. Support and Growth use it for their own desk, and you see every desk. How it works is in the team guide.
+5. In **Settings**, Team, you choose how long a link works and how many of these emails one person may send in a day.
 
 ## Saved replies {#replies}
 1. Open **Saved replies**. Add a topic and a text and press **Add reply**. The team can pick it in the inbox at once.

@@ -9,6 +9,9 @@ const config: NextConfig = {
   poweredByHeader: false,
   // the grid's place data (kit world-places) is read from disk at run time, so the build must carry it to these routes (REQ-071)
   outputFileTracingIncludes: Object.fromEntries(['/spend/[coin]/[network]/[...rest]', '/compare/[slug]/[...rest]', '/alternatives/[card]/[...rest]', '/in', '/in/[place]', '/crypto/[coin]/[[...rest]]', '/crypto', '/crypto-list/[letter]', '/search', '/api/search/index', '/api/search/coins', '/api/m/v1/[...path]', '/sitemap.xml', '/sitemaps/[file]'].map((r) => [r, ['./node_modules/@almash/kit/data/world-places/*', './node_modules/@almash/kit/data/crypto-coins/*']])),
+  // the app gets the pages of a PDF to sign as pictures (src/server/pdf-pages.ts): pdf.js reads its worker, fonts and letter maps from
+  // disk, and its canvas is a library of the system. Kept out of the bundle, both are in the build as they are
+  serverExternalPackages: ['pdfjs-dist', '@napi-rs/canvas'],
   images: { unoptimized: true },
   // the proxy (crawler shield, CSP) buffers a request body up to this size and cuts it off beyond it: a social video is up to the
   // largest cap in settings (64 MB by default) and must arrive whole. The upload route checks the real cap and the signed-in role.

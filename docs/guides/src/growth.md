@@ -15,6 +15,7 @@ You sign in with your own account and a second sign-in step. You land on the **G
 | **Growth desk** | The jobs of the week, links, campaigns, profiles, posts and channels |
 | **Social** | Posts for every channel and the plan of next month |
 | **Visitors** | The live map: who is on the site, and from which countries |
+| **PDFs to sign** | Upload a PDF, such as a partner agreement, and get it signed |
 | **Agents** | The Growth agent: ask it to prepare something |
 | **My notifications** | Push, the daily email and your quiet hours |
 | **Academy** | Your training path |
@@ -72,6 +73,18 @@ You sign in with your own account and a second sign-in step. You land on the **G
 1. Open **Visitors**. The map shows who is on the site now, today and in the last 7 days. A new visitor shows within a few seconds. We keep no address and no name.
 2. Under it, choose the days under **Countries** to count visitors and how many opened the bot.
 3. A country that grows is a reason to look at the pages people from there read.
+
+## PDFs to sign {#documents}
+1. Open **PDFs to sign**. Choose the PDF (up to 15 MB and 60 pages), write its title, and name who signs. Type a name and an email, or find someone who got a document before. Up to 10 people can sign.
+2. Press **Upload and find the places**. The tool finds the form fields, the blank lines and the signature lines. Drag a place to move it, or its corner to size it. Add one with the buttons.
+3. Press a place to change it: what goes there, who fills it in, and if it is needed. **PiggyBank, before it is sent** means you fill it in now. A name, a date and initials fill themselves in.
+4. Press **Send to be signed**. Each person gets an email with a private link. They read the PDF, fill in their places and type or draw their signature.
+5. When all have signed, everyone gets the signed PDF with its certificate. What you wrote under **What we must do once it is signed** goes on your Growth desk as a job of the week.
+6. Nobody signed yet? Send a reminder once a day, or copy the link for that person. **Withdraw it** stops the links.
+
+> Good to know: You see the documents of your desk, and an Admin sees all. Once somebody has signed, the document cannot change: use **Make a new one from it**. The phone app has the same page.
+
+> Important: Never ask for a card number, a PIN, a recovery phrase or an identity document in a PDF.
 
 ## Find, filter and sort a list {#lists}
 1. A list with 8 rows or more has tools above it. Type in **Find in this list** to keep only the rows with those words.
