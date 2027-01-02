@@ -6,6 +6,8 @@ YOUR CARD
 - Set limits per payment, per day and per month.
 - Choose where a card works: online, in store, contactless, cash machines, shops abroad.
 - Make a new virtual card, name it and pick its colour. Ask for a physical card.
+- Lock a virtual card to one shop.
+- A Home Screen widget shows what is in progress and what needs you.
 
 TOP UP IN THREE STEPS
 - Pick the coin and the network, choose the amount, then send.
@@ -24,8 +26,9 @@ SAFE BY DESIGN
 - Block a shop or dispute a payment from the payment itself.
 - Alerts for payments, top-ups and account changes. You choose which ones.
 
-A PERSON ANSWERS
+SUPPORT FROM OUR TEAM
 - Write to support in the app or in our Telegram bot.
+- A simple question may get an automatic answer first. You can ask for a person at any time.
 - Help shows what is open and when you will hear back.
 
 PiggyBank is a card account app. It has no trading and no exchange, and nothing in it is investment advice. Crypto prices move. The network fee of a transfer is charged by the network. Fees and terms are on piggybank.cards.

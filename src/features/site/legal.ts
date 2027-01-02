@@ -25,6 +25,8 @@ const PRIVACY: LegalDoc = { title: 'Privacy notice', description: 'What PiggyBan
       'Points, tier, referrals, orders, invoices, reviews, cases, disputes and the files you add to a dispute.',
       'Your sessions with the browser and the country of each sign-in, the devices that get our alerts and your notification choices.'] },
     { h: 'Voice in the app', p: ['When you press "Speak instead of typing" or "Fill by voice", the recording goes through our server to Cloudflare, whose speech service turns it into words. We do not keep the recording. Never say a card number, a code or a PIN aloud there.'] },
+    { h: 'Automatic answers', p: ['What you write to us in the chat, in a form or by email may be read by AI services run by Cloudflare and Anthropic, to write an answer. Our team can read it too. In our phone app, we ask you before your first chat message is sent. Never write a card number, a code or a PIN there.'] },
+    { h: 'Alerts and errors in the phone app', p: ['If you turn on alerts, we keep the code your phone gives for sending them. We remove it when you turn alerts off or sign out. If something breaks in the app, it sends us the error message, the app version and the kind of phone system, with no name, email address or number in it.'] },
     { h: 'What we never collect', list: ['This website and the bot do not ask for or store identity documents.', 'We never ask for full card numbers, security codes or card PINs. The card issuer holds them and shows them only in its own secure view.'] },
     { h: 'Why we use it', list: ['To run your account: payments, top-ups, points, cards by post and the messages about them.', 'To answer you.', 'To keep accounts and money safe: sign-in alerts, payment checks and screening of incoming top-ups for stolen or sanctioned funds.', 'To check that referral earnings are honest. We compare scrambled fingerprints of devices, wallets and payout cards between the two accounts. A match puts that earning on hold until a person looks at it.', 'To keep the money records we must keep, and to see which pages help.', 'To send news, only if you ticked the box. Every news email has an unsubscribe link.', 'To offer a gift of points only where we may: we look at the country your card was sent to and the countries you signed in from in the last 90 days.'] },
     { h: 'Who sees it', p: ['We do not sell data and we run no advertising trackers. These receive only what their part needs:'], list: [
@@ -34,6 +36,7 @@ const PRIVACY: LegalDoc = { title: 'Privacy notice', description: 'What PiggyBan
       'The message carriers: Telegram for the bot, our email provider for email, and the push service of your phone or browser for alerts.',
       'The speech service, Cloudflare: a recording you make in the app, only to turn it into words. It does not get your name or email.',
       'A business you order from: your order and what you wrote in it.',
+      'The AI services, run by Cloudflare and Anthropic: what you write to us, only to write an answer.',
       'Our own team, each person only as far as their role needs. Opening your account in read-only view is written in a log each time.',
       'An authority, when a valid legal order says we must.'] },
     { h: 'How long we keep it', rows: [

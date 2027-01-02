@@ -16,12 +16,24 @@
       1200,
       1920
     ],
-    "android-tablet-10": [
+    "iphone-duo-outer": [
+      1398,
+      2034
+    ],
+    "iphone-duo-inner": [
+      2853,
+      2007
+    ],
+    "android-tablet": [
       1600,
       2560
     ]
   },
-  "how": "Made from the real screens with the demo account: node scripts/render/run.mjs shots (scripts/render/README.md). Take them again from a signed build before the store review if a screen has changed.",
+  "frame": {
+    "background": "#AD36A7",
+    "text": "#FFFFFF"
+  },
+  "how": "Made from the real screens with the demo account: node scripts/render/run.mjs shots (scripts/render/README.md), framed by the kit's native-store-frame.mjs. The iPhone Duo status strip is drawn by the script. Take them again from a signed build before the store review if a screen has changed.",
   "shots": [
     {
       "screen": "Card",

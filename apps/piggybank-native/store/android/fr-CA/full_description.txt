@@ -6,6 +6,8 @@ VOTRE CARTE
 - Fixez des limites par paiement, par jour et par mois.
 - Choisissez où la carte fonctionne : en ligne, en magasin, sans contact, au guichet, à l'étranger.
 - Créez une carte virtuelle, donnez-lui un nom et une couleur. Demandez une carte physique.
+- Réservez une carte virtuelle à un seul commerce.
+- Un widget sur l'écran d'accueil montre ce qui est en cours et ce qui vous attend.
 
 RECHARGEZ EN TROIS ÉTAPES
 - Choisissez la crypto et le réseau, puis le montant, et envoyez.
@@ -24,8 +26,9 @@ LA SÉCURITÉ D'ABORD
 - Bloquez un commerce ou contestez un paiement depuis le paiement lui-même.
 - Alertes pour les paiements, les recharges et les changements au compte. Vous choisissez lesquelles.
 
-UNE PERSONNE VOUS RÉPOND
+LE SOUTIEN DE NOTRE ÉQUIPE
 - Écrivez au soutien dans l'application ou dans notre bot Telegram.
+- Une question simple peut d'abord recevoir une réponse automatique. Vous pouvez demander une personne en tout temps.
 - La page d'aide montre vos dossiers ouverts et le délai de réponse.
 
 PiggyBank est une application de compte de carte. Elle n'offre ni échange ni placement, et rien ici n'est un conseil financier. Le prix des cryptos varie. Les frais de réseau d'un transfert sont facturés par le réseau. Les frais et les conditions sont sur piggybank.cards.
