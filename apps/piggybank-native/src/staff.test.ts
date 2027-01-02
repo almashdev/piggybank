@@ -68,14 +68,16 @@ test('a growth person sees and opens only the pages of the role', async () => {
   const { default: parity } = await import('../parity.json', { with: { type: 'json' } }) as unknown as { default: { pages?: Record<string, string> } & Record<string, unknown> };
   const pages = (parity.pages ?? parity) as Record<string, string>;
   for (const [, page] of web.matchAll(/\['(\/staff\/[a-z-]+)'/g)) { const s = pages[page!]; assert.ok(!s || s.startsWith('none') || GROWTH_SCREENS.includes(s), `${page} ${s}`); }
-  assert.equal(mayOpen('growth', 'StaffCardholders'), false); assert.equal(mayOpen('support', 'StaffCardholders'), true);
+  assert.equal(mayOpen({ role: 'growth' }, 'StaffCardholders'), false); assert.equal(mayOpen({ role: 'support' }, 'StaffCardholders'), true);
   const at = (u: string) => { const p = placeOf(u); assert.ok(p?.k === 'go'); return growthPlace(p); };
   assert.deepEqual(at('/staff'), { k: 'go', portal: 'team', tab: 'growth' });
   assert.deepEqual(at('/staff/leads'), { k: 'go', portal: 'team', tab: 'growth' });
   assert.deepEqual(at('/staff/visitors'), { k: 'go', portal: 'team', tab: 'visitors' });
   assert.deepEqual(at('/staff/growth'), { k: 'go', portal: 'team', tab: 'growth' });
   assert.deepEqual(at('/staff/growth?view=ai'), { k: 'go', portal: 'team', tab: 'growth', name: 'StaffGrowth', params: { view: 'ai' } });
-  assert.equal(mayOpen('support', 'StaffGrowth'), false); assert.equal(mayOpen('admin', 'StaffGrowth'), true); assert.equal(mayOpen('growth', 'StaffTownhall'), true); assert.equal(mayOpen('growth', 'StaffInbox'), false);
+  assert.equal(mayOpen({ role: 'support' }, 'StaffGrowth'), false); assert.equal(mayOpen({ role: 'admin' }, 'StaffGrowth'), true); assert.equal(mayOpen({ role: 'growth' }, 'StaffTownhall'), true); assert.equal(mayOpen({ role: 'growth' }, 'StaffInbox'), false);
+  const both = { role: 'support', roles: ['support', 'growth'] };
+  for (const s of ['StaffGrowth', 'StaffInbox', 'StaffLeads', 'StaffSocial']) assert.equal(mayOpen(both, s), true, s);
   assert.equal(at('/staff/social?view=inbox').tab, 'social'); assert.equal(at('/staff/guide').tab, 'more');
 });
 test('the live map: one dot a place, counts only, nothing for an unknown place', async () => {

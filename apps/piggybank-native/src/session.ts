@@ -110,4 +110,4 @@ export const door = {
   pushRegister: (token: string, platform: 'ios' | 'android', device: string) => staffHttp.post<Record<string, never>>('/staff/push', { token, platform, device }),
   pushRemove: (token: string | null) => staffHttp.post<Record<string, never>>('/staff/push/remove', { token })
 };
-export interface StaffMe { staff_id: string; email: string; name: string; role: 'super_admin' | 'admin' | 'support' | 'growth'; aal: 'aal1' | 'aal2'; enrolled: boolean; expires_at: string }
+export interface StaffMe { staff_id: string; email: string; name: string; role: 'super_admin' | 'admin' | 'support' | 'growth'; /** every role of the person; what they see is the union */ roles?: string[]; aal: 'aal1' | 'aal2'; enrolled: boolean; expires_at: string }

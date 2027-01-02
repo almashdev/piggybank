@@ -127,19 +127,16 @@ select test.throws('somebody must hear about support', format($$select app._adm_
 select test.throws('one quiet hour alone is refused', format($$select app._adm_staff_alert_set(%L, '{"event": "social", "role": "admin", "quiet_from": "22"}')$$, pg_temp.q('adm')), 'both quiet hours');
 select test.eq('every event has a rule for each role and channel', (select count(*) from pb.staff_alert_event e, unnest(array['super_admin', 'admin', 'support']) r, unnest(array['email', 'push', 'telegram']) c where (e.event <> 'digest' or c = 'email') and not exists (select 1 from pb.staff_alert_rule x where x.event = e.event and x.role = r and x.channel = c)), 0::bigint);
 
--- the daily summary
+-- the morning summary
 delete from pb.reminder where kind = 'staff_digest';
-update pb.setting set value = '0' where key = 'digest_hour_utc';
 insert into pb.todo (title, url, source, created_at) values ('Comms admin thing', '/admin/cards', 'finance', now() - interval '400 days');
 insert into pb.staff_notify (staff_id, email_on) values (pg_temp.q('sup')::uuid, true) on conflict (staff_id) do update set email_on = true;
-create temp table dg as select x from jsonb_array_elements(app.reminders_due()) x where x ->> 'code' = 'staff_daily_digest';
-select test.ok('the summary lists what waits longest, for an Admin', (select x #>> '{vars,items}' like 'Comms admin thing (400 days)%' from dg where x ->> 'to' = (select email::text from pb.staff where id = pg_temp.q('adm')::uuid)));
-select test.ok('support does not see an Admin to-do', (select x #>> '{vars,items}' not like '%Comms admin thing%' from dg where x ->> 'to' = (select email::text from pb.staff where id = pg_temp.q('sup')::uuid)));
+select test.ok('the summary names what waits and how long, for an Admin', exists (select 1 from app._digest_rows(pg_temp.q('adm')::uuid, now()) where title = 'Comms admin thing' and url = '/admin/cards' and since < now() - interval '399 days'));
+select test.ok('support does not see an Admin to-do', not exists (select 1 from app._digest_rows(pg_temp.q('sup')::uuid, now()) where title = 'Comms admin thing'));
 delete from pb.reminder where kind = 'staff_digest';
 update pb.staff_notify set email_on = false where staff_id = pg_temp.q('sup')::uuid;
-select test.eq('a person who switched the summary off gets none', (select count(*) from jsonb_array_elements(app.reminders_due()) x where x ->> 'code' = 'staff_daily_digest' and x ->> 'to' = (select email::text from pb.staff where id = pg_temp.q('sup')::uuid)), 0::bigint);
+select test.eq('a person who switched the summary off gets none', (select count(*) from jsonb_array_elements(app._staff_digests(((now() at time zone 'America/Toronto')::date + time '08:30') at time zone 'America/Toronto')) x where x ->> 'code' = 'staff_digest_morning' and x ->> 'to' = (select email::text from pb.staff where id = pg_temp.q('sup')::uuid)), 0::bigint);
 -- a digest is one update a line
 insert into pb.notify_setting (cardholder_id, frequency) values (pg_temp.q('a')::uuid, 'daily') on conflict (cardholder_id) do update set frequency = 'daily', last_digest_at = null;
 update pb.holder_notice set held = true where cardholder_id = pg_temp.q('a')::uuid;
 select test.ok('the held updates are lines, not one sentence', (select x ->> 'titles' like E'%\n%' and x ->> 'titles' not like '%; %' from jsonb_array_elements(app.notify_digest_due()) x where x ->> 'to' = 'comms-ann@example.test'));
-drop table dg;

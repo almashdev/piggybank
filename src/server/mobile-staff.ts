@@ -49,7 +49,7 @@ async function sess(req: Request, needSecond = true): Promise<Session> {
 }
 /** The person of the team behind a call, after the second step; null for anybody else. */
 export const staffMember = async (req: Request): Promise<string | null> => (await sess(req).catch((e: unknown) => { if (e instanceof ApiRefusal) return null; throw e; }))?.staff_id ?? null;
-const me = (s: Session) => ({ staff_id: s.staff_id, email: s.email, name: s.name, role: s.role, aal: s.aal, enrolled: s.enrolled, expires_at: s.expires_at });
+const me = (s: Session) => ({ staff_id: s.staff_id, email: s.email, name: s.name, role: s.role, roles: s.roles, aal: s.aal, enrolled: s.enrolled, expires_at: s.expires_at });
 
 export const staffRoutes: Ext = async (req, path, body) => {
   if (path[0] !== 'staff') return undefined;

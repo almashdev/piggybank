@@ -23,7 +23,7 @@ create function pg_temp.pin(p_key text) returns void language sql as $$ update p
 select test.eq('every stored setting passes its own rule', (select string_agg(s.key, ' ') from pb.setting s where app._setting_check(s, s.value) is distinct from s.value), null::text);
 select test.eq('every number setting has a range', (select string_agg(key, ' ') from pb.setting where kind = 'number' and (lo is null or hi is null)), null::text);
 select test.throws('a number under the range is refused', $$select pg_temp.d('ann', 'admin_do', 'setting_set', '{"key": "licence_day", "value": 0}')$$, 'from 1 to 28');
-select test.throws('a number above the range is refused', $$select pg_temp.d('ann', 'admin_do', 'setting_set', '{"key": "digest_hour_utc", "value": 24}')$$, 'from 0 to 23');
+select test.throws('a number above the range is refused', $$select pg_temp.d('ann', 'admin_do', 'setting_set', '{"key": "digest_morning_hour", "value": 24}')$$, 'from 4 to 11');
 select test.throws('a whole number setting refuses 1.5', $$select pg_temp.d('ann', 'admin_do', 'setting_set', '{"key": "licence_day", "value": 1.5}')$$, 'whole number');
 select test.throws('a choice setting refuses another word', $$select pg_temp.d('ann', 'admin_do', 'setting_set', '{"key": "issuer_mode", "value": "sandbox"}')$$, 'choose one of off, fake, live');
 select test.throws('a format setting says the form', $$select pg_temp.d('ann', 'admin_do', 'setting_set', '{"key": "support_email", "value": "not an address"}')$$, 'An email address, or empty');

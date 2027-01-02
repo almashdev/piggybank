@@ -10,7 +10,7 @@ const say = {
   credited: 'Credited', onCard: 'It is on your card', small: 'Under the minimum', joins: 'It joins your next top-up', back: 'Going back', backTo: 'It goes back to you', sentBack: 'It was sent back to you',
   seen: 'Your top-up is on its way', done: 'Your top-up is credited', held: 'Your top-up is on hold', answer: 'Your top-up needs your answer', answerStep: 'Open the app to choose', yourAnswer: 'Your answer', smallTitle: 'Your top-up is under the minimum', backTitle: 'Your top-up goes back',
   physical: 'Physical card', yourPhysical: 'Your physical card', ordered: 'Ordered', engraving: 'Being engraved', shipped: 'On its way', newCard: 'New card', yourNewCard: 'Your new card', making: 'Being made',
-  waitOne: 'person waits for an answer', waitMany: 'people wait for an answer', todos: 'To do', leads: 'New leads', approvals: 'Approvals', postOne: 'post needs you', postMany: 'posts need you', noWork: 'Nothing is waiting',
+  waitOne: 'person waits for an answer', waitMany: 'people wait for an answer', todos: 'To do', leads: 'New leads', approvals: 'Approvals', posts: 'Posts', postOne: 'post needs you', postMany: 'posts need you', noWork: 'Nothing is waiting',
   // Edit Widget > Show, and the chip in the corner of a widget that shows something else
   topups: 'Top-ups', cases: 'Cases', concierge: 'Concierge', orders: 'New cards', noTopup: 'No top-up in progress', noCase: 'No case waits for you', noPrice: 'No price waits for you', noCard: 'No card on its way', caseOne: 'case needs you', caseMany: 'cases need you', priceOne: 'price to answer', priceMany: 'prices to answer',
   todoOne: 'thing to do', todoMany: 'things to do', leadOne: 'new lead', leadMany: 'new leads', okOne: 'approval waits', okMany: 'approvals wait', waiting: 'Waiting', chip: '{n} due'
@@ -92,6 +92,7 @@ function staff(f: Extract<GlanceFacts, { kind: 'staff' }>): Shown {
   const rest: Work[] = growth ? [] : [
     ...(admin ? [{ n: f.approvals ?? 0, name: say.approvals, one: say.okOne, many: say.okMany, icon: 'key', tone: 'warn', path: '/admin/cards' } satisfies Work] : []),
     { n: f.leads ?? 0, name: say.leads, one: say.leadOne, many: say.leadMany, icon: 'person', tone: 'brand', path: '/staff/leads' },
+    ...(typeof f.posts === 'number' ? [{ n: f.posts, name: say.posts, one: say.postOne, many: say.postMany, icon: 'calendar', tone: 'warn', path: '/staff/social' } satisfies Work] : []),
     { n: f.todos ?? 0, name: say.todos, one: say.todoOne, many: say.todoMany, icon: 'done', tone: 'brand', path: '/staff/todos' }
   ];
   // the thing chosen is first and large, the other open work stands under it

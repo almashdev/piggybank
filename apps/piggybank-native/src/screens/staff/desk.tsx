@@ -6,7 +6,7 @@ import { label, leadName, usd } from '../../staff';
 import { deskScreen, nextUp, type Channel, type Thread } from '../../desk';
 import { Button, P } from '../../ui/ui';
 import { Fold, Status, Tap, useGo } from './kit';
-import type { Lead } from './StaffLeads';
+import { leadTurn, type Lead } from './StaffLeads';
 
 // What every conversation of the one inbox has beside its messages, whatever the channel: who the person is (the website's right
 // pane) and "Send and next", which opens the next one that waits in the list the person came from.
@@ -29,8 +29,8 @@ export function useDesk(channel: Channel, ref: string, from?: From) {
 
 /** Who this is, across the lead and the cardholder account. */
 export function PersonFold({ p, onDone }: { p: Person | null; onDone: () => void }) {
-  const go = useGo();
-  const h = p?.holder, l = p?.lead, b = p?.business;
+  const go = useGo(), { staff } = useAuth();
+  const h = p?.holder, l = p?.lead, b = p?.business, turn = l ? leadTurn(l, staff?.staff_id ?? '', staff?.role === 'admin' || staff?.role === 'super_admin') : null;
   return (
     <Fold title="Who this is">{(close) => <>
       {!h && !l && !b ? <P quiet>Nothing is known about this person yet. They become a lead when they leave an email or start the bot.</P> : null}
@@ -49,7 +49,8 @@ export function PersonFold({ p, onDone }: { p: Person | null; onDone: () => void
         <Status s={l.level} />
         {l.why ? <P quiet>{l.why}</P> : null}
         <P quiet>{`${label(l.status)} · ${l.owner ? `owner ${l.owner}` : 'no owner yet'}`}</P>
-        {!l.owner_id ? <Tap title="Claim this lead" name="lead_claim" set={{ id: l.id }} done="Yours." kind="primary" onDone={onDone} /> : null}
+        {turn?.line ? <P quiet>{turn.line}</P> : null}
+        {!l.owner_id && !turn?.locked ? <Tap title="Claim this lead" name="lead_claim" set={{ id: l.id }} done="Yours." kind="primary" onDone={onDone} /> : null}
         <Button title="Open the lead" kind="quiet" onPress={() => { close(); go(`/staff/leads/${l.id}`); }} />
       </> : null}
     </>}</Fold>

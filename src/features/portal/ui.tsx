@@ -25,7 +25,7 @@ import { WhatsNew } from '@/features/whats-new/WhatsNew';
 import { PortalSound } from './PortalSound';
 import { FileTray } from '@/features/uploads/Trays';
 import { SignOutForm } from '@/features/uploads/SignOutForm';
-import { GROWTH_HOME } from '@/features/growth/role';
+import { GROWTH_HOME, roleWords } from '@/features/growth/role';
 
 /** One shell for the staff portal and the Admin portal: the same pages for every role, Admin adds its own entries (menu.ts). */
 export async function PortalShell({ s, children }: { s: Session; children: ReactNode }) {
@@ -34,7 +34,7 @@ export async function PortalShell({ s, children }: { s: Session; children: React
     <div className="portal"><ToastHost /><FileTray as="staff" user={s.staff_id} />{voiceOn() && <Speak who={s.staff_id} />}
       <aside className="side">
         <div className="side__top"><Link className="logo" href={s.role === 'growth' ? GROWTH_HOME : '/staff'}><b>Piggy</b>Bank<i /></Link><DeskKeys /></div>
-        <PortalMenu groups={menuFor(s.role)} counts={counts} who={`${s.name} · ${s.role.replace('_', ' ')}`}>
+        <PortalMenu groups={menuFor(s)} counts={counts} who={`${s.name} · ${roleWords(s)}`}>
           {s.role !== 'growth' && <StaffGuide role={s.role} admin={isAdmin(s)} />}<WhatsNew /><StaffBugReport /><PortalSound />
           <SignOutForm as="staff" action={signOutAction} small />
         </PortalMenu>

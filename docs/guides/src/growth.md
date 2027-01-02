@@ -17,7 +17,7 @@ You sign in with your own account and a second sign-in step. You land on the **G
 | **Visitors** | The live map: who is on the site, and from which countries |
 | **PDFs to sign** | Upload a PDF, such as a partner agreement, and get it signed |
 | **Agents** | The Growth agent: ask it to prepare something |
-| **My notifications** | Push, the daily email and your quiet hours |
+| **My notifications** | Push, your morning, evening and weekly summary, and your quiet hours |
 | **Academy** | Your training path |
 | **Bug reports** | What you reported, and its state |
 

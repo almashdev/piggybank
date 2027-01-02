@@ -42,6 +42,8 @@ const COOKIE_SECRET = randomBytes(32).toString('base64');
 let failed = 0, passed = 0, pdfs = {};
 const ok = (name, cond, detail = '') => { if (cond) passed++; else { failed++; console.log(`FAIL ${name} ${detail}`); } };
 const sql = (q) => execFileSync('psql', ['-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', DB_ADMIN, '-c', q], { encoding: 'utf8' }).trim();
+// The run looks at every page as each role with one account. The database refuses to leave the team without a super admin, so the trigger is off for this one statement.
+const ownerIs = (role) => sql(`set session_replication_role = replica; update pb.staff set role = '${role}', extra_roles = '{}' where email = 'owner@example.test'`);
 
 // ---------------------------------------------------------------- database
 execFileSync('bash', ['scripts/test-db.sh'], { cwd: ROOT, env: { ...process.env, PB_PGURL: ADMIN, PB_DB: DB, PB_SKIP_TESTS: '1' }, stdio: 'ignore' });
@@ -1198,11 +1200,11 @@ try {
     const browser = await openBrowser(), cookies = [...jar].filter(([k]) => k !== 'pb_acct_dev');
     const desk = [`/staff/cardholders/${amyId}`, ...['money', 'cards', 'cases', 'notes', 'actions'].map((t) => `/staff/cardholders/${amyId}?tab=${t}`), `/staff/leads/${lead}`, TG, `/staff/inbox?show=all&open=chat:${chatId}`, `/staff/inbox?show=all&open=support:${amyId}`];
     for (const [role, paths] of [['super_admin', [...STAFF_PAGES, ...ADMIN_PAGES, ...desk]], ['admin', ['/admin', '/admin/cards', '/staff', '/admin/settings']], ['support', [...STAFF_PAGES, ...desk]], ['growth', GROWTH_PAGES]]) {
-      sql(`update pb.staff set role = '${role}' where email = 'owner@example.test'`);
+      ownerIs(role);
       const f = await crawl({ browser, base: BASE, cookies, paths });
       ok(`every page for ${role} opens without a page error or a layout fault`, f.length === 0, `${f.length} faults\n    ${f.slice(0, 40).join('\n    ')}`);
     }
-    sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
+    ownerIs('super_admin');
     const small = await crawl({ browser, base: BASE, cookies, widths: [320], paths: ['/staff', '/staff/leads', '/staff/cardholders', '/staff/shipments', '/staff/cases', '/admin', '/admin/cards', '/admin/settings', '/admin/social', '/admin/accounting', '/admin/emails', ...desk] });
     const mid = await crawl({ browser, base: BASE, cookies, widths: [768, 1024], paths: ['/admin/cards', '/admin/profit', '/admin/transparency', '/admin/accounting', '/staff/growth?view=week'] });
     ok('large figures fit at tablet widths too', mid.length === 0, `${mid.length} faults\n    ${mid.slice(0, 20).join('\n    ')}`);
@@ -1267,29 +1269,29 @@ try {
     const no = []; for (const [path, body] of tries) no.push([path, await onApp(path, va, body)]);
     ok('every change in that view is refused', no.every(([, r]) => r.status === 403 && /read-only view/.test(r.error ?? '')) && wrote() === was, JSON.stringify(no).slice(0, 500));
     ok('a cardholder cannot open a view', (await onApp('staff/view-as', jar.get('pb_acct_dev') || 'x', { id: amyId })).status === 401);
-    sql(`update pb.staff set role = 'support' where email = 'owner@example.test'`);
+    ownerIs('support');
     const sup = await onApp('staff/view-as', mine, { id: amyId });
-    sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
+    ownerIs('super_admin');
     ok('Support cannot open a view', !sup.ok && !sup.data?.token, JSON.stringify(sup).slice(0, 200));
   }
-  // reminders: a request that waited goes to the business admin once; the daily summary goes to the team
-  sql(`update pb.setting set value = '0' where key = 'digest_hour_utc'; insert into pb.todo (title) values ('Smoke to-do');
+  // reminders: a request that waited goes to the business admin once; the morning summary goes to the team
+  sql(`update pb.setting set value = extract(hour from now() at time zone 'America/Toronto')::int::text::jsonb where key = 'digest_morning_hour'; insert into pb.todo (title) values ('Smoke to-do');
        insert into pb.concierge_request (cardholder_id, offer_id, business_id, note, created_at) select c.id, o.id, o.business_id, 'waiting long', now() - interval '6 hours' from pb.cardholder c, pb.offer o where c.email = 'ben2@example.test' and o.title = 'Smoke offer'`);
   const tick = await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
-  ok('reminders go out once, in the brand theme', sql(`select (select count(*) from pb.notification_outbox where code = 'business_request_waiting' and to_address = 'biz@example.test' and html like '%/email/logo.png%alt="PiggyBank"%') || ':' || (select count(*) from pb.notification_outbox where code = 'staff_daily_digest' and to_address = 'owner@example.test')`) === '1:1');
+  ok('reminders go out once, in the brand theme', sql(`select (select count(*) from pb.notification_outbox where code = 'business_request_waiting' and to_address = 'biz@example.test' and html like '%/email/logo.png%alt="PiggyBank"%') || ':' || (select count(*) from pb.notification_outbox where code = 'staff_digest_morning' and to_address = 'owner@example.test')`) === '1:1');
   ok('the tick runs its jobs', tick.status === 200 && JSON.parse(tick.body).jobs.length >= 3, tick.body.slice(0, 200));
 
   // roles and suspension, decided by the database on every request
   ok('the owner session is live', (await get('/admin')).status === 200);
-  sql(`update pb.staff set role = 'support' where email = 'owner@example.test'`);
+  ownerIs('support');
   ok('a support role is kept out of Admin', (await get('/admin/settings')).status === 307);
   ok('a support role still has the staff portal', (await get('/staff/leads')).status === 200);
   { const a = await get('/staff/agents'); ok('a support role opens Agents and sees only its own agent, without a switch', a.status === 200 && a.body.includes('data-testid="agent-support"') && !a.body.includes('data-testid="agent-admin"') && !a.body.includes('value="switch"')); }
   ok('and is kept out of the Admin one', (await get('/admin/agents')).status === 307);
   { const w = await widgetsFit(); ok("What's new and Report a bug fit a 360 px phone for a support role (kit portal-widgets-width)", w.code === 0, w.o.slice(0, 2500)); }
   // REQ-081: the growth role. Its menu shows only pages that open, everything else sends it to its desk, and the desk works
-  sql(`update pb.staff set role = 'growth' where email = 'owner@example.test'`);
+  ownerIs('growth');
   const G = '/staff/growth';
   page = await get(G);
   const menu = [...new Set([...(/<aside[\s\S]*?<\/aside>/.exec(page.body)?.[0] ?? '').matchAll(/href="(\/(?:staff|admin)[^"#]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&')))];
@@ -1319,7 +1321,7 @@ try {
     ok('the app sends the test email to the person who asked', test.ok === true && test.data.say.includes('owner@example.test'), JSON.stringify(test).slice(0, 160));
     ok('the app keeps the bot page from the growth role', (await app('admin/telegram/setup', {})).ok === false);
   }
-  sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
+  ownerIs('super_admin');
   // channel links: the click, the cookie and the landing; an unknown one just lands on the home page
   let ch = await fetch(`${BASE}/r/ref_x`, { redirect: 'manual', headers: { 'user-agent': UA } });
   ok('a channel link counts the click and remembers the channel', ch.status === 302 && /pb_ch=ref_x/.test(ch.headers.get('set-cookie') ?? '') && sql(`select clicks from pb.growth_click where channel = 'ref_x'`) === '1', `${ch.status} ${ch.headers.get('set-cookie')}`);

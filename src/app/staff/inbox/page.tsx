@@ -35,7 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
           <Thread key={`${at.channel}:${at.ref}`} channel={at.channel} id={at.ref} path="/staff/inbox" admin={admin} replies={replies} person={person} next={nxt ? inboxHref({ show, channel, open: `${nxt.channel}:${nxt.ref}` }) : undefined} /></>
           : <p className="empty desk__none">Choose a conversation from the list.</p>}
       </section>
-      {at && <aside className="desk__person" aria-label="Person"><PersonPane p={person} /></aside>}
+      {at && <aside className="desk__person" aria-label="Person"><PersonPane p={person} me={me?.staff_id ?? ''} admin={admin} /></aside>}
     </div>
   </div>);
 }

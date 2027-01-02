@@ -77,7 +77,8 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 
 ## Work a lead {#leads}
 1. Open **Leads**. **Hot** shows the people most likely to act now, with the reason, for example that they opened the bot page twice today. Interest cools down by itself when nothing happens.
-2. Open the lead and press **Claim this lead**. If you cannot work it, press **Release**.
+2. A new lead is on offer to one person first. When it is your turn you get an alert that opens the lead, and the list says until when it is on offer to you. Press **Claim this lead**. After that time all of Support can claim it, and then everybody and the Admins. One person gets it.
+   A claimed lead is yours to answer: answer it, write a note or set the day of your follow-up before the time it shows. If nothing happens it goes back to the team, and its history says why. If you cannot work it, press **Release**. While a colleague has a lead, only that colleague and an Admin answer it, until the person has waited for an hour.
 3. Write what happened and press **Add note**. Set the status and press **Set status**.
 4. Several at once: tick the rows, then choose the action in the bar that appears. In the app, press the three dots and **Select several**.
 5. Filters and sorting are kept in the address. Press **Save this view** to keep a filter you use often.
@@ -86,7 +87,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 8. **Gone quiet** lists the leads we wrote to last and heard nothing from for some days, and forms left unsent a day ago. Open one and press **Follow up** or **Send the finish link**, or tick several and press it in the bar. Each lead gets that short message once, ever. Who asked us to stop is never on the list.
 9. Two leads of one person? The lead shows them under The same person. Press **Join into this lead**: the notes, messages and visits move here. Two different email addresses always stay apart. The status that got furthest stays, and a note keeps what the other lead said.
 10. The pane beside a chat can say that an address is not confirmed: it was typed in a form and nobody proved it. Say nothing about an account until the person signs in or writes in Telegram.
-11. A new lead without an owner is brought up again after half an hour, then twice more with longer waits, only by day. Press **Claim this lead** and it stops.
+11. A new lead that nobody claimed is brought up again after half an hour, then twice more with longer waits, only by day. Press **Claim this lead** and it stops.
 12. Everything one person does stands on one card under **Alerts**: a visit, a chat and a form are one card, not three.
 13. A business can book a call about the licence on our licensing page. You get an alert, the lead shows the call, and it stands on **Today** the day before and on the day. **Calls** in Leads lists the calls ahead. Press **Join the call** at its time. Under **Move or cancel it** you choose another time in Toronto time, and the business is told by email.
 
@@ -159,8 +160,10 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 3. Five wrong passwords from one place lock sign-in from that place for 15 minutes. If someone keeps trying a wrong password on your account, you get an alert: tell an Admin if it was not you.
 
 ## Your own alerts {#notifications}
-1. Open **My notifications**. Turn **Push alerts** and the **Daily summary email** on or off, and pick **Quiet from** and **Quiet until** so push stays silent overnight. Press **Save**.
-2. Sign-in codes and security notices always arrive.
+1. Open **My notifications**. Turn **Push alerts** and **Emails about alerts and summaries** on or off, and pick **Quiet from** and **Quiet until** so push stays silent overnight. Press **Save**.
+2. Three summaries tell you what waits for you: **Morning summary**, **Evening summary** and, on Sunday evening, **Weekly summary**. Each line opens its item. They hold only what your role sees, and nothing is sent when there is nothing to say. Switch each one on or off on the same page.
+3. Do you have two roles? You have both menus, both kinds of alerts, and one summary with the work of both.
+4. Sign-in codes and security notices always arrive.
 
 ## Guide me, step by step {#guide-me}
 1. Press **Guide me** in the menu and choose a job, such as answering the next person. The page shows you each step in its place.

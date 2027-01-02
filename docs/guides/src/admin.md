@@ -104,7 +104,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 ## Settings {#settings}
 1. Open **Settings**. Pick a group, or type a word under Search settings, for example fee.
 2. Change what you need. Each changed field is marked. Limits stand under the field.
-3. How soon people hear from us is here too: under reminders, the hours until we remind someone of a card, top-up or question left unfinished (0 is off). Under leads, the minutes until a lead without an owner is brought up again and the days until a lead has gone quiet. Under usage, the most emails a day to addresses nobody has proven yet.
+3. How soon people hear from us is here too: under reminders, the hours until we remind someone of a card, top-up or question left unfinished (0 is off). Under leads, the minutes a new lead is on offer to one person, the minutes until everyone and the Admins hear of it, the minutes until a claimed lead that nobody answers goes back to the team, and the days until a lead has gone quiet. Under reminders too, the hours the morning and the evening summary of the team go out. Under usage, the most emails a day to addresses nobody has proven yet.
 4. Press **Save all** once. **Undo** puts the fields back. A setting about money waits for a second Admin, who sees the old and the new value under **Approvals**.
 5. Under **Lead interest points**, set how much each action on the site counts toward a lead, and press **Save**.
 
@@ -141,9 +141,10 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 
 ## The team {#team}
 For a super admin: open **Team**.
-1. Fill Invite and press **Invite**. The role growth sees the growth desk, social and visitors, and nothing about cardholders.
-2. **Suspend** ends a person's access at once; **Reactivate** gives it back.
-3. A person who lost their second sign-in step: press **Reset second step**.
+1. Fill Invite and press **Invite**. The role growth sees the growth desk, social and visitors, and nothing about cardholders. **Support and Growth** gives one person both: both menus, both kinds of alerts, one summary.
+2. To change what a person may do, press **Change role**, choose the role and confirm. The person is signed out everywhere and signs in again with the new role. You cannot change your own role, and the last super admin cannot be removed.
+3. **Suspend** ends a person's access at once; **Reactivate** gives it back.
+4. A person who lost their second sign-in step: press **Reset second step**.
 
 ## Health and owner steps {#health}
 1. Open **Health and owner steps**. Owner steps still open are listed; press **Mark done** when one is done, **Undo** if not.

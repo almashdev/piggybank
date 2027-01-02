@@ -7,7 +7,7 @@ import { label, usd } from '@/features/card/format';
 import { CaseCard, type Case } from './CaseCard';
 import { Composer, type SavedReply } from './Composer';
 import { asideWords, maybeCustomer, pageName, type Channel } from './inbox';
-import type { Lead } from './lists';
+import { leadTurn, type Lead } from './lists';
 import { Badge, Do, when } from './ui';
 
 interface Tg { chat: { chat_id: string; username: string | null; first_name: string | null; status: string; lead_id: string | null }; messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; auto: boolean; send_status: string | null; error: string | null; by: string | null; files?: Array<{ id: string; name: string; type: string }> | null }> }
@@ -83,9 +83,9 @@ export async function Thread({ channel, id, path, admin, replies, next, person }
 }
 
 /** The right pane: who this is, across the lead and the cardholder account. */
-export function PersonPane({ p }: { p: Person | null }) {
+export function PersonPane({ p, me, admin }: { p: Person | null; me: string; admin: boolean }) {
   if (!p?.lead && !p?.holder && !p?.business) return <p className="hint">Nothing is known about this person yet. They become a lead when they leave an email or start the bot.</p>;
-  const l = p.lead, h = p.holder;
+  const l = p.lead, h = p.holder, turn = l ? leadTurn(l, me, admin) : null;
   return (<>
     {p.by_address && (h || p.business) && <p className="hint">Found by the email address only. That is no proof that the owner of the account wrote this.</p>}
     {(h?.person_only || l?.person_only) && <p className="tags"><Badge status="only a person writes" /></p>}
@@ -95,6 +95,6 @@ export function PersonPane({ p }: { p: Person | null }) {
     {p.business && <section><h3>Business</h3><p>{p.business.name}</p></section>}
     {l && <section><h3>Lead</h3><p><Link href={`/staff/leads/${l.id}`}>{l.name || l.email || (l.telegram_username ? `@${l.telegram_username}` : 'Telegram lead')}</Link></p><p className="tags"><Badge status={l.status} /><Badge status={l.level} /></p>{l.why && <p className="hint">{l.why}</p>}
       {p.unconfirmed && <p className="hint">Address not confirmed. It was typed in a form. Say nothing about an account until the person signs in.</p>}
-      <p className="hint">{l.owner ? `Owner: ${l.owner}` : 'No owner yet.'}</p>{!l.owner_id && <Do name="lead_claim" path="/staff/inbox" set={{ id: l.id }} submit="Claim this lead" done="Yours." />}</section>}
+      <p className="hint">{l.owner ? `Owner: ${l.owner}. They answer this person; an Admin may step in.` : 'No owner yet.'}{turn?.line ? ` ${turn.line}` : ''}</p>{!l.owner_id && !turn?.locked && <Do name="lead_claim" path="/staff/inbox" set={{ id: l.id }} submit="Claim this lead" done="Yours." />}</section>}
   </>);
 }

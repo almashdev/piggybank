@@ -13108,7 +13108,10 @@
    "push_on": true,
    "email_on": true,
    "quiet_to": null,
-   "quiet_from": null
+   "quiet_from": null,
+   "digest_weekly": true,
+   "digest_evening": true,
+   "digest_morning": true
   }
  },
  "POST /staff/passkeys {}": {
@@ -16561,10 +16564,24 @@
    },
    {
     "mine": null,
-    "label": "The daily team summary",
+    "label": "The morning summary",
     "locked": false,
     "default": "now",
-    "template": "staff_daily_digest"
+    "template": "staff_digest_morning"
+   },
+   {
+    "mine": null,
+    "label": "The evening summary",
+    "locked": false,
+    "default": "now",
+    "template": "staff_digest_evening"
+   },
+   {
+    "mine": null,
+    "label": "The weekly summary",
+    "locked": false,
+    "default": "now",
+    "template": "staff_digest_weekly"
    },
    {
     "mine": null,
@@ -20156,16 +20173,42 @@
      ]
     },
     {
-     "code": "staff_daily_digest",
+     "code": "staff_digest_morning",
      "to": "staff",
      "category": "staff",
-     "when": "Once a day when something is open",
+     "when": "At 8:00 Toronto time, when something waits for the person: the open items of their own roles, each line opens it",
      "vars": [
-      "todos",
-      "leads",
-      "support",
-      "requests",
-      "items"
+      "name",
+      "count",
+      "rows",
+      "facts",
+      "home"
+     ]
+    },
+    {
+     "code": "staff_digest_evening",
+     "to": "staff",
+     "category": "staff",
+     "when": "At 18:00 Toronto time (not on Sunday), when something is still open or was done that day",
+     "vars": [
+      "name",
+      "count",
+      "rows",
+      "facts",
+      "home"
+     ]
+    },
+    {
+     "code": "staff_digest_weekly",
+     "to": "staff",
+     "category": "staff",
+     "when": "On Sunday at 18:00 Toronto time, in place of the evening one: the numbers of the week and what is open",
+     "vars": [
+      "name",
+      "count",
+      "rows",
+      "facts",
+      "home"
      ]
     },
     {
@@ -20564,7 +20607,7 @@
     },
     {
      "id": "5120599e-e5df-482f-bef4-d72dfc03831f",
-     "code": "staff_daily_digest",
+     "code": "staff_digest_morning",
      "status": "sent",
      "sent_at": "2026-12-26T20:38:31.727947+00:00",
      "attempts": 1,
