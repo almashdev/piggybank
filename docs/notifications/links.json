@@ -3,5 +3,35 @@
     "/start": "the first word of a Telegram chat, not a page",
     "/top-up/*": "the page path a search page is stored under, not a link"
   },
-  "datesAfter": "0136"
+  "datesAfter": "0136",
+  "pages": {
+    "/admin/health app.job_record": "it is about the site: the page shows each job",
+    "/admin/settings app.email_queue": "the limit is set on this page",
+    "/account/updates app._cardholder_reply": "the reply is the newest line of this page",
+    "/admin/usage app._usage_allow": "the ceilings are on this page",
+    "/admin/usage app.job_usage": "the counts of the day are on this page",
+    "/admin/concierge app.job_licence_invoices": "the receiving address is set on this page",
+    "/admin/concierge app.pay_match": "the payment matches nothing, so it may have no row: it is matched on this page",
+    "/admin/cards app.issuer_events_process": "the event fits no card, so there is none to open",
+    "/admin/cards app.issuer_cmd_done": "what the issuer refused is listed on this page",
+    "/admin/status app._incident": "the open incident is listed on this page",
+    "/admin/cards app.card_reconcile": "it is about all balances, no single card",
+    "/account/updates app._broadcast_tick": "the message is the newest line of this page",
+    "/admin/social app._social_generate": "the whole calendar is approved on this page",
+    "/admin/social app.social_done": "the failed post and its channel are listed on this page",
+    "/admin/social app._adm_social_pause": "it is about all posts: the switch is on this page",
+    "/admin/social app.social_inbox_put": "it is about all messages that wait on this page",
+    "/admin/self-healing app.site_error_log": "it is about the site as a whole: the page shows what was fixed and what is open",
+    "/admin/self-healing app._heal_alert_admins": "it is about the site as a whole: the page shows what was fixed and what is open",
+    "/admin/self-healing app._heal_escalate": "it is about the site as a whole: the page shows what was fixed and what is open",
+    "/admin/self-healing app._heal_breaker": "it is about the site as a whole: the page shows what was fixed and what is open",
+    "/admin/seo app.gsc_sync_finish": "the connection itself is made on this page",
+    "/admin/settings app.ch_login_start": "the limit is set on this page",
+    "/admin/audit app.ch_recovery_sign_in": "the tries are listed on this page, no single person",
+    "/admin/cards app._lb_prize_tick": "it is about all prizes of the month",
+    "/admin/seo app.job_seo_missing": "the missing facts are listed and entered on this page",
+    "/staff/inbox app.waiting_sweep": "it is about everyone who waits, longest first",
+    "/staff/leads app._lead_alerts": "it is about all leads without an owner, oldest first",
+    "/admin/agents app._agent_follow_watch": "it is about all leads that wait, no single one"
+  }
 }
