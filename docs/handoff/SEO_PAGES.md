@@ -59,3 +59,5 @@ Every page: one `<h1>`, canonical on its own origin, Organization, WebSite and B
 | Review and rating markup | needs real reviews |
 | French | owner decision; the issuer agreement covers the English listing |
 | Search volumes and growth work by query | needs Search Console connected (owner) |
+
+State, Jan 2 2027: the pages above are in pull request 142. They are live only after the next release.
