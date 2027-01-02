@@ -15,6 +15,12 @@ export type Aside = keyof typeof ASIDE;
 export const asideWords = (why: string | null | undefined): string => (why && Object.hasOwn(ASIDE, why) ? ASIDE[why as Aside] : 'Set aside');
 /** A code, a bank notice or a virus has nobody to answer: the database refuses it too. */
 export const maybeCustomer = (why: string | null | undefined): boolean => !['code', 'bank', 'virus'].includes(why ?? '');
+/** Where a lead comes from, in plain words: the form when it was one, else the source. A test collects every code from the code and the migrations. */
+export const LEAD_FORMS: Record<string, string> = { home: 'Email form', contact: 'Contact form', licensing: 'Business form', licensing_call: 'Call booking', chat: 'Website chat', game: 'Prize game', bot: 'Telegram bot', inbox: 'Email', unfinished: 'Form not sent' };
+export const LEAD_SOURCES: Record<string, string> = { form: 'Website form', telegram: 'Telegram', email: 'Email', game: 'Prize game', staff: 'Added by the team', unfinished_form: 'Form not sent' };
+export const cameFrom = (l: { source: string; form?: string | null }): string => LEAD_FORMS[l.form ?? ''] ?? LEAD_SOURCES[l.source] ?? 'Website form';
+/** A conversation's channels in words. Social says its platform. */
+export const channelWords = (r: { channel: Channel; also?: Channel[]; place?: string | null }): string => [r.channel, ...(r.also ?? [])].map((c) => (c === 'social' && r.place) || CHANNELS[c]).join(', ');
 /** A page's address in words where the address says nothing. */
 export const pageName = (path: string | null | undefined, none = ''): string => (path === '/' ? 'Home page' : path || none);
 export function inboxHref(p: { show?: string; channel?: string; q?: string; open?: string }): string {

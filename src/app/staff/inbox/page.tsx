@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import type { SavedReply } from '@/features/portal/Composer';
-import { asideWords, CHANNELS, inboxHref, parseOpen, type Channel } from '@/features/portal/inbox';
+import { asideWords, channelWords, CHANNELS, inboxHref, parseOpen, type Channel } from '@/features/portal/inbox';
 import { PersonPane, Thread, type Person } from '@/features/portal/Thread';
 import { future } from '@/features/card/format';
 import { Badge, Head, waited, when } from '@/features/portal/ui';
 import { getSession, isAdmin, read } from '@/lib/server/session';
 import { settle } from '@/lib/settle';
 
-interface Row { channel: Channel; ref: string; who: string; line: string | null; last_at: string; since: string | null; due: string | null; status: string; owner: string | null; mine: boolean; why?: string | null; also: Channel[]; refs: string[] }
+interface Row { channel: Channel; ref: string; who: string; line: string | null; last_at: string; since: string | null; due: string | null; status: string; owner: string | null; mine: boolean; why?: string | null; place?: string | null; also: Channel[]; refs: string[] }
 const SHOW: Array<[string, string]> = [['waiting', 'Waiting'], ['mine', 'Mine'], ['all', 'All'], ['aside', 'Set aside']];
 export const metadata = { title: 'Inbox' };
 export default async function Page({ searchParams }: { searchParams: Promise<{ show?: string; channel?: string; q?: string; open?: string }> }) {
@@ -30,7 +30,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         {!rows.length && <p className="empty">{q ? 'Nobody matches. Try fewer letters.' : show === 'waiting' ? 'Nobody is waiting. Every message is answered.' : show === 'mine' ? 'You have no conversations yet. A chat becomes yours when you answer it.' : show === 'aside' ? 'Nothing was set aside. Emails that no person wrote wait here, each with the reason.' : 'No conversations yet.'}</p>}
         <ul>{rows.map((r, i) => <li key={r.channel + r.ref} data-row><Link href={inboxHref({ show, channel, q, open: `${r.channel}:${r.ref}` })} aria-current={i === here ? 'true' : undefined}>
           <span className="desk__who" data-layout-ok>{r.who}</span><span className="desk__time">{r.due && !future(r.due) ? <Badge status="late" /> : r.since ? waited(r.since) : when(r.last_at)}</span>
-          <span className="desk__line" data-layout-ok>{r.line ?? 'No text'}</span><span className="desk__meta">{[r.channel, ...r.also].map((c) => CHANNELS[c]).join(', ')}{r.status === 'aside' ? ` · ${show === 'aside' ? '' : 'set aside: '}${asideWords(r.why)}` : r.since ? '' : ' · answered'}{r.owner ? ` · ${r.owner}` : ''}</span></Link></li>)}</ul>
+          <span className="desk__line" data-layout-ok>{r.line ?? 'No text'}</span><span className="desk__meta">{channelWords(r)}{r.status === 'aside' ? ` · ${show === 'aside' ? '' : 'set aside: '}${asideWords(r.why)}` : r.since ? '' : ' · answered'}{r.owner ? ` · ${r.owner}` : ''}</span></Link></li>)}</ul>
       </section>
       <section className="desk__thread" aria-label="Conversation">
         {at ? <><Link className="btn btn--sm desk__back" href={inboxHref({ show, channel, q })}>Back to the list</Link>

@@ -185,6 +185,9 @@ end $$;
 create function app._call_tz(p_tz text) returns text
 language sql stable set search_path = pg_catalog, public, pg_temp as $$ select coalesce((select name from pg_timezone_names where name = left(p_tz, 64)), 'America/Toronto') $$;
 
+-- the history and Activity name the form in plain words
+select pg_temp.patch_fn('app.lead_form_name(text)'::regprocedure, $o$when 'licensing' then 'business form'$o$, $n$when 'licensing' then 'business form' when 'licensing_call' then 'call booking form' when 'chat' then 'website chat' when 'game' then 'prize game'$n$);
+select pg_temp.patch_fn('app.lead_capture(jsonb)'::regprocedure, $o$coalesce(p ->> 'form', 'site') || ' form'$o$, $n$app.lead_form_name(p ->> 'form')$n$);
 -- Book: the person is a lead like from every other form, with one call ahead at a time
 create function app._call_book(p jsonb) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
@@ -197,7 +200,7 @@ begin
   if v_at is null then raise exception 'Choose a day and a time.' using errcode = '22023'; end if;
   perform pg_advisory_xact_lock(hashtextextended('app.licence_call', 0));
   if not exists (select 1 from app._call_free() x where x = v_at) then raise exception 'That time was just taken. Choose another one.' using errcode = '22023'; end if;
-  -- an address that has a call gets the email of that call again. The form says the same either way: nobody learns here who has a call
+  -- an address that has a call gets the email of that call again. The form says the same either way
   select c.* into k from pb.licence_call c join pb.lead l on l.id = c.lead_id where l.email = v_email and c.status = 'planned' and c.ends_at > now() order by c.starts_at limit 1;
   if k.id is not null then return app._call_json(k) || '{"again": true}'; end if;
   v_lead := app.lead_capture(p || jsonb_build_object('source', 'form', 'form', 'licensing_call'));
@@ -205,17 +208,20 @@ begin
   perform app._call_told(k, 'A call is booked', 'Booked a call for ' || app._call_when(v_at) || '.', 'new');
   return app._call_json(k) || jsonb_build_object('created', v_lead -> 'created');
 end $$;
--- Every try counts, a refused one too: a refusal is an answer here, never an error that takes the count back. The address of the visitor, the email
--- address that would get the mail, and, for the app, which has no bot check, all of its bookings together.
+-- Every try counts, a refused one too: a refusal is an answer here, never an error that takes the count back. First the visitor: who is over that limit
+-- uses up nothing of anybody else. One visitor has fewer tries a day than an email address has, so nobody closes another person's address alone.
+-- Last, for the app, which has no bot check, all of its bookings together.
 create function app.call_book(p jsonb) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
-declare v_email text := left(app._email_norm(p ->> 'email'), 254);
-  v_from boolean := app._rate('call:' || coalesce(p ->> 'ip_key', v_email, ''), 5, interval '1 hour'); v_to boolean := app._rate('callto:' || coalesce(v_email, ''), 5, interval '1 day');
-  v_app boolean := (p ->> 'app') is distinct from 'true' or app._rate('callapp', 20, interval '1 hour');
+declare v_email text := coalesce(left(app._email_norm(p ->> 'email'), 254), ''); v_from text := coalesce(p ->> 'ip_key', v_email); v_ok boolean;
 begin
-  if not (v_from and v_to and v_app) then return jsonb_build_object('refused', 'Too many tries. Wait a while, or send us a message.'); end if;
-  return app._call_book(p);
-exception when invalid_parameter_value then return jsonb_build_object('refused', sqlerrm);
+  v_ok := app._rate('call:' || v_from, 5, interval '1 hour');
+  if v_ok then v_ok := app._rate('callday:' || v_from, 6, interval '1 day'); end if;
+  if v_ok then v_ok := app._rate('callto:' || v_email, 10, interval '1 day'); end if;
+  if v_ok and (p ->> 'app') is not distinct from 'true' then v_ok := app._rate('callapp', 20, interval '1 hour'); end if;
+  if not v_ok then return jsonb_build_object('refused', 'Too many tries. Wait a while, or send us a message.'); end if;
+  -- a block of its own: a refusal must not undo the counts above
+  begin return app._call_book(p); exception when invalid_parameter_value then return jsonb_build_object('refused', sqlerrm); end;
 end $$;
 -- The private page of a call. The server has checked the link.
 create function app.call_get(p_id uuid) returns jsonb

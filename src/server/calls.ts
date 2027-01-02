@@ -36,7 +36,7 @@ async function tell(c: Call, what: 'booked' | 'moved' | 'cancelled'): Promise<vo
   await queueEmail(`call_${what}`, c.to, callVars(c), `call:${c.id}:${what}:${c.at}:${Math.floor(Date.now() / 60_000)}`, null, entry(c, { name: guestName(c.name) ?? c.to, email: c.to }, what === 'cancelled'));
 }
 
-/** The one answer to a booking. It is the same when the address had a call already (its email goes out again), so the form tells nobody who has one. */
+/** The one answer to a booking. It is the same when the address had a call already: its email goes out again. */
 export const BOOKED = 'Check your email: it has the time of your call, the video link, and the page where you move or cancel it. One address has one call at a time, so if you had a call already, the email is about that one.';
 /** Books the call and sends its email. `refused`: the words for the form. */
 export async function bookCall(p: Record<string, unknown>): Promise<{ refused: string } | { lead: string | null }> {

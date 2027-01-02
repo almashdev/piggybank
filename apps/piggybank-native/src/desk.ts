@@ -20,7 +20,7 @@ export const workWhen = (w: Pick<Work, 'due' | 'late' | 'since'> & { kind?: stri
 // ---- the Inbox: every channel
 export const CHANNELS = { telegram: 'Telegram', email: 'Email', chat: 'Website chat', support: 'Support', case: 'Cases', social: 'Social', lead: 'Forms' } as const;
 export type Channel = keyof typeof CHANNELS;
-export interface Thread { channel: Channel; ref: string; who: string; line: string | null; last_at: string; since: string | null; due: string | null; status: string; owner: string | null; mine: boolean; why?: string | null; /** the other channels of the same person, and every conversation of theirs as channel:ref */ also?: Channel[]; refs?: string[] }
+export interface Thread { channel: Channel; ref: string; who: string; line: string | null; last_at: string; since: string | null; due: string | null; status: string; owner: string | null; mine: boolean; why?: string | null; /** the platform of a message of Social */ place?: string | null; /** the other channels of the same person, and every conversation of theirs as channel:ref */ also?: Channel[]; refs?: string[] }
 /** Why an email was set aside, in plain words. */
 export const ASIDE = { automatic: 'Sent by a machine', list: 'A newsletter', spam: 'Spam', pitch: 'Somebody who sells to us', receipt: 'A receipt or a bill', code: 'A sign-in code', bank: 'From a bank', virus: 'It carries a virus', forged: 'The sender is forged', bounce: 'An email of ours that came back', loop: 'From our own address',
   too_many: 'More than 20 emails in one day from this address', many_new: 'Over the daily limit for new addresses', stop: 'They asked to stop our news, and we did' } as const;
@@ -28,6 +28,12 @@ export type Aside = keyof typeof ASIDE;
 export const asideWords = (why: string | null | undefined): string => (why && Object.hasOwn(ASIDE, why) ? ASIDE[why as Aside] : 'Set aside');
 /** A code, a bank notice or a virus has nobody to answer: the database refuses it too. */
 export const maybeCustomer = (why: string | null | undefined): boolean => !['code', 'bank', 'virus'].includes(why ?? '');
+/** Where a lead comes from, in plain words: the form when it was one, else the source. A test collects every code from the code and the migrations. */
+export const LEAD_FORMS: Record<string, string> = { home: 'Email form', contact: 'Contact form', licensing: 'Business form', licensing_call: 'Call booking', chat: 'Website chat', game: 'Prize game', bot: 'Telegram bot', inbox: 'Email', unfinished: 'Form not sent' };
+export const LEAD_SOURCES: Record<string, string> = { form: 'Website form', telegram: 'Telegram', email: 'Email', game: 'Prize game', staff: 'Added by the team', unfinished_form: 'Form not sent' };
+export const cameFrom = (l: { source: string; form?: string | null }): string => LEAD_FORMS[l.form ?? ''] ?? LEAD_SOURCES[l.source] ?? 'Website form';
+/** A conversation's channels in words. Social says its platform. */
+export const channelWords = (r: { channel: Channel; also?: Channel[]; place?: string | null }): string => [r.channel, ...(r.also ?? [])].map((c) => (c === 'social' && r.place) || CHANNELS[c]).join(', ');
 /** The screen that answers a conversation. */
 export function deskScreen(channel: Channel, ref: string): { name: string; params: Record<string, string> } {
   return channel === 'telegram' ? { name: 'StaffInboxItem', params: { chat: ref } } : channel === 'email' ? { name: 'StaffMailItem', params: { id: ref } } : channel === 'chat' ? { name: 'StaffChatItem', params: { id: ref } } : channel === 'support' ? { name: 'StaffCardholdersItem', params: { id: ref } }

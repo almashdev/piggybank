@@ -504,13 +504,19 @@ select pg_temp.patch_fn('app._desk_person(uuid,jsonb)'::regprocedure, $o$  v := 
   v := app._desk_who(p_staff, p);$n$);
 select pg_temp.patch_fn('app._inbox_mark(uuid,jsonb)'::regprocedure, $o$where f.id = s.taken_by and f.id <> p_staff and f.status = 'active';$o$, $n$where f.id = s.taken_by and f.id <> p_staff and app._staff_works(f.id);$n$);
 
+-- a message of Social says its platform, so the rows do not look alike
+select pg_temp.patch_fn('app._inbox_people(uuid,jsonb)'::regprocedure, $o$'status', t.status, 'why',$o$, $n$'status', t.status, 'place', case when t.channel = 'social' then (select c.name from pb.social_inbox i join pb.social_channel c on c.id = i.channel_id where i.id = t.ref::uuid) end, 'why',$n$);
+
 -- An erased person leaves the summaries too: the emails to the team that hold a line about them, and what is still held for an Admin
+-- A whole address, @name or number only: ann@ is not joann@, @alex1 is not @alex12, and @proton is no mail domain
 create function app._erase_named(p_words text[]) returns void
 language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
-declare v text[] := array(select '%' || replace(replace(replace(w, '\', '\\'), '%', '\%'), '_', '\_') || '%' from unnest(p_words) w where length(w) > 2);
+declare v text := (select string_agg(regexp_replace(w, '([^[:alnum:]_@])', '\\\1', 'g'), '|') from unnest(p_words) w where length(w) > 2);
 begin
-  delete from pb.notification_outbox where code ~ '^(staff|admin)_' and html ilike any (v);
-  delete from pb.staff_mail where vars::text ilike any (v);
+  if v is null then return; end if;
+  v := '(?<![[:alnum:]._%+-])(?<![[:alnum:]]'')(' || v || ')(?![[:alnum:]_])(?![.-][[:alnum:]_])';
+  delete from pb.notification_outbox where code ~ '^(staff|admin)_' and replace(replace(html, '&amp;', '&'), '&#39;', '''') ~* v;
+  delete from pb.staff_mail m where exists (select 1 from jsonb_path_query(m.vars, 'strict $.** ? (@.type() == "string")') x where x #>> '{}' ~* v);
 end $$;
 select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$    delete from pb.alert where url like any (v_talk) or$o$, $n$    v_talk := v_talk || array(select '%open=telegram:' || g || x from unnest(v_tgs) g, unnest(array['', '"%', '&%']) x);
     delete from pb.notification_outbox where html like any (v_talk);
