@@ -21,7 +21,7 @@ function Fields({ t }: { t?: T }) {
 export default async function Page() {
   const s = await requireStaff(P), rows = await read<T[]>('staff', 'townhalls'), admin = isAdmin(s), next = rows.filter((t) => t.status === 'planned'), past = rows.filter((t) => t.status !== 'planned');
   const one = (t: T) => (<article className="panel" key={t.id} data-row={t.id}><h2>{t.title}</h2><p className="tags"><Badge status={t.status} /><span>{at(t.starts_at)}, Toronto time</span></p>
-    {t.link && t.status === 'planned' && <p><a className="btn btn--sm btn--primary" href={t.link} target="_blank" rel="noopener noreferrer">Join the call</a></p>}
+    {t.status === 'planned' && <p className="acts">{t.link && <a className="btn btn--sm btn--primary" href={t.link} target="_blank" rel="noopener noreferrer">Join the call</a>}<a className="btn btn--sm" href={`${P}/calendar/${t.id}`} download>Add to calendar</a></p>}
     {t.agenda && <><h3>Agenda</h3><ul>{t.agenda.split('\n').filter((l) => l.trim()).map((l, i) => <li key={i}>{l.replace(/^[-*]\s*/, '')}</li>)}</ul></>}
     {t.notes && <><h3>Notes</h3><p className="prose-pre">{t.notes}</p></>}
     {admin && <details className="fold"><summary>{t.status === 'planned' ? 'Edit, or add the notes' : 'Edit'}</summary><Do tier="admin" name="townhall_save" path={P} set={{ id: t.id }} submit="Save" done={DONE} inline={false}><Fields t={t} /></Do></details>}</article>);

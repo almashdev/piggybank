@@ -26,3 +26,9 @@
 .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--line-strong); vertical-align: -2px; }
 /* a very narrow phone: two tiles beside each other, so no word is cut */
 @media (max-width: 23rem) { .main .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .main .tiles > :last-child:nth-child(3n+1) { grid-column: auto; } } .main .tile span { overflow-wrap: break-word; }
+/* who gets points with a holiday greeting, and who gets words only (REQ-088) */
+.greetings__who { list-style: none; margin: var(--s-3) 0 0; padding: 0; max-width: 40rem; }
+.greetings__who li { display: flex; gap: var(--s-4); justify-content: space-between; margin: 0; padding: var(--s-2) 0; border-top: 1px solid var(--line); }
+.greetings__who span { min-width: 0; }
+.greetings__places { margin-bottom: var(--s-5); }
+.greetings > .hgr { margin-top: var(--s-5); }

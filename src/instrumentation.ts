@@ -1,6 +1,10 @@
 // Node entry hook: the minute tick runs inside the server process (TICK=on in the container; off in builds and tests).
 export async function register() {
-  if (process.env.NEXT_RUNTIME !== 'nodejs' || process.env.TICK !== 'on') return;
+  if (process.env.NEXT_RUNTIME !== 'nodejs') return;
+  // how long each page under /staff and /admin took: the pattern of the page and nothing else, one To do a day names slow ones (0144)
+  const { watchPages } = await import('@almash/kit/page-time');
+  watchPages({ save: async (rows) => (await import('@/lib/db/repo')).call('page_time_add', { p: rows }) });
+  if (process.env.TICK !== 'on') return;
   const { runTick } = await import('./server/jobs');
   const g = globalThis as { __pbTick?: ReturnType<typeof setInterval> };
   if (g.__pbTick) return;

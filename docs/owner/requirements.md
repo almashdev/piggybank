@@ -46,9 +46,9 @@ How to use this file:
 - Done when: piggybank.cards answers from its own server through Cloudflare.
 
 ### REQ-003 Every reference platform upgrade and fix is ported here by copying the code
-- Status: in progress: ported through Dec 4 as logged, later pieces per change record
-- Proof: docs/port/port-log.md, docs/port/parity-gaps.md, docs/changes/
-- Test: GAP
+- Status: in progress: every feature of the reference platform and of the kit has a line in the catalog (Jan 2 2027). Open there: email intake, a call booked by a licensee's lead, invoices to anyone, a weekly look at search, names for the agents, a daily second reader, and the lines marked Partly
+- Proof: docs/port/catalog.md, docs/port/port-log.md, docs/changes/2027-01-02-0144_watch.md and 2027-01-02-0145_people.md
+- Test: src/lib/catalog.test.ts (each line has a state and a proof or a reason), db/tests/99_zzzzzzzzzz_watch.sql, db/tests/99_zzzzzzzzzza_people.sql
 - Asked: Nov 20 10:52, Nov 26, Nov 28 18:52
 - Owner: "all of this gets done across ALL businesses" / "For [platform] builds, just copy the relevant code. Don't build from scratch."
 - Rule: Every reference platform upgrade and fix (releases and hotfixes) is ported to PiggyBank by copying the reference platform code and its tests, changing only names, branding, words and data. Only the parts that fit PiggyBank (see the brand port map, the platform repo REQ-002). No reference platform name, data or car wording reaches a user here. The porting work is done, not only written up.
@@ -111,18 +111,18 @@ How to use this file:
 - Done when: a check fails the build when the owner's name reaches a public page, and every email template renders in this brand's theme only.
 
 ### REQ-008 Shared staff tools from the reference platform: central inbox, hottest leads first, PDF signing, tips, call helper
-- Status: partly built: lead dashboard (0063), desks (0045), staff agreement signing (0043). Open: one inbox for every channel (REQ-080), PDF filler. Not for this brand: tips, call helper (no staff-delivered service, no phone line)
-- Proof: db/migrations/0045, 0063, src/app/staff
-- Test: db/tests/40_parity_desks.sql, 99_lead_dashboard.sql
+- Status: done in the code; live when the brand has its own server. Lead dashboard (0063), one inbox (REQ-080), prize games, townhall and interviews inside the site were there. PDFs to sign (0142): upload a PDF, its places are found, up to 10 people fill in and sign, and everyone gets the signed PDF with its certificate. Support and Growth use it for their own desk, Admins for every desk, on the website and in the app; people sign in the browser from their email. Texts written on the site (0074) stay with Admins. Not for this brand: tips, call helper (no staff-delivered service, no phone line)
+- Proof: db/migrations/0063, 0074, 0142_sign_docs.sql; src/server/sign-docs.ts, src/server/mobile-sign-docs.ts, src/app/staff/documents, src/app/sign/pdf; apps/piggybank-native/src/screens/staff/StaffDocuments.tsx, StaffDocumentsItem.tsx
+- Test: db/tests/92_sign_docs.sql, 74_team_desk.sql, 99_lead_dashboard.sql; src/server/sign-docs.test.ts; tests/lint/smoke.mjs (upload, find, fill, two signatures, signed PDF)
 - Asked: Nov 15, Nov 24, Nov 30, Dec 1
 - Owner: "Same inbox in every [platform] build." (Dec 1) / leads hottest first, "Same for every [platform] build." (Nov 30) / PDF filler and signing, "Same tool in every [platform] build." (Nov 30) / tips "on [the reference platform] and across all [platform] builds" (Nov 15)
 - Rule: PiggyBank gets, copied from the reference platform: one central inbox per staff portal for every channel (DMs, comments, email, texts, live chat, calls, voicemail), filtered by role; leads sorted by a heat score with the reason shown; the PDF filler that finds fields and collects e-signatures with a certificate; tips; the call helper pop-up with scripts, notes and signals; lead-capture prize games; townhall and interviews inside the site.
 - Done when: each tool works in this build for a test person in every staff role it applies to.
 
 ### REQ-009 Growth: Growth operator role, backlinks, ChatGPT profile, social content calendar, holiday promos
-- Status: partly built: monthly content calendar with approval (0033, 0059). Open: Growth role, backlink tracker, ChatGPT profile, promo schedule (REQ-081)
-- Proof: db/migrations/0033, 0059, src/app/staff/social
-- Test: db/tests/33_social.sql, 35_social_growth.sql
+- Status: built: the growth role, the backlink and listings tracker, the weekly logs of the business and ChatGPT profiles, the AI answers log and the holiday campaigns (0076), the content calendar with approval (0033, 0059). Open, with the owner: the social accounts are not connected and nobody claimed the ChatGPT profile, so neither is in use
+- Proof: db/migrations/0076_growth_role_and_desk.sql (role_door, growth_link, growth_profile_log, holiday_key), 0033_social.sql, 0059_social_kit.sql, src/features/growth/ui.tsx, src/app/staff/social
+- Test: db/tests/76_growth.sql, 33_social.sql, 35_social_growth.sql
 - Asked: Nov 18, Nov 20, Nov 29, Nov 30, Dec 2
 - Owner: "This will have to get done across all businesses." (backlinks, Nov 30) / Growth operator: "Roll it out to every [platform] business" (Nov 30) / "an auto-generated CONTENT CALENDAR per business, approved by staff before anything goes live" (Nov 20)
 - Rule: PiggyBank gets a Growth operator portal (marketing, ads, SEO, backlinks, promos, campaigns, reviews), a repeatable backlink and listings tracker, a claimed ChatGPT business profile checked weekly, a monthly social content calendar per channel that staff approve before anything posts, and promos scheduled ahead of every holiday and event.
@@ -164,9 +164,9 @@ How to use this file:
 - Done when: payments run through the chosen provider in production, with webhooks, refunds and tests.
 
 ### REQ-013 The master spec and this file hold everything; nothing lives only in chat
-- Status: in progress: docs brought up to date Dec 24
+- Status: in progress by its nature: each new instruction is added here before the work. The master spec is from Dec 24 and does not yet tell what came after
 - Proof: docs/owner/master-spec.md, this file
-- Test: GAP
+- Test: src/lib/requirements.test.ts (each number once, each with a status, a proof, a test and a Done when). That no instruction is missing is checked by a person
 - Asked: Nov 27, Dec 2
 - Owner: "Nothing lives only in chat." / "Every instruction from this chat written into each repo's docs/owner/requirements.md ... committed and pushed." (Dec 2)
 - Rule: Every new owner instruction for this business is added here (his words, date, Done when) before work starts, and docs/owner/master-spec.md is kept current.
@@ -235,27 +235,27 @@ How to use this file:
 - Done when: no Xero code in any repo; each site has a books page.
 
 ### REQ-020 AI agents per VA role, supervised
-- Status: in progress
-- Proof: REQ-050 below (one agent for each staff role, supervised on the Agents page)
-- Test: db/tests/66_role_agents.sql
+- Status: built, not in use: one agent for each staff role of this brand, supervised by its own Admins on the Agents page, not shared with the platform (REQ-011). Open: an Admin switches them on, and a real escalation is handled
+- Proof: docs/agents, db/migrations/0066_role_agents.sql, 0124_agents_always_answer.sql (an unfinished item goes to a person), src/features/agents/AgentsPage.tsx
+- Test: db/tests/66_role_agents.sql, 99_zzzz_agents_always.sql
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "they should exist for every business. But for [platform] businesses, they can probably be shared, or they could be supervised by a [platform] master agent maybe, or something."
 - Rule: After the builds, VA-role agents exist for the platform businesses, shared or under the platform master agent, supervised by an Admin or a full-time VA.
 - Done when: the setup is chosen with the owner and a test escalation is handled.
 
 ### REQ-050 An agent for every staff role
-- Status: in progress (built and tested; every agent is off until an Admin switches it on)
+- Status: built and tested, not in use: every agent is off until an Admin switches it on. Open: the keys on the server, the academies, the first supervised answer. Since Jan 2 a message the team asks for goes out (0145)
 - Proof: docs/agents (the tools, the rules and one brief for each of support, growth, admin and super_admin); db/migrations/0066_role_agents.sql and 0085_growth_agent.sql; db/migrations/0094_agent_guards.sql (stricter rules) and 0102_agent_chat.sql (a chat is answered after about 2 minutes); src/app/api/agent/route.ts; src/features/agents/AgentsPage.tsx at /staff/agents and /admin/agents; apps/piggybank-native/src/screens/staff/StaffAgents.tsx
-- Test: db/tests/66_role_agents.sql, 85_growth_agent.sql, src/features/agents/after.test.ts, tests/lint/smoke.mjs (the agents block)
+- Test: db/tests/66_role_agents.sql, 85_growth_agent.sql, 99_zzzzzzz_lead_answers.sql, 99_zzzzzzzz_agents_learn.sql, 99_zzzzzzzzzza_people.sql, src/features/agents/after.test.ts, tests/lint/smoke.mjs (the agents block)
 - Asked: Dec 24 2026
 - Owner: "Make sure you build the agents for every single type of staff, for every single build"
 - Rule: one agent for each staff role of the database. It works through the same door as a person of that role, with a list of tools and nothing else; it previews every change; admin and super_admin agents only prepare. Money, cards, limits, access and settings are never a tool. Lost funds, a blocked card and fraud go to a person at once.
 - Done when: merged, deployed, the keys made on the server, each academy passed, and the support agent has answered its first real question under supervision.
 
 ### REQ-021 Map every notification and email, then add the missing ones (platform REQ-030, REQ-035)
-- Status: mostly done: registry and its check are in place; open: staff alert rules by role
-- Proof: docs/notifications/registry.md
-- Test: kit check-notification-registry (in scripts/check.sh), db/tests/46_notification_matrix.sql
+- Status: done in code: the registry, its check, and the staff alert rules by role, channel and quiet hours at /admin/alerts (since 0079). On the live site once this is deployed
+- Proof: docs/notifications/registry.md, docs/notifications/map.json, db/migrations/0079_comms_status_terms.sql:390 (staff_alert_event, staff_alert_rule)
+- Test: kit check-notification-registry (in scripts/check.sh), db/tests/46_notification_matrix.sql, 79_comms_status_terms.sql
 - Asked: Dec 5 09:30 Toronto
 - Owner: "Make sure all notifications and emails are mapped out for [platform] businesses"
 - Rule: every event in this business has a registry entry (recipient, channel, template, wired in code). Each Verified gap is built with this business's branding and sender; Candidate gaps are checked against the code first. Email goes through Amazon SES only.
@@ -263,18 +263,18 @@ How to use this file:
 
 ### REQ-085 Better home hero, games and animations (platform REQ-069)
 - Id: added Dec 24 (this item had none)
-- Status: in progress
-- Proof: src/app/(site)/page.tsx and globals.css (hero: a Telegram chat with a card), packages/kit/src/fx
-- Test: this repo's suite (unit, e2e, Lighthouse where it runs) and the phone and desktop screenshots in the project thread
+- Status: built; deploy waits on REQ-006
+- Proof: Jan 2 2027, played on a local build at 375 and 1440: the hero (src/features/site/hero, src/styles/public.css: the coin now falls whole into the slot), the glass pig to its prize and Right network to game over (src/features/play: a landed coin sinks with its points or bounces off, the board shows coins before the start, the rules stand beside it). Sound switch on both games. Pause animations is in the footer of every public page and works in the middle of a game (src/components/motion.tsx); before, only a signed-in cardholder had it and public pages ignored it. The app has the same games (apps/piggybank-native/src/screens/public)
+- Test: src/features/play/lanes.test.ts, tests/lint/smoke.mjs; the prize is drawn by the database: db/tests/07_careers_games.sql
 - Asked: Dec 5 14:27
 - Owner: "The hero's on each [platform] brand can be more interesting and better laid out and the games can be better built and so can the animations"
 - Rule: the home hero has this brand's own look and works on phone and desktop; games are original, smooth, with sound and a mute switch; animations use transform and opacity, never shift the layout and stop with prefers-reduced-motion and the Pause animations control (design kit and style guide). The prize is still drawn by the database.
 - Done when: the hero, games and animations are on the default branch, checked on phone and desktop, with the suite green.
 ### REQ-086 SEO pages for every business to the extent of the reference platform
 - Id: was a second REQ-021 until Dec 24; notes and commits before that call it REQ-021 (SEO)
-- Status: in progress
-- Proof: gap matrix in the project files (the SEO gap matrix); work on branch claude/seo-pages-dec5, one PR per brand
-- Test: the brand's SEO audit (seo-audit in CI) and a coverage test over its page list
+- Status: built; deploy waits on REQ-006. Waits on the owner: Search Console and Bing Webmaster sign-in once the domain is live, and the sourced facts listed in Admin, SEO and facts
+- Proof: docs/seo/gap-matrix.md (every page type, built or the reason it is not); /answers with ten questions (src/features/site/answers.ts); no page held back from search any more; every page told to Bing (db/migrations/0143_every_page_told.sql, src/lib/seo-grid/offer.ts)
+- Test: src/features/site/offered.test.ts (no page held back), src/features/site/answers.test.ts, src/lib/seo-grid/offer.test.ts, db/tests/99_zzzzzzzzzz_every_page_told.sql; the SEO audit in tests/lint/smoke.mjs
 - Asked: Dec 5 14:24
 - Owner: "U haven't built all of the SEO pages for each business to the extent that we built them for [the reference platform], fix that"
 - Rule: each brand gets every SEO page type the reference platform has that fits its business (place pages, service by place pages, entity pages, guides, comparisons, reviews, price pages, languages where the market needs them, sitemaps by family, structured data, internal links, Search Console sync, IndexNow, the quality gate and the copy lint), built from the brand's own real data, with its own branding. No invented facts: a missing fact leaves its sentence out. Page text comes only from the server's own model. No Vercel, no Workers AI, no paid AI API. Nothing from the reference platform or other brands appears in a brand's pages.
@@ -309,9 +309,9 @@ How to use this file:
 - Done when: merged, deployed, and a cut place URL on live answers a permanent redirect.
 
 ### REQ-073 Fresh pages for Google's January 2027 core update (platform REQ-110, source REQ-1229)
-- Status: partly built: the queue side; PiggyBank has no dated written-page table yet
-- Proof: db/migrations/0061_content_freshness.sql (stale reason in gsc_rewrite_queue and gsc_sync_finish); src/features/portal/SearchConsole.tsx (rewriteReasonText); kit 0.44.2
-- Test: db/tests/61_content_freshness.sql
+- Status: built; deploy waits on REQ-006
+- Proof: db/migrations/0061_content_freshness.sql (stale reason); db/migrations/0078_public_site.sql (pb.site_guide with the trigger that moves a date only when the words change, and content_dates in the daily sync); src/server/seo-grid.ts sitePages (Jan 2: guides and answers are inspected and dated too; before, no guide page was ever inspected); src/features/portal/SearchConsole.tsx (the reason in words)
+- Test: db/tests/61_content_freshness.sql, db/tests/78_public_site.sql, db/tests/99_zzzzzzzzzz_every_page_told.sql (the whole path: an old guide with clicks is queued as stale)
 - Asked: Dec 21 2026 (owner, via the coordinator: "Follow this everywhere", on a post about Google's January 2027 freshness update)
 - Owner: "Follow this everywhere". A date is the day the facts changed, never a stamp; find old pages that still win clicks, fix what changed, answer the next question, then the date moves.
 - Rule: a written page's date moves only when its content changes. A page with 3 or more clicks in 28 days and no content change for 180 days is queued for a rewrite with reason stale.
@@ -426,12 +426,12 @@ How to use this file:
 - Done when: seen on the iPhone, iPhone Duo and iPad Simulators.
 
 ### REQ-088 A greeting on every holiday, with a small gift (platform REQ-132)
-- Status: in progress (built and off; open: the promotion rules for readers in the UK, the EU and Australia, as no country is stored; then an Admin switches it on once the brand is live and its postal address is set)
-- Proof: db/migrations/0108_holiday_greetings.sql, src/server/mail.ts queueGreeting, src/server/jobs.ts sendGreetings, src/features/growth/greetings.tsx, the Holiday greetings of the phone app (apps/piggybank-native/src/screens/admin/AdminCampaigns.tsx)
-- Test: db/tests/99_holiday_greetings.sql, emails/check.mjs
+- Status: in progress (built and off; points go only to people known to be in a country an Admin allows, Canada at first; the one step left: after go-live an Admin enters the postal address and switches it on)
+- Proof: db/migrations/0108_holiday_greetings.sql, db/migrations/0141_greeting_places.sql, src/server/mail.ts queueGreeting, src/server/jobs.ts sendGreetings, src/features/growth/greetings.tsx, the Holiday greetings of the phone app (apps/piggybank-native/src/screens/admin/AdminCampaigns.tsx)
+- Test: db/tests/99_holiday_greetings.sql (allowed, not allowed, not known, twice, a day of remembrance), src/features/growth/greetings.test.ts, emails/check.mjs
 - Asked: Dec 25 2026
 - Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." / "Implement that across all businesses and for all holidays."
-- Rule: one greeting a person and holiday, on the day, only to cardholders who agreed to news; never without the postal address and an unsubscribe link. Points go once, only to someone who uses the card, and never count toward a tier or keep old points longer. No code: a promo code here has no limit in dollars and no limit of one use for each person. A day of remembrance has the words only.
+- Rule: one greeting a person and holiday, on the day, only to cardholders who agreed to news; never without the postal address and an unsubscribe link. Points go once, only to someone who uses the card, and never count toward a tier or keep old points longer. No code: a promo code here has no limit in dollars and no limit of one use for each person. A day of remembrance has the words only. Points only where the person's country is known from a card shipment or the sign-ins of the last 90 days and is on the Admin's list; everybody else gets words that never name points.
 - Done when: greetings are on, the first holiday went out once to each person who agreed, and the points show on their points page.
 
 ### REQ-089 Every page is offered to search (platform REQ-112)

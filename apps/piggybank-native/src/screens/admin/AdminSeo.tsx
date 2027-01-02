@@ -14,7 +14,7 @@ interface Seo {
   coins: Array<{ slug: string; symbol: string; name: string; accepted: boolean }>; pairs: Array<{ coin: string; network: string; accepted: boolean }>;
   wallets: Array<{ slug: string; name: string; kind: string; listed: boolean }>; cards: Array<{ slug: string; name: string; listed: boolean }>;
   facts: Array<{ id: number; subject: string; label: string; value: string; source: string; as_of: string }>; redirects: Array<{ from_path: string; to_path: string; code: number }>;
-  pages: Array<{ path: string; facts: number }>; indexable: number; /** absent while an older website answers */ wanted?: number; indexnow_waiting: number;
+  pages: Array<{ path: string; facts: number }>; indexable: number; /** absent while an older website answers */ wanted?: number; indexnow_waiting: number; /** absent while an older website answers */ offer?: { offered: number; error: string | null };
 }
 interface Gsc { link: { status: string; account_email: string | null; property: string | null; last_sync_at: string | null; last_error: string | null; window_start: string | null; window_end: string | null; clicks: number; impressions: number; ctr: number | null; position: number | null; sitemap_at?: string | null }; vault: boolean;
   pages: Array<{ path: string; clicks: number; impressions: number; ctr: number | null; position: number | null }>; queries: Array<{ query: string; page: string; clicks: number; impressions: number; position: number | null }>;
@@ -34,7 +34,8 @@ export function AdminSeo({ subject, label }: { subject?: string; label?: string 
     create={{ title: 'Add or update a fact', render: (close) => <Form fields={factOf()} name="seo_fact_set" submit="Save fact" onDone={close} /> }}
     blocks={({ s, g, t }, reload) => [
       { id: 'intro', node: <Section title="SEO and facts" hint="Which coins, networks, wallets and cards have pages, and the facts shown on them. A page is public and in the sitemap once its terms are on. Enter only numbers the card issuer has confirmed. Wording about legality, identity checks or guarantees is refused." /> },
-      { id: 'tiles', node: <Tiles items={[{ k: 'Pages in the sitemap', v: s.indexable }, { k: 'Pages with every fact', v: s.pages.filter((p) => p.facts >= (s.wanted ?? 8)).length }, { k: 'Facts', v: s.facts.length }, { k: 'Waiting for IndexNow', v: s.indexnow_waiting }]} /> },
+      { id: 'tiles', node: <Tiles items={[{ k: 'Pages in the sitemap', v: s.indexable }, { k: 'Pages with every fact', v: s.pages.filter((p) => p.facts >= (s.wanted ?? 8)).length }, { k: 'Facts', v: s.facts.length }, ...(s.offer ? [{ k: 'Coin and place pages told to Bing', v: s.offer.offered.toLocaleString('en-CA') }] : []), { k: 'Changed pages waiting for Bing', v: s.indexnow_waiting }]} /> },
+      ...(s.offer?.error ? [{ id: 'offer-error', node: <P>{`Bing did not take the last pages: ${s.offer.error}. The site tries again within a day.`}</P> }] : []),
       ...(subject ? [{ id: 'asked', node: <Section title="Add or update a fact"><Form fields={factOf(subject, label)} name="seo_fact_set" submit="Save fact" onDone={reload} /></Section> }] : []),
       ...((s.missing ?? []).length ? [{ id: 'miss-h', node: <Section title={`Facts still missing (${s.missing!.length})`} hint="Each page waits for facts from the card issuer or from you. Press a fact to fill it in: enter only what is confirmed, with its source." /> }] : s.missing ? [{ id: 'miss-none', node: <Section title="Facts still missing" hint="Every public page has the facts it needs." /> }] : []),
       ...(s.missing ?? []).map((m) => ({ id: `m-${m.key}`, find: `${m.title} ${m.subject ?? ''}`, node: <Section title={m.title} hint={m.note}>

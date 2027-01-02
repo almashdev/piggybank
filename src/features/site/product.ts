@@ -31,6 +31,8 @@ export const vaultGet = (d: SiteData): string => { const t = d.tiers.find((x) =>
 
 export const CONCIERGE = {
   h1: 'Tell a person what you need booked', lead: 'Send the dates and the budget. The concierge comes back with one price, and you decide.',
+  /** Said on the page while the concierge is switched off: the page is offered to search all the same. */
+  closed: 'Requests are closed right now. This is how it works when they open.',
   covers: ['Flights', 'Hotels', 'Homes to stay in', 'Food delivery', 'Rides', 'Car hire', 'Black cars', 'Subscriptions'],
   steps: (d: SiteData) => [
     { title: 'Ask', body: 'Open Concierge in the bot or in your account. Say what, when, for how many, and what you would like to spend.' },

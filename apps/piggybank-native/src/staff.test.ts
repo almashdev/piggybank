@@ -52,6 +52,7 @@ test('routeFor opens the screen a site link points to', () => {
   assert.deepEqual(routeFor('/staff/inbox?channel=chat'), { name: 'StaffInbox', params: { channel: 'chat' } });
   assert.deepEqual(routeFor('/staff/cardholders/7f3a?tab=money'), { name: 'StaffCardholdersItem', params: { id: '7f3a', tab: 'money' } });
   assert.deepEqual(routeFor('/staff/social?view=inbox'), { name: 'StaffSocial', params: { view: 'inbox' } });
+  assert.deepEqual(routeFor('/staff/documents'), { name: 'StaffDocuments', params: {} }); assert.deepEqual(routeFor('/staff/documents/7f3a'), { name: 'StaffDocumentsItem', params: { id: '7f3a' } });
   assert.equal(routeFor('/admin/cards'), null); assert.equal(routeFor('/staff'), null); assert.equal(routeFor(null), null);
 });
 
@@ -94,4 +95,9 @@ test('a moment fills a date field in Toronto time, also at midnight', () => {
 test('a due day and a cut message read as words', () => {
   assert.match(dueDay('2026-12-23'), /Dec 23,? 2026/);
   assert.equal(cutLine('Short.', 140), 'Short.'); assert.equal(cutLine(null, 140), undefined); assert.equal(cutLine('Open Security an', 16), 'Open Security...');
+});
+test('a typing mistake in an email address is told before it is sent', () => {
+  const f = [{ name: 'email', kind: 'email' as const, required: true }];
+  assert.deepEqual(formValues(f, { email: 'sam@gmailcom' }), { ok: false, error: 'Missing a dot after the @.' });
+  assert.deepEqual(formValues(f, { email: ' sam@example.test ' }), { ok: true, p: { email: 'sam@example.test' } });
 });
