@@ -1,5 +1,5 @@
 import { DataList } from '@/features/portal/DataList';
-import { leadOrder, leads, type Lead } from '@/features/portal/lists';
+import { leads, type Lead } from '@/features/portal/lists';
 import { one, type Params } from '@/features/portal/list-query';
 import { Head, Tabs } from '@/features/portal/ui';
 import { isAdmin, read, requireStaff } from '@/lib/server/session';
@@ -14,7 +14,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
     const d = await read<LeadDashboardData>('staff', 'lead_dashboard', { range: rangeOf(one(q.range)) });
     return (<><Head title="Leads" purpose="Every way people reach us, and what became of them." topics={['leads']} />{tabs}<LeadDashboard d={d} base="/staff/leads?status=dashboard" currency="USD" words={{ request: 'Accounts', win: 'Cards' }} /></>);
   }
-  const rows = leadOrder(await read<Lead[]>('staff', 'leads', { status }), status);
+  const rows = await read<Lead[]>('staff', 'leads', { status });
   return (<>
     <Head title="Leads" purpose="Everyone who started the bot or left an email. Claim a lead to own it." more="Interest comes from what they did on the site and cools down with time." topics={['leads']} />
     {tabs}

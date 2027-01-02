@@ -31,7 +31,7 @@ export function AdminCareers() {
         ...next.map((i) => ({ id: `i-${i.id}`, find: `${i.name} ${i.title}`, node: (
           <Section title={i.name} hint={`${i.title}. ${when(i.starts_at)}, Toronto time, ${i.minutes} minutes`}>
             {/^https:\/\/\S+$/.test(i.place) ? <Row title={i.place} onPress={() => Linking.openURL(i.place)} /> : <P>{i.place}</P>}
-            <Form fields={[{ key: 'notes', label: 'Notes', kind: 'long' }, { key: 'result', label: 'Result', kind: 'select', options: RESULTS, required: true }]} name="interview_result" set={{ id: i.id }} submit="Save the result" done="Result saved." onDone={reload} />
+            <Form fields={[{ key: 'notes', label: 'Notes', kind: 'long', max: 4000 }, { key: 'result', label: 'Result', kind: 'select', options: RESULTS, required: true }]} name="interview_result" set={{ id: i.id }} submit="Save the result" done="Result saved." onDone={reload} />
             <Fold title="Move or cancel it">{(close) => <><Meet app={i.application} i={i} onDone={() => { close(); void reload(); }} />
               <Act title="Cancel the interview" call={() => adminApi.post('/admin/careers/interview-cancel', { id: i.id })} done="Cancelled." confirm={`${i.name} is told by email.`} onDone={() => { close(); void reload(); }} /></>}</Fold>
           </Section>) })),

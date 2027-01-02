@@ -13,9 +13,6 @@ export interface Lead { id: string; person_only: boolean; created_at: string; na
 export const who = (l: Lead) => l.name || l.email || (l.telegram_username ? `@${l.telegram_username}` : 'Telegram lead');
 const opts = (xs: string[]): Array<[string, string]> => xs.map((x) => [x, label(x)]);
 
-/** The leads still to work on: the highest interest first (it cools with time), then the newest. The other tabs stay newest first. */
-export const leadOrder = (rows: Lead[], status: string) => (['open', 'hot', 'mine'].includes(status) ? [...rows].sort((a, b) => b.score - a.score || b.created_at.localeCompare(a.created_at)) : rows);
-
 export const leads: DataListDef<Lead> = {
   list: 'leads', cap: 2000, rowKey: (l) => l.id,
   cols: [
@@ -75,6 +72,6 @@ export const visitors: DataListDef<Visit> = {
 
 /** How the CSV route reads a list: the same door read and tab as its page. */
 export const EXPORTS = {
-  leads: { def: leads, name: 'leads', p: (sp: Params) => ({ status: one(sp.status) || 'open' }), order: (rows: unknown[], sp: Params) => leadOrder(rows as Lead[], one(sp.status) || 'open') }, cardholders: { def: cardholders, name: 'cardholders', p: () => ({}) },
+  leads: { def: leads, name: 'leads', p: (sp: Params) => ({ status: one(sp.status) || 'open' }) }, cardholders: { def: cardholders, name: 'cardholders', p: () => ({}) },
   todos: { def: todos, name: 'todos', p: (sp: Params) => ({ show: one(sp.show) || 'open' }) }, shipments: { def: shipments, name: 'card_shipments', p: () => ({}) }
 } as const;
