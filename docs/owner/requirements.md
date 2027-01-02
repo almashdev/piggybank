@@ -478,3 +478,12 @@ How to use this file:
 - Owner: "These apps shouldn't be spotted by me. Sorry, these bugs in the app. I mean, you should be spotting them out yourself. So please do a thorough audit to actually emulate and simulate all the app builds and website builds in iPhone Duo, iPad, regular iPhone" and "Don't just fix it temporarily or for now. I want a permanent fix so that these things never happen again."
 - Rule: side by side, two pages fill the window to its edge. On a phone and in half a window at most three round buttons stand in the bar, the rest is in its menu, so a title is read whole. No day is cut out of a moment's text: after 7 p.m. that is tomorrow.
 - Done when: the 607 pictures of Dec 26 were looked at, every fault they show is fixed with a test, and the open and the folded iPhone Duo, typing and one sent photo are seen right in new pictures.
+
+### REQ-094 A repair that switched itself off comes back, and no To do waits for something that is over
+- Status: done
+- Proof: db/migrations/0138_heal_back_on.sql, docs/changes/2027-01-02-0138_heal_back_on.md
+- Test: db/tests/99_zzzzzzzzz_heal_back_on.sql
+- Asked: Jan 1 2027, 9:05 and 9:35 p.m. Toronto
+- Owner: "Have you gone through all of the error alerts and alerts that state that something couldn't get done properly and made sure to fix those issues permanently so that it doesn't happen again?" and "Make sure all of the changes that have now been done are being applied to everything, and make sure all of the bug reports are completed."
+- Rule: a repair that switched itself off is tried again after seven days and its To do closes; what an Admin switched off stays off. Failures count for 24 hours. A To do about a month ends with the month.
+- Done when: the database test passes for all four.
