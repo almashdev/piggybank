@@ -6,7 +6,7 @@ import { FORBIDDEN } from '../seo/page.ts';
 import { FIXED_PAGES, SITE } from '../../lib/site.ts';
 import { CARD_KINDS, COMPANY, MENU } from '../../components/menu.ts';
 import { DATA } from './figures.fixture.ts';
-import { KEY_PAGES, OFFER_FAMILIES, keyPageOpen, offerItems, type KeyPage } from './key-pages.ts';
+import { KEY_PAGES, OFFER_FAMILIES, offerItems, type KeyPage } from './key-pages.ts';
 
 const pages = Object.entries(KEY_PAGES) as Array<[string, KeyPage]>, words = (x: unknown) => JSON.stringify(x);
 const linked = new Set([...MENU.flatMap((m) => [m, ...(m.children ?? [])]), ...CARD_KINDS, ...COMPANY].map((l) => l.href));
@@ -32,9 +32,8 @@ test('every link inside goes to a page of the site', () => {
   for (const [, k] of pages) for (const s of k.doc(DATA).sections) if (s.link) assert.ok(known.has(s.link.href), s.link.href);
   for (const o of offerItems({ ...DATA, concierge_on: true })) assert.ok(known.has(o.href), o.href);
 });
-test('with the concierge off, licensing is closed and the bar does not offer either', () => {
+test('with the concierge off, the bar does not offer the concierge or its licence', () => {
   const off = { ...DATA, concierge_on: false };
-  assert.equal(keyPageOpen('/licensing', off), false); assert.equal(keyPageOpen('/licensing', { ...DATA, concierge_on: true }), true); assert.equal(keyPageOpen('/fees', off), true);
   assert.deepEqual(offerItems(off).filter((o) => ['/concierge', '/licensing'].includes(o.href)), []);
 });
 test('the bar is on the coin, place, network, compare and guide pages and not on the product pages', () => {

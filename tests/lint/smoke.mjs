@@ -113,7 +113,7 @@ try {
   // ---------------------------------------------------------------- 1. pages
   const health = JSON.parse((await get('/api/health')).body);
   ok('health is ok and the schema matches', health.ok === true && health.schema === health.db_schema, JSON.stringify(health));
-  const PUBLIC = ['/', '/how-it-works', '/fees', '/faq', '/about', '/guide', '/contact', '/play', '/careers', '/careers/support-agent', '/legal/privacy', '/legal/terms', '/legal/cancellation', '/legal/cookies', '/status', '/transparency', '/support', '/cardholder-terms', '/rewards-terms', '/freeze-policy', '/delete-account', '/spend', '/spend/usdt', '/spend/usdt/trc20', '/compare', '/reviews', '/search', '/search?q=fees'];
+  const PUBLIC = ['/', '/how-it-works', '/fees', '/faq', '/answers', '/answers/crypto-card-in-telegram', '/about', '/guide', '/contact', '/play', '/careers', '/careers/support-agent', '/legal/privacy', '/legal/terms', '/legal/cancellation', '/legal/cookies', '/status', '/transparency', '/support', '/cardholder-terms', '/rewards-terms', '/freeze-policy', '/delete-account', '/spend', '/spend/usdt', '/spend/usdt/trc20', '/compare', '/reviews', '/search', '/search?q=fees'];
   for (const p of PUBLIC) {
     const r = await get(p);
     ok(`${p} answers 200`, r.status === 200, String(r.status));
@@ -177,7 +177,7 @@ try {
     // every page of the sitemap is three clicks from the home page at most (one page of each big family is opened, not all of them)
     { const depth = new Map([['/', 0]]), opened = new Set(); let now = ['/'];
       for (let n = 0; n < 3; n++) { const next = [];
-        for (const p of now) { const fam = /^\/(in|crypto|spend|guides|compare\/networks|crypto-list)\/./.exec(p)?.[1]; if (fam && fam !== 'crypto-list') { if (opened.has(fam)) continue; opened.add(fam); }
+        for (const p of now) { const fam = /^\/(in|crypto|spend|guides|answers|compare\/networks|crypto-list)\/./.exec(p)?.[1]; if (fam && fam !== 'crypto-list') { if (opened.has(fam)) continue; opened.add(fam); }
           for (const m of (await text(p)).matchAll(/<a\b[^>]*href="(\/[^"#?]*)/g)) { const h = m[1].replace(/\/$/, '') || '/'; if (!depth.has(h) && !/^\/(go|api|account)\//.test(h)) { depth.set(h, n + 1); next.push(h); } } }
         now = next; }
       const lost = list.filter((p) => !depth.has(p)); ok('every page of the sitemap is within three clicks of the home page', list.length > 40 && lost.length === 0, `${list.length} pages, not reached: ${lost.slice(0, 8).join(' ')}`); }
@@ -665,7 +665,7 @@ try {
   ok('a paid order offers the invoice and a review', cg.body.includes('Open the invoice') && cg.body.includes('Write a review'));
   await submit('/account/concierge', cg.body, (f) => f.includes('name="rating"'), { rating: '4', body: 'Smoke review: quick answer and a fair price.' });
   x = await get('/reviews');
-  ok('a new review is not public, and the empty page stays out of search', x.body.includes('No reviews yet') && /<meta name="robots" content="noindex/.test(x.body) && !x.body.includes('Smoke review') && sql(`select status from pb.review`) === 'pending');
+  ok('a new review is not public, and the empty page is still offered to search', x.body.includes('No reviews yet') && !/<meta name="robots" content="noindex/.test(x.body) && !x.body.includes('Smoke review') && sql(`select status from pb.review`) === 'pending');
   ok('no review ships with the site', sql(`select count(*) from pb.review`) === '1');
   // ---------------------------------------------------------------- 4f. website chat, AI replies (test model), search, push
   ok('the chat button is on the public pages', (await get('/')).body.includes('Chat with us'));

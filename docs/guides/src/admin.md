@@ -112,7 +112,9 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 2. Fill Add or update a fact and press **Save fact**. **Remove** takes one off.
 3. Keep redirects with **Save redirect**.
 4. With Google Search Console connected, the page shows the words people searched and which pages need new text.
-5. The list Facts still missing names what the search pages cannot say yet, such as the card network. Pick one and the form opens with its name filled in. One to-do on Today points to this list until it is empty.
+5. Every page of the site is offered to Google, Bing and Brave by itself. The tiles show how many coin and place pages Bing has been told of and how many changed pages still wait. The setting **Pages told to Bing in one day** holds the pace; 0 stops it.
+6. When Google reads far fewer pages than before, or Bing refuses our notices three times in a row, a to-do opens and says what to check.
+7. The list Facts still missing names what the search pages cannot say yet, such as the card network. Pick one and the form opens with its name filled in. One to-do on Today points to this list until it is empty.
 
 > Important: A fact without a source is never published. Never write a fee or a limit the card issuer has not confirmed.
 

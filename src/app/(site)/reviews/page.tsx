@@ -1,4 +1,3 @@
-import type { Metadata } from 'next';
 import { Shell, TelegramButton } from '@/components/site';
 import { meta } from '@/features/site/content';
 import { reviews as reviewsLd } from '@almash/kit/src/seo/jsonld.ts';
@@ -7,14 +6,10 @@ import { longDate } from '@/lib/dates';
 import { reviewsPublic } from '@/server/seo';
 
 // Reviews are real only: each one was written by a cardholder about an order they paid for, and the database refuses
-// any other. Nothing here is written by us. With no review yet the page says so and stays out of search.
+// any other. Nothing here is written by us. With no review yet the page says so.
 const path = '/reviews';
 export const dynamic = 'force-dynamic';
-export async function generateMetadata(): Promise<Metadata> {
-  const r = await reviewsPublic(5_000);
-  const m = meta({ title: 'PiggyBank reviews from cardholders', path, description: 'Reviews of PiggyBank concierge orders, each written by a cardholder about an order they paid for. Shown as written, good or bad.' });
-  return r.count > 0 ? m : { title: m.title, description: m.description, robots: { index: false, follow: true } };
-}
+export const metadata = meta({ title: 'PiggyBank reviews from cardholders', path, description: 'Reviews of PiggyBank concierge orders, each written by a cardholder about an order they paid for. Shown as written, good or bad.' });
 const stars = (n: number) => `${'★'.repeat(n)}${'☆'.repeat(5 - n)}`;
 export default async function Page() {
   const r = await reviewsPublic(5_000);

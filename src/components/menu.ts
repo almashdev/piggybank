@@ -11,7 +11,7 @@ export const MENU: MenuItem[] = [
   ] },
   { label: 'Compare', href: '/compare', hint: 'What to ask any crypto card' },
   { label: 'Help', href: '/faq', allLabel: 'Questions', children: [
-    { label: 'Questions', href: '/faq' }, { label: 'Guides', href: '/guides' }, { label: 'Cardholder guide', href: '/guide' }, { label: 'Service status', href: '/status' }, { label: 'Support', href: '/support' }, { label: 'Contact', href: '/contact' }
+    { label: 'Questions', href: '/faq' }, { label: 'Answers', href: '/answers' }, { label: 'Guides', href: '/guides' }, { label: 'Cardholder guide', href: '/guide' }, { label: 'Service status', href: '/status' }, { label: 'Support', href: '/support' }, { label: 'Contact', href: '/contact' }
   ] }
 ];
 /** Footer links of the Card column that the menu does not hold: the pages for what people search for. */

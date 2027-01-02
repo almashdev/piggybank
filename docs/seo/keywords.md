@@ -14,13 +14,14 @@ One page per group. A new page needs a row here first, so that two pages never c
 | crypto card fees, top-up fee, ATM fee and limit | the price | `/fees` | waits for facts beyond the settings (ATM) |
 | crypto card rewards, points | what a payment earns | `/tiers` | live |
 | crypto card referral | earn from friends | `/refer` | live |
-| crypto concierge, discount paid in crypto | cheaper bookings | `/concierge` | live once concierge is on |
-| white label crypto concierge, licensing | run it under an own brand | `/licensing` | live once concierge is on |
+| crypto concierge, discount paid in crypto | cheaper bookings | `/concierge` | live; says requests are closed while the concierge is off |
+| white label crypto concierge, licensing | run it under an own brand | `/licensing` | live |
 | spend [coin], [coin] on [network] card, top up from [wallet] | top up with one coin | `/spend/<coin>`, `/spend/<coin>/<network>`, `/top-up/...` | waits for facts |
 | [coin] card, crypto card for subscriptions, online shopping | use one coin for one purpose | `/crypto/<coin>`, `/crypto/<coin>/<reason>` | live |
 | [card] alternative, [card] vs PiggyBank | choose between two cards | `/alternatives/<card>`, `/compare/<card>-vs-piggybank` | waits: an Admin lists the card |
 | [network] vs [network], [coin] vs [coin] | the cheaper way to send | `/compare/networks/...`, `/compare/coins/...` | live for accepted coins |
 | crypto card in [country] | does it work where I live | `/in/<country>` | live |
+| which crypto card in Telegram, cost of spending crypto, pay with USDT in a shop, paying abroad, hotels and petrol, what if a card closes | the answer to one question | `/answers`, `/answers/<question>` | live |
 | which network, sent on the wrong network, card declined | an answer | `/guides/<slug>`, `/faq` | live |
 | is my balance safe, what happens after a flagged top-up | trust | `/transparency`, `/freeze-policy`, `/status` | live |
 | Apple Pay, Google Pay crypto card | phone wallets | none | waits for the issuer's answer: no page before it |
@@ -76,7 +77,7 @@ In the code: USDT, USDC, BTC, ETH, SOL, TRX, BNB, LTC, DAI, TON over TRC20, ERC2
 | top up from [wallet or exchange] | `/top-up/<coin>/<network>/from/<wallet>` | weak (no wallet listed) | not checked |
 | crypto card for subscriptions, streaming, online shopping | `/crypto/<coin>/pay-for-subscriptions`, `/spend/.../for/subscriptions` | has for coin pages | [post](https://2themoon.substack.com/p/from-netflix-to-ryanair-what-a-crypto) |
 | crypto card in [country] | `/in/<country>` | has (thin: links and counts) | [list](https://cryptoslate.com/crypto-cards/apple-pay-google-pay/) covers regions |
-| crypto concierge, travel discount paid in crypto | `/concierge` | has (hidden while concierge is off) | [news](https://www.phocuswire.com/cryptocurrency-rise-travel) |
+| crypto concierge, travel discount paid in crypto | `/concierge` | has | [news](https://www.phocuswire.com/cryptocurrency-rise-travel) |
 
 ## 5. Questions people ask, and where we answer
 
@@ -117,7 +118,7 @@ Offers in the code:
 - Concierge discounts, off by default (`db/migrations/0008_concierge.sql:52`)
 - Licensing the concierge to businesses (`src/content/deck.ts:28-32`)
 
-Where a visitor meets them: the menu and the footer link every offer, and the "What you get" bar (`src/features/site/OfferBar.tsx`) shows them under every coin, place, network, compare and guide page. Concierge and licensing leave the bar, the menu and the sitemap while the concierge is switched off.
+Where a visitor meets them: the menu and the footer link every offer, and the "What you get" bar (`src/features/site/OfferBar.tsx`) shows them under every coin, place, network, compare and guide page. Concierge and licensing leave the bar while the concierge is switched off; their pages stay offered to search.
 
 | Offer | Page |
 |---|---|

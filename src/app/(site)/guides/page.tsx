@@ -7,7 +7,7 @@ import { longDate } from '@/lib/dates';
 import { siteGuides } from '@/server/site-data';
 
 const path = '/guides';
-export const generateMetadata = async () => meta({ ...TITLES[path], path, noindex: (await siteGuides()).length === 0 });
+export const metadata = meta({ ...TITLES[path], path });
 export const dynamic = 'force-dynamic';
 export default async function Page() {
   const list = await siteGuides();

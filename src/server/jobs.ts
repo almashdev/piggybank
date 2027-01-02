@@ -2,8 +2,10 @@ import 'server-only';
 import { call } from '@/lib/db/repo';
 import { telegram } from '@/integrations/telegram';
 import { gscSync } from '@/integrations/search';
-import { FIXED_PAGES } from '@/lib/site';
-import { seoSitemap } from './seo';
+import { INDEXNOW_ENDPOINT, indexNowBody, indexNowKey, indexNowSubmit } from '@almash/kit/src/seo/indexnow.ts';
+import { nextOffer, type OfferPlace } from '@/lib/seo-grid/offer';
+import { stageOf } from '@/lib/stage';
+import { seoParts, sitePages } from './seo-grid';
 import { sendMail } from '@/integrations/mail';
 import { env } from '@/lib/server/env';
 import { queueAdmins, queueAsked, queueEmail, queueGreeting } from './mail';
@@ -84,25 +86,38 @@ async function sendNotices(): Promise<number> {
   return queueAsked('comms', 100, (m) => (m.code === 'status_incident' ? { ...m.vars, stop_link: statusSubUrl(m.to, 'stop') } : FOLLOW_UP.has(m.code) ? { ...m.vars, stop_link: unsubUrl(m.to) } : m.vars));
 }
 
-/** IndexNow: changed, gated pages only. 429 waits for Retry-After; other failures back off in the database. */
-/** Search Console, once a day (the database holds the gate): the pages inspected are the fixed pages and the gated pages of the sitemap. */
+/** Search Console, once a day (the database holds the gate): the pages inspected are all pages of the site outside the grids. */
 async function syncSearchConsole(): Promise<void> {
-  await gscSync({ begin: async () => call<{ due: boolean }>('gsc_sync_begin', { p_pages: [...FIXED_PAGES.map((p) => ({ path: p.path })), ...(await seoSitemap()).map((r) => ({ path: r.path }))] }), finish: (p) => call('gsc_sync_finish', { p }) });
+  await gscSync({ begin: async () => call<{ due: boolean }>('gsc_sync_begin', { p_pages: (await sitePages()).map((r) => ({ path: r.path })) }), finish: (p) => call('gsc_sync_finish', { p }) });
 }
 
+/** IndexNow: pages that are new or changed. 429 waits for Retry-After; other failures back off in the database. */
 async function sendIndexNow(): Promise<number> {
   const s = await call<{ closed: boolean; indexnow_key: string | null }>('search_state');
-  if (s.closed || !s.indexnow_key || !/^[a-f0-9]{32}$/.test(s.indexnow_key)) return 0;
+  if (s.closed || stageOf() === 'staging') return 0;
   const paths = await call<string[]>('indexnow_due', { p_limit: 100 });
   if (!paths.length) return 0;
   const origin = env.origin();
   if (env.fake()) { await call('indexnow_done', { p_paths: paths, p_ok: true }); return paths.length; }
-  const r = await fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(10_000),
-    body: JSON.stringify({ host: new URL(origin).host, key: s.indexnow_key, keyLocation: `${origin}/indexnow.txt`, urlList: paths.map((p) => origin + p) }) });
+  const r = await fetch(INDEXNOW_ENDPOINT, { method: 'POST', headers: { 'content-type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(10_000), body: JSON.stringify(indexNowBody(origin, indexNowKey(origin, s.indexnow_key), paths)) });
   const retry = Number(r.headers.get('retry-after'));
   await call('indexnow_done', { p_paths: paths, p_ok: r.ok, p_retry_after: r.status === 429 && retry > 0 ? retry : r.status >= 500 ? 600 : null });
   if (!r.ok) throw new Error(`IndexNow answered ${r.status}`);
   return paths.length;
+}
+
+/** Every page told to Bing (0143): the site's own pages when they are new or their content changed, and a day's share of the grids, the
+ *  strongest first, until all are told. A refusal waits a day; the third in a row opens a To do. */
+async function offerPages(): Promise<number> {
+  if (stageOf() === 'staging') return 0;
+  await call('indexnow_own', { p_pages: await sitePages() });
+  const due = await call<(OfferPlace & { max: number; indexnow_key: string | null }) | null>('offer_due');
+  if (!due) return 0;
+  const w = nextOffer(await seoParts(), due, due.max), origin = env.origin();
+  try { if (w.paths.length && !env.fake()) await indexNowSubmit(origin, indexNowKey(origin, due.indexnow_key), w.paths); }
+  catch (e) { await call('offer_fail', { p_error: (e as Error).message.slice(0, 200) }); return 0; }
+  await call('offer_store', { p_part: w.to.part, p_pos: w.to.pos, p_sent: w.paths.length, p_end: w.end });
+  return w.paths.length;
 }
 
 /** Crypto payments: look once at each receiving address that has an open quote or licence invoice (test chain in fake
@@ -255,6 +270,7 @@ const JOBS: Job[] = [
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'usage', every: 5, run: () => call('job_usage') },
   { name: 'indexnow', every: 5, run: sendIndexNow },
+  { name: 'offer_pages', every: 60, run: offerPages },   // every page told to Bing, a share a day (0143)
   { name: 'gsc', every: 30, run: syncSearchConsole },
   { name: 'seo_missing', every: 1440, run: () => call('job_seo_missing') },
   { name: 'health', every: 5, run: health },

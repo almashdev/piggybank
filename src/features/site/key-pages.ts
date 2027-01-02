@@ -113,8 +113,6 @@ export const KEY_PAGES = {
   }
 } as const satisfies Record<string, KeyPage>;
 export type KeyPath = keyof typeof KEY_PAGES;
-/** Licensing sells the concierge: while the concierge is switched off the page is not indexed and nothing links to it. */
-export const keyPageOpen = (path: string, d: SiteData | null): boolean => path !== '/licensing' || !!d?.concierge_on;
 
 /** The page families whose own text says little about the rest of the offer. The site shell draws the bar on each of them. */
 export const OFFER_FAMILIES = /^\/(spend|top-up|compare|alternatives|crypto|crypto-list|in|guides?|fees|faq|how-it-works|transparency|reviews)(\/|$)/;
