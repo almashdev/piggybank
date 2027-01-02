@@ -12,7 +12,7 @@ import type { CallBlock } from './mobile-public-blocks';
 export interface Call { id: string; lead_id: string; at: string; minutes: number; tz: string; status: 'planned' | 'cancelled'; over: boolean; name: string | null; to: string; link: string | null; created?: boolean; same?: boolean }
 export interface Slots { on: boolean; minutes: number; slots: string[] }
 
-/** The free times of the next two weeks (`except`: as if this call was not there, to move it). A failed read shows no form. */
+/** The available times of the next two weeks (`except`: as if this call was not there, to move it). A failed read shows no form. */
 export const callSlots = (except?: string): Promise<Slots> => call<Slots>('call_slots', except ? { p_except: except } : {}).catch(() => ({ on: false, minutes: 30, slots: [] }));
 
 // the private link: the id of the call and an HMAC over it, so nobody opens another person's call by guessing
@@ -42,7 +42,7 @@ export async function bookCall(p: Record<string, unknown>): Promise<Call> {
   await tell(c, 'booked').catch(() => call('site_error_log', { p: { kind: 'server', path: '/licensing', message: 'The email of a booked call could not be queued' } }).catch(() => undefined));
   return c;
 }
-/** The guest moves the call to a free time, or cancels it. Null: the link is not valid. */
+/** The guest moves the call to an available time, or cancels it. Null: the link is not valid. */
 export async function changeCall(token: string, to: { at?: string; cancel?: boolean }): Promise<Call | null> {
   const id = idOf(token);
   if (!id) return null;

@@ -58,7 +58,8 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 5. A bill that comes every month or every year: open **Repeating bills**, fill it in once and press **Save the repeating bill**. Another Admin approves it. Then each bill is in the books on its day by itself, and a to-do asks you to pay it and to add the receipt. The page shows the next day. **Stop** ends it; the bills that came stay.
 6. To invoice a company or a person who is not a licensee, open **Invoices we send**. Write the lines, the tax, the currency and the due date and press **Save as a draft**. Look at the PDF, then press **Send it**: it gets the next number and goes out by email with the PDF. A sent invoice is never changed: press **Cancel the invoice** and send a new one.
 7. When the money arrives, press **Record a payment** and enter its reference. An invoice paid in crypto to one of our addresses marks itself as paid when the exact amount arrives. A late one is marked **Overdue** and makes a to-do.
-8. A payment typed by mistake: open **Payments**. **Correct it** puts the right one beside it, **Take it back** is for one that never happened. Both keep the old entry and your reason. Above the limit for one Admin, a second Admin approves it first.
+8. Money that came another way for an order, a licence invoice or an invoice we sent: open **Payments** and press **Record a payment**. Choose what it is for, the amount, the day, the reference and why. It sends no money. One payment for several: press **Split it over one more** and give each its part; an empty last amount takes the rest. A part payment leaves the rest due, and the same reference is counted once.
+9. A payment typed by mistake: open **Payments**. **Correct, move or split it** puts the right one beside it, also on another order or invoice. **Take it back** is for one that never happened. Both keep the old entry and your reason. Above the limit for one Admin, a second Admin approves it first.
 
 ## Profit {#profit}
 1. Open **Profit** to see income, costs and margin per cardholder and per sign-up month.
@@ -70,7 +71,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 1. Add the business on **Concierge** first. It then shows on **Licensing**.
 2. Open **Brand and plan** and set the name it shows, the monthly fee and the domain its emails come from. Press **Save**. A super admin marks the domain as verified.
 3. Its website needs a key: say what the key is for and press **Make a key**. The key is shown once. **Switch off** stops one at once.
-4. The invoice is made every month and paid in crypto. Reminders go out by themselves, and a late one is marked.
+4. The invoice is made every month and paid in crypto. Reminders go out by themselves, and a late one is marked. Paid another way? Press **Record a payment** on the invoice. While a part of it is paid it cannot be cancelled: move or take back that payment first.
 5. Let a business book a call before it buys: open **Settings**, Licensing, and enter the hours, such as Mon-Fri 10:00-12:00, in Toronto time, and the link of your video room. **Book a call** then shows on the licensing page and in the app. Empty one of the two and it goes. You also set how long a call takes and how late it can be booked. Calls already booked stay.
 
 > Important: A licensee sees only its own offers and orders. It never sees a cardholder's email.
@@ -121,12 +122,15 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 6. When Google reads far fewer pages than before, or Bing refuses our notices three times in a row, a to-do opens and says what to check.
 7. The list Facts still missing names what the search pages cannot say yet, such as the card network. Pick one and the form opens with its name filled in. One to-do on Today points to this list until it is empty.
 
+8. A coin or network that is paused for top-ups leaves every public page, the sitemap and the answers at once. Its own address says that it is paused and links to what is open. It comes back by itself when top-ups open again.
+
 > Important: A fact without a source is never published. Never write a fee or a limit the card issuer has not confirmed.
 
 ## The concierge {#concierge}
 1. Open **Concierge**. Add a business and press **Add**, then **Add admin** for its admin's email.
 2. Set the sites that may embed the widget and press **Save origins**. **Remove** takes an admin off a business. **Pause this business** hides its widget and offers at once; **Open it again** brings them back.
 3. Set a receiving address for each token and network and press **Save address**.
+4. A person paid an order another way? Press **Record a payment** on the request. A part payment keeps the order open with the rest due; the full amount makes it paid and the invoice follows.
 
 ## Money {#money}
 1. Open **Tax, codes and invoices**. Add a tax rule and press **Save rule**.

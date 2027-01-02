@@ -15,7 +15,7 @@ import { KEY_PAGES, OFFER_FAMILIES, offerItems, type KeyPage, type KeyPath } fro
 import { coinAnswer, routesOf } from '@/features/seo/answer';
 import { placeSections, routesSection } from '@/features/seo/facts';
 import { render } from '@almash/kit/src/guides/markdown.ts';
-import { buildPage, linkLabel, type Family, type SeoRow } from '@/features/seo/page';
+import { buildPage, linkLabel, pausedNote, type Family, type SeoRow } from '@/features/seo/page';
 import { factsSection, linkSection, stepsSection, textSection } from '@/features/seo/viz';
 import { FIXED_PAGES } from '@/lib/site';
 import { CATEGORIES, USES, catBySlug, usageBySlug } from '@/lib/seo-grid/dims';
@@ -61,6 +61,8 @@ const picture = (t: Tier | undefined): Block[] => (t ? [{ t: 'card', card: { key
 const coinLinks = (items: Array<{ label: string; path: string; coin?: string }>): Block => ({ t: 'links', items });
 /** NotOffered of the site: a place where the card is not offered (setting card_restricted_places). */
 const notOffered = (row: WorldPlace, path: string): PageOut => page(path, `PiggyBank and ${row.name}`, [HOME, ['Countries', '/in'], [row.name]], [...head('', `The card is not offered in ${row.name}`, 'We cannot open an account for someone who lives there, or send a card to an address there.'), ...texts([`If you moved, or you think this page is wrong about where you live, ${link('write to a person', '/contact')}.`]), go('See where it is offered', '/in')], true);
+/** PausedRoute of the site: a coin or network that is closed for the moment. */
+const pausedPage = (r: SeoRow): PageOut => { const n = pausedNote(r); return page(r.path, n.h1, [HOME, ['Coins', '/spend'], [n.h1]], [...head('', n.h1, n.lead), ...texts([`${n.more} Questions? ${link('Write to a person', '/contact')}.`]), ...n.links.map((l) => go(l.label, l.path))], true); };
 const near6 = (row: WorldPlace, cut: ReadonlySet<string>, n = 6) => nearby(row, 24).filter((q) => inGrid(q) && !isRestricted(q, cut)).slice(0, n);
 const tgAs = (label: string): Block => ({ t: 'cta', kind: 'telegram', label });
 const geonames = (kind?: string): Block => ({ t: 'text', muted: true, text: `Place data: ${link('GeoNames', 'https://www.geonames.org')} (CC BY 4.0)${kind === 'neighbourhood' ? `, ${link('OpenStreetMap contributors', 'https://www.openstreetmap.org/copyright')} (ODbL)` : ''}.` });
@@ -76,7 +78,7 @@ async function seoLoad(family: Family, a: string, b?: string, c?: string): Promi
   if (![a, b, c].every((x) => x === undefined || SLUG.test(x))) return null;
   const r = await call<SeoRow>('seo_page', { p_family: family, p_a: a, p_b: b ?? null, p_c: c ?? null });
   if (r.status === 'redirect' && r.to) return { redirect: r.to };
-  return r.status === 'ok' ? r : null;
+  return r.status === 'ok' || r.status === 'paused' ? r : null;
 }
 function gridCtx(m: Mods, cut: ReadonlySet<string>): Ctx | null {
   const row = m.place ? placeBySlug(m.place) : null;
@@ -98,6 +100,7 @@ async function seoPage(family: Family, a: string, b?: string, c?: string, mods: 
   const here = `/${family === 'topup' ? 'top-up' : family === 'spend_coin' || family === 'spend_pair' ? 'spend' : family === 'compare' ? 'compare' : 'alternatives'}`;
   if (r && 'redirect' in r) return { status: 'redirect', path: here, title: '', trail: [], blocks: [], redirect: `${r.redirect}${modPath(mods)}` };
   if (!r || !ctx) return NOT_FOUND(here);
+  if (r.status === 'paused') return pausedPage(r);
   const p = buildPage(family, r), sub = subjectOf(family, r), grid = !!(ctx.cat || ctx.use || ctx.place);
   const path = `${r.path}${modPath(mods)}`;
   const extra = grid ? gridBlocks(sub, r.path, ctx) : [], extraFaq = grid ? gridFaq(sub, ctx) : [];
@@ -143,6 +146,7 @@ async function compareCoins(segs: string[]): Promise<PageOut> {
   const rd = async (family: 'spend_coin' | 'spend_pair', a: string, b?: string) => { const r = await seoLoad(family, a, b); return r && !('redirect' in r) ? r : null; };
   const [x, y] = c.kind === 'coins' ? [await rd('spend_coin', c.a), await rd('spend_coin', c.b)] : [await rd('spend_pair', c.coin!, c.a), await rd('spend_pair', c.coin!, c.b)];
   if (!x || !y) return NOT_FOUND('/compare');
+  const shut = [x, y].find((r) => r.status === 'paused'); if (shut) return pausedPage(shut);
   const side = (r: SeoRow, name: string) => ({ name, facts: r.facts, extra: c.kind === 'coins' ? (r.networks ?? []).map((n) => n.name) : [r.coin!.symbol] });
   const text = compareText(c.kind, side(x, c.kind === 'coins' ? x.coin!.symbol : x.network!.name), side(y, c.kind === 'coins' ? y.coin!.symbol : y.network!.name), { use, place }, c.kind === 'networks' ? x.coin!.symbol : '');
   if (unsafe(text.blocks, text.faq)) return NOT_FOUND('/compare');

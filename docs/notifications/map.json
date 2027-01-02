@@ -105,6 +105,8 @@
   "monthly_statement": {"roles": ["cardholder"], "channels": ["email", "inbox"], "surfaces": [], "opens": "/account/transactions"},
   "sign_in_alert": {"roles": ["cardholder"], "channels": ["email", "inbox", "push", "telegram"], "surfaces": ["alert"], "opens": "/account/security"},
   "referral_paid": {"roles": ["cardholder"], "channels": ["email", "inbox", "push", "telegram"], "surfaces": ["alert"], "opens": "/account/referral"},
+  "account_merge_ask": {"roles": ["cardholder"], "channels": ["email", "inbox", "push", "telegram"], "surfaces": ["alert"], "opens": "/account/security"},
+  "account_merged": {"roles": ["cardholder"], "channels": ["email", "inbox", "push", "telegram"], "surfaces": ["alert"], "opens": "/account"},
   "friend_joined": {"roles": ["cardholder"], "channels": ["email", "inbox", "push", "telegram"], "surfaces": ["alert"], "opens": "/account/referral"},
   "rewards_terms_change": {"roles": ["cardholder"], "channels": ["email", "inbox", "push", "telegram"], "surfaces": ["alert"], "opens": "/account/rewards"},
   "investor_sign_in": {"roles": ["investor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "the email is the key: its link signs the investor in"},

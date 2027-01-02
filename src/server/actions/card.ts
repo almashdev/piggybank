@@ -8,6 +8,8 @@ import { ipHash } from '@/lib/server/session';
 import { getHolder, hDo, hGet, setHolderCookie, type Holder } from '../account';
 import { cardIssuer, ensureAddress, liveRate, pushIssuer } from '../card';
 import { addressFrom, sealAddress } from '@/features/card/address';
+import { townsOf } from '../address-towns';
+import type { Towns } from '@/features/card/address-help';
 import { env } from '@/lib/server/env';
 import { proveFirst, Refusal } from '../account-security';
 import { formGuard } from '../form-guard';
@@ -120,6 +122,9 @@ export async function recoverAction(_: FormState, fd: FormData): Promise<FormSta
   await setHolderCookie(sid, 86400);
   redirect('/account/security?recovered=1');
 }
+
+/** The towns and regions of the country chosen on the address form, from our own place list. */
+export async function townsAction(country: string): Promise<Towns> { await need(); return townsOf(String(country)); }
 
 /** The physical card order: the address is sealed here (never stored open), then the database decides (one order at a
  *  time, the country list, the price from the balance, the Vault number). */

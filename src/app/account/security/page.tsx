@@ -6,13 +6,15 @@ import { getHolder, hGet } from '@/server/account';
 import { proofNeed } from '@/server/account-security';
 import { call } from '@/lib/db/repo';
 import { ProofField } from '@/features/account/ProofField';
+import { MergeConfirm } from '@/features/account/MergeConfirm';
+import type { MyMerge } from '@/features/card/merge';
 import { PasskeyAdd, PasskeyRemove, type PasskeyRow } from '@/features/account/Passkey';
 import { cardAct, recoveryCodesAction } from '@/server/actions/card';
 import { Fold, Footer, Section } from '@/features/card/ui';
 import { at, future } from '@/features/card/format';
 
 export const metadata = { title: 'Security' };
-interface S { pin_set: boolean; pin_locked_until: string | null; recovery_left: number; last_sign_in_at: string | null; money_out_hold_until: string | null; telegram: boolean; email: string | null; low_balance_usd: number; reveals: Array<{ ok: boolean; at: string }>; code_name: string; email_change: { to: string; at: string } | null }
+interface S { merge: MyMerge | null; more_emails: string[]; pin_set: boolean; pin_locked_until: string | null; recovery_left: number; last_sign_in_at: string | null; money_out_hold_until: string | null; telegram: boolean; email: string | null; low_balance_usd: number; reveals: Array<{ ok: boolean; at: string }>; code_name: string; email_change: { to: string; at: string } | null }
 interface Sess { id: string; device: string; place: string | null; created_at: string; last_seen_at: string; current: boolean }
 const Hidden = ({ op }: { op: string }) => <><input type="hidden" name="_op" value={op} /><input type="hidden" name="_path" value="/account/security" /></>;
 export default async function Page({ searchParams }: { searchParams: Promise<{ recovered?: string }> }) {
@@ -24,6 +26,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
   return (<>
     <h1>Security</h1>
     {sp.recovered && <p className="alert is-info" role="status">You signed in with a recovery code. Your old PIN, password and passkeys are removed: set a new PIN below. Money actions wait until {stop(at(s.money_out_hold_until))} Connect your new Telegram account in <Link href="/account/settings">Settings</Link>, then make new codes.</p>}
+    {s.merge && n && <MergeConfirm m={s.merge} n={n} />}
+    {s.more_emails.length > 0 && <p className="muted">You also sign in with {s.more_emails.join(', ')}, from the account that was joined to this one.</p>}
     {s.email_change && <div className="card" role="status"><p><strong>Your email address changes on {at(s.email_change.at)}</strong> to <span className="mono">{s.email_change.to}</span>. Money actions wait until then.</p>
       {!ro && <ActionForm action={cardAct} submit="Keep my old address" className="inline" small><Hidden op="email_change_cancel" /></ActionForm>}</div>}
     <p className="muted">Last sign-in {at(s.last_sign_in_at) || 'now'}. PiggyBank will never ask for your PIN, CVV or Telegram code, and support never messages you first.</p>
