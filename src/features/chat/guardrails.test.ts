@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { holdFor, HOLD, planReply, safeReply, wantsPerson } from './guardrails.ts';
+import { holdFor, HOLD, notAgain, planReply, safeReply, turnsBefore, wantsPerson } from './guardrails.ts';
 import { bestAnswer, fakeLlm } from '../../integrations/llm/index.ts';
 
 const K = [{ q: 'How do I get a card?', a: 'Open the Telegram bot and press Start.' }, { q: 'Which coins can I top up with?', a: 'The Coins and networks page lists them.' }];
@@ -41,4 +41,12 @@ test('REQ-103: a held topic skips the FAQ and the model and goes to a person wit
   assert.deepEqual(await planReply('How do I get a card?', async () => null), { body: null, handoff: true });
   // one question of two is answered: the other one goes on, under the answer
   assert.deepEqual(await planReply('How do I get a card, and can I use it in Peru?', async (q) => (/get a card/.test(q) ? 'Open the bot.' : null)), { body: 'Open the bot.', handoff: true });
+});
+test('the same answer is not given twice in a row: the next step answers', () => {
+  const a = 'Open the Telegram bot and press Start.', talk = (last: string) => turnsBefore([{ sender: 'visitor', body: 'How do I get a card?' }, { sender: 'ai', body: last }, { sender: 'visitor', body: 'But how do I get one?' }]);
+  assert.deepEqual(talk(a).map((t) => t.sender), ['visitor', 'ai']);
+  assert.equal(notAgain(talk(a), a), null);
+  assert.equal(notAgain(talk(`Good question. ${a}`), a), null);
+  assert.equal(notAgain(talk('The Coins and networks page lists them.'), a), a);
+  assert.equal(notAgain([], a), a);
 });

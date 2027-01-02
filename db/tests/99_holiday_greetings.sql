@@ -117,3 +117,23 @@ select test.ok('a change of a holiday is in the audit log', exists (select 1 fro
 update pb.greeting_holiday set enabled = true where code = 'easter';
 delete from pb.card_approval where kind = 'setting' and decided_at is null and payload ->> 'key' = 'greeting_points';
 update pb.setting s set value = w.value from t_was w where w.key = s.key;
+
+-- the team is greeted too, by itself (0156)
+begin;
+select test.mk_staff('tg_one', 'support'), test.mk_staff('tg_two', 'admin'), test.mk_staff('tg_off', 'support'), test.mk_staff('tg_gone', 'support');
+update pb.staff set status = 'ended' where id = test.id('staff:tg_gone');
+insert into pb.staff_notify (staff_id, email_on) values (test.id('staff:tg_off'), false) on conflict (staff_id) do update set email_on = false;
+create function pg_temp.tg() returns text language sql as $$ select coalesce(string_agg(x || ' ' || (select count(*) from pb.staff_mail m where m.staff_id = test.id('staff:tg_' || x) and m.code = 'staff_holiday_greeting'), ', ' order by x), '') from unnest(array['gone', 'off', 'one', 'two']) x $$;
+select app.lead_follow(pg_temp.at('2030-12-25 09:59')), app.lead_follow(pg_temp.at('2030-12-25 18:00')), app.lead_follow(pg_temp.at('2030-12-24 12:00')), app.lead_follow(pg_temp.at('2030-02-14 12:00'));
+select pg_temp.tg() as tg_none \gset
+update pb.setting set value = 'false' where key = 'greeting_team_on';
+select app.lead_follow(pg_temp.at('2030-12-25 12:00')); select pg_temp.tg() as tg_switch \gset
+update pb.setting set value = 'true' where key = 'greeting_team_on';
+select app.lead_follow(pg_temp.at('2030-12-25 12:00')); select app.lead_follow(pg_temp.at('2030-12-25 12:05'));
+select pg_temp.tg() as tg_once \gset
+select (select count(*) from pb.staff_mail m where m.code = 'staff_holiday_greeting' and app._agent_is(m.staff_id)) as tg_agents, (select vars ->> 'greeting' from pb.staff_mail where code = 'staff_holiday_greeting' and staff_id = test.id('staff:tg_one')) as tg_words, app._admin_email_locked('staff_holiday_greeting') as tg_now \gset
+rollback;
+select test.eq('not outside the hours, the day before or on a small day', :'tg_none', 'gone 0, off 0, one 0, two 0');
+select test.eq('not while an Admin has it off', :'tg_switch', 'gone 0, off 0, one 0, two 0');
+select test.eq('one greeting each, not to someone who left or switched their emails off', :'tg_once', 'gone 0, off 0, one 1, two 1');
+select test.eq('not to an agent, in the words of the day, and never held for the daily email', :'tg_agents' || ' ' || :'tg_words' || ' ' || :'tg_now', '0 Merry Christmas t');

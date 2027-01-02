@@ -54,6 +54,7 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 | `holiday_greeting` | people who agreed to news | marketing | On a holiday, once, while an Admin has greetings switched on | yes |
 | `concierge_quote` | cardholder | transactional | A business answers a concierge request with a price | yes |
 | `concierge_paid` | cardholder | transactional | A concierge payment reaches the set confirmations | yes |
+| `staff_holiday_greeting` | staff | staff | On nine holidays, once, while an Admin has it switched on | yes |
 | `staff_invite` | staff | staff | The super admin invites a team member | yes |
 | `staff_digest_morning` | staff | staff | At 8:00 Toronto time, when something waits for the person: the open items of their own roles, each line opens it | yes |
 | `staff_digest_evening` | staff | staff | At 18:00 Toronto time (not on Sunday), when something is still open or was done that day | yes |

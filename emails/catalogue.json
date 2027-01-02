@@ -45,6 +45,7 @@
   {"code": "holiday_greeting", "to": "people who agreed to news", "category": "marketing", "when": "On a holiday, once, while an Admin has greetings switched on", "vars": ["greeting", "hello", "message", "points", "terms"]},
   {"code": "concierge_quote", "to": "cardholder", "category": "transactional", "when": "A business answers a concierge request with a price", "vars": ["offer", "amount", "network"]},
   {"code": "concierge_paid", "to": "cardholder", "category": "transactional", "when": "A concierge payment reaches the set confirmations", "vars": ["offer"]},
+  {"code": "staff_holiday_greeting", "to": "staff", "category": "staff", "when": "On nine holidays, once, while an Admin has it switched on", "vars": ["greeting", "name", "holiday"]},
   {"code": "staff_invite", "to": "staff", "category": "staff", "when": "The super admin invites a team member", "vars": ["name"]},
   {"code": "staff_digest_morning", "to": "staff", "category": "staff", "when": "At 8:00 Toronto time, when something waits for the person: the open items of their own roles, each line opens it", "vars": ["name", "count", "rows", "facts", "home"]},
   {"code": "staff_digest_evening", "to": "staff", "category": "staff", "when": "At 18:00 Toronto time (not on Sunday), when something is still open or was done that day", "vars": ["name", "count", "rows", "facts", "home"]},
