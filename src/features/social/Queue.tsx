@@ -35,7 +35,7 @@ export async function Queue({ base, status, id, week, approver }: { base: string
       {now.some(can) && <BulkBar id="bulk-social" path={base} choices={[{ act: 'social_decide', label: 'Approve {n} selected', with: { decision: 'approve' }, ask: 'You approve the exact text of {n} posts as shown here. They go out at their times.' }]} />}
       <ol className="week" data-guide="social-week">{Array.from({ length: 7 }, (_, n) => addDays(at, n)).map((d) => { const day = now.filter((r) => torontoDay(r.at) === d); return (
         <li key={d} className={day.length ? 'week__day' : 'week__day week__day--none'}><h3>{dayOf(d, true)}</h3>
-          {day.map((v) => <article key={v.id} className="week__post" data-row>
+          {day.map((v) => <article key={v.id} className="week__post" data-row={v.id}>
             <p className="week__top">{can(v) && <label className="pick"><span className="sr">Choose {v.channel_name}, {v.title}</span><input type="checkbox" name="row" form="bulk-social" value={JSON.stringify({ id: v.id, hash: v.hash })} autoComplete="off" /></label>}<strong>{v.channel_name}</strong> <span className="hint">{when(v.at).slice(-5)}</span></p>
             <p className="tags"><Badge status={v.status} />{v.second_needed && <Badge status="needs two" />}{v.lint.errors.length > 0 && !['publishing', 'published'].includes(v.status) && <Badge status="fix first" />}</p>
             <p className="week__text" data-layout-ok>{v.final_text}</p>{(v.thread.length > 0 || v.more.length > 0) && <p className="hint">{[v.thread.length ? `${v.thread.length + 1} posts in the thread` : '', v.more.length ? `${v.more.length + 1} files` : ''].filter(Boolean).join(', ')}</p>}
