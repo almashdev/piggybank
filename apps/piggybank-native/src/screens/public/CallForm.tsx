@@ -77,7 +77,7 @@ function Mine({ b, onChange }: { b: CallBlock; onChange: (b: CallBlock) => void 
         </> : <Button title="Book another call" onPress={() => open('/licensing')} />}
       </Card>
       {on ? <Card><H2>Move or cancel it</H2>
-        {free.length ? <><When slots={free} at={at} set={setAt} /><Button title="Move the call" kind="quiet" busy={busy === 'move'} onPress={() => void go(false)} /></> : <P>No other time is free in the next two weeks. Answer our email and we find one.</P>}
+        {free.length ? <><When slots={free} at={at} set={setAt} /><Button title="Move the call" kind="quiet" busy={busy === 'move'} onPress={() => void go(false)} /></> : <P>No other time is available in the next two weeks. Answer our email and we find one.</P>}
         <Button title="Cancel the call" kind="quiet" busy={busy === 'cancel'} confirm={{ title: 'Cancel the call?', body: 'We confirm it by email.', yes: 'Cancel the call' }} onPress={() => void go(true)} />
       </Card> : null}
     </View>

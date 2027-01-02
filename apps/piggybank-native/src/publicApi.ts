@@ -19,7 +19,7 @@ export function createPublicApi(c: Client, kept: Client = c) {
     lead: (b: { form: string; email: string; name?: string; message?: string; consent_marketing: boolean; path: string; vid: string | null }) => c.post<{ message: string }>('/public/lead', b),
     typed: (b: Record<string, unknown>) => c.post<Record<string, never>>('/public/typed', b),
     apply: (b: { slug: string; name: string; email: string; telegram?: string; link?: string; note: string }) => c.post<{ message: string }>('/public/apply', b),
-    /** the answer carries the call, or (the time was just taken) the times that are still free */
+    /** the answer carries the call, or (the time was just taken) the times that are still available */
     callBook: (b: { at: string; tz: string; name: string; email: string; message: string; consent_marketing: boolean; vid: string | null }) => c.post<{ message: string; call?: CallBlock; slots?: string[] }>('/public/call', b),
     callChange: (b: { token: string; at?: string; cancel?: boolean }) => c.post<{ message: string; refused?: boolean; call?: CallBlock }>('/public/call/change', b),
     play: (b: { email: string; consent_marketing: boolean; vid: string | null }) => c.post<{ again: boolean; prize: string; code: string; message: string }>('/public/play', b),

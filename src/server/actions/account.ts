@@ -9,7 +9,7 @@ import { botLink } from '@/integrations/telegram';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import { accountOptions, afterSignIn, clearHolderCookie, clientSeen, getHolder, knownDevice, LINK_COOKIE, setHolderCookie, tgCode, TG_BROWSER, TG_TOKEN } from '../account';
-import { finishPinReset, prove, removePassword, setPassword, startEmailChange, startPinReset, words, type Proof } from '../account-security';
+import { confirmMerge, finishPinReset, prove, refuseMerge, removePassword, setPassword, startEmailChange, startPinReset, words, type Proof } from '../account-security';
 import { formGuard } from '../form-guard';
 import { queueEmail } from '../mail';
 import type { FormState } from '@/components/client';
@@ -87,6 +87,15 @@ export async function removePasswordAction(_: FormState, fd: FormData): Promise<
 export async function emailChangeAction(_: FormState, fd: FormData): Promise<FormState> {
   const h = await need();
   try { return doneAt(S, await startEmailChange(h, String(fd.get('email') ?? ''), proofOf(fd))); } catch (e) { return { error: words(e) }; }
+}
+/** The code stays on the page: nothing is loaded again until the second account confirms. */
+export async function mergeConfirmAction(_: FormState, fd: FormData): Promise<FormState> {
+  const h = await need();
+  try { const r = await confirmMerge(h, String(fd.get('id') ?? ''), String(fd.get('code') ?? ''), proofOf(fd)); return r.code ? { ok: r.say, secret: r.code } : doneAt('/account/security', r.say); } catch (e) { return { error: words(e) }; }
+}
+export async function mergeRefuseAction(_: FormState, fd: FormData): Promise<FormState> {
+  const h = await need();
+  try { return doneAt('/account/security', await refuseMerge(h, String(fd.get('id') ?? ''))); } catch (e) { return { error: words(e) }; }
 }
 // ---------------------------------------------------------------- a forgotten PIN
 export async function pinResetStartAction(): Promise<FormState> {

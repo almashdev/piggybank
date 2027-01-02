@@ -95,7 +95,7 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 | `cards_status` | cardholder | transactional | Several cards are frozen or woken at once | yes |
 | `leaderboard_prize` | cardholder | transactional | A leaderboard prize an Admin approved is paid | yes |
 | `subscription_change` | cardholder | transactional | A repeat payment costs more than the last time | yes |
-| `vault_free` | cardholder | transactional | A Vault number is free for the next person on the waitlist | yes |
+| `vault_free` | cardholder | transactional | A Vault number is available for the next person on the waitlist | yes |
 | `wallet_ready` | cardholder | transactional | Apple Pay and Google Pay go live, for people who asked | yes |
 | `licence_invoice` | business admin | transactional | A licence invoice is issued | yes |
 | `invoice_sent` | a company or person we invoice | transactional | An Admin sends an invoice to anyone, or sends it again | yes |
@@ -113,6 +113,8 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 | `monthly_statement` | cardholder | transactional | On the 1st, for the month that ended, when the account had activity | yes |
 | `sign_in_alert` | cardholder | transactional | A sign-in from a device or country not seen before | yes |
 | `referral_paid` | cardholder | transactional | Referral earnings were paid: one notice a day with the sum | yes |
+| `account_merge_ask` | cardholder | transactional | An Admin asks to join two accounts of one person: both accounts are asked to confirm | yes |
+| `account_merged` | cardholder | transactional | Two accounts of one person were joined: to the address of each | yes |
 | `friend_joined` | cardholder | transactional | A friend opens an account with the link (never who) | yes |
 | `rewards_terms_change` | cardholder | transactional | A change to point value, expiry, fees or tiers is announced, 60 days before it starts | yes |
 | `investor_sign_in` | investor | transactional | An investor asks to sign in | yes |

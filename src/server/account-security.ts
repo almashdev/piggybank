@@ -48,6 +48,15 @@ export async function removePassword(h: Holder, p: Proof): Promise<string> {
   return 'Password removed. Sign in with the email link.';
 }
 
+/** The second account of the same person: proved from both, the second time with the code the first one showed. */
+export async function confirmMerge(h: Holder, id: string, code: string, p: Proof): Promise<{ say: string; code?: string }> {
+  await prove(h, p);
+  const r = await call<{ ok: boolean; say?: string; code?: string; error?: string }>('ch_merge_confirm', { p_sid: h.sid, p_id: id, p_code: code || null });
+  if (!r.ok) throw new Refusal(r.error ?? 'That did not work.');
+  return { say: r.say ?? 'Confirmed.', ...(r.code ? { code: r.code } : {}) };
+}
+export const refuseMerge = async (h: Holder, id: string): Promise<string> => (await call<{ say: string }>('ch_merge_refuse', { p_sid: h.sid, p_id: id })).say;
+
 export async function startEmailChange(h: Holder, email: string, p: Proof): Promise<string> {
   await prove(h, p);
   const token = randomToken(32);

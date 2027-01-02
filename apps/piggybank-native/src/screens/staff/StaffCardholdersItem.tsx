@@ -10,6 +10,7 @@ import { holderName } from '../../desk';
 import { Bubble, DoForm, Page, ReplyForm, Section, Tabs, Tap, Tiles, useGo } from './kit';
 import { useDesk, type From } from './desk';
 import { FileLink } from './files';
+import { mergeRows, mergeStep, type MergeView } from '../../merge';
 import { PersonOnly } from './PersonOnly';
 import { DataCheckBlock, type CheckIssue } from './DataCheckBlock';
 
@@ -39,11 +40,11 @@ export function StaffCardholdersItem({ id, tab: first, from }: { id: string; tab
   const { staff } = useAuth();
   const admin = staff?.role === 'admin' || staff?.role === 'super_admin';
   return (
-    <Page<{ d: D | null; h: H | null }> load={async () => {
-      const [d, h] = await Promise.all([door.read<D | null>('staff', 'cardholder', { id }), door.read<H | null>('staff', 'card_holder', { id })]);
-      return d.ok ? { ok: true, data: { d: d.data, h: h.ok ? h.data : null } } : d;
+    <Page<{ d: D | null; h: H | null; m: MergeView | null }> load={async () => {
+      const [d, h, m] = await Promise.all([door.read<D | null>('staff', 'cardholder', { id }), door.read<H | null>('staff', 'card_holder', { id }), door.read<MergeView>('staff', 'merge_view', { id })]);
+      return d.ok ? { ok: true, data: { d: d.data, h: h.ok ? h.data : null, m: m.ok ? m.data : null } } : d;
     }} topics={['support', 'cases']} empty={{ title: 'That cardholder was not found.' }}>
-      {({ d, h }, reload) => {
+      {({ d, h, m }, reload) => {
         if (!d) return <Note kind="bad">That cardholder was not found.</Note>;
         const c = d.cardholder, part = h ? { h, admin, reload, open: setTab } : null;
         return (<>
@@ -51,6 +52,7 @@ export function StaffCardholdersItem({ id, tab: first, from }: { id: string; tab
           <P quiet>{`${c.erased_at ? 'Deleted' : label(c.status)}${h && !c.erased_at ? ` · ${label(h.tier)}` : ''}${c.person_only ? ' · only a person writes' : ''} · joined ${when(c.created_at)} · last sign-in ${when(c.last_sign_in_at) || 'never'} · terms ${c.terms_accepted ?? 'not accepted'}`}</P>
           {d.lead_id ? <Button title="Open their lead" kind="quiet" onPress={() => go(`/staff/leads/${d.lead_id}`)} /> : null}
           {c.erased_at ? <Note kind="ok">{`This account was deleted on ${stop(when(c.erased_at))} Only its money records are left.`}</Note> : c.delete_due_at ? <Note kind="warn">{`${c.status === 'closed' ? 'Closed.' : `Deletion asked ${stop(when(c.deletion_requested_at))}`} The cards end and everything personal is erased on ${when(c.delete_due_at)}, by itself.${c.blockers?.length ? ` It waits until this is settled: ${c.blockers.join(' ')}` : ' Nothing is in the way.'}`}</Note> : null}
+          {m?.into && !c.erased_at ? <><Note kind="ok">{`Joined to ${m.into_name ?? 'another account'}. Everything is there.`}</Note><Button title="Open that account" kind="quiet" onPress={() => go(`/staff/cardholders/${m.into}`)} /></> : null}
           <Tabs name="Sections" value={tab} options={TABS} onChange={setTab} />
           {!h && ['', 'money', 'cards', 'cases'].includes(tab) ? <P quiet>No card account to show yet.</P> : null}
           {tab === '' ? <>
@@ -75,7 +77,8 @@ export function StaffCardholdersItem({ id, tab: first, from }: { id: string; tab
             {admin && c.status === 'active' ? <ViewIt id={id} name={holderName({ email: c.email, telegram: h?.telegram, erased_at: c.erased_at })} /> : null}
             {part && c.status === 'active' ? <Actions {...part} /> : null}
             {admin && c.status === 'active' && c.delete_due_at ? <Section title="Stop the deletion" hint="The account stays open and the person is told."><Tap tier="admin" title="Stop the deletion" name="cardholder_keep" set={{ id }} done="Kept. The account is open." onDone={reload} /></Section> : null}
-            {c.erased_at ? <P quiet>Nothing is left to do here. The person can open a new account.</P> : admin ? <Close c={c} reload={reload} /> : null}
+            {m && !m.into && !c.erased_at ? <Merge m={m} id={id} admin={admin} active={c.status === 'active'} reload={reload} /> : null}
+            {m?.into ? null : c.erased_at ? <P quiet>Nothing is left to do here. The person can open a new account.</P> : admin ? <Close c={c} reload={reload} /> : null}
           </> : null}
         </>);
       }}
@@ -149,6 +152,23 @@ function Actions({ h, admin, reload }: Part) {
       </Section>
     </> : null}
   </>);
+}
+
+/** Join a second account of the same person into this one: the person confirms both, an Admin joins, a second Admin approves when money moves. */
+function Merge({ m, id, admin, active, reload }: { m: MergeView; id: string; admin: boolean; active: boolean; reload: () => void }) {
+  const o = m.open, stays = o?.keep.id === id, go = useGo();
+  return (<Section title="Two accounts of one person" hint={o ? undefined : active ? 'For a person who has two accounts, such as one by email and one by Telegram. They confirm it from both: an email address or a name alone proves nothing. This account stays, the other one goes into it.' : 'This account is closed.'}>
+    {m.joined.map((x) => <P key={x.id}>{`Another account was joined to this one by ${x.by ?? 'a former member'}${x.approver ? `, approved by ${x.approver}` : ''}, ${when(x.at)}: ${usd(x.moved.balance_cents)}, ${pts(x.moved.points)} points, ${x.moved.cards} ${x.moved.cards === 1 ? 'card' : 'cards'}.`}</P>)}
+    {m.emails.length ? <P quiet>{`Also signs in with ${m.emails.join(', ')}.`}</P> : null}
+    {o ? <>
+      <P>{`${stays ? `This account stays. The other one (${o.drop.name}) goes into it.` : `This account goes into the other one (${o.keep.name}).`} ${mergeStep(o)}`}</P><Button title="Open the other account" kind="quiet" onPress={() => go(`/staff/cardholders/${stays ? o.drop.id : o.keep.id}`)} /><P quiet>{`Asked by ${o.by ?? 'a former member'}: ${stop(o.reason)} It ends by itself on ${stop(when(o.expires_at))}`}</P>
+      {mergeRows(o.keep, o.drop).map(([what, a, b, after]) => <Row key={what} title={what} detail={`Stays: ${a}. Goes: ${b}`} trailing={after} />)}
+      {o.why.length ? <Note kind="warn">{`They cannot be joined now. ${o.why.join(' ')}`}</Note> : null}
+      {admin && o.status === 'proven' && !o.why.length ? <Tap tier="admin" title="Join the two accounts" name="merge_do" set={{ id: o.id }} confirm={`${stays ? 'The other account' : 'This account'} closes and signs out everywhere. Everything it has moves to ${stays ? 'this one' : 'the other one'}. This cannot be undone.${o.money ? ' Money moves, so a second Admin approves it first.' : ''}`} onDone={reload} /> : null}
+      {admin && o.status !== 'waiting' ? <Tap tier="admin" title="Stop it" name="merge_stop" set={{ id: o.id }} done="Stopped. Nothing changed." onDone={reload} /> : null}
+    </> : admin && active ? <DoForm tier="admin" name="merge_ask" set={{ id }} submit="Ask the person to confirm" onDone={reload}
+      fields={[{ name: 'other', label: 'The other account: full email address, Telegram name or referral code', required: true, max: 254 }, { name: 'reason', label: 'How you know that both belong to one person', required: true, min: 5, max: 300 }]} /> : active ? <P quiet>Only an Admin can join two accounts.</P> : null}
+  </Section>);
 }
 
 function Close({ c, reload }: { c: D['cardholder']; reload: () => void }) {

@@ -89,7 +89,7 @@ After this, every merge to `main` that passes all checks goes live by itself. To
 |---|---|
 | `production` | `DEPLOY_HOST`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_SSH_KEY` (all three from `pb deploy-key piggybank`) |
 | `staging` | The same three from `pb deploy-key staging`, and the variable `SITE_URL` (docs/runbooks/staging.md) |
-| `restore-test` | `BACKUP_AGE_IDENTITY` (the first backup key), `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` |
+| `restore-test` | `BACKUP_AGE_IDENTITY` (the first backup key), `BACKUP_WALG_KEY` (the second one, for the uploaded files), `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` |
 
 Repository variables: `SERVER_READY`, `STAGING_READY`.
 

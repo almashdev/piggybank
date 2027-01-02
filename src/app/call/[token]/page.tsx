@@ -25,9 +25,9 @@ export default async function Page({ params }: { params: Promise<{ token: string
         <div className="row">{c.link && <a className="btn btn--primary" href={c.link} target="_blank" rel="noopener noreferrer">Join the call</a>}<a className="btn" href={`/call/${token}/calendar`}>Add to calendar</a></div>
         <p className="muted" style={{ marginTop: 16 }}>{c.link ? 'Join at the time of the call.' : 'Our team sends you the link before the call.'} We emailed these details to {c.to}.</p>
         <section className="card" style={{ marginTop: 20 }}><h2 style={{ fontSize: 'var(--fs-d4)', marginTop: 0 }}>Move the call</h2>
-          {free.length ? <ActionForm action={changeCallAction} submit="Move the call"><CallSlots slots={free} /><input type="hidden" name="token" value={token} /></ActionForm> : <p>No other time is free in the next two weeks. Answer our email and we find one.</p>}</section>
+          {free.length ? <ActionForm action={changeCallAction} submit="Move the call"><CallSlots slots={free} /><input type="hidden" name="token" value={token} /></ActionForm> : <p>No other time is available in the next two weeks. Answer our email and we find one.</p>}</section>
         <section className="card" style={{ marginTop: 20 }}><h2 style={{ fontSize: 'var(--fs-d4)', marginTop: 0 }}>Cancel the call</h2>
-          <ActionForm action={changeCallAction} submit="Cancel the call" quiet><p>The time is free for others again. We confirm it by email.</p><input type="hidden" name="token" value={token} /><input type="hidden" name="cancel" value="1" /></ActionForm></section>
+          <ActionForm action={changeCallAction} submit="Cancel the call" quiet><p>The time is available to others again. We confirm it by email.</p><input type="hidden" name="token" value={token} /><input type="hidden" name="cancel" value="1" /></ActionForm></section>
       </> : <p><Link className="btn btn--primary" href="/licensing#book">Book another call</Link></p>}
     </main>
   </>);

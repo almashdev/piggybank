@@ -177,7 +177,7 @@ function Rules({ filter }: { filter: Fl }) {
       ...t.exclusions.map((x) => ({ id: `mcc-${x.mcc}`, find: `${x.mcc} ${x.reason}`, node: <Section title={`${x.mcc}: ${x.reason}`}><Act title={x.active ? 'Let it earn' : 'Exclude again'} name="card_mcc_set" p={{ mcc: x.mcc, reason: x.reason, active: !x.active }} onDone={reload} /></Section> })),
       { id: 'dec-h', node: <Section title="Decline messages" hint="What the person reads, and the fix. {short} becomes the top-up needed, fee included." /> },
       ...t.declines.map((d) => ({ id: `dec-${d.code}`, find: d.code, node: <Section title={declineWord(d.code)}><Form fields={[{ key: 'reason', label: 'Reason', init: d.reason }, { key: 'fix', label: 'Fix', init: d.fix }]} name="card_decline_set" set={{ code: d.code }} submit="Save" reset={false} onDone={reload} /></Section> })),
-      { id: 'vault-h', node: <Section title="Vault cards" hint={`${t.vault.filter((v) => v.status === 'available').length} of ${t.vault.length} free.${t.vault.some((v) => v.holder) ? '' : ' No numbered card is taken yet.'}`} /> },
+      { id: 'vault-h', node: <Section title="Vault cards" hint={`${t.vault.filter((v) => v.status === 'available').length} of ${t.vault.length} available.${t.vault.some((v) => v.holder) ? '' : ' No numbered card is taken yet.'}`} /> },
       ...t.vault.filter((v) => v.holder).map((v) => ({ id: `v-${v.number}`, find: String(v.number), node: <Section title={`No. ${String(v.number).padStart(3, '0')}`} hint={label(v.status)}><Button title="Open the holder" kind="quiet" onPress={() => person(v.holder!)} />{['engraving', 'shipped', 'activated'].map((s) => <Act key={s} title={`Move to ${label(s)}`} name="card_vault_set" p={{ number: v.number, status: s }} onDone={reload} />)}</Section> }))];
   }} />;
 }

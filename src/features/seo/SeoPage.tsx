@@ -14,6 +14,7 @@ import { modPath, takesKinds, NO_MODS, type Mods } from '@/lib/seo-grid/grid';
 import { inGrid, isRestricted, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
 import { restrictedPlaces, siteData } from '@/server/site-data';
 import { routesSection } from './facts';
+import { PausedRoute, pausedMeta } from './PausedRoute';
 import { NotOffered, notOfferedMeta, restrictedRow } from './NotOffered';
 import { gridBlocks, gridFaq, variantH1, variantTitle, type Ctx, type Subject } from '@/lib/seo-grid/text';
 
@@ -23,7 +24,7 @@ async function load(family: Family, a: string, b?: string, c?: string, m: Mods =
   if (![a, b, c].every((x) => x === undefined || SLUG.test(x))) return null;
   const r = await call<SeoRow>('seo_page', { p_family: family, p_a: a, p_b: b ?? null, p_c: c ?? null });
   if (r.status === 'redirect' && r.to) permanentRedirect(`${r.to}${modPath(m)}`);
-  return r.status === 'ok' ? r : null;
+  return r.status === 'ok' || r.status === 'paused' ? r : null;
 }
 
 /** The grid context of a variant. Null when the place does not exist (a 404). */
@@ -51,6 +52,7 @@ export async function seoMetadata(family: Family, a: string, b?: string, c?: str
   const cut = await restrictedRow(m.place); if (cut) return notOfferedMeta(cut, `/in/${m.place}`);
   const r = await load(family, a, b, c, m), ctx = gridCtx(m, await restrictedPlaces());
   if (!r || !ctx) return { title: 'Page not found', robots: { index: false, follow: false } };
+  if (r.status === 'paused') return pausedMeta(r);
   const g = gridPage(family, r, m, ctx);
   return meta({ title: g.title, description: g.description, path: g.path, rawTitle: g.grid });
 }
@@ -61,6 +63,7 @@ export async function SeoPage({ family, a, b, c, mods = NO_MODS }: { family: Fam
   const ctx = gridCtx(mods, set);
   if (r && !ctx && mods.place) { const to = retiredSlug(mods.place); if (to) permanentRedirect(`${r.path}${modPath({ ...mods, place: to })}`); }
   if (!r || !ctx) notFound();
+  if (r.status === 'paused') return <PausedRoute row={r} />;
   const g = gridPage(family, r, mods, ctx), p = g.p;
   const extra = g.grid ? gridBlocks(g.sub, r.path, ctx) : [], extraFaq = g.grid ? gridFaq(g.sub, ctx) : [];
   const faq = [...extraFaq, ...p.faq];

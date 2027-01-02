@@ -22,7 +22,7 @@ export function callWhen(iso: string, zone: string): string {
   const tz = zoneOr(zone), day = callDay(iso, tz), time = callTime(iso, tz), said = `${day} at ${time}, ${zoneWord(tz)}`, there = callDay(iso, OUR_ZONE), clock = callTime(iso, OUR_ZONE);
   return day === there && time === clock ? said : `${said} (${day === there ? '' : `${there}, `}${clock} in Toronto)`;
 }
-/** The free times under their days, as that zone counts days. */
+/** The available times under their days, as that zone counts days. */
 export function slotDays(slots: readonly string[], tz: string): Array<{ day: string; slots: Array<[string, string]> }> {
   const out: Array<{ day: string; slots: Array<[string, string]> }> = [];
   for (const s of slots) {

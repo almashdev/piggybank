@@ -16,7 +16,7 @@ export interface TopUpIn { fee_bps: number; lock_min: number; assets: Array<{ sy
 export interface TierIn { key: string; name: string; rate: number; cap_pts: number | null; referral_bps: number; month_cents: number }
 // An app draws nothing for a block it does not know, so what is new either carries its own heading or is an extra on a block
 // that an older app still draws in its plain form.
-/** A call about the licence: the free times, and the call itself once it is booked. */
+/** A call about the licence: the available times, and the call itself once it is booked. */
 export interface CallBlock { t: 'call'; minutes: number; slots: string[]; call?: { token: string; at: string; tz: string; status: 'planned' | 'cancelled'; over: boolean; link: string | null } }
 export type Block =
   | { t: 'hero'; kicker: string; title: string; em: string; lead: string; chat: ChatLine[]; cards?: CardLook[]; quote?: { fee_bps: number; lock_min: number } }

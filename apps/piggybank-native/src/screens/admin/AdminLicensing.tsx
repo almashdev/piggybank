@@ -6,14 +6,15 @@ import { adminApi } from '../../admin-api';
 import { niceDate } from '../../dates';
 import { useAuth } from '../../auth';
 import { useNav } from '../../nav';
-import { partOf, today, when, type FieldDef } from '../../admin-form';
+import { money, partOf, today, when, type FieldDef } from '../../admin-form';
+import { TakePayment } from './BookParts';
 import { Act, Fold, Form, Once, Page, Section, Status, Tiles, rd } from './kit';
 
 // Licensing (the site's /admin/licensing): each licensee's brand, plan, API keys and domain, the monthly invoices, and buyers to look at.
 // A new key is made on the server and shown once; only its hash is stored.
 interface Biz { id: string; name: string; status: string; brand_name: string | null; logo_url: string | null; brand_color: string | null; sending_domain: string | null; sending_verified: boolean; from_local: string | null; white_label: boolean; licence_fee: number | null; licence_token: string | null; licence_network: string | null; billing_email: string | null;
   keys: Array<{ id: string; prefix: string; label: string; created_at: string; last_used_at: string | null; revoked_at: string | null }> }
-interface Inv { id: string; number: string; business: string; period: string; pay_amount: string; token: string; network: string; status: string; due_at: string | null; paid_at: string | null }
+interface Inv { id: string; number: string; business: string; period: string; amount: number; part_cents?: number; by_hand?: boolean; pay_amount: string; token: string; network: string; status: string; due_at: string | null; paid_at: string | null }
 interface Risk { id: string; email: string | null; mismatched: number; expired: number; cancelled: number; hidden_reviews: number; score: number }
 interface D { d: { businesses: Biz[]; invoices: Inv[]; routes: string[] }; risk: Risk[] }
 
@@ -69,9 +70,10 @@ export function AdminLicensing({ view: asked }: { view?: string }) {
         ...(view === 'invoices' ? [
           { id: 'inv', node: <P quiet>{`Made once a month for every active licensee with a fee, and emailed to its billing address and members. A payment is matched by its exact amount.${d.invoices.length ? '' : ' No licence invoices yet.'}`}</P> },
           ...d.invoices.map((i) => ({ id: i.id, find: `${i.number} ${i.business} ${i.period}`, node: (
-            <Section title={`${i.number}: ${i.business}`} hint={`Month ${i.period.slice(0, 7)}. ${i.pay_amount} ${i.token} on ${i.network}.${i.due_at ? ` Due ${niceDate(today(new Date(i.due_at)))}.` : ''}${i.paid_at ? ` Paid ${stop(when(i.paid_at))}` : ''}`}>
+            <Section title={`${i.number}: ${i.business}`} hint={`Month ${i.period.slice(0, 7)}. ${i.pay_amount} ${i.token} on ${i.network}.${i.due_at ? ` Due ${niceDate(today(new Date(i.due_at)))}.` : ''}${i.paid_at ? ` Paid ${stop(when(i.paid_at))}${i.by_hand ? ' Recorded by hand.' : ''}` : i.part_cents ? ` Paid so far ${money(i.part_cents, i.token)} of ${money(Math.round(i.amount * 100), i.token)}.` : ''}`}>
               {isLate(i) ? <Badge kind="bad">Late</Badge> : <Status s={i.status} />}
-              {i.status === 'open' ? <Act title="Cancel it" name="licence_invoice_void" p={{ id: i.id }} done="Cancelled." confirm={`Cancel invoice ${i.number} of ${i.business}?`} onDone={reload} /> : null}</Section>) }))] : []),
+              {i.status === 'open' ? <TakePayment target={`licence:${i.id}`} due={Math.round(i.amount * 100) - (i.part_cents ?? 0)} currency={i.token} reload={reload} /> : null}
+              {i.status === 'open' && !i.part_cents ? <Act title="Cancel it" name="licence_invoice_void" p={{ id: i.id }} done="Cancelled." confirm={`Cancel invoice ${i.number} of ${i.business}?`} onDone={reload} /> : null}</Section>) }))] : []),
         ...(view === 'risk' ? [
           { id: 'why', node: <P quiet>{`Buyers with several payments that did not match, expired or cancelled orders, or hidden reviews in 90 days. It is a reason to look, not a verdict.${risk.length ? '' : ' Nobody to look at.'}`}</P> },
           ...risk.map((r) => ({ id: r.id, find: r.email ?? 'Telegram account', node: <Row title={r.email ?? 'Telegram account'} detail={`Payments that did not match ${r.mismatched}. Expired ${r.expired}. Cancelled ${r.cancelled}. Hidden reviews ${r.hidden_reviews}`} trailing={`${r.score} points`} onPress={() => push('StaffCardholdersItem', { id: r.id })} /> }))] : [])];

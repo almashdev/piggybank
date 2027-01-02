@@ -4,11 +4,12 @@
 # Offsite bucket (S3 API; start: Cloudflare R2 `pb-backups`), laid out as spec 5.1:
 #   dumps/<slug>/<stamp>/dump.age, manifest.json   nightly per-database pg_dump -Fc, age-encrypted
 #   walg/                                            wal-g base backups and WAL (libsodium-encrypted by wal-g)
-#   files/<slug>/current/, files/<slug>/old/<day>/   uploaded files, the volume <slug>-files (rclone sync; replaced or
-#                                                    deleted files kept 30 days)
+#   files-enc/<slug>/current/, .../old/<day>/        uploaded files, the volume <slug>-files (rclone sync; contents and file names
+#                                                    encrypted before they leave; replaced or deleted files kept 30 days)
+#   files/<slug>/...                                 copies from before the encryption: removed once the encrypted copy is checked
 # Without a bucket the newest three dumps and file copies stay on this server, in $A/backup/local.
 #   config/<stamp>.tar.gz.age                        env/, caddy/, compose/ (14 kept)
-# A second bucket at another company (`pb backup configure-second`) gets a copy of dumps/, config/ and files/ every night after
+# A second bucket at another company (`pb backup configure-second`) gets a copy of dumps/, config/ and files-enc/ every night after
 # the file backup, with the same layout: an account that is closed or emptied by mistake never takes the only copy along.
 # Settings: $A/backup/walg.env (bucket, keys, wal-g key; written by `pb backup configure`) and
 # $A/backup/age-recipient.txt (the age public key; the private key never touches the server).
@@ -27,7 +28,8 @@ second_bucket() { env_get "$SECOND_ENV" BUCKET; }
 bucket_name() { local p; p=$(env_get "$WALG_ENV" WALG_S3_PREFIX); p="${p#s3://}"; echo "${p%%/*}"; }
 
 # rcl <rclone args>: rclone in a throwaway container, the bucket as remote `r2:` and the second one as `s2:`; settings by environment only, their values
-# never on a command line. RCL_VOLUME=<docker volume>:/files[:ro] adds the uploaded files.
+# never on a command line. RCL_VOLUME=<docker volume>:/files[:ro] adds the uploaded files. RCL_SEALED=1 adds the remote `r2e:`, the
+# uploaded files in the bucket, encrypted here with a key made from the saved wal-g key (so there is no third key to keep).
 rcl() (
   backup_configured || die "the backup bucket is not configured (pb backup configure)"
   local vols=(-v "$A:$A")
@@ -44,6 +46,16 @@ rcl() (
     for v in ENDPOINT REGION ACCESS_KEY_ID SECRET_ACCESS_KEY; do export "RCLONE_CONFIG_S2_$v=$(env_get "$SECOND_ENV" "$v")"; done
     [[ "$RCLONE_CONFIG_S2_ENDPOINT" == *r2.cloudflarestorage.com* ]] && RCLONE_CONFIG_S2_PROVIDER=Cloudflare
     for v in TYPE PROVIDER ENDPOINT REGION ACCESS_KEY_ID SECRET_ACCESS_KEY NO_CHECK_BUCKET; do vols+=(-e "RCLONE_CONFIG_S2_$v"); done
+  fi
+  if [ -n "${RCL_SEALED:-}" ]; then
+    local k; k=$(env_get "$WALG_ENV" WALG_LIBSODIUM_KEY)
+    [[ "$k" =~ ^[0-9a-f]{64}$ ]] || die "the saved backup key (walg_key) is needed for the uploaded files"
+    export RCLONE_CONFIG_R2E_TYPE=crypt RCLONE_CONFIG_R2E_DIRECTORY_NAME_ENCRYPTION=false
+    RCLONE_CONFIG_R2E_REMOTE="r2:$(bucket_name)/files-enc"; export RCLONE_CONFIG_R2E_REMOTE
+    RCLONE_CONFIG_R2E_PASSWORD=$(printf 'pb-files:%s' "$k" | sha256sum | cut -d' ' -f1 | docker run --rm -i --network none "$RCLONE_IMAGE" obscure -)
+    [ -n "$RCLONE_CONFIG_R2E_PASSWORD" ] || die "no key for the uploaded files"
+    export RCLONE_CONFIG_R2E_PASSWORD
+    for k in TYPE REMOTE PASSWORD DIRECTORY_NAME_ENCRYPTION; do vols+=(-e "RCLONE_CONFIG_R2E_$k"); done
   fi
   docker run --rm -i "${vols[@]}" -e RCLONE_CONFIG_R2_TYPE -e RCLONE_CONFIG_R2_PROVIDER -e RCLONE_CONFIG_R2_ENDPOINT \
     -e RCLONE_CONFIG_R2_REGION -e RCLONE_CONFIG_R2_ACCESS_KEY_ID -e RCLONE_CONFIG_R2_SECRET_ACCESS_KEY \
@@ -228,17 +240,36 @@ files_prune() {
     if [ $(( $(date +%s) - $(date -u -d "$d" +%s) )) -gt $(( 30 * 86400 )) ]; then rcl purge "$1/$d" -q < /dev/null; fi
   done < <(rcl lsf --dirs-only "$1/" 2>/dev/null < /dev/null | tr -d /)
 }
+# files_send <slug> <day>: the encrypted copy, then every file compared with what the bucket holds. A file that arrives between the two
+# is no fault: the pair runs once more before it counts as failed.
+files_send() {
+  local i
+  for i in 1 2; do
+    RCL_SEALED=1 RCL_VOLUME="$1-files:/files:ro" rcl sync /files "r2e:$1/current" --backup-dir "r2e:$1/old/$2" --s3-no-check-bucket --fast-list -q < /dev/null &&
+      RCL_SEALED=1 RCL_VOLUME="$1-files:/files:ro" rcl cryptcheck /files "r2e:$1/current" --one-way -q < /dev/null && return 0
+    [ "$i" = 2 ] || sleep 5
+  done
+  return 1
+}
+# files_unseal_old <remote:bucket> <slug>: the readable copy from before the encryption goes once an encrypted one is there; its older
+# versions go after their 30 days
+files_unseal_old() {
+  if [ -n "$(rcl lsf "$1/files-enc/$2/current/" 2>/dev/null < /dev/null | head -n 1)" ] && [ -n "$(rcl lsf "$1/files/$2/current/" 2>/dev/null < /dev/null | head -n 1)" ]; then
+    if rcl purge "$1/files/$2/current" -q < /dev/null; then say "$2: the unencrypted file copy is removed from ${1%%:*}"; else say "$2: the unencrypted file copy could not be removed (the next night tries again)"; fi
+  fi
+  files_prune "$1/files/$2/old"
+}
 # pb backup files: every app's volume <slug>-files to the bucket, or a copy on this server when there is no bucket yet
 backup_files() {
   local s day stamp fails=0; day=$(date -u +%F)
   for s in $(reg_slugs); do
     docker volume inspect "$s-files" > /dev/null 2>&1 || continue
     if backup_configured; then
-      if ! RCL_VOLUME="$s-files:/files:ro" rcl sync /files "r2:$(bucket_name)/files/$s/current" --backup-dir "r2:$(bucket_name)/files/$s/old/$day" \
-        --s3-no-check-bucket --fast-list -q; then
+      if ! files_send "$s" "$day"; then
         alert "backup-files-$s" fault "$s: file backup failed"; job_run backup-files "$s" failed '{}'; fails=$((fails + 1)); continue
       fi
-      files_prune "r2:$(bucket_name)/files/$s/old"
+      files_prune "r2:$(bucket_name)/files-enc/$s/old"
+      files_unseal_old "r2:$(bucket_name)" "$s"
     else
       stamp=$(now_stamp); install -d -m 700 "$B/local/$s-files"
       files_tool "$s" ro tar -C /files -czf "$B/local/$s-files/$stamp.tar.gz" . < /dev/null
@@ -263,9 +294,10 @@ backup_second() {
     for s in $(reg_slugs); do
       docker volume inspect "$s-files" > /dev/null 2>&1 || continue
       # an empty source is a fault of the first bucket, not a reason to empty this one
-      [ -n "$(rcl lsf "$from/files/$s/current/" 2>/dev/null < /dev/null | head -n 1)" ] || continue
-      rcl sync "$from/files/$s/current" "$to/files/$s/current" --backup-dir "$to/files/$s/old/$day" --fast-list -q < /dev/null || { second_failed; return 1; }
-      files_prune "$to/files/$s/old"
+      [ -n "$(rcl lsf "$from/files-enc/$s/current/" 2>/dev/null < /dev/null | head -n 1)" ] || continue
+      rcl sync "$from/files-enc/$s/current" "$to/files-enc/$s/current" --backup-dir "$to/files-enc/$s/old/$day" --fast-list -q < /dev/null || { second_failed; return 1; }
+      files_prune "$to/files-enc/$s/old"
+      files_unseal_old "$to" "$s"
     done
     backup_prune "$to" || say "pruning the second bucket failed (the next night tries again)"
     date -u +%FT%TZ > "$STATE/second.last"
@@ -287,7 +319,11 @@ backup_restore_files() {
   else
     from=current
     if [ -n "$day" ]; then [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die "--day YYYY-MM-DD"; from="old/$day"; fi
-    RCL_VOLUME="$s-files:/files" rcl copy "r2:$(bucket_name)/files/$s/$from" /files -q < /dev/null
+    if [ -n "$(rcl lsf "r2:$(bucket_name)/files-enc/$s/$from/" 2>/dev/null < /dev/null | head -n 1)" ]; then
+      RCL_SEALED=1 RCL_VOLUME="$s-files:/files" rcl copy "r2e:$s/$from" /files -q < /dev/null
+    else # a day from before the files were encrypted
+      RCL_VOLUME="$s-files:/files" rcl copy "r2:$(bucket_name)/files/$s/$from" /files -q < /dev/null
+    fi
   fi
   files_tool "$s" rw chown -R 1000:1000 /files < /dev/null   # the node user of the app image
   job_run backup-restore-files "$s" ok "{\"from\":\"${stamp:-$from}\"}"
@@ -469,8 +505,8 @@ backup_report() {
   local used free
   used=$(rcl size "r2:$(bucket_name)" --json | jq .bytes)
   free=$(env_get "$WALG_ENV" BACKUP_FREE_BYTES); free="${free:-10737418240}"
-  for p in dumps walg files config; do printf '%-8s %s\n' "$p" "$(rcl size "r2:$(bucket_name)/$p" --json 2>/dev/null | jq -r '.bytes')"; done
-  echo "total    $used of $free ($(( used * 100 / free ))%)"
+  for p in dumps walg files-enc files config; do printf '%-9s %s\n' "$p" "$(rcl size "r2:$(bucket_name)/$p" --json 2>/dev/null | jq -r '.bytes')"; done
+  echo "total     $used of $free ($(( used * 100 / free ))%)"
   [ $(( used * 100 / free )) -lt 80 ] || { alert backup-bucket-size fault "backup bucket at $(( used * 100 / free ))% of its free size"; return 1; }
 }
 

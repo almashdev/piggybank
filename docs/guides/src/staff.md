@@ -103,7 +103,8 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 3. **Notes** is for the team only. The person never sees them.
 4. Answer the messages in the **Inbox**. The line beside the reply box says where the answer goes: by email, or by Telegram when no email reaches the person. When neither does, they see it only in their account.
 5. An Admin finds the account actions under **Account actions**. Each one says what will happen before it asks you to confirm.
-6. A person who deletes the account does it alone: the account closes after 30 days and everything personal is erased. You get a to-do only when money or an open case is in the way.
+6. One person with two accounts: open the one that stays. Under **Account actions**, **Two accounts of one person**, an Admin writes the other account and how we know. The person then confirms both from inside each account; an email address or a name alone proves nothing. The page shows what moves. The Admin presses **Join the two accounts**, and a second Admin approves it when money moves. A frozen account, an open dispute or a deletion that waits stops it, and the page says which.
+7. A person who deletes the account does it alone: the account closes after 30 days and everything personal is erased. You get a to-do only when money or an open case is in the way.
 
 ## See the account as the person sees it {#account-view}
 1. An Admin opens the account, then **Account actions**, and presses **View account (read only)**. In the app a line at the bottom says whose account it is, and **Leave** goes back to the team pages.

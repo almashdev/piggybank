@@ -8,7 +8,8 @@ import { networkName } from '../../account';
 import { niceDate } from '../../dates';
 import { useAuth } from '../../auth';
 import { siteBase } from '../../session';
-import { money, today, when, type FieldDef } from '../../admin-form';
+import { leftToPlace, money, today, when, type FieldDef } from '../../admin-form';
+import { PickField } from '../../ui/pickers';
 import { FileLink } from '../staff/files';
 import { Act, Fold, Form, Page, Section, Status, Tiles, rd, type Block } from './kit';
 
@@ -109,20 +110,52 @@ export function InvoicesView({ filter, intro, on }: { filter: Fl; intro: Block; 
     }} />;
 }
 
-interface Pay { id: string; kind: string; what: string; cents: number; currency: string; account: string; paid_on: string; ref: string | null; on_chain: boolean; invoice_id: string | null; by: string | null; booked: boolean; replaces: boolean; waiting: boolean; fixed: { reason: string; at: string; by: string | null; approver: string | null; again: boolean } | null }
-interface Pays { limit_usd: number; invoices: Array<{ id: string; name: string; currency: string }>; rows: Pay[] }
+interface Pay { id: string; kind: string; what: string; cents: number; currency: string; account: string; paid_on: string; ref: string | null; on_chain: boolean; target: string; reason: string | null; part: boolean; by: string | null; booked: boolean; replaces: boolean; waiting: boolean; fixed: { reason: string; at: string; by: string | null; approver: string | null; again: boolean } | null }
+export interface Target { target: string; name: string; currency: string; due_cents: number }
+interface Pays { limit_usd: number; targets: Target[]; rows: Pay[] }
 const WHY: FieldDef = { key: 'reason', label: 'Why', required: true };
+const received = (x: Pay) => ['invoice', 'licence', 'order'].includes(x.kind);
+const arrived = (why = true): FieldDef[] => [{ key: 'paid_on', label: 'Arrived on', kind: 'date', init: today(), required: true }, { key: 'paid_from', label: 'Arrived in', kind: 'select', options: PAID, init: '1010' }, { key: 'ref', label: 'Reference of the payment', required: true }, ...(why ? [{ key: 'reason', label: 'Why it is recorded by hand', required: true }] : [])];
+
+/** "Record a payment" on one order or licence invoice: money that came another way. No money is sent. */
+export function TakePayment({ target, due, currency, reload }: { target: string; due: number; currency: string; reload: () => void }) {
+  return <Fold title="Record a payment">{(close) => <><P>{`${money(due, currency)} is still due. Record what arrived another way: this sends no money. To split one payment over several, use Payments under Bills and rates.`}</P>
+    <Form fields={[{ key: 'amount', label: `Amount in ${currency}`, kind: 'digits', init: (due / 100).toFixed(2), required: true }, ...arrived()]} name="payment_take" set={{ target }} submit="Yes, record the payment" onDone={() => { close(); reload(); }} /></>}</Fold>;
+}
+/** One payment for one invoice or order, or for several with an amount each: the same rules as the website's PayParts. */
+function PartsForm({ targets, amount = '', first = '', fields, name, set, submit, done, onDone }: { targets: Target[]; amount?: string; first?: string; fields: FieldDef[]; name: string; set?: Record<string, unknown>; submit: string; done?: string; onDone: () => void }) {
+  const [total, setTotal] = useState(amount);
+  const [parts, setParts] = useState([{ target: first, amount: '' }]);
+  const many = parts.length > 1, cur = targets.find((t) => t.target === parts[0]!.target)?.currency, left = leftToPlace(total, parts);
+  const put = (n: number, p: Partial<{ target: string; amount: string }>) => setParts((r) => r.map((x, i) => (i === n ? { ...x, ...p } : x)));
+  const pick = (n: number, target: string) => { const t = targets.find((x) => x.target === target); put(n, { target }); if (t && !many && !total) setTotal((t.due_cents / 100).toFixed(2)); };
+  return <Form fields={fields} name={name} set={{ ...set, amount: total, parts: many ? parts : [{ ...parts[0], amount: total }] }} submit={submit} done={done} onDone={onDone}>
+    <Field label={`${cur ? `Amount in ${cur}` : 'Amount'} (needed)`} value={total} onChangeText={setTotal} keyboardType="decimal-pad" />
+    {parts.map((x, n) => <Section key={n} title={many ? `Part ${n + 1}` : 'What it is for'}>
+      <PickField label={many ? 'For' : 'For (needed)'} value={x.target} options={[['', 'Choose'], ...targets.filter((q) => (!n || !cur || q.currency === cur) && !parts.some((o, i) => i !== n && o.target === q.target)).map((q): [string, string] => [q.target, `${q.name}${q.due_cents > 0 ? `: ${money(q.due_cents, q.currency)} due` : ''}`])]} onChange={(v) => pick(n, v)} />
+      {many ? <><Field label="Amount" value={x.amount} onChangeText={(v) => put(n, { amount: v })} keyboardType="decimal-pad" /><Button title={`Remove part ${n + 1}`} kind="quiet" onPress={() => setParts((r) => r.filter((_, i) => i !== n))} /></> : null}</Section>)}
+    {many ? <P quiet>{left === null ? 'Use numbers such as 100.00.' : left === 0 ? 'The parts add up.' : left > 0 ? `${money(left, cur ?? '')} is not placed yet. Leave the last amount empty and it takes the rest.` : `The parts are ${money(-left, cur ?? '')} more than the payment.`}</P> : null}
+    {parts.length < 20 && parts.length < targets.length ? <Button title="Split it over one more" kind="quiet" onPress={() => setParts((r) => [...r, { target: '', amount: '' }])} /> : null}
+  </Form>;
+}
 export function PaymentsView({ filter, intro }: { filter: Fl; intro: Block }) {
-  const fields = (d: Pays, x: Pay): FieldDef[] => [...(x.kind === 'invoice' ? [{ key: 'amount', label: `Amount in ${x.currency}`, kind: 'digits' as const, init: (x.cents / 100).toFixed(2), required: true }, { key: 'invoice', label: 'For the invoice', kind: 'select' as const, options: d.invoices.filter((i) => i.currency === x.currency).map((i): [string, string] => [i.id, i.name]), init: x.invoice_id ?? '' }] : []),
-    { key: 'paid_on', label: 'Day of the payment', kind: 'date', init: x.paid_on.slice(0, 10), required: true }, { key: 'paid_from', label: 'Account', kind: 'select', options: PAID, init: x.account }, { key: 'ref', label: x.kind === 'bill' ? 'Reference (optional)' : 'Reference', init: x.ref ?? '', required: x.kind !== 'bill' }, WHY];
-  return <Page filter={filter} load={() => rd<Pays>('hand_payments')} blocks={(d, reload) => [intro,
+  const [d0, setD] = useState<Pays | null>(null);
+  const own = (d: Pays, x: Pay): Target[] => [...(d.targets.some((t) => t.target === x.target) ? [] : [{ target: x.target, name: x.what, currency: x.currency, due_cents: 0 }]), ...d.targets.filter((t) => t.currency === x.currency)];
+  const fields = (x: Pay): FieldDef[] => [{ key: 'paid_on', label: 'Day of the payment', kind: 'date', init: x.paid_on.slice(0, 10), required: true }, { key: 'paid_from', label: 'Account', kind: 'select', options: PAID, init: x.account }, { key: 'ref', label: x.kind === 'bill' ? 'Reference (optional)' : 'Reference', init: x.ref ?? '', required: x.kind !== 'bill' }, WHY];
+  return <Page filter={filter} load={async () => { const r = await rd<Pays>('hand_payments'); if (r.ok) setD(r.data); return r; }}
+    create={d0 ? { title: 'Record a payment', render: (close) => <><P quiet>For money that came another way: a bank transfer for an order, a licence or an invoice. It sends no money. The same reference is counted once.</P>
+      {d0.targets.length ? <PartsForm targets={d0.targets} fields={arrived()} name="payment_take" submit="Record the payment" onDone={close} /> : <P>Nothing waits for a payment: no open invoice and no open order.</P>}</> } : undefined}
+    blocks={(d, reload) => [intro,
     { id: 'about', node: <P>{`A payment typed by mistake is never changed or removed. The correction takes it back in the books, puts the right one beside it, and keeps your reason. Above $${Number(d.limit_usd)} a second Admin approves it first.`}</P> },
     ...(d.rows.length ? [] : [{ id: 'none', node: <P quiet>No payment recorded yet.</P> }]),
     ...d.rows.map((x) => ({ id: x.id, find: `${x.what} ${x.ref ?? ''} ${x.kind}`, node: (
-      <Section title={`${x.kind === 'invoice' ? 'Received' : 'Paid'} ${money(x.cents, x.currency)}: ${x.what}`} hint={line([niceDate(x.paid_on), from(x.account), x.ref && `Reference ${x.ref}`, x.on_chain ? 'Matched on the network by itself' : `Recorded by ${x.by ?? 'a former member'}`, x.replaces && 'Corrects an earlier one', !x.fixed && (x.booked ? 'In the books' : 'Goes into the books within a minute, once its rate is known')])}>
+      <Section title={`${received(x) ? 'Received' : 'Paid'} ${money(x.cents, x.currency)}: ${x.what}`} hint={line([niceDate(x.paid_on), from(x.account), x.ref && `Reference ${x.ref}`, x.on_chain ? 'Matched on the network by itself' : `Recorded by ${x.by ?? 'a former member'}`, x.part && 'Part of one payment', x.replaces && 'Corrects an earlier one', !x.fixed && (x.booked ? 'In the books' : 'Goes into the books within a minute, once its rate is known')])}>
+        {!x.fixed && x.reason ? <P quiet>{stop(x.reason)}</P> : null}
         {x.fixed ? <><Status s="taken back" /><P quiet>{`${x.fixed.again ? 'Corrected' : 'Taken back'} by ${x.fixed.by ?? 'a former member'}${x.fixed.approver ? `, approved by ${x.fixed.approver}` : ''}, ${when(x.fixed.at)}: ${stop(x.fixed.reason)}`}</P></> : x.waiting ? <Status s="correction waits" /> : null}
         {!x.fixed && !x.waiting && !x.on_chain && x.booked ? <>
-          <Fold title="Correct it">{(close) => <><P>Write what is right. The old entry is taken back and this one takes its place.</P><Form fields={fields(d, x)} name="payment_fix" set={{ id: x.id, what: 'change' }} submit="Save the correction" done="Corrected." onDone={() => { close(); void reload(); }} /></>}</Fold>
+          <Fold title={received(x) ? 'Correct, move or split it' : 'Correct it'}>{(close) => { const ok = () => { close(); void reload(); }; return received(x)
+            ? <><P>Write what is right. To move it, choose what it is for. To split it, add a part. The old entry is taken back and this one takes its place.</P><PartsForm targets={own(d, x)} amount={(x.cents / 100).toFixed(2)} first={x.target} fields={fields(x)} name="payment_fix" set={{ id: x.id, what: 'change' }} submit="Save the correction" done="Corrected." onDone={ok} /></>
+            : <><P>Write what is right. The old entry is taken back and this one takes its place.</P><Form fields={fields(x)} name="payment_fix" set={{ id: x.id, what: 'change' }} submit="Save the correction" done="Corrected." onDone={ok} /></>; }}</Fold>
           <Fold title="Take it back">{(close) => <><P>For a payment that never happened. What it paid is open again.</P><Form fields={[WHY]} name="payment_fix" set={{ id: x.id, what: 'undo' }} submit="Yes, take it back" done="Taken back." onDone={() => { close(); void reload(); }} /></>}</Fold></> : null}
       </Section>) }))]} />;
 }

@@ -27,8 +27,8 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | A view as another person shows what they see and changes nothing | Here | `db/migrations/0010_account_extras.sql:74` |
 | Account deletion, on the site and in the app | Here | `db/migrations/0080_account_deletion.sql:156` |
 | Points, tiers and a leaderboard | Here | `db/migrations/0070_account_fixes.sql:201` |
-| One Telegram account and one email account of a person are joined | Partly | `db/migrations/0069_access_and_approvals.sql:954` Two email accounts of one person cannot be joined. |
-| Address boxes offer real addresses | Partly | `src/app/account/cards/physical/page.tsx:36` The browser fills the address in. No address data of our own. |
+| One Telegram account and one email account of a person are joined | Here | `db/migrations/0152_money_and_accounts.sql:520` Two accounts of any kind: the person confirms both, an Admin joins, a second Admin when money moves. |
+| Address boxes offer real addresses | Here | `src/server/address-towns.ts:10` Towns and regions of the chosen country from our own place list, the postal code checked as each country writes it, and the right fill-in names for the browser and the phone. Street lookup is left out on purpose: it exists only as an outside service that would read every private address while it is typed. A saved address is no source either: it is sealed and deleted after 90 days. |
 | **Leads and follow-up** | | |
 | A lead hears back at once | Here | `src/server/actions/public.ts:25` |
 | A form left unfinished becomes a lead and gets one email with its link | Here | `db/migrations/0115_sales_followup.sql:154` |
@@ -77,7 +77,8 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | Refund of a concierge order | Here | `db/migrations/0069_access_and_approvals.sql:556` |
 | Licence invoices by themselves, with a pay page | Here | `db/migrations/0014_licensing.sql:215` |
 | An invoice to any person or company | Here | `db/migrations/0148_bills_invoices_payouts.sql:311` |
-| Record, move and correct a payment by hand | Here | `db/migrations/0148_bills_invoices_payouts.sql:603` |
+| Record, move, split and correct a payment by hand | Here | `db/migrations/0152_money_and_accounts.sql:145` Against an invoice we sent, a licence invoice or a concierge order. |
+| A paused coin or network is offered nowhere public | Here | `db/migrations/0152_money_and_accounts.sql:687` Its own page says so with a plain note. |
 | Partner payouts in one approved run | Here | `db/migrations/0148_bills_invoices_payouts.sql:463` |
 | Recurring bills with a reminder | Here | `db/migrations/0148_bills_invoices_payouts.sql:73` |
 | Documents to sign online, with a certificate | Here | `db/migrations/0074_team_desk.sql:682` |
@@ -140,7 +141,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | The database decides who may do what, tested | Here | `db/tests/02_security.sql:8` |
 | Two steps for staff, passkeys too | Here | `db/migrations/0069_access_and_approvals.sql:3` |
 | Proof of work on forms | Here | `src/lib/auth/pow.ts` |
-| Nightly backup and restore test, second copy | Partly | `docs/hosting/README.md:16` Described and scripted. It runs once the server is live. |
+| Nightly backup and restore test, second copy | Partly | `infra/lib/backup.sh:168` Dumps, changes by the minute, settings and uploaded files leave the server encrypted, each dump is restored and counted first, and `pb health` faults an old copy (`infra/lib/ops.sh:343`). It runs once the server is live and the owner has made both buckets. |
 | The audit log in words | Here | `src/features/card/format.ts:19` |
 
 ## Parts of the shared kit that are not used as they are

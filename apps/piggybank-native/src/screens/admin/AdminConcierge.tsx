@@ -2,13 +2,14 @@ import { Note, P, Row } from '../../ui/ui';
 import { View } from 'react-native';
 import { space } from '../../ui/theme';
 import { networkName } from '../../account';
-import { label, when, type FieldDef } from '../../admin-form';
+import { label, money, when, type FieldDef } from '../../admin-form';
 import { useAuth } from '../../auth';
+import { TakePayment } from './BookParts';
 import { Act, Form, Page, Section, Status, rd } from './kit';
 
 interface A { businesses: Array<{ id: string; slug: string; name: string; status: string; allowed_origins: string[]; /** absent while an older website answers */ admins?: Array<{ id: string; name: string }>; offers: number }>;
   addresses: Array<{ token: string; network: string; address: string; updated_at: string }>;
-  requests: Array<{ id: string; status: string; created_at: string; offer: string; business: string; pay_amount: string | null; token: string | null; network: string | null; who: string | null; paid_from?: string | null; refund_waiting?: boolean }>;
+  requests: Array<{ id: string; status: string; created_at: string; offer: string; business: string; pay_amount: string | null; token: string | null; network: string | null; who: string | null; paid_from?: string | null; amount?: number | null; due_cents?: number | null; refund_waiting?: boolean }>;
   payments: Array<{ id: number; at: string; token: string; network: string; txid: string; amount: string; confirmations: number; status: string }> }
 const add: FieldDef[] = [{ key: 'slug', label: 'Short name in the link (3 to 40 small letters, digits and -)', required: true }, { key: 'name', label: 'Name', required: true }, { key: 'origins', label: 'Sites that may embed the widget', kind: 'url' }];
 const addr: FieldDef[] = [{ key: 'token', label: 'Token, like USDT', required: true }, { key: 'network', label: 'Network, like trc20', required: true }, { key: 'address', label: 'Address (empty removes it)' }];
@@ -37,8 +38,9 @@ export function AdminConcierge() {
         {staff?.role === 'super_admin' ? <Form fields={addr} tier="super" name="pay_address_set" submit="Save address" onDone={reload} /> : null}</Section> },
       { id: 'req-h', node: <Section title="Requests" hint={a.requests.length ? undefined : 'No requests yet.'} /> },
       ...a.requests.map((r) => { const card = byCard(r); return { id: `r-${r.id}`, find: `${r.offer} ${r.business} ${r.who ?? ''}`, node: <View style={{ gap: space.xs }}>
-        <Row title={`${r.offer}, ${r.business}`} detail={`${when(r.created_at)}, from ${r.who ?? 'a cardholder'}${r.pay_amount ? `, to pay ${Number(r.pay_amount).toFixed(6)} ${route(r.token, r.network)}` : ''}${r.status === 'paid' ? `. Paid from: ${card ? `card ${r.paid_from}` : 'crypto'}` : ''}`} trailing={label(r.status)} />
-        {!card ? null : r.refund_waiting ? <P quiet>Refund waits for a second Admin.</P> : <Act title="Refund" name="card_concierge_refund" p={{ id: r.id }} confirm={`The price of ${r.offer} goes back to the card of the person.`} onDone={reload} />}</View> }; }),
+        <Row title={`${r.offer}, ${r.business}`} detail={`${when(r.created_at)}, from ${r.who ?? 'a cardholder'}${r.pay_amount ? `, to pay ${Number(r.pay_amount).toFixed(6)} ${route(r.token, r.network)}` : ''}${r.status === 'paid' ? `. Paid from: ${card ? `card ${r.paid_from}` : r.paid_from === 'hand' ? 'recorded by hand' : 'crypto'}` : r.paid_from === 'hand' && r.due_cents && r.token ? `. ${money(r.due_cents, r.token)} is still due` : ''}`} trailing={label(r.status)} />
+        {!card ? null : r.refund_waiting ? <P quiet>Refund waits for a second Admin.</P> : <Act title="Refund" name="card_concierge_refund" p={{ id: r.id }} confirm={`The price of ${r.offer} goes back to the card of the person.`} onDone={reload} />}
+        {r.due_cents && r.token && !r.refund_waiting ? <TakePayment target={`order:${r.id}`} due={r.due_cents} currency={r.token} reload={reload} /> : null}</View> }; }),
       { id: 'pay-h', node: <Section title="Payment ledger" hint={a.payments.length ? undefined : 'No payments yet.'} /> },
       ...a.payments.map((p) => ({ id: `p-${p.id}`, find: `${p.txid} ${p.token}`, node: <Row title={`${p.amount} ${route(p.token, p.network)}`} detail={`${when(p.at)}, ${p.txid}, ${p.confirmations} confirmations`} trailing={label(p.status)} /> }))]} />;
 }
