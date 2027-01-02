@@ -45,6 +45,17 @@ select test.eq('the work list names the message', (select title || ' ' || (detai
 select test.eq('only for Support, and by day', (select count(*) from app._agent_follow_work('growth', pg_temp.n())) + (select count(*) from app._agent_follow_work('support', pg_temp.n('-9 hours'))), 0::bigint);
 select app._agent_follow_watch(pg_temp.n('-3 days')); select app._agent_follow_watch(pg_temp.n('-3 days'));
 select test.eq('late ones make one To do', (select count(*) from pb.todo where dedupe = 'agent:support:follow_ups_late' and done_at is null), 1::bigint);
+-- the round of the agents is silent: the site's own jobs tell it (0156)
+begin;
+update pb.todo set done_at = now() where dedupe = 'agent:support:follow_ups_late' and done_at is null;
+update app.agent_setting set swept_at = pg_temp.n('-3 days') - interval '5 minutes';
+select app.lead_follow(pg_temp.n('-3 days'));
+select count(*) as tick_early from pb.todo where dedupe = 'agent:support:follow_ups_late' and done_at is null \gset
+update app.agent_setting set swept_at = pg_temp.n('-3 days') - interval '1 hour';
+select app.lead_follow(pg_temp.n('-3 days')); select app.lead_follow(pg_temp.n('-3 days'));
+select count(*) || ' ' || bool_and(title ~ 'The agents are silent|The agent is switched off') as tick_late from pb.todo where dedupe = 'agent:support:follow_ups_late' and done_at is null \gset
+rollback;
+select test.eq('the site leaves it to the agents while they run, and makes one To do when they are silent', :'tick_early' || ' ' || :'tick_late', '0 1 true');
 
 -- the answer itself
 create function pg_temp.op(p_op text, p_args jsonb default '{}') returns jsonb language sql as $$ select app.agent_op(md5('support') || md5('support'), p_op, p_args) $$;

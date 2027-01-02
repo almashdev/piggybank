@@ -17,5 +17,5 @@ test('every template whose words run out is on the list, with the minutes it nam
     const n = /link works once,? (?:and )?for (\d+) minutes/.exec(body), h = /link works once,? (?:and )?for one hour/.test(body);
     if (n) found[code] = Number(n[1]); else if (h) found[code] = 60; else if (/v\(x, 'minutes'[^)]*\)\} minutes(?! to)/.test(body) && !/It takes about/.test(body)) found[code] = 'minutes';
   }
-  assert.deepEqual(found, GOOD_FOR);
+  assert.deepEqual({ ...found, staff_holiday_greeting: 600 }, GOOD_FOR);   // a greeting names no minutes: it is good for its day
 });

@@ -1,7 +1,7 @@
 // What an AI chat reply may and may not say. The model is told to
 // answer only from the published facts and questions; this module is the check after it: a reply that makes a claim
 // this brand may not make, shows a long number, links off the site or runs long is dropped and a person answers.
-import { answerEach } from '@almash/kit/chat';
+import { answerEach, saidAlready, type Turn } from '@almash/kit/chat';
 
 export const SYSTEM = [
   'You answer visitors of the PiggyBank website in one to three short, plain sentences.',
@@ -49,3 +49,9 @@ export function safeReply(text: string | null | undefined): string | null {
   if (/[\u2014\u2013]/.test(t)) return t.replace(/\s*[\u2014\u2013]\s*/g, ', ');
   return t;
 }
+
+/** The conversation before the message in hand, as the kit reads it. */
+export const turnsBefore = (lines: ReadonlyArray<{ sender: string; body: string }>): Turn[] =>
+  lines.slice(0, lines.at(-1)?.sender === 'visitor' ? -1 : undefined).map((m) => ({ sender: m.sender === 'visitor' || m.sender === 'staff' ? m.sender : 'ai', body: m.body }));
+/** An answer we have just given is no answer: null, and the next step takes the question. */
+export const notAgain = (history: Turn[], answer: string | null): string | null => (answer && saidAlready(history, answer) ? null : answer);
