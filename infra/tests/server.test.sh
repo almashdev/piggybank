@@ -151,7 +151,8 @@ v=$(sed -n 's/^WALG_VERSION=//p' "$ROOT/infra/bootstrap.sh"); sum=$(sed -n 's/^W
 curl -fsSL -o "$W/walg.tgz" "https://github.com/wal-g/wal-g/releases/download/$v/wal-g-pg-ubuntu-24.04-amd64.tar.gz"
 echo "$sum  $W/walg.tgz" | sha256sum -c - > /dev/null; tar -C "$W" -xzf "$W/walg.tgz"; install -m 755 "$W/wal-g-pg-ubuntu-24.04-amd64" "$A/bin/wal-g"
 gw=$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}'); mkdir -p "$W/s3/pb-test" "$W/s3/pb-test-two"
-docker run -d --name pb-test-s3 -p "$gw:19199:9199" -v "$W/s3:/s3" rclone/rclone:1.68.2 serve s3 --dir-cache-time 1s --addr :9199 --auth-key testkey123,testsecret123 /s3 > /dev/null; sleep 2
+# 0s: this test also writes straight to the disk of the bucket, and a listing less than a second old would hide such a file
+docker run -d --name pb-test-s3 -p "$gw:19199:9199" -v "$W/s3:/s3" rclone/rclone:1.68.2 serve s3 --dir-cache-time 0s --addr :9199 --auth-key testkey123,testsecret123 /s3 > /dev/null; sleep 2
 export PB_TEST_HTTP_BUCKET='s?'
 S3="http://$gw:19199"
 # plain http is allowed only with this variable set (the test's bucket is on this machine)
