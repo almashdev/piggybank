@@ -173,7 +173,13 @@ sql piggybank "update pb.staff set name = 'Changed again'"; web sh -c 'rm -r /da
 "$PB" backup restore-files piggybank --day "$(date -u +%F)" --yes; [ "$(web cat /data/files/evidence/a.txt)" = one ] || fail "an older version of a file does not come back"; ok "database, files and an older file version come back from the bucket"
 # the first encrypted night broke off half way: the whole readable copy is still there, and a restore misses nothing
 mkdir -p "$W/s3/pb-test/files/piggybank/current/evidence"; echo one > "$W/s3/pb-test/files/piggybank/current/evidence/a.txt"; echo three > "$W/s3/pb-test/files/piggybank/current/evidence/b.txt"; web sh -c 'rm -r /data/files/evidence'
+sleep 2   # written past the test's bucket, which remembers a folder for a second (--dir-cache-time)
 "$PB" backup restore-files piggybank --yes; [ "$(web cat /data/files/evidence/a.txt)$(web cat /data/files/evidence/b.txt)" = twothree ] || fail "a half encrypted copy hides files"; rm -r "$W/s3/pb-test/files"; web rm /data/files/evidence/b.txt; ok "a half encrypted copy never wins over the whole older one"
+# a bucket that does not answer is a failure with a reason, never "no files"
+docker stop pb-test-s3 > /dev/null
+said=$("$PB" backup restore-files piggybank --yes 2>&1) && fail "a restore from a bucket that does not answer says it worked"
+grep -q 'could not be read, so nothing was put back' <<<"$said" || fail "no reason when the bucket does not answer: $said"
+docker start pb-test-s3 > /dev/null; sleep 2; ok "a bucket that cannot be read stops the restore and says so"
 BACKUP_AGE_IDENTITY="$(cat "$W/identity")" BACKUP_WALG_KEY="$(grep -m1 '^[0-9a-f]\{64\}$' "$W/keys.txt")" BACKUP_S3_ENDPOINT="$S3" BACKUP_S3_REGION=us-east-1 BACKUP_S3_BUCKET=pb-test BACKUP_S3_ACCESS_KEY_ID=testkey123 BACKUP_S3_SECRET_ACCESS_KEY=testsecret123 \
   bash "$ROOT/infra/backup/offsite-restore-test.sh"; ok "the offsite restore test passes without the server"
 "$PB" backup pitr-test | tee "$W/pitr.txt"; jq -se 'map(select(.db == "piggybank"))[0].rows > 0' "$W/pitr.txt" > /dev/null || fail "point in time: no rows"; ok "base backup plus WAL replays to the end"

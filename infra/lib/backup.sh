@@ -61,6 +61,13 @@ rcl() (
     -e RCLONE_CONFIG_R2_REGION -e RCLONE_CONFIG_R2_ACCESS_KEY_ID -e RCLONE_CONFIG_R2_SECRET_ACCESS_KEY \
     -e RCLONE_CONFIG_R2_NO_CHECK_BUCKET "$RCLONE_IMAGE" "$@"
 )
+# rcl_has <remote:path>: is anything there? 0 yes, 1 nothing, 2 the bucket could not be read. Never take the last for "nothing":
+# a restore would leave files out without a word. rclone ends with 3 when the folder is not there.
+rcl_has() {
+  local out rc=0
+  out=$(rcl lsf "$1/" --low-level-retries 5 2>/dev/null < /dev/null) || rc=$?
+  case "$rc" in 0|3) [ -n "$out" ] ;; *) return 2 ;; esac
+}
 # files_tool <slug> <ro|rw> <command...>: a command on the uploaded files (/files), as root, no network
 files_tool() {
   local s="$1" mode="$2"; shift 2
@@ -254,7 +261,7 @@ files_send() {
 # files_unseal_old <remote:bucket> <slug>: the readable copy from before the encryption goes once an encrypted one is there; its older
 # versions go after their 30 days
 files_unseal_old() {
-  if [ -n "$(rcl lsf "$1/files-enc/$2/current/" 2>/dev/null < /dev/null | head -n 1)" ] && [ -n "$(rcl lsf "$1/files/$2/current/" 2>/dev/null < /dev/null | head -n 1)" ]; then
+  if rcl_has "$1/files-enc/$2/current" && rcl_has "$1/files/$2/current"; then
     if rcl purge "$1/files/$2/current" -q < /dev/null; then say "$2: the unencrypted file copy is removed from ${1%%:*}"; else say "$2: the unencrypted file copy could not be removed (the next night tries again)"; fi
   fi
   files_prune "$1/files/$2/old"
@@ -287,14 +294,15 @@ backup_files() {
 # age, so one that vanished from the first bucket stays. Files follow the first bucket (an erased account is erased here too) and keep
 # what was replaced or deleted for 30 days.
 backup_second() {
-  local from to s day; day=$(date -u +%F)
+  local from to s day has; day=$(date -u +%F)
   backup_configured && second_configured || return 0
   from="r2:$(bucket_name)"; to="s2:$(second_bucket)"
   if rcl copy "$from/dumps" "$to/dumps" -q < /dev/null && rcl copy "$from/config" "$to/config" -q < /dev/null; then
     for s in $(reg_slugs); do
       docker volume inspect "$s-files" > /dev/null 2>&1 || continue
       # an empty source is a fault of the first bucket, not a reason to empty this one
-      [ -n "$(rcl lsf "$from/files-enc/$s/current/" 2>/dev/null < /dev/null | head -n 1)" ] || continue
+      has=0; rcl_has "$from/files-enc/$s/current" || has=$?
+      case "$has" in 1) continue ;; 2) second_failed; return 1 ;; esac
       rcl sync "$from/files-enc/$s/current" "$to/files-enc/$s/current" --backup-dir "$to/files-enc/$s/old/$day" --fast-list -q < /dev/null || { second_failed; return 1; }
       files_prune "$to/files-enc/$s/old"
       files_unseal_old "$to" "$s"
@@ -321,13 +329,12 @@ backup_restore_files() {
   else
     from=current
     if [ -n "$day" ]; then [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die "--day YYYY-MM-DD"; from="old/$day"; fi
-    local found=""
-    if [ -n "$(rcl lsf "r2:$(bucket_name)/files/$s/$from/" 2>/dev/null < /dev/null | head -n 1)" ]; then
-      found=1; RCL_VOLUME="$s-files:/files" rcl copy "r2:$(bucket_name)/files/$s/$from" /files -q < /dev/null
-    fi
-    if [ -n "$(rcl lsf "r2:$(bucket_name)/files-enc/$s/$from/" 2>/dev/null < /dev/null | head -n 1)" ]; then
-      found=1; RCL_SEALED=1 RCL_VOLUME="$s-files:/files" rcl copy "r2e:$s/$from" /files -q < /dev/null
-    fi
+    local found="" plain=0 sealed=0
+    rcl_has "r2:$(bucket_name)/files/$s/$from" || plain=$?
+    rcl_has "r2:$(bucket_name)/files-enc/$s/$from" || sealed=$?
+    [ "$plain" != 2 ] && [ "$sealed" != 2 ] || die "the bucket could not be read, so nothing was put back. Try again"
+    if [ "$plain" = 0 ]; then found=1; RCL_VOLUME="$s-files:/files" rcl copy "r2:$(bucket_name)/files/$s/$from" /files -q < /dev/null; fi
+    if [ "$sealed" = 0 ]; then found=1; RCL_SEALED=1 RCL_VOLUME="$s-files:/files" rcl copy "r2e:$s/$from" /files -q < /dev/null; fi
     [ -n "$found" ] || die "the bucket holds no files of $s for $from"
   fi
   files_tool "$s" rw chown -R 1000:1000 /files < /dev/null   # the node user of the app image
