@@ -4,7 +4,7 @@ import { useUploads } from '@almash/kit/uploads';
 import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
 import { Button, Field, Note, success } from '../../ui/ui';
 import { space } from '../../ui/theme';
-import { pickFile } from '../../attach';
+import { pickFiles } from '../../attach';
 import { sendFile, uploads, useSaved } from '../../uploads';
 
 /** Photos, several from one pick, or a PDF, for a dispute or for support: sent while the person carries on. They can show card
@@ -14,17 +14,19 @@ export function FilePicks({ to, id, title, hint, ask, askMax, max, already = 0, 
   useUploads(uploads);
   const group = `${to}:${id}`, args: Record<string, string> = to === 'evidence' ? { id, label: words.trim() } : { body: words.trim() };
   useSaved(group, () => { success(); setSaved(true); void reload(); });
-  const full = uploads.group(group).length + already >= max;
+  const room = max - already - uploads.group(group).length, full = room <= 0;
   const pdf = async () => {
     setSaved(false);
-    const f = await pickFile(mb);
-    if (f) setErr('error' in f ? f.error : await sendFile(f, { group, sender: to, args, mb, keep: false }));
+    const all = await pickFiles(mb).catch(() => [{ error: 'The file could not be opened. Try again.' }]);
+    let bad = all.length > room ? uploads.words.over(all.length - room, max) : null;
+    for (const f of all.slice(0, room)) { const no = 'error' in f ? f.error : await sendFile(f, { group, sender: to, args, mb, keep: false }); if (no) bad = no; }
+    if (all.length) setErr(bad);
   };
   return (
     <View style={{ gap: space.s }}>
       <Field label={ask} value={words} onChangeText={setWords} maxLength={askMax} />
       <MultiPhoto box={uploads} group={group} sender={to} args={args} label={title} hint={hint} max={max} already={already} maxMb={mb} keep={false} alone />
-      <Button title="Choose a PDF" kind="quiet" disabled={full} onPress={pdf} />
+      <Button title="Choose PDFs" kind="quiet" disabled={full} onPress={pdf} />
       {err ? <Note kind="bad">{err}</Note> : saved && !uploads.group(group).length ? <Note kind="ok">{done}</Note> : null}
     </View>
   );

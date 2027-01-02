@@ -66,6 +66,7 @@ export const uploads = createAppUploads({
   finishers: { 'bug-report': bugReportFinisher(sendBug) },
   words: { photo: (i) => `file ${i}`, tray: (c) => `Sending ${n(c)}`, allSent: (c) => `${n(c)} sent.`, big: (mb) => `The file is larger than ${mb} MB.` }
 });
+uploads.parallel = 1;   // the files of a carousel stand in the order they were picked
 /** A new sign-in: another person's files go, the same person's carry on. */
 export async function signedInAs(side: Side): Promise<void> {
   const token = await (side === 'team' ? getStaffToken() : getToken());
