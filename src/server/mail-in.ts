@@ -26,9 +26,15 @@ export async function mailInSweep(): Promise<number> {
   const w = where(), d = await mailInDeps();
   if (!w || !d) return 0;
   return sweep(async () => {
-    const url = `${w.endpoint}/${w.bucket}?list-type=2&max-keys=200`;
-    const r = await fetch(url, { headers: await sigV4({ method: 'GET', url, region: w.region, service: 's3', accessKeyId: w.accessKeyId, secretAccessKey: w.secretAccessKey, headers: { 'x-amz-content-sha256': await sha256Hex('') } }), signal: AbortSignal.timeout(10_000) });
-    if (!r.ok) throw new Error(`the email bucket answered ${r.status}`);
-    return listed(await r.text());
+    const all: ReturnType<typeof listed> = [];
+    for (let page = 0; page < 20; page++) {   // what nobody can answer stays 30 days, so it can fill more than one page
+      const last = all.at(-1)?.key, url = `${w.endpoint}/${w.bucket}?list-type=2&max-keys=1000${last ? `&start-after=${encodeURIComponent(last)}` : ''}`;
+      const r = await fetch(url, { headers: await sigV4({ method: 'GET', url, region: w.region, service: 's3', accessKeyId: w.accessKeyId, secretAccessKey: w.secretAccessKey, headers: { 'x-amz-content-sha256': await sha256Hex('') } }), signal: AbortSignal.timeout(10_000) });
+      if (!r.ok) throw new Error(`the email bucket answered ${r.status}`);
+      const got = listed(await r.text());
+      all.push(...got);
+      if (got.length < 1000) break;
+    }
+    return all;
   }, d);
 }

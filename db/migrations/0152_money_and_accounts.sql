@@ -433,8 +433,17 @@ create function app._merge_side(p_id uuid) returns jsonb language sql stable sec
   select jsonb_build_object('id', c.id, 'name', app._holder_name(c.id), 'joined', c.created_at, 'tier', (app._tier(c.tier)).name, 'balance_cents', app._bal(c.id), 'points', app._pts_available(c.id), 'points_pending', app._pts_pending(c.id), 'email', c.email is not null, 'telegram', c.telegram_user_id is not null,
     'passkeys', (select count(*) from pb.passkey where cardholder_id = c.id), 'cards', (select count(*) from pb.card where cardholder_id = c.id and status <> 'terminated'), 'payments', (select count(*) from pb.card_tx where cardholder_id = c.id), 'topups', (select count(*) from pb.fund_deposit where cardholder_id = c.id),
     'orders', (select count(*) from pb.concierge_request where cardholder_id = c.id), 'friends', (select count(*) from pb.cardholder where referred_by = c.id)) from pb.cardholder c where c.id = p_id $$;
-create function app._merge_moves_money(p_drop uuid) returns boolean language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
-  select app._bal(p_drop) <> 0 or app._pts_available(p_drop) <> 0 or app._pts_pending(p_drop) <> 0 or (select referral_owed_cents <> 0 from pb.cardholder where id = p_drop) $$;
+-- either side: money that stays where it is still opens to whoever signs in to the other account
+create function app._merge_has_money(p_keep uuid, p_drop uuid) returns boolean language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
+  select coalesce(bool_or(app._bal(c.id) <> 0 or app._pts_available(c.id) <> 0 or app._pts_pending(c.id) <> 0 or c.referral_owed_cents <> 0), false) from pb.cardholder c where c.id in (p_keep, p_drop) $$;
+-- a request is over: a second Admin who was asked has nothing to decide any more
+create function app._merge_over(p_id uuid, p_why text) returns void language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare v_ap uuid;
+begin
+  update pb.account_merge set status = 'stopped', code_hash = null, stopped_why = p_why where id = p_id returning approval_id into v_ap;
+  update pb.card_approval set decided_at = now(), approved = false where id = v_ap and decided_at is null;
+  perform app._todo_close('merge:' || p_id); perform app._todo_close('appr:' || v_ap);
+end $$;
 -- the open request of an account, or the last one that is done: for the page of the cardholder
 create function app._merge_view(p_staff uuid, p jsonb) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public, pg_temp as $$
 declare v uuid := nullif(p ->> 'id', '')::uuid; m pb.account_merge; c pb.cardholder;
@@ -445,16 +454,19 @@ begin
     'joined', coalesce((select jsonb_agg(jsonb_build_object('id', x.drop_id, 'at', x.done_at, 'by', (select name from pb.staff where id = x.done_by), 'approver', (select (select name from pb.staff where id = a.decided_by) from pb.card_approval a where a.id = x.approval_id), 'moved', x.moved) order by x.done_at desc) from pb.account_merge x where x.keep_id = v and x.status = 'done'), '[]'),
     'emails', coalesce((select jsonb_agg(regexp_replace(e.email::text, '^(.).*(@.*)$', '\1***\2') order by e.added_at) from pb.cardholder_email e where e.cardholder_id = v), '[]'),
     'open', case when m.id is not null then jsonb_build_object('id', m.id, 'status', m.status, 'reason', m.reason, 'keep', app._merge_side(m.keep_id), 'drop', app._merge_side(m.drop_id), 'keep_ok', m.keep_ok_at, 'drop_ok', m.drop_ok_at, 'expires_at', m.expires_at, 'by', (select name from pb.staff where id = m.asked_by),
-      'why', to_jsonb(app._merge_why(m)), 'money', app._merge_moves_money(m.drop_id)) end);
+      'why', to_jsonb(app._merge_why(m)), 'money', app._merge_has_money(m.keep_id, m.drop_id)) end);
 end $$;
 create function app._merge_ask(p_staff uuid, p jsonb) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
-declare v_keep uuid := nullif(p ->> 'id', '')::uuid; v_drop uuid; q text := lower(btrim(coalesce(p ->> 'other', ''))); m pb.account_merge; v_why text[];
+declare v_keep uuid := nullif(p ->> 'id', '')::uuid; v_drop uuid; q text := lower(btrim(coalesce(p ->> 'other', ''))); r record; m pb.account_merge; v_why text[];
 begin
-  select id into v_drop from pb.cardholder where id <> v_keep and status = 'active' and (email::text = q or lower(telegram_username) = ltrim(q, '@') or referral_code = q or id::text = q) order by (email::text = q) desc nulls last, last_sign_in_at desc nulls last limit 1;
+  select id into v_drop from pb.cardholder where id <> v_keep and status = 'active' and (id = app._holder_of_email(q::citext) or lower(telegram_username) = ltrim(q, '@') or referral_code = q or id::text = q) order by (id = app._holder_of_email(q::citext)) desc nulls last, last_sign_in_at desc nulls last limit 1;
   if v_drop is null then raise exception 'No other open account has that email, Telegram name or number.' using errcode = '22023'; end if;
   if length(btrim(coalesce(p ->> 'reason', ''))) not between 5 and 300 then raise exception 'Say how you know that both belong to one person.' using errcode = '22023'; end if;
+  for r in select x.id, x.approval_id from pb.account_merge x where x.status in ('asked', 'proven', 'waiting') and x.expires_at <= now() and (x.keep_id in (v_keep, v_drop) or x.drop_id in (v_keep, v_drop)) loop
+    perform 1 from pb.card_approval where id = r.approval_id for update;
+    if exists (select 1 from pb.account_merge where id = r.id and status in ('asked', 'proven', 'waiting')) then perform app._merge_over(r.id, 'Seven days are over.'); end if;
+  end loop;
   perform 1 from pb.cardholder where id in (v_keep, v_drop) order by id for update;
-  update pb.account_merge set status = 'stopped', stopped_why = 'Seven days are over.' where status in ('asked', 'proven') and expires_at <= now() and (keep_id in (v_keep, v_drop) or drop_id in (v_keep, v_drop));
   if exists (select 1 from pb.account_merge where status in ('asked', 'proven', 'waiting') and (keep_id in (v_keep, v_drop) or drop_id in (v_keep, v_drop))) then raise exception 'One of them is already being joined. Finish or stop that first.' using errcode = '22023'; end if;
   m.keep_id := v_keep; m.drop_id := v_drop; v_why := app._merge_why(m);
   if cardinality(v_why) > 0 then raise exception 'They cannot be joined now. %', array_to_string(v_why, ' ') using errcode = '22023'; end if;
@@ -469,8 +481,7 @@ begin
   select * into m from pb.account_merge where id = nullif(p ->> 'id', '')::uuid for update;
   if m.status = 'waiting' then raise exception 'A second Admin is deciding about it. Decline it under Approvals.' using errcode = '22023'; end if;
   if m.id is null or m.status not in ('asked', 'proven') then raise exception 'That request is finished.' using errcode = '22023'; end if;
-  update pb.account_merge set status = 'stopped', code_hash = null, stopped_why = 'Stopped by the team.' where id = m.id;
-  perform app._todo_close('merge:' || m.id); perform app._bump('support', 'holder:' || m.keep_id, 'holder:' || m.drop_id); return jsonb_build_object('ok', true);
+  perform app._merge_over(m.id, 'Stopped by the team.'); perform app._bump('support', 'holder:' || m.keep_id, 'holder:' || m.drop_id); return jsonb_build_object('ok', true);
 end $$;
 
 -- the person proves both sides: signed in to each, with the PIN, the password or a fresh sign-in. The first side gets a code that the second side has to type, so one person holds both
@@ -507,13 +518,31 @@ end $$;
 create function app.ch_merge_refuse(p_sid uuid, p_id uuid) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare c pb.cardholder := app._ch_need(p_sid); m pb.account_merge;
 begin
-  update pb.account_merge set status = 'stopped', code_hash = null, stopped_why = 'The person said no.' where id = p_id and c.id in (keep_id, drop_id) and status in ('asked', 'proven') returning * into m;
+  -- the approval first, like the Admin who decides it: the two never wait for each other
+  perform 1 from pb.card_approval where id = (select approval_id from pb.account_merge where id = p_id and c.id in (keep_id, drop_id)) for update;
+  select * into m from pb.account_merge where id = p_id and c.id in (keep_id, drop_id) and status in ('asked', 'proven', 'waiting') for update;
   if m.id is null then raise exception 'There is nothing to stop any more. Ask support.' using errcode = '22023'; end if;
-  perform app._todo_close('merge:' || m.id);
+  perform app._merge_over(m.id, 'The person said no.');
   perform app._alert('account_merge_refused', 'normal', 'A cardholder said no to joining two accounts', app._holder_name(c.id) || ' says the other account is not theirs. Check who asked for it.', '/staff/cardholders/' || c.id || '?tab=actions', 'mergeno:' || m.id);
   perform app._audit_write('cardholder_merge_refused', 'cardholder', c.id::text, '{}');
-  perform app._bump('support', 'holder:' || m.keep_id, 'holder:' || m.drop_id);
+  perform app._bump('support', 'cards', 'holder:' || m.keep_id, 'holder:' || m.drop_id);
   return jsonb_build_object('ok', true, 'say', 'Stopped. Nothing changed and our team is told.');
+end $$;
+-- an address that came with a joined account signs in no more: with the same proof as a change of the main address. Its links stop, every other sign-in ends, money actions wait
+create function app.ch_email_remove(p_sid uuid, p_email text) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare c pb.cardholder := app._ch_need(p_sid); v_email citext; v_h int := app._setting_num('account_change_hold_hours', 24)::int;
+begin
+  if not app._rate('chemailx:' || c.id, 10, interval '1 hour') then raise exception 'Too many tries. Wait an hour.' using errcode = '22023'; end if;
+  select e.email into v_email from pb.cardholder_email e where e.cardholder_id = c.id and e.email = btrim(p_email)::citext for update;
+  if v_email is null then raise exception 'That address does not sign in to this account any more.' using errcode = '22023'; end if;
+  perform app._need_proof(p_sid, c);
+  delete from pb.cardholder_email where email = v_email and cardholder_id = c.id;
+  delete from pb.cardholder_login where cardholder_id = c.id and email = v_email and used_at is null;
+  update pb.cardholder_session set revoked_at = now() where cardholder_id = c.id and revoked_at is null and id <> p_sid;
+  update pb.cardholder set money_out_hold_until = greatest(coalesce(money_out_hold_until, now()), now() + make_interval(hours => v_h)) where id = c.id;
+  perform app._audit_write('cardholder_email_removed', 'cardholder', c.id::text, '{}');
+  perform app._bump('support', 'holder:' || c.id);
+  return jsonb_build_object('ok', true, 'removed', v_email, 'main', c.email, 'hours', v_h);
 end $$;
 select pg_temp.patch_fn('app._op_security(pb.cardholder,jsonb)'::regprocedure, $o$jsonb_build_object('pin_set',$o$, $n$jsonb_build_object('merge', app._merge_mine(c), 'more_emails', coalesce((select jsonb_agg(e.email order by e.added_at) from pb.cardholder_email e where e.cardholder_id = c.id), '[]'), 'pin_set',$n$);
 
@@ -527,13 +556,13 @@ begin
   if m.expires_at <= now() then raise exception 'The confirmation is older than seven days. Ask again.' using errcode = '22023'; end if;
   v_why := app._merge_why(m);
   if cardinality(v_why) > 0 then raise exception 'They cannot be joined now. %', array_to_string(v_why, ' ') using errcode = '22023'; end if;
-  if app._merge_moves_money(m.drop_id) then
+  if app._merge_has_money(m.keep_id, m.drop_id) then
     r := app._approval(p_staff, 'account_merge', jsonb_build_object('id', m.id, 'holder', m.keep_id, 'diff', jsonb_build_array(
         jsonb_build_object('label', 'Balance', 'old', app._usd(app._bal(m.keep_id)) || ' and ' || app._usd(app._bal(m.drop_id)), 'new', app._usd(app._bal(m.keep_id) + app._bal(m.drop_id))),
         jsonb_build_object('label', 'Points', 'old', app._pts_available(m.keep_id) + app._pts_pending(m.keep_id) || ' and ' || app._pts_available(m.drop_id) + app._pts_pending(m.drop_id), 'new', (app._pts_available(m.keep_id) + app._pts_pending(m.keep_id) + app._pts_available(m.drop_id) + app._pts_pending(m.drop_id))::text))),
       'Join two accounts of one person: ' || app._holder_name(m.drop_id) || ' goes into ' || app._holder_name(m.keep_id) || '. ' || m.reason);
     update pb.account_merge set status = 'waiting', approval_id = (r ->> 'approval')::uuid where id = m.id;
-    perform app._bump('support'); return r || jsonb_build_object('say', 'Money moves with it, so a second Admin approves it first.');
+    perform app._bump('support'); return r || jsonb_build_object('say', 'One of them holds money or points, so a second Admin approves it first.');
   end if;
   perform app._merge_apply(p_staff, m.id, null);
   return jsonb_build_object('ok', true, 'say', 'Joined. Both addresses get an email.');
@@ -543,8 +572,10 @@ declare m pb.account_merge; k pb.cardholder; d pb.cardholder; v_why text[]; v_ba
 begin
   select * into m from pb.account_merge where id = p_id for update;
   if m.id is null or m.status not in ('proven', 'waiting') then raise exception 'That request is finished.' using errcode = '22023'; end if;
+  if m.expires_at <= now() then raise exception 'The person confirmed it more than seven days ago. Decline this and ask the person again.' using errcode = '22023'; end if;
   perform 1 from pb.cardholder where id in (m.keep_id, m.drop_id) order by id for update;
   perform app._money_lock(x) from (select unnest(array[m.keep_id, m.drop_id]) x order by 1) q;
+  if p_approval is null and app._merge_has_money(m.keep_id, m.drop_id) then raise exception 'Money or points came in meanwhile. Press it again: a second Admin approves it.' using errcode = '22023'; end if;
   v_why := app._merge_why(m);
   if cardinality(v_why) > 0 then raise exception 'They cannot be joined now. %', array_to_string(v_why, ' ') using errcode = '22023'; end if;
   select * into k from pb.cardholder where id = m.keep_id; select * into d from pb.cardholder where id = m.drop_id;
@@ -563,6 +594,17 @@ begin
     if not v_ref then   -- with one person at the issuer the balance is there already
       perform app._icmd('debit:merge:' || m.id, 'debit', d.id, null, jsonb_build_object('cents', v_bal, 'memo', 'Accounts joined')); perform app._icmd('credit:merge:' || m.id, 'credit', k.id, null, jsonb_build_object('cents', v_bal, 'memo', 'Accounts joined'));
     end if;
+  end if;
+  -- the inbox: one support conversation, done only when both were, and what the team linked or ruled out points to the account that stays
+  update pb.inbox_state s set taken_by = coalesce(s.taken_by, o.taken_by), done_at = case when exists (select 1 from pb.support_message where cardholder_id = d.id) then nullif(least(s.done_at, coalesce(o.done_at, '-infinity')), '-infinity') else s.done_at end
+    from (select (select x.taken_by from pb.inbox_state x where x.conv = 'support:' || d.id) taken_by, (select x.done_at from pb.inbox_state x where x.conv = 'support:' || d.id) done_at) o where s.conv = 'support:' || k.id;
+  update pb.inbox_state s set conv = 'support:' || k.id, done_at = case when exists (select 1 from pb.support_message where cardholder_id = k.id) then null else s.done_at end
+   where s.conv = 'support:' || d.id and not exists (select 1 from pb.inbox_state x where x.conv = 'support:' || k.id);
+  delete from pb.inbox_state where conv = 'support:' || d.id;
+  update pb.inbox_state s set link_to = n.l, not_them = nullif(n.t, n.l)
+    from (select conv, case when link_to = d.id then k.id else link_to end l, case when not_them = d.id then k.id else not_them end t from pb.inbox_state where link_to = d.id or not_them = d.id) n where n.conv = s.conv;
+  if exists (select 1 from pb.todo where dedupe = 'support:' || d.id and done_at is null) then
+    perform app._todo_close('support:' || d.id); perform app._todo('Reply to a cardholder', '/staff/cardholders/' || k.id, 'support', 'support:' || k.id);
   end if;
   foreach t in array array['card', 'card_case', 'card_pass', 'card_tx', 'card_mail', 'concierge_request', 'dispute', 'dispute_evidence', 'fund_quote', 'holder_note', 'holder_notice', 'invoice', 'passkey', 'redemption', 'review', 'support_message', 'support_photo', 'threeds', 'tier_change', 'step_up'] loop
     execute format('update pb.%I set cardholder_id = $1 where cardholder_id = $2', t) using k.id, d.id;
@@ -644,6 +686,34 @@ select pg_temp.patch_fn('app._business_member_add(uuid,jsonb)'::regprocedure, $o
   v_c := app._holder_of_email(v_email);$n$);
 select pg_temp.patch_fn('app._mail_proven(citext)'::regprocedure, $o$where email = p_to and last_sign_in_at$o$, $n$where id = app._holder_of_email(p_to) and last_sign_in_at$n$);
 select pg_temp.patch_fn('app.bot_start(bigint,text,text,text)'::regprocedure, $o$where referral_code = p_ref and status = 'active' and id <> c.id;$o$, $n$where id = (select app._kept(x.id) from pb.cardholder x where x.referral_code = p_ref) and status = 'active' and id <> c.id;$n$);
+-- and wherever a person is found by an address, each address of the account finds it
+select pg_temp.patch_fn('app._person_only(uuid,citext,bigint,text)'::regprocedure, $o$c.email = p_email$o$, $n$c.id = app._holder_of_email(p_email)$n$);
+select pg_temp.patch_fn('app._person_only_set(uuid,jsonb)'::regprocedure, $o$update pb.lead set person_only = v_on where (email = v_email or$o$, $n$update pb.lead set person_only = v_on where (email = v_email or email in (select e.email from pb.cardholder_email e where e.cardholder_id = app._holder_of_email(v_email)) or$n$);
+select pg_temp.patch_fn('app._person_only_set(uuid,jsonb)'::regprocedure, $o$update pb.cardholder set person_only = v_on where (email = v_email or$o$, $n$update pb.cardholder set person_only = v_on where (id = app._holder_of_email(v_email) or$n$);
+select pg_temp.patch_fn('app._agent_waits(text)'::regprocedure, $o$h.email = t.address and h.is_test$o$, $n$h.id = app._holder_of_email(t.address) and h.is_test$n$);
+select pg_temp.patch_fn('app._agent_leave(uuid,text,boolean)'::regprocedure, $o$h.email = (select t.address from pb.mail_thread t where t.id::text = i)$o$, $n$h.id = (select app._holder_of_email(t.address) from pb.mail_thread t where t.id::text = i)$n$);
+select pg_temp.patch_fn('app._agent_follow_ok(pb.lead)'::regprocedure, $o$(c.email = l.email or$o$, $n$(c.id = app._holder_of_email(l.email) or$n$);
+select pg_temp.patch_fn('app._mail_waits(uuid)'::regprocedure, $o$not exists (select 1 from pb.cardholder c where c.email = t.address)$o$, $n$app._holder_of_email(t.address) is null$n$);
+select pg_temp.patch_fn('app.mail_in(jsonb)'::regprocedure, $o$exists (select 1 from pb.cardholder c where c.email = v_from)$o$, $n$app._holder_of_email(v_from::citext) is not null$n$);
+select pg_temp.patch_fn('app._desk_who(uuid,jsonb)'::regprocedure, $o$join pb.cardholder c on c.email = t.address$o$, $n$join pb.cardholder c on c.id = app._holder_of_email(t.address)$n$);
+select pg_temp.patch_fn('app._desk_who(uuid,jsonb)'::regprocedure, $o$(h.email is not null and email = h.email)$o$, $n$(h.email is not null and email = h.email or email in (select e.email from pb.cardholder_email e where e.cardholder_id = h.id))$n$);
+select pg_temp.patch_fn('app._desk_who(uuid,jsonb)'::regprocedure, $o$l.email is distinct from h.email,$o$, $n$l.email is distinct from h.email and app._holder_of_email(l.email) is distinct from h.id,$n$);
+select pg_temp.patch_fn('app._inbox_guess(text,text)'::regprocedure, $o$on h.email = a.email or$o$, $n$on h.id = app._holder_of_email(a.email) or$n$);
+select pg_temp.patch_fn('app._inbox_find(text)'::regprocedure, $o$where h.email::text ilike q.t or$o$, $n$where h.email::text ilike q.t or exists (select 1 from pb.cardholder_email e where e.cardholder_id = h.id and e.email::text ilike q.t) or$n$);
+select pg_temp.patch_fn('app._person_history(uuid,jsonb)'::regprocedure, $o$t.address = h.email and s.link_to is null$o$, $n$(t.address = h.email or t.address in (select e.email from pb.cardholder_email e where e.cardholder_id = h.id)) and s.link_to is null$n$);
+select pg_temp.patch_fn('app._person_history(uuid,jsonb)'::regprocedure, $o$where o.to_address = h.email and$o$, $n$where (o.to_address = h.email or o.to_address in (select lower(e.email::text) from pb.cardholder_email e where e.cardholder_id = h.id)) and$n$);
+select pg_temp.patch_fn('app._staff_search(uuid,jsonb)'::regprocedure, $o$from pb.cardholder where lower(email::text) like v_like or$o$, $n$from pb.cardholder where lower(email::text) like v_like or id in (select e.cardholder_id from pb.cardholder_email e where lower(e.email::text) like v_like) or$n$);
+select pg_temp.patch_fn('app._adm_card_overview(uuid,jsonb)'::regprocedure, $o$or email::text ilike '%' || (p ->> 'q') || '%'$o$, $n$or email::text ilike '%' || (p ->> 'q') || '%' or id in (select e.cardholder_id from pb.cardholder_email e where e.email::text ilike '%' || (p ->> 'q') || '%')$n$);
+select pg_temp.patch_fn('app._cardholder_get(uuid,jsonb)'::regprocedure, $o$where l.email = c.email order$o$, $n$where l.email = c.email or l.email in (select e.email from pb.cardholder_email e where e.cardholder_id = c.id) order$n$);
+select pg_temp.patch_fn('app._campaign_audience(text)'::regprocedure, $o$c.email = l.email and$o$, $n$c.id = app._holder_of_email(l.email) and$n$);
+select pg_temp.patch_fn('app._lead_gone_quiet(pb.lead,timestamptz)'::regprocedure, $o$(c.email = l.email or$o$, $n$(c.id = app._holder_of_email(l.email) or$n$);
+select pg_temp.patch_fn('app._lead_tz(uuid)'::regprocedure, $o$h.email = l.email or$o$, $n$h.id = app._holder_of_email(l.email) or$n$);
+select pg_temp.patch_fn('app._lead_same(pb.lead)'::regprocedure, $o$(c.email = l.email or c.telegram_user_id = l.telegram_user_id) and (c.email = o.email or$o$, $n$(c.id = app._holder_of_email(l.email) or c.telegram_user_id = l.telegram_user_id) and (c.email = o.email or o.email in (select e.email from pb.cardholder_email e where e.cardholder_id = c.id) or$n$);
+select pg_temp.patch_fn('app._business_member_add(uuid,jsonb)'::regprocedure, $o$(c.email = v_email or$o$, $n$(c.id = app._holder_of_email(v_email) or$n$);
+-- the choices about notices count for each address. A notice itself stays one: app.notice_after_email writes it for the main address only
+select pg_temp.patch_fn('app.notice_route(jsonb)'::regprocedure, $o$where email = lower(btrim(p ->> 'to')) and status$o$, $n$where id = app._holder_of_email(lower(btrim(p ->> 'to'))::citext) and status$n$);
+select pg_temp.patch_fn('app.deletion_due(integer)'::regprocedure, $o$where x.address = c.email or$o$, $n$where x.address = c.email or x.address in (select e.email from pb.cardholder_email e where e.cardholder_id = c.id) or$n$);
+select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$from pb.mail_thread t where t.address = c.email or$o$, $n$from pb.mail_thread t where t.address = c.email or t.address in (select e.email from pb.cardholder_email e where e.cardholder_id = c.id) or$n$);
 -- money that still comes to the old account
 select pg_temp.patch_fn('app.fund_deposit_seen(jsonb)'::regprocedure, $o$  if ad.id is null then$o$, $n$  ad.cardholder_id := app._kept(ad.cardholder_id);
   if ad.id is null then$n$);
@@ -678,8 +748,8 @@ $n$);
 select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$'card_snapshot', $o$, $n$'card_snapshot', 'cardholder_email', $n$);
 
 insert into pb.notice_kind (code, urgent, topic, title, body, link, tg_body, push, locked, bot, can_wait) values
-  ('account_merge_ask', true, 'account', 'Is this second account yours too?', 'Our team was asked to join this account with {other}. Confirm it on the Security page only if both are yours.', '/account/security',
-    E'🔐 Our team was asked to join this account with {other}. Is that one yours too? Confirm it on the Security page of both accounts. If it is not yours, press No there.', true, true, true, false),
+  ('account_merge_ask', true, 'account', 'Is this second account yours too?', 'Our team was asked to join this account with {other}. Then whoever signs in to {other} can use the balance, cards and points of this one. Confirm it on the Security page only if both are yours.', '/account/security',
+    E'🔐 Our team was asked to join this account with {other}. Then whoever signs in to {other} can use the balance, cards and points of this one. Is that one yours too? Confirm it on the Security page of both accounts. If it is not yours, press No there.', true, true, true, false),
   ('account_merged', true, 'account', 'Your two accounts are one now', '{joined} is now part of {kept}. Cards, balance, points and history are together.', '/account',
     '🐷 Your two accounts are one now: {joined} is part of {kept}. Your balance is {balance} and you have {points} points. If this was not you, tap /freeze and /support.', true, true, true, false);
 
@@ -731,5 +801,5 @@ insert into app.audit_tables values ('account_merge'), ('cardholder_email') on c
 select app._lock_tables();
 select app.attach_audit();
 revoke all on all functions in schema app from public;
-grant execute on function app.ch_merge_confirm(uuid, uuid, text), app.ch_merge_refuse(uuid, uuid) to service_role;
+grant execute on function app.ch_merge_confirm(uuid, uuid, text), app.ch_merge_refuse(uuid, uuid), app.ch_email_remove(uuid, text) to service_role;
 update app.schema_marker set version = 152, applied_at = now();

@@ -64,7 +64,9 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
   cardholder_security_notice: (x) => ({
     category: 'transactional', safe: true, subject: 'A change on your PiggyBank account', preheader: 'If this was you, nothing more is needed.',
     blocks: [{ h: 'A security change on your account' }, { p: v(x, 'what', 'A sign-in setting of your account was changed.') },
-      { p: 'If this was you, nothing more is needed. If it was not, sign in with the email link and write to support from your account page.' }, { button: { label: 'Open your account', href: '/account' } }]
+      // an address that no longer signs in gets no advice to sign in with it: that would open a new account
+      { p: x.gone ? 'If this was you, nothing more is needed. If it was not, write to us at once from this address.' : 'If this was you, nothing more is needed. If it was not, sign in with the email link and write to support from your account page.' },
+      { button: x.gone ? { label: 'Write to us', href: '/contact' } : { label: 'Open your account', href: '/account' } }]
   }),
   cardholder_email_change: (x) => ({
     category: 'transactional', safe: true, subject: 'Confirm your new email address', preheader: 'This link works once, for one hour.',

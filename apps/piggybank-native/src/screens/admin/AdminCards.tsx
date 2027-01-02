@@ -72,7 +72,7 @@ function Approvals({ filter }: { filter: Fl }) {
       <Section title={a.summary} hint={`${APPROVAL[a.kind] ?? label(a.kind)}. Asked by ${a.by}, ${when(a.at)}`}>
         {(a.diff ?? []).map((d) => <P key={d.label}>{`${d.label}: ${d.old} to ${d.new}`}</P>)}
         {a.holder ? <Button title="Open the cardholder" kind="quiet" onPress={() => person(a.holder!)} /> : null}
-        {a.decided_at ? <P>{`${a.approved ? 'Approved' : 'Refused'} by ${a.decider}`}</P> : a.mine ? <P quiet>Another Admin decides.</P> : <>
+        {a.decided_at ? <P>{a.decider ? `${a.approved ? 'Approved' : 'Refused'} by ${a.decider}` : 'Closed: it was stopped before anybody decided'}</P> : a.mine ? <P quiet>Another Admin decides.</P> : <>
           <Act kind="primary" title="Approve" name="card_approval_decide" p={{ id: a.id, approve: true }} done="Approved and applied." confirm={`${a.summary}. This is applied at once.`} onDone={reload} />
           <Act title="Refuse" name="card_approval_decide" p={{ id: a.id, approve: false }} done="Refused." confirm="The change is dropped. The Admin who asked has to ask again." onDone={reload} /></>}
       </Section>) }))]} />;

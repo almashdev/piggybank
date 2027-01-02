@@ -10,7 +10,7 @@ import { MemoryStore } from '@almash/kit/src/storage/s3.ts';
 import { pullFiles, readIncoming, type Checks } from './parse.ts';
 import { listed, receive, sweep, type Deps } from './receive.ts';
 
-const OK: Checks = { spam: false, virus: false, proven: true, forged: false }, OURS = ['hello@piggybank.cards', 'support@piggybank.cards'];
+const OK: Checks = { spam: false, virus: false, clean: true, proven: true, forged: false }, OURS = ['hello@piggybank.cards', 'support@piggybank.cards'];
 const enc = (s: string) => new TextEncoder().encode(s);
 const mail = (head: string, body = 'How do I get a card?') => enc(`From: "Ana Example" <ana@people.example>\r\nTo: support@piggybank.cards\r\nSubject: A question\r\nMessage-ID: <a1@people.example>\r\n${head}\r\n\r\n${body}`);
 const read = (b: Uint8Array, c: Partial<Checks> = {}) => readIncoming(b, 'ses1', { ...OK, ...c }, OURS);
@@ -70,9 +70,9 @@ const signed = (message: unknown, over: Partial<SnsMessage> = {}): string => {
   m.Signature = createSign('RSA-SHA256').update(stringToSign(m)!).sign(key, 'base64');
   return JSON.stringify(m);
 };
-const notice = (o: { spam?: string; dmarc?: string; policy?: string; bucket?: string } = {}) => ({ notificationType: 'Received', mail: { messageId: 'ses1', commonHeaders: { from: ['Ana <ana@people.example>'], subject: 'Big' } },
-  receipt: { spamVerdict: { status: o.spam ?? 'PASS' }, virusVerdict: { status: 'PASS' }, dmarcVerdict: { status: o.dmarc ?? 'PASS' }, dmarcPolicy: o.policy, action: { type: 'S3', bucketName: o.bucket ?? 'box', objectKey: 'ses1' } } });
-const world = (answer: () => { aside?: string | null; duplicate?: boolean; ignored?: boolean } = () => ({ aside: null })) => {
+const notice = (o: { virus?: string; spam?: string; dmarc?: string; policy?: string; bucket?: string } = {}) => ({ notificationType: 'Received', mail: { messageId: 'ses1', commonHeaders: { from: ['Ana <ana@people.example>'], subject: 'Big' } },
+  receipt: { spamVerdict: { status: o.spam ?? 'PASS' }, virusVerdict: { status: o.virus ?? 'PASS' }, dmarcVerdict: { status: o.dmarc ?? 'PASS' }, dmarcPolicy: o.policy, action: { type: 'S3', bucketName: o.bucket ?? 'box', objectKey: 'ses1' } } });
+const world = (answer: () => { aside?: string | null; duplicate?: boolean; ignored?: boolean; unread?: boolean; files?: boolean } = () => ({ aside: null, files: true })) => {
   const took: Array<Record<string, unknown>> = [], confirmed: string[] = [], box = new MemoryStore(), files = new MemoryStore();
   const d: Deps = { topic: TOPIC, bucket: 'box', mail: box, files, ours: OURS, maxFileBytes: 1_000_000, take: async (p) => { took.push(p); return answer(); }, confirm: async (u) => { confirmed.push(u); }, verify: { fetchCert: async () => cert } };
   return { d, took, confirmed, box, files };
@@ -99,8 +99,8 @@ test('an email goes in with its photo and leaves the bucket; the same notice aga
   assert.equal((await receive(signed(notice()), w.d)).say, 'taken already'); assert.equal(w.took.length, 1);
 });
 
-test('what the database sets aside or has leaves no file; a failure leaves the email for the next try', async () => {
-  for (const a of [{ aside: 'spam' }, { duplicate: true }, { ignored: true }]) { const w = world(() => a); await w.box.put('ses1', withFiles(file('image/png', 'one.png', PNG)), 'x'); await receive(signed(notice({ spam: 'FAIL' })), w.d); assert.equal(w.files.files.size, 0); assert.equal(w.box.files.size, 0); assert.equal(w.took[0]!.why, 'spam'); }
+test('what the database keeps no file of leaves none; a failure leaves the email for the next try', async () => {
+  for (const a of [{ aside: 'virus', files: false }, { duplicate: true }, { ignored: true }]) { const w = world(() => a); await w.box.put('ses1', withFiles(file('image/png', 'one.png', PNG)), 'x'); await receive(signed(notice({ spam: 'FAIL' })), w.d); assert.equal(w.files.files.size, 0); assert.equal(w.box.files.size, 0); assert.equal(w.took[0]!.why, 'spam'); }
   const w = world(() => { throw new Error('down'); }); await w.box.put('ses1', withFiles(file('image/png', 'one.png', PNG)), 'x');
   await assert.rejects(receive(signed(notice()), w.d), /down/); assert.equal(w.files.files.size, 0); assert.equal(w.box.files.size, 1);
 });
@@ -119,4 +119,33 @@ test('an email whose notice never came is found after an hour, unproven, and one
   await assert.rejects(sweep(async () => [{ key: 'bad', at: at(90) }, { key: 'in/old', at: at(90) }, { key: 'AMAZON_SES_SETUP_NOTIFICATION', at: at(90) }, { key: 'new', at: at(5) }], w.d), /no/);
   assert.deepEqual(w.took.map((p) => [p.ses_id, p.why, p.proven]), [['old', 'spam', false]]); assert.deepEqual([...w.box.files.keys()].sort(), ['bad', 'new']);
   assert.deepEqual(listed('<R><Contents><Key>a&amp;b</Key><LastModified>2027-01-01T00:00:00.000Z</LastModified></Contents></R>'), [{ key: 'a&b', at: '2027-01-01T00:00:00.000Z' }]);
+});
+
+test('files of an email that is set aside stay with it; those of a virus, a secret or a forged sender do not', async () => {
+  const w = world(() => ({ aside: 'too_many', files: true })); await w.box.put('ses1', withFiles(file('image/png', 'one.png', PNG)), 'x'); await receive(signed(notice()), w.d);
+  assert.equal(w.files.files.size, 1); assert.equal(w.box.files.size, 0);
+  const b = withFiles(file('image/png', 'one.png', PNG));
+  assert.equal(read(b, { spam: true })!.files.length, 1); assert.equal(read(b, { virus: true })!.files.length, 0); assert.equal(read(b, { forged: true })!.files.length, 0);
+});
+
+test('a file is kept only when Amazon scanned it and found nothing; else the message says what is missing', async () => {
+  for (const virus of ['GRAY', 'PROCESSING_FAILED']) {
+    const w = world(); await w.box.put('ses1', withFiles(file('image/png', 'one.png', PNG)), 'x'); await receive(signed(notice({ virus })), w.d);
+    assert.equal(w.files.files.size, 0); assert.deepEqual(w.took[0]!.files, []); assert.match(String(w.took[0]!.note), /^Left out, not scanned for viruses: one\.png\. Ask the person to send it again\.$/); assert.equal(w.took[0]!.why, null);
+  }
+  const at = new Date(Date.now() - 90 * 60_000).toISOString(), raw = new TextDecoder('latin1').decode(withFiles(file('image/png', 'one.png', PNG)));
+  for (const [head, n] of [['', 0], ['X-SES-Virus-Verdict: PASS\r\n', 1]] as const) { const w = world(); await w.box.put('old', Buffer.from(head + raw, 'latin1'), 'x'); await sweep(async () => [{ key: 'old', at }], w.d); assert.equal(w.files.files.size, n); }
+});
+
+test('an email nobody can answer stays in the bucket, the team is told, and it goes after 30 days', async () => {
+  const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+  for (const from of ['j\u00f6rg@people.example', 'a@people.example, b@people.example']) {
+    const w = world(() => ({ unread: true })); await w.box.put('ses1', enc(`From: ${from}\r\nSubject: Hello\r\nMessage-ID: <x@y>\r\n\r\nHelp`), 'x');
+    const n = notice(); n.mail.commonHeaders = { from: [from], subject: 'Hello' };
+    assert.equal((await receive(signed(n), w.d)).say, 'kept unread'); assert.equal(w.took[0]!.sender, from); assert.equal(w.took[0]!.subject, 'Hello'); assert.equal(w.box.files.size, 1);
+    assert.equal(await sweep(async () => [{ key: 'ses1', at: day(29) }], w.d), 0); assert.equal(w.took[1]!.at, day(29).slice(0, 10) === String(w.took[1]!.at).slice(0, 10) ? w.took[1]!.at : ''); assert.equal(w.box.files.size, 1);
+    await sweep(async () => [{ key: 'ses1', at: day(31) }], w.d); assert.equal(w.box.files.size, 0);
+  }
+  const big = world(() => ({ unread: true })); await big.box.put('ses1', new Uint8Array(15_000_001).fill(65), 'x'); await receive(signed(notice()), big.d); assert.equal(big.box.files.size, 1);
+  const virus = world(() => ({ ignored: true })); await virus.box.put('ses1', enc('Subject: x\r\n\r\nx'), 'x'); await receive(signed(notice({ virus: 'FAIL' })), virus.d); assert.equal(virus.took[0]!.why, 'virus'); assert.equal(virus.box.files.size, 0);
 });

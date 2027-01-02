@@ -63,7 +63,7 @@ async function Approvals({ path }: { path: string }) {
     {rows.length === 0 ? <p className="empty">Nothing is waiting.</p> : <Rows id="card-approvals" className="acc-list">{rows.map((a) => <li key={a.id} className="acc-row"><div>
       <p><span className="badge">{APPROVAL[a.kind] ?? label(a.kind)}</span> {a.summary}{a.holder && <> <Link href={`/staff/cardholders/${a.holder}`}>Open the cardholder</Link></>}</p>
       {a.diff.length > 0 && <ul className="acc-diff">{a.diff.map((d) => <li key={d.label}>{d.label}: <del>{d.old}</del> to <strong>{d.new}</strong></li>)}</ul>}
-      <p className="hint">Asked by {a.by}, {when(a.at)}{a.decided_at ? `. ${a.approved ? 'Approved' : 'Refused'} by ${a.decider}` : a.mine ? '. Another Admin decides' : ''}</p></div>
+      <p className="hint">Asked by {a.by}, {when(a.at)}{a.decided_at ? (a.decider ? `. ${a.approved ? 'Approved' : 'Refused'} by ${a.decider}` : '. Closed: it was stopped before anybody decided') : a.mine ? '. Another Admin decides' : ''}</p></div>
       {!a.decided_at && !a.mine && <span className="row"><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: true }} submit="Approve" done="Approved and applied." confirm={`${a.summary}. This is applied at once.`} /><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: false }} submit="Refuse" done="Refused." confirm="The change is dropped. The Admin who asked has to ask again." /></span>}</li>)}</Rows>}</section>);
 }
 async function Referrals({ path }: { path: string }) {

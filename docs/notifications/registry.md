@@ -29,7 +29,7 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 | `staff_document_signed` | staff | staff | Everyone has signed a PDF and the signed copy is ready | yes |
 | `cardholder_magic_link` | cardholder | transactional | A cardholder asks to sign in | yes |
 | `cardholder_support_reply` | cardholder | transactional | Staff reply to a cardholder's support message | yes |
-| `cardholder_security_notice` | cardholder | transactional | A password is set, changed or removed, or a change of email is asked for or done | yes |
+| `cardholder_security_notice` | cardholder | transactional | A password is set, changed or removed, a change of email is asked for or done, or an address is removed | yes |
 | `cardholder_email_change` | cardholder (new address) | transactional | A cardholder asks to change their email | yes |
 | `cardholder_email_hold` | cardholder (old address) | transactional | A new email address was confirmed and the change waits: the old address can stop it | yes |
 | `cardholder_pin_reset` | cardholder (signed in) | transactional | A signed-in cardholder asks to reset a forgotten PIN | yes |

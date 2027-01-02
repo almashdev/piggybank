@@ -45,6 +45,7 @@ select test.ok('the first side gets a code of six digits, kept only as a hash', 
 select test.eq('the Security page shows it on the other side', (select x #>> '{merge,theirs}' || ' ' || (x #>> '{merge,mine}') from (select app.ch_get(test.id('s:jdrop'), 'security') x) q), 'true false');
 select test.eq('a wrong code proves nothing', app.ch_merge_confirm(test.id('s:jdrop'), (select id from t_m), case when (select code from t_c) = '000000' then '000001' else '000000' end) ->> 'ok', 'false');
 select test.ok('and is counted', (select code_tries = 1 and status = 'asked' from pb.account_merge where id = (select id from t_m)));
+select test.ok('each side is told what the other one can do after it', (select count(*) = 2 and bool_and(body like '%whoever signs in to ' || case when cardholder_id = test.id('jkeep') then 'j***@example.test' else 'j***@example.test' end || ' can use the balance, cards and points of this one%') from pb.holder_notice where code = 'account_merge_ask' and dedupe like 'mergeask:' || (select id from t_m) || '%'));
 -- blocked: said in plain words, and the code stays good
 update pb.card set status = 'frozen', frozen_by = 'user' where id = test.id('jcard');
 select test.throws('a frozen card stops it and is named', format($$select app.ch_merge_confirm(test.id('s:jdrop'), (select id from t_m), %L)$$, (select code from t_c)), 'The account that goes: a card is frozen');
@@ -77,7 +78,17 @@ select test.throws('not the one who asked', $$select pg_temp.d('a', 'admin_do', 
 select pg_temp.d('b', 'admin_do', 'card_approval_decide', jsonb_build_object('id', (select id from t_ap), 'approve', false));
 select test.eq('declined: nothing moved and the proof still stands', (select status || ':' || app._bal(test.id('jdrop')) from pb.account_merge where id = (select id from t_m)), 'proven:1250');
 select pg_temp.d('a', 'admin_do', 'merge_do', jsonb_build_object('id', (select id from t_m)));
+update pb.account_merge set expires_at = now() - interval '1 minute' where id = (select id from t_m);
+select test.throws('a proof older than seven days joins nothing, also with a second Admin', $$select pg_temp.d('b', 'admin_do', 'card_approval_decide', jsonb_build_object('id', (select approval_id from pb.account_merge where id = (select id from t_m)), 'approve', true))$$, 'more than seven days ago');
+update pb.account_merge set expires_at = now() + interval '7 days' where id = (select id from t_m);
+-- what the team did in the inbox: a link, two "not them", and a question to support that was called done before the other account asked
+insert into pb.chat (id, key_hash) values (test.id('jc1'), repeat('1a', 32)), (test.id('jc2'), repeat('2a', 32)), (test.id('jc3'), repeat('3a', 32));
+insert into pb.support_message (cardholder_id, direction, body, at) values (test.id('jdrop'), 'in', 'Where is my card?', now() - interval '2 hours'), (test.id('jkeep'), 'in', 'Thanks', now() - interval '3 hours');
+insert into pb.inbox_state (conv, link_to, not_them, done_at) values ('chat:' || test.id('jc1'), test.id('jdrop'), null, null), ('chat:' || test.id('jc2'), null, test.id('jdrop'), null), ('chat:' || test.id('jc3'), test.id('jkeep'), test.id('jdrop'), null), ('support:' || test.id('jkeep'), null, null, now() - interval '1 hour');
+select app._todo('Reply to a cardholder', '/staff/cardholders/' || test.id('jdrop'), 'support', 'support:' || test.id('jdrop'));
 select pg_temp.d('b', 'admin_do', 'card_approval_decide', jsonb_build_object('id', (select approval_id from pb.account_merge where id = (select id from t_m)), 'approve', true));
+select test.eq('what was linked and what was ruled out points to the one account', (select string_agg(right(s.conv, 0) || n || ':' || coalesce((s.link_to = test.id('jkeep'))::text, '-') || ':' || coalesce((s.not_them = test.id('jkeep'))::text, '-'), ' ' order by n) from (values (1, 'jc1'), (2, 'jc2'), (3, 'jc3')) v(n, c) join pb.inbox_state s on s.conv = 'chat:' || test.id(v.c)), '1:true:- 2:-:true 3:true:-');
+select test.ok('the open question of the account that went still waits, under the one that stays', app._inbox_done_at('support:' || test.id('jkeep')) = '-infinity' and not exists (select 1 from pb.inbox_state where conv = 'support:' || test.id('jdrop')) and (select url from pb.todo where dedupe = 'support:' || test.id('jkeep') and done_at is null) = '/staff/cardholders/' || test.id('jkeep'));
 select test.eq('30.00 and 12.50 are 42.50, and nothing is left behind', app._bal(test.id('jkeep')) || ':' || app._bal(test.id('jdrop')), '4250:0');
 select test.eq('530 points, 50 that wait, none left behind', app._pts_available(test.id('jkeep')) || ':' || app._pts_pending(test.id('jkeep')) || ':' || app._pts_available(test.id('jdrop')) || ':' || app._pts_pending(test.id('jdrop')), '530:50:0:0');
 select test.ok('no money and no point was made or lost', (select money = (select sum(cents) from pb.money_entry) and points = (select sum(pts - clawed) from pb.points_lot) + (select sum(delta) from pb.points_move) from t_total));
@@ -101,9 +112,38 @@ select test.eq('the statement ends at 42.50 and shows both pasts, not the joinin
 select test.eq('points used before stay in the history', (select count(*) from jsonb_array_elements(app.ch_get(test.id('s:jkeep'), 'rewards') -> 'moves') m where (m ->> 'delta')::int = -20), 1::bigint);
 select test.ok('it is in the audit log with both Admins', exists (select 1 from pb.audit_log where action = 'cardholder_merged' and target_id = test.id('jkeep')::text and detail ->> 'approval' is not null));
 select test.throws('done once', $$select pg_temp.d('a', 'admin_do', 'merge_do', jsonb_build_object('id', (select id from t_m)))$$, 'finished');
+-- wherever a person is found by an address, the old address finds the one account
+insert into pb.lead (id, name, email, source, form, is_test, status) values (test.id('jlead'), 'Join Lead', 'jdrop@example.test', 'form', 'contact', true, 'new');
+insert into pb.mail_thread (id, address, subject, last_in_at) values (test.id('jth'), 'jdrop@example.test', 'Old address', now());
+insert into pb.mail_message (thread_id, direction, body, ses_id) values (test.id('jth'), 'in', 'It is me', 'join-ses-1');
+insert into pb.tg_file (mail_id, storage_key, name, content_type, bytes, sha256) select id, 'email/jo/in.png', 'in.png', 'image/png', 10, repeat('c', 64) from pb.mail_message where ses_id = 'join-ses-1';
+select test.eq('the desk suggests it', app._inbox_guess('email', test.id('jth')::text), test.id('jkeep'));
+select test.eq('and shows it', (select app._desk_who(test.id('staff:Joinsup'), jsonb_build_object('channel', 'email', 'ref', test.id('jth'))) #>> '{holder,id}'), test.id('jkeep')::text);
+select app._mail_waits(test.id('jth'));
+select test.eq('an email from it opens no second lead', (select count(*) from pb.lead where email = 'jdrop@example.test'), 1::bigint);
+delete from pb.lead where id = test.id('jlead'); update pb.mail_thread set lead_id = null where id = test.id('jth'); select app._mail_waits(test.id('jth'));
+select test.eq('and makes none for a cardholder', (select count(*) from pb.lead where email = 'jdrop@example.test'), 0::bigint);
+update pb.cardholder set person_only = true where id = test.id('jkeep');
+select test.ok('"only a person writes" holds for it', app._person_only(null, 'jdrop@example.test', null, null)); update pb.cardholder set person_only = false where id = test.id('jkeep');
+select test.ok('the agent leaves a test account alone', not exists (select 1 from app._agent_waits('mail:' || test.id('jth'))));
+select test.ok('the history has the email', exists (select 1 from jsonb_array_elements(app._person_history(test.id('staff:Joinsup'), jsonb_build_object('holder', test.id('jkeep')))) x where x ->> 'body' like '%It is me%'));
+select test.ok('the search finds the person by it', exists (select 1 from jsonb_array_elements(app._staff_search(test.id('staff:Joinsup'), '{"q":"jdrop@example"}')) x where x ->> 'href' = '/staff/cardholders/' || test.id('jkeep') or x ->> 'url' = '/staff/cardholders/' || test.id('jkeep')) and exists (select 1 from app._inbox_find('jdrop@example') f where f.holder = test.id('jkeep')));
+select test.throws('asked with the old address it is the same account', $$select pg_temp.ask('jkeep', 'jdrop@example.test')$$, 'No other open account');
 -- a payment to the old top-up address lands here
 select app.fund_deposit_seen(jsonb_build_object('asset', 'usdt-trc20', 'address', 'JOINADDRESSDROP000000000000000001', 'tx_hash', 'jointxlate1', 'amount', '25', 'confirmations', 1));
 select test.eq('a late top-up to the old address is for the one account', (select cardholder_id from pb.fund_deposit where tx_hash = 'jointxlate1'), test.id('jkeep'));
+-- the person takes the old address away: with proof, its link dies, the sign-in it made ends, and it is a stranger's address again
+select app.ch_login_start('jdrop@example.test', repeat('9d', 32), 'join2');
+update pb.cardholder_session set created_at = now() - interval '2 hours' where id = test.id('s:jkeep');
+select test.throws('not without proof', $$select app.ch_email_remove(test.id('s:jkeep'), 'jdrop@example.test')$$, 'last 15 minutes');
+update pb.cardholder_session set created_at = now() where id = test.id('s:jkeep');
+select test.throws('never the main address', $$select app.ch_email_remove(test.id('s:jkeep'), 'jkeep@example.test')$$, 'does not sign in to this account');
+select test.throws('nobody removes the address of another person', $$select app.ch_email_remove(test.id('s:jother'), 'jdrop@example.test')$$, 'does not sign in to this account');
+select test.eq('removed, and both addresses are known for the email', app.ch_email_remove(test.id('s:jkeep'), ' JDROP@example.test ') - 'hours', '{"ok": true, "main": "jkeep@example.test", "removed": "jdrop@example.test"}'::jsonb);
+select test.ok('its link signs in nobody', app.ch_login_finish(repeat('9d', 32)) is null);
+select test.ok('the other sign-in ended, this one stays, and money actions wait', app.ch_session((select sid from t_in)) is null and app.ch_session(test.id('s:jkeep')) is not null and (select money_out_hold_until > now() + interval '23 hours' from pb.cardholder where id = test.id('jkeep')));
+select test.ok('it finds no account any more', app._holder_of_email('jdrop@example.test') is null and app.ch_get(test.id('s:jkeep'), 'security') -> 'more_emails' = '[]');
+select test.throws('removed once', $$select app.ch_email_remove(test.id('s:jkeep'), 'jdrop@example.test')$$, 'does not sign in to this account');
 
 -- ------------------------------------------------------------------ 5. "not mine", five wrong codes, no money, and the deletion
 create temp table t_m2 as select pg_temp.ask('jother', 'jfriend@example.test') id;
@@ -116,9 +156,28 @@ select test.eq('five wrong codes stop it', (select status from pb.account_merge 
 create temp table t_m4 as select pg_temp.ask('jother', 'jfriend@example.test') id;
 create temp table t_c4 as select app.ch_merge_confirm(test.id('s:jother'), (select id from t_m4)) ->> 'code' code;
 select app.ch_merge_confirm(test.id('s:jfriend'), (select id from t_m4), (select code from t_c4));
-select test.ok('without money on the side that goes one Admin is enough', pg_temp.d('a', 'admin_do', 'merge_do', jsonb_build_object('id', (select id from t_m4))) ->> 'say' like 'Joined%' and app._bal(test.id('jother')) = 500);
+-- by hand: the side that goes has nothing, the side that stays has 5.00, and whoever holds the empty side gets into it
+select test.ok('money on the side that stays needs a second Admin too', pg_temp.d('a', 'admin_do', 'merge_do', jsonb_build_object('id', (select id from t_m4))) ->> 'say' like '%second Admin%' and app._bal(test.id('jother')) = 500);
+create temp table t_ap4 as select approval_id id from pb.account_merge where id = (select id from t_m4);
+select test.ok('the person can still say no while it waits', app.ch_merge_refuse(test.id('s:jother'), (select id from t_m4)) ->> 'say' like 'Stopped%');
+select test.ok('and the second Admin has nothing to decide', (select decided_at is not null and not approved and decided_by is null from pb.card_approval where id = (select id from t_ap4)) and not exists (select 1 from pb.todo where dedupe = 'appr:' || (select id from t_ap4) and done_at is null));
+select test.throws('approving it now joins nothing', $$select pg_temp.d('b', 'admin_do', 'card_approval_decide', jsonb_build_object('id', (select id from t_ap4), 'approve', true))$$, 'not waiting');
+-- one that waited too long gives way to a new question
+create function pg_temp.proven() returns uuid language plpgsql as $$ declare v uuid := pg_temp.ask('jother', 'jfriend@example.test'); c text; begin
+  c := app.ch_merge_confirm(test.id('s:jother'), v) ->> 'code'; perform app.ch_merge_confirm(test.id('s:jfriend'), v, c); return v; end $$;
+create temp table t_m5 as select pg_temp.proven() id;
+select pg_temp.d('a', 'admin_do', 'merge_do', jsonb_build_object('id', (select id from t_m5)));
+update pb.account_merge set expires_at = now() - interval '1 minute' where id = (select id from t_m5);
+create temp table t_m6 as select pg_temp.proven() id;
+select test.ok('the old one is over, its approval too', (select m.status = 'stopped' and a.decided_at is not null and not a.approved from pb.account_merge m join pb.card_approval a on a.id = m.approval_id where m.id = (select id from t_m5)));
+-- without money on either side one Admin is enough
+select app._post('jt:away', 'admin_adjust', test.id('jother'), 'test', 'away', 'Test money', jsonb_build_array(jsonb_build_object('k', 'holder', 'h', test.id('jother'), 'c', -500), jsonb_build_object('k', 'adjust', 'c', 500)));
+select test.ok('without money on either side one Admin is enough', pg_temp.d('a', 'admin_do', 'merge_do', jsonb_build_object('id', (select id from t_m6))) ->> 'say' like 'Joined%');
+insert into pb.mail_thread (id, address, subject, last_in_at) values (test.id('jth2'), 'jfriend@example.test', 'Old address', now());
+insert into pb.mail_message (thread_id, direction, body, ses_id) values (test.id('jth2'), 'in', 'Hi', 'join-ses-2');
+insert into pb.tg_file (mail_id, storage_key, name, content_type, bytes, sha256) select id, 'email/jo/two.png', 'two.png', 'image/png', 10, repeat('d', 64) from pb.mail_message where ses_id = 'join-ses-2';
 update pb.cardholder set status = 'closed', delete_due_at = now() - interval '1 minute' where id = test.id('jother');
-select app._post('jt:out', 'admin_adjust', test.id('jother'), 'test', 'out', 'Test money', jsonb_build_array(jsonb_build_object('k', 'holder', 'h', test.id('jother'), 'c', -500), jsonb_build_object('k', 'adjust', 'c', 500)));
+select test.ok('a deletion names the files sent from the joined address', app.deletion_due(100) @> jsonb_build_array(jsonb_build_object('id', test.id('jother'), 'keys', jsonb_build_array('email/jo/two.png'))));
 select app.deletion_tick();
 select test.ok('a deletion takes the joined account with it', (select delete_due_at <= now() from pb.cardholder where id = test.id('jfriend')));
 select app.deletion_erase(test.id('jother'));

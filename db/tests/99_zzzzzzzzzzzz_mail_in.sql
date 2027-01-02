@@ -97,6 +97,32 @@ select test.ok('the deletion names the file', (select app.deletion_due(100) @> j
 select test.ok('it erases', app.deletion_erase(:'holder'));
 select test.ok('and the emails go with the account', not exists (select 1 from pb.mail_thread where address = 'mi-holder@people.example') and not exists (select 1 from pb.todo where url like '%' || :'f' || '%'));
 
+-- what was set aside keeps its files, so "This is a customer" shows them; they go on the day the email goes
+create function pg_temp.f(k text) returns jsonb language sql as $$ select jsonb_build_object('files', jsonb_build_array(jsonb_build_object('key', 'email/as/' || k || '.png', 'name', k || '.png', 'type', 'image/png', 'bytes', 10, 'sha256', repeat('b', 64)))) $$;
+create temp table t_keep as select w, pg_temp.mail('k-' || w, 'keep-' || w || '@people.example', 'File of ' || w, 'See it.', pg_temp.f(w) || jsonb_build_object('why', w)) r from unnest(array['spam', 'list', 'pitch', 'receipt', 'automatic', 'virus', 'code', 'bank', 'forged', 'bounce', 'loop']) w;
+select test.eq('kept for a person who can be among them, never for a virus, a secret or a forged sender', (select string_agg(w, ' ' order by w) from t_keep where (r ->> 'files')::boolean and exists (select 1 from pb.tg_file where storage_key = 'email/as/' || w || '.png')) || ':' || (select count(*) from pb.tg_file where storage_key like 'email/as/%'), 'automatic list pitch receipt spam:5');
+select pg_temp.mail('k-many' || n, 'keep-many@people.example', 'n' || n, 'See it.', case when n = 21 then pg_temp.f('many') else '{}' end) from generate_series(1, 21) n \g /dev/null
+select test.eq('also of the 21st of a day', (select t.why from pb.tg_file f join pb.mail_message m on m.id = f.mail_id join pb.mail_thread t on t.id = m.thread_id where f.storage_key = 'email/as/many.png'), 'too_many');
+select app.door((select sup from t_mi), 'staff_do', 'mail_customer', jsonb_build_object('id', r ->> 'thread')) from t_keep where w = 'spam' \g /dev/null
+select test.eq('"This is a customer" shows the photo', (select app.door((select sup from t_mi), 'staff_read', 'mail_thread', jsonb_build_object('id', r ->> 'thread')) #>> '{messages,0,files,0,name}' from t_keep where w = 'spam'), 'spam.png');
+update pb.mail_message set at = now() - interval '31 days' where thread_id in (select (r ->> 'thread')::uuid from t_keep);
+select test.eq('after 30 days the files of machines are due, a person''s is not', (select string_agg(x ->> 'key', ' ' order by x ->> 'key') from jsonb_array_elements(app.tg_files_due(500)) x where x ->> 'key' like 'email/as/%'), 'email/as/automatic.png email/as/list.png email/as/receipt.png');
+select app.job_purge() \g /dev/null
+select test.ok('an email waits until its file is gone from the disk', exists (select 1 from pb.mail_thread t, t_keep k where t.id = (k.r ->> 'thread')::uuid and k.w = 'list'));
+select app.tg_file_gone((x ->> 'id')::uuid) from jsonb_array_elements(app.tg_files_due(500)) x where x ->> 'key' = 'email/as/list.png' \g /dev/null
+select app.job_purge() \g /dev/null
+select test.ok('then it goes too', not exists (select 1 from pb.mail_thread t, t_keep k where t.id = (k.r ->> 'thread')::uuid and k.w = 'list'));
+-- a sender nobody can write to: the email stays in the bucket, one alert and one To do for each day such emails came
+select test.eq('it is not stored and not dropped', pg_temp.mail('u1', 'jörg@people.example', 'Help', 'x') - 'ok', '{"unread": true}'::jsonb);
+select test.eq('no sender at all, the same', pg_temp.mail('u2', '', 'Help', 'x', '{"sender":"a@people.example, b@people.example"}') ->> 'unread', 'true');
+select test.eq('one alert and one To do', (select count(*) from pb.alert where code = 'mail_unread') || ':' || (select count(*) from pb.todo where dedupe like 'mail_unread:%' and done_at is null), '1:1');
+update pb.todo set done_at = now() where dedupe like 'mail_unread:%';
+select pg_temp.mail('u1', 'jörg@people.example', 'Help', 'x') \g /dev/null
+select test.eq('looked at again the same day: the done To do stays done', (select count(*) from pb.todo where dedupe like 'mail_unread:%' and done_at is null), 0::bigint);
+select pg_temp.mail('u3', '', 'Help', 'x', '{"at":"2026-12-30T10:00:00.000Z"}') \g /dev/null
+select test.ok('an older one counts for its own day', exists (select 1 from pb.alert where dedupe = 'mail_unread:2026-12-30'));
+select test.eq('a virus without a sender is dropped', pg_temp.mail('u4', '', 'x', 'x', '{"why":"virus"}') ->> 'ignored', 'true');
+
 -- 7. The support agent
 select app._agent_setup_make((select jsonb_object_agg(role, md5(role) || md5(role)) from app.agent_role));
 insert into app.academy_attempt (staff_id, section_id, correct, total, score_bps, passed, answers)

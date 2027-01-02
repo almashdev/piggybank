@@ -57,6 +57,16 @@ export async function confirmMerge(h: Holder, id: string, code: string, p: Proof
 }
 export const refuseMerge = async (h: Holder, id: string): Promise<string> => (await call<{ say: string }>('ch_merge_refuse', { p_sid: h.sid, p_id: id })).say;
 
+/** An address that came with a joined account signs in no more. Both addresses are told. */
+export async function removeEmail(h: Holder, email: string, p: Proof): Promise<string> {
+  await prove(h, p);
+  const r = await call<{ removed: string; main: string | null; hours: number }>('ch_email_remove', { p_sid: h.sid, p_email: email });
+  const what = `The address ${r.removed.replace(/^(.).*(@.*)$/, '$1***$2')} no longer signs in to your account. Every other device was signed out.`;
+  await queueEmail('cardholder_security_notice', r.removed, { what, gone: 'yes' });
+  if (r.main) await queueEmail('cardholder_security_notice', r.main, { what });
+  return `${r.removed} no longer signs in here. Every other device was signed out${r.hours ? `, and money actions wait ${r.hours} hours` : ''}.`;
+}
+
 export async function startEmailChange(h: Holder, email: string, p: Proof): Promise<string> {
   await prove(h, p);
   const token = randomToken(32);

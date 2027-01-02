@@ -33,7 +33,7 @@ pb backup restore-files piggybank --yes                       # the newest copy
 pb backup restore-files piggybank --day 2026-12-20 --yes      # what was changed or deleted that day
 ```
 
-Files added since stay where they are. A copy made before the files were encrypted is read as it is.
+Files added since stay where they are. A copy made before the files were encrypted is read as it is. While both are in the bucket (the first encrypted night did not finish), the older one goes in first and the encrypted one on top, so no file is missed.
 
 ## To one moment in time
 

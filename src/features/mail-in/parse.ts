@@ -11,7 +11,7 @@ const MAX_FILES = 5, SMALL_PICTURE = 20_000, MAX_PARTS = 60;
 
 export interface RawFile { name: string; bytes: Uint8Array }
 /** What SES found out about the email. A part it did not check is unknown, never good. */
-export interface Checks { spam: boolean; virus: boolean; proven: boolean; forged: boolean }
+export interface Checks { spam: boolean; virus: boolean; /** scanned, and no virus in it */ clean: boolean; proven: boolean; forged: boolean }
 export interface Incoming { from: string; name: string; subject: string; body: string; whole: string; message_id: string; refs: string[]; proven: boolean; why: Aside | null; note: string; files: RawFile[] }
 
 const text = (bytes: Uint8Array): string => { try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); } };
@@ -66,6 +66,8 @@ export function whyAside(m: Mail, c: Checks, ours: readonly string[]): Aside | n
   return r === 'automatic' && list && !fromMachine(m) ? 'list' : r;
 }
 
+// nobody waits behind these, so their files are dropped; the database has the same list
+const NO_FILES: readonly Aside[] = ['virus', 'code', 'bank', 'forged', 'bounce', 'loop'];
 /** The email for the database, or null when it names no one sender. `id` stands in for a missing Message-ID. */
 export function readIncoming(bytes: Uint8Array, id: string, c: Checks, ours: readonly string[]): Incoming | null {
   const raw = text(bytes).replace(/^\uFEFF/, ''), { slim, files, left } = pullFiles(raw);
@@ -73,7 +75,8 @@ export function readIncoming(bytes: Uint8Array, id: string, c: Checks, ours: rea
   if (!m) return null;
   const why = whyAside(m, c, ours), secret = why === 'code', all = storable(redact(m.text), 60_000), body = storable(redact(newWords(m.text)), 20_000);
   return { from: m.from, name: storable(m.fromName, 120), subject: secret ? 'A sign-in code' : storable(m.subject, 300), body: secret ? 'Its words are not kept.' : body, whole: secret || all === body ? '' : all,
-    message_id: m.messageId, refs: [...new Set([...ids(m.headers.references ?? ''), ...ids(m.headers['in-reply-to'] ?? '')])].slice(-20), proven: c.proven, why, note: leftOut(left), files: why === null || why === 'spam' || why === 'list' || why === 'pitch' || why === 'receipt' ? files : [] };
+    message_id: m.messageId, refs: [...new Set([...ids(m.headers.references ?? ''), ...ids(m.headers['in-reply-to'] ?? '')])].slice(-20), proven: c.proven, why, note: leftOut(left), files: why && NO_FILES.includes(why) ? [] : files };
 }
 /** The note under a message whose files are not all here. */
 export const leftOut = (names: readonly string[]): string => (names.length ? `Left out: ${names.slice(0, 8).join(', ')}. We keep JPEG and PNG photos and PDF files, at most ${MAX_FILES} in one email.`.slice(0, 500) : '');
+export const notScanned = (names: readonly string[]): string => (names.length ? `Left out, not scanned for viruses: ${names.slice(0, 8).join(', ')}. Ask the person to send ${names.length === 1 ? 'it' : 'them'} again.`.slice(0, 500) : '');

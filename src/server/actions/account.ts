@@ -9,7 +9,7 @@ import { botLink } from '@/integrations/telegram';
 import { env } from '@/lib/server/env';
 import { ipHash } from '@/lib/server/session';
 import { accountOptions, afterSignIn, clearHolderCookie, clientSeen, getHolder, knownDevice, LINK_COOKIE, setHolderCookie, tgCode, TG_BROWSER, TG_TOKEN } from '../account';
-import { confirmMerge, finishPinReset, prove, refuseMerge, removePassword, setPassword, startEmailChange, startPinReset, words, type Proof } from '../account-security';
+import { confirmMerge, finishPinReset, prove, refuseMerge, removeEmail, removePassword, setPassword, startEmailChange, startPinReset, words, type Proof } from '../account-security';
 import { formGuard } from '../form-guard';
 import { queueEmail } from '../mail';
 import type { FormState } from '@/components/client';
@@ -96,6 +96,10 @@ export async function mergeConfirmAction(_: FormState, fd: FormData): Promise<Fo
 export async function mergeRefuseAction(_: FormState, fd: FormData): Promise<FormState> {
   const h = await need();
   try { return doneAt('/account/security', await refuseMerge(h, String(fd.get('id') ?? ''))); } catch (e) { return { error: words(e) }; }
+}
+export async function emailRemoveAction(_: FormState, fd: FormData): Promise<FormState> {
+  const h = await need();
+  try { return doneAt('/account/security', await removeEmail(h, String(fd.get('email') ?? ''), proofOf(fd))); } catch (e) { return { error: words(e) }; }
 }
 // ---------------------------------------------------------------- a forgotten PIN
 export async function pinResetStartAction(): Promise<FormState> {

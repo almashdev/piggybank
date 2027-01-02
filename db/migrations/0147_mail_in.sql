@@ -78,6 +78,12 @@ create function app._mail_sure(p_thread text) returns boolean
 language sql stable security definer set search_path = pg_catalog, pg_temp as $$
   select coalesce((select m.proven or m.answers from pb.mail_message m where m.thread_id::text = p_thread and m.direction = 'in' and not m.auto order by m.id desc limit 1), false) $$;
 
+-- what was set aside goes after this time: what a machine sent after 30 days, the rest after 180. Its files go first
+create function app._mail_aside_over(p_thread uuid) returns boolean
+language sql stable security definer set search_path = pg_catalog, pg_temp as $$
+  select coalesce((select t.status = 'aside' and not exists (select 1 from pb.mail_message m where m.thread_id = t.id and m.at > now() - case when t.why in ('automatic', 'list', 'code', 'receipt', 'virus', 'bounce', 'loop', 'forged') then interval '30 days' else interval '180 days' end)
+    from pb.mail_thread t where t.id = p_thread), false) $$;
+
 create function app.mail_in(p jsonb) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare
@@ -85,9 +91,17 @@ declare
   v_name text := nullif(left(btrim(app._mask_cards(coalesce(p ->> 'name', ''))), 120), ''); v_subject text := left(btrim(app._mask_cards(coalesce(p ->> 'subject', ''))), 300);
   v_body text := left(app._mask_cards(left(coalesce(p ->> 'body', ''), 20000)), 20000); v_whole text := nullif(left(app._mask_cards(left(coalesce(p ->> 'whole', ''), 60000)), 60000), '');
   v_refs text[] := coalesce((select array_agg(left(r, 300) order by n) from (select r, n from jsonb_array_elements_text(case when jsonb_typeof(p -> 'refs') = 'array' then p -> 'refs' else '[]'::jsonb end) with ordinality x(r, n) where r <> '' order by n desc limit 20) q), '{}');
-  v_proven boolean := coalesce((p ->> 'proven')::boolean, false); o pb.notification_outbox; t pb.mail_thread; l pb.lead; v_known boolean; v_new boolean := false; v_id bigint; v_url text; f jsonb; v_answers boolean := false;
+  v_proven boolean := coalesce((p ->> 'proven')::boolean, false); o pb.notification_outbox; t pb.mail_thread; l pb.lead; v_known boolean; v_new boolean := false; v_id bigint; f jsonb; v_answers boolean := false; v_files boolean; v_day date := (case when p ->> 'at' ~ '^20\d\d-\d\d-\d\dT' then (p ->> 'at')::timestamptz else now() end at time zone 'utc')::date;
 begin
-  if v_from is null or v_ses is null then return jsonb_build_object('ok', true, 'ignored', true); end if;
+  if v_ses is null or v_from is null and v_why = 'virus' then return jsonb_build_object('ok', true, 'ignored', true); end if;
+  -- no sender, two senders, or an address in letters we cannot write to: the email stays where Amazon put it, and the team hears it once for each day such emails came
+  if v_from is null then
+    if app._alert('mail_unread', 'normal', 'An email could not be put in the inbox', 'We cannot write to its sender: ' || coalesce(nullif(left(btrim(app._mask_cards(coalesce(p ->> 'sender', p ->> 'from', ''))), 200), ''), 'none is named') || '. Subject: ' || coalesce(nullif(v_subject, ''), 'none')
+        || '. An Admin can read it in the email bucket in Amazon S3, under the name ' || left(v_ses, 120) || '. It stays there for 30 days, with any other one that came that day.', '/staff/inbox?show=aside', 'mail_unread:' || v_day) then
+      perform app._todo('Read an email that the inbox cannot show: see the alert of ' || to_char(v_day, 'FMMonth FMDD'), '/staff/inbox?show=aside', 'inbox', 'mail_unread:' || v_day);
+    end if;
+    return jsonb_build_object('ok', true, 'unread', true);
+  end if;
   if btrim(v_body) = '' then v_body := '(No text)'; end if;
   perform pg_advisory_xact_lock(hashtextextended('mail_in:' || v_from, 0));
   if exists (select 1 from pb.mail_message m where m.ses_id = v_ses) or v_rfc is not null and exists (select 1 from pb.mail_message m join pb.mail_thread x on x.id = m.thread_id where m.rfc_id = v_rfc and m.direction = 'in' and x.address = v_from) then
@@ -124,13 +138,13 @@ begin
   end if;
   insert into pb.mail_message (thread_id, direction, body, whole, note, ses_id, rfc_id, refs, proven, answers, auto, why)
   values (t.id, 'in', v_body, case when v_whole is distinct from v_body then v_whole end, nullif(left(p ->> 'note', 500), ''), v_ses, v_rfc, v_refs, v_proven, v_answers, v_why is not null, v_why) returning id into v_id;
-  if v_why is not null then perform app._bump('inbox'); return jsonb_build_object('ok', true, 'id', v_id, 'thread', t.id, 'aside', v_why); end if;
-
-  for f in select x from jsonb_array_elements(case when jsonb_typeof(p -> 'files') = 'array' then p -> 'files' else '[]'::jsonb end) x limit 5 loop
+  -- a person can be among what is set aside, so the files stay too. Not of a virus, a secret, or what only says it is from somebody
+  v_files := v_why is null or v_why not in ('virus', 'code', 'bank', 'forged', 'bounce', 'loop');
+  for f in select x from jsonb_array_elements(case when not v_files then '[]'::jsonb when jsonb_typeof(p -> 'files') = 'array' then p -> 'files' else '[]'::jsonb end) x limit 5 loop
     insert into pb.tg_file (mail_id, storage_key, name, content_type, bytes, sha256) values (v_id, f ->> 'key', left(coalesce(nullif(btrim(f ->> 'name'), ''), 'file'), 80), f ->> 'type', (f ->> 'bytes')::int, f ->> 'sha256');
   end loop;
-  perform app._mail_waits(t.id);
-  return jsonb_build_object('ok', true, 'id', v_id, 'thread', t.id, 'aside', null);
+  if v_why is null then perform app._mail_waits(t.id); else perform app._bump('inbox'); end if;
+  return jsonb_build_object('ok', true, 'id', v_id, 'thread', t.id, 'aside', v_why, 'files', v_files);
 end $$;
 
 -- a person waits in this conversation: their lead, the To do and the alert, each opening this row
@@ -238,10 +252,11 @@ language sql stable security definer set search_path = pg_catalog, pg_temp as $$
    where p_dedupe ~ '^mail:\d{1,18}$' and m.id = substr(p_dedupe, 6)::bigint $$;
 select pg_temp.patch_fn('app.email_due(integer)'::regprocedure, $o$o.from_name, o.calendar)$o$, $n$o.from_name, o.calendar, app._mail_headers(o.dedupe) as headers)$n$);
 
--- what a machine sent goes after 30 days, the rest of what was set aside after 180
-select pg_temp.patch_fn('app.job_purge()'::regprocedure, $o$  delete from pb.tg_start where$o$, $n$  delete from pb.mail_thread t where t.status = 'aside' and not exists (select 1 from pb.mail_message m where m.thread_id = t.id and m.at > now() - case when t.why in ('automatic', 'list', 'code', 'receipt', 'virus', 'bounce', 'loop', 'forged') then interval '30 days' else interval '180 days' end)
+select pg_temp.patch_fn('app.job_purge()'::regprocedure, $o$  delete from pb.tg_start where$o$, $n$  delete from pb.mail_thread t where t.status = 'aside' and app._mail_aside_over(t.id)
     and not exists (select 1 from pb.tg_file f join pb.mail_message m on m.id = f.mail_id where m.thread_id = t.id);
   delete from pb.tg_start where$n$);
+select pg_temp.patch_fn('app.tg_files_due(integer)'::regprocedure, $o$app._setting_num('tg_file_days', 180)::int) order$o$, $n$app._setting_num('tg_file_days', 180)::int)
+    or mail_id in (select m.id from pb.mail_message m join pb.mail_thread t on t.id = m.thread_id where t.status = 'aside' and app._mail_aside_over(t.id)) order$n$);
 
 -- 4. The desk: waiting, mine, everything, and a list of what was set aside
 select pg_temp.patch_fn('app._desk_threads(uuid, boolean)'::regprocedure, $o$  union all
@@ -280,7 +295,7 @@ select pg_temp.patch_fn('app._staff_search(uuid, jsonb)'::regprocedure, $o$    u
 select pg_temp.patch_fn('app._work_list(uuid, jsonb)'::regprocedure, $o$!~ '^(tg|chat|$o$, $n$!~ '^(tg|mail:|chat|$n$);
 
 -- 5. Alerts and the hour-long wait
-select pg_temp.patch_fn('app._alert_event(text)'::regprocedure, $o$'tg_message', 'chat_waiting'$o$, $n$'tg_message', 'mail_message', 'mail_many', 'chat_waiting'$n$);
+select pg_temp.patch_fn('app._alert_event(text)'::regprocedure, $o$'tg_message', 'chat_waiting'$o$, $n$'tg_message', 'mail_message', 'mail_many', 'mail_unread', 'chat_waiting'$n$);
 update pb.staff_alert_event set label = 'A chat on the website or in Telegram, or an email' where event = 'chat';
 select pg_temp.patch_fn('app._alert(text, text, text, text, text, text, boolean)'::regprocedure, $o$p_code in ('tg_message', $o$, $n$p_code in ('tg_message', 'mail_message', $n$);
 select pg_temp.patch_fn('app._alert_opened_all(uuid, text)'::regprocedure, $o$a.code in ('tg_message', $o$, $n$a.code in ('tg_message', 'mail_message', $n$);
@@ -370,7 +385,7 @@ select pg_temp.patch_fn('app._agent_handback(app.agent_item)'::regprocedure, $o$
 select pg_temp.patch_fn('app._person_only_conv(text)'::regprocedure, $o$    when 'chat' then$o$, $n$    when 'mail' then (select app._person_only(null, t.address, null, null) from pb.mail_thread t where t.id::text = split_part(p_conv, ':', 2))
     when 'chat' then$n$);
 
-revoke all on function app._mail_base(text), app._mail_sure(text), app._mail_waits(uuid), app._mail_headers(text), app._mail_thread(uuid, jsonb), app._mail_reply(uuid, jsonb), app._mail_set_status(uuid, jsonb), app._mail_customer(uuid, jsonb) from public, anon, authenticated, service_role;
+revoke all on function app._mail_aside_over(uuid), app._mail_base(text), app._mail_sure(text), app._mail_waits(uuid), app._mail_headers(text), app._mail_thread(uuid, jsonb), app._mail_reply(uuid, jsonb), app._mail_set_status(uuid, jsonb), app._mail_customer(uuid, jsonb) from public, anon, authenticated, service_role;
 revoke all on function app.mail_in(jsonb) from public, anon, authenticated;
 grant execute on function app.mail_in(jsonb) to service_role;
 

@@ -4,7 +4,7 @@ import { Do, when } from '@/features/portal/ui';
 import { usd } from './format';
 import { mergeRows, mergeStep, type MergeView } from './merge';
 
-/** Account actions of a cardholder: join a second account of the same person into this one. The person confirms both; an Admin joins; a second Admin approves when money moves. */
+/** Account actions of a cardholder: join a second account of the same person into this one. The person confirms both; an Admin joins; a second Admin approves when one of them holds money. */
 export function MergeAccounts({ m, id, admin, active, path }: { m: MergeView; id: string; admin: boolean; active: boolean; path: string }) {
   const o = m.open, stays = o?.keep.id === id;
   if (m.into) return <section className="panel"><h2>Joined to another account</h2><p>This account is part of <Link href={`/staff/cardholders/${m.into}`}>{m.into_name ?? 'another account'}</Link> now. Its cards, balance, points and history are there. It cannot be opened again by itself.</p></section>;
@@ -16,7 +16,7 @@ export function MergeAccounts({ m, id, admin, active, path }: { m: MergeView; id
       <div className="scroll scroll--rows"><table className="tbl"><thead><tr><th scope="col">What</th><th scope="col">The account that stays</th><th scope="col">The account that goes</th><th scope="col">After</th></tr></thead>
         <tbody>{mergeRows(o.keep, o.drop).map(([what, k, d, after]) => <tr key={what}><td data-label="What">{what}</td><td data-label="The account that stays">{k}</td><td data-label="The account that goes">{d}</td><td data-label="After"><strong>{after}</strong></td></tr>)}</tbody></table></div>
       {o.why.length > 0 && <div className="alert"><p>They cannot be joined now:</p><ul>{o.why.map((w) => <li key={w}>{w}</li>)}</ul></div>}
-      {admin && o.status !== 'waiting' && <div className="row">{o.status === 'proven' && !o.why.length && <Do tier="admin" name="merge_do" path={path} set={{ id: o.id }} submit="Join the two accounts" confirm={`${stays ? 'The other account' : 'This account'} closes and signs out everywhere. Everything it has moves to ${stays ? 'this one' : 'the other one'}. This cannot be undone.${o.money ? ' Money moves, so a second Admin approves it first.' : ''}`} />}
+      {admin && o.status !== 'waiting' && <div className="row">{o.status === 'proven' && !o.why.length && <Do tier="admin" name="merge_do" path={path} set={{ id: o.id }} submit="Join the two accounts" confirm={`${stays ? 'The other account' : 'This account'} closes and signs out everywhere. Everything it has moves to ${stays ? 'this one' : 'the other one'}. This cannot be undone.${o.money ? ' One of them holds money or points, so a second Admin approves it first.' : ''}`} />}
         <Do tier="admin" name="merge_stop" path={path} set={{ id: o.id }} submit="Stop it" done="Stopped. Nothing changed." /></div>}</>
       : admin && active ? <><p className="hint">For a person who has two accounts, such as one by email and one by Telegram. They confirm it from both: an email address or a name alone proves nothing. This account stays, the other one goes into it.</p>
         <Do tier="admin" name="merge_ask" path={path} set={{ id }} submit="Ask the person to confirm" inline={false}><label className="label" htmlFor="mo">The other account: its full email address, Telegram name or referral code</label><input className="input" id="mo" name="other" required maxLength={254} autoComplete="off" />

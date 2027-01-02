@@ -14,7 +14,7 @@ test('the preview adds both accounts up and loses nothing', () => {
 });
 test('each step says who is next', () => {
   const m = (x: object) => mergeStep({ status: 'asked', keep_ok: null, drop_ok: null, ...x } as NonNullable<MergeView['open']>);
-  assert.match(m({}), /Nothing is confirmed yet/); assert.match(m({ drop_ok: 'x' }), /still to come/); assert.match(m({ status: 'proven' }), /confirmed both/); assert.match(m({ status: 'waiting' }), /second Admin/);
+  assert.match(m({}), /Nothing is confirmed yet/); assert.match(m({ drop_ok: 'x' }), /still to come/); assert.match(m({ status: 'proven' }), /confirmed both/); assert.match(m({ status: 'waiting' }), /second Admin.*one of the accounts holds money or points/);
 });
 test('the app keeps the same words and rules as the website', () => {
   const code = (f: string) => readFileSync(f, 'utf8').split('\n').filter((l) => !l.startsWith('//')).join('\n');

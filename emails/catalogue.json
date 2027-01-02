@@ -17,7 +17,7 @@
   {"code": "job_application_received", "to": "applicant", "category": "transactional", "when": "Someone applies on the careers page", "vars": ["title"]},
   {"code": "cardholder_magic_link", "to": "cardholder", "category": "transactional", "when": "A cardholder asks to sign in", "vars": ["link"]},
   {"code": "cardholder_support_reply", "to": "cardholder", "category": "transactional", "when": "Staff reply to a cardholder's support message", "vars": ["body"]},
-  {"code": "cardholder_security_notice", "to": "cardholder", "category": "transactional", "when": "A password is set, changed or removed, or a change of email is asked for or done", "vars": ["what"]},
+  {"code": "cardholder_security_notice", "to": "cardholder", "category": "transactional", "when": "A password is set, changed or removed, a change of email is asked for or done, or an address is removed", "vars": ["what", "gone"]},
   {"code": "cardholder_email_change", "to": "cardholder (new address)", "category": "transactional", "when": "A cardholder asks to change their email", "vars": ["link"]},
   {"code": "cardholder_email_hold", "to": "cardholder (old address)", "category": "transactional", "when": "A new email address was confirmed and the change waits: the old address can stop it", "vars": ["to", "when", "link"]},
   {"code": "cardholder_pin_reset", "to": "cardholder (signed in)", "category": "transactional", "when": "A signed-in cardholder asks to reset a forgotten PIN", "vars": ["link"]},

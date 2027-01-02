@@ -156,7 +156,7 @@ async function sendReminders(): Promise<number> {
 /** Changes of a cardholder's email whose waiting time is over: applied by the database, then the old address hears it. */
 async function finishEmailChanges(): Promise<number> {
   const done = await call<Array<{ old: string | null; new: string }>>('ch_email_change_due');
-  for (const c of done) if (c.old) await queueEmail('cardholder_security_notice', c.old, { what: 'The email address of your account was changed. This address no longer signs in.' });
+  for (const c of done) if (c.old) await queueEmail('cardholder_security_notice', c.old, { what: 'The email address of your account was changed. This address no longer signs in.', gone: 'yes' });
   return done.length;
 }
 

@@ -73,7 +73,7 @@ sort: 12
 4. Forgot your PIN? Reset it with a link by email or a recovery code. Money actions then wait 24 hours.
 5. A sign-in on a new device sends you an alert. **Where you are signed in** lists every device; sign out any of them.
 6. A change of email waits 24 hours. The old address gets a link that stops it.
-7. You have two accounts? Ask support to join them. **Security** then asks you in both accounts. The first one shows a code; type it in the second one. Cards, balance, points and history come together, and both addresses still sign you in. Not yours? Press **No, it is not mine** and nothing is joined.
+7. You have two accounts? Ask support to join them. **Security** then asks you in both accounts. The first one shows a code; type it in the second one. Cards, balance, points and history come together, and both addresses still sign you in. So say yes only when both are yours: whoever signs in to one can then use the money of both. Not yours? Press **No, it is not mine**, also while our team is still joining them, and nothing is joined. Later you can take an address away: **Security**, **Other addresses that sign you in**, **Remove**. Its links stop at once, your other devices are signed out, and money actions wait a day.
 
 ## Get help {#support}
 1. Open **Help**, write your message and press **Send to support**. Our team answers in the same thread, and you see by when. Simple questions may get an automated answer first, and you can ask for a person at any time.

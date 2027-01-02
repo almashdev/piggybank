@@ -308,6 +308,8 @@ backup_second() {
 second_failed() { job_run backup-second cluster failed '{}'; alert backup-second fault "the second copy of the backups failed"; }
 # pb backup restore-files <slug> --yes [--day YYYY-MM-DD] [--local <stamp>]: puts the files back. It adds and replaces, and
 # never deletes a file that is there now. --day brings back the versions replaced or deleted on that day.
+# The readable copy from before the encryption is removed only after a whole encrypted one was compared, so while it is there it goes
+# in first and the encrypted one on top: a first night that broke off half way never leaves files out.
 backup_restore_files() {
   local s="${1:-}" yes="" day="" stamp="" from; reg_check "$s"; shift
   while [ $# -gt 0 ]; do case "$1" in --yes) yes=1; shift ;; --day) day="$2"; shift 2 ;; --local) stamp="$2"; shift 2 ;; *) die "restore-files: unknown $1" ;; esac; done
@@ -319,11 +321,14 @@ backup_restore_files() {
   else
     from=current
     if [ -n "$day" ]; then [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die "--day YYYY-MM-DD"; from="old/$day"; fi
-    if [ -n "$(rcl lsf "r2:$(bucket_name)/files-enc/$s/$from/" 2>/dev/null < /dev/null | head -n 1)" ]; then
-      RCL_SEALED=1 RCL_VOLUME="$s-files:/files" rcl copy "r2e:$s/$from" /files -q < /dev/null
-    else # a day from before the files were encrypted
-      RCL_VOLUME="$s-files:/files" rcl copy "r2:$(bucket_name)/files/$s/$from" /files -q < /dev/null
+    local found=""
+    if [ -n "$(rcl lsf "r2:$(bucket_name)/files/$s/$from/" 2>/dev/null < /dev/null | head -n 1)" ]; then
+      found=1; RCL_VOLUME="$s-files:/files" rcl copy "r2:$(bucket_name)/files/$s/$from" /files -q < /dev/null
     fi
+    if [ -n "$(rcl lsf "r2:$(bucket_name)/files-enc/$s/$from/" 2>/dev/null < /dev/null | head -n 1)" ]; then
+      found=1; RCL_SEALED=1 RCL_VOLUME="$s-files:/files" rcl copy "r2e:$s/$from" /files -q < /dev/null
+    fi
+    [ -n "$found" ] || die "the bucket holds no files of $s for $from"
   fi
   files_tool "$s" rw chown -R 1000:1000 /files < /dev/null   # the node user of the app image
   job_run backup-restore-files "$s" ok "{\"from\":\"${stamp:-$from}\"}"

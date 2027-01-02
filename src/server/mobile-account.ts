@@ -13,7 +13,7 @@ import { details, type Req } from '@/features/concierge/request';
 import { salesByMonth, type Inv } from '@/features/business/sales';
 import { businessInvoicePdf } from './business-invoice';
 import { statementCsv, statementPdf, type Statement } from '@/features/card/statement';
-import { confirmMerge, finishEmailChange, finishPinReset, prove, proofNeed, proveFirst, Refusal, refuseMerge, removePassword, setPassword, startEmailChange, startPinReset } from './account-security';
+import { confirmMerge, finishEmailChange, finishPinReset, prove, proofNeed, proveFirst, Refusal, refuseMerge, removeEmail, removePassword, setPassword, startEmailChange, startPinReset } from './account-security';
 import { accountOptions, clientSeen, hDo, hGet, issuerState, tgCode } from './account';
 import { cardIssuer, ensureAddress, liveRate, pushIssuer } from './card';
 import { cancelConcierge } from './concierge';
@@ -220,6 +220,7 @@ export const accountRoutes: Ext = async (req, path, body) => {
       const h = await owner(req), a = str(body.action, 20), proof = { pin: str(body.pin, 6), password: str(body.current, 200) };
       if (a === 'email') return secure(() => startEmailChange(h, str(body.email, 254), proof));
       if (a === 'password') return secure(() => setPassword(h, str(body.password, 200), str(body.confirm, 200), proof));
+      if (a === 'email_remove') return secure(() => removeEmail(h, str(body.email, 254), proof));
       if (a === 'password_remove') return secure(() => removePassword(h, proof));
       if (a === 'merge') { let code: string | undefined; const said = await secure(async () => { const r = await confirmMerge(h, str(body.id, 40), str(body.code, 10), proof); code = r.code; return r.say; }); return { ...said, ...(code ? { code } : {}) }; }
       if (a === 'merge_no') return secure(() => refuseMerge(h, str(body.id, 40)));
