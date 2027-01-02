@@ -111,9 +111,9 @@ How to use this file:
 - Done when: a check fails the build when the owner's name reaches a public page, and every email template renders in this brand's theme only.
 
 ### REQ-008 Shared staff tools from the reference platform: central inbox, hottest leads first, PDF signing, tips, call helper
-- Status: partly built: lead dashboard (0063), desks (0045), staff agreement signing (0043). Open: one inbox for every channel (REQ-080), PDF filler. Not for this brand: tips, call helper (no staff-delivered service, no phone line)
-- Proof: db/migrations/0045, 0063, src/app/staff
-- Test: db/tests/40_parity_desks.sql, 99_lead_dashboard.sql
+- Status: done in the code; live when the brand has its own server. Lead dashboard (0063), one inbox (REQ-080), prize games, townhall and interviews inside the site were there. PDFs to sign (0141): upload a PDF, its places are found, up to 10 people fill in and sign, and everyone gets the signed PDF with its certificate. Support and Growth use it for their own desk, Admins for every desk, on the website and in the app; people sign in the browser from their email. Texts written on the site (0074) stay with Admins. Not for this brand: tips, call helper (no staff-delivered service, no phone line)
+- Proof: db/migrations/0063, 0074, 0141_sign_docs.sql; src/server/sign-docs.ts, src/server/mobile-sign-docs.ts, src/app/staff/documents, src/app/sign/pdf; apps/piggybank-native/src/screens/staff/StaffDocuments.tsx, StaffDocumentsItem.tsx
+- Test: db/tests/92_sign_docs.sql, 74_team_desk.sql, 99_lead_dashboard.sql; src/server/sign-docs.test.ts; tests/lint/smoke.mjs (upload, find, fill, two signatures, signed PDF)
 - Asked: Nov 15, Nov 24, Nov 30, Dec 1
 - Owner: "Same inbox in every [platform] build." (Dec 1) / leads hottest first, "Same for every [platform] build." (Nov 30) / PDF filler and signing, "Same tool in every [platform] build." (Nov 30) / tips "on [the reference platform] and across all [platform] builds" (Nov 15)
 - Rule: PiggyBank gets, copied from the reference platform: one central inbox per staff portal for every channel (DMs, comments, email, texts, live chat, calls, voicemail), filtered by role; leads sorted by a heat score with the reason shown; the PDF filler that finds fields and collects e-signatures with a certificate; tips; the call helper pop-up with scripts, notes and signals; lead-capture prize games; townhall and interviews inside the site.

@@ -52,6 +52,7 @@ test('routeFor opens the screen a site link points to', () => {
   assert.deepEqual(routeFor('/staff/inbox?channel=chat'), { name: 'StaffInbox', params: { channel: 'chat' } });
   assert.deepEqual(routeFor('/staff/cardholders/7f3a?tab=money'), { name: 'StaffCardholdersItem', params: { id: '7f3a', tab: 'money' } });
   assert.deepEqual(routeFor('/staff/social?view=inbox'), { name: 'StaffSocial', params: { view: 'inbox' } });
+  assert.deepEqual(routeFor('/staff/documents'), { name: 'StaffDocuments', params: {} }); assert.deepEqual(routeFor('/staff/documents/7f3a'), { name: 'StaffDocumentsItem', params: { id: '7f3a' } });
   assert.equal(routeFor('/admin/cards'), null); assert.equal(routeFor('/staff'), null); assert.equal(routeFor(null), null);
 });
 

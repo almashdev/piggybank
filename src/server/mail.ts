@@ -17,8 +17,8 @@ export async function queueAsked(list: 'card' | 'comms' | 'staff', limit: number
   await forEachRow(due, async (m) => { await queueEmail(m.code, m.to, vars(m), m.dedupe); await call('mail_queued', { p_list: list, p_id: m.id }); });
   return due.length;
 }
-/** Render one catalogue email in the brand theme and queue it. The outbox job sends it within a minute. */
-export async function queueEmail(code: string, to: string, vars: Vars = {}, dedupe?: string, business?: string | null): Promise<void> {
+/** Render one catalogue email in the brand theme and queue it. The outbox job sends it within a minute. False: the address is blocked, nothing goes out. */
+export async function queueEmail(code: string, to: string, vars: Vars = {}, dedupe?: string, business?: string | null): Promise<boolean> {
   const s = await publicSettings();
   // an order at a licensee with a verified sending domain: its own brand and sender name (null: ours)
   const brand = business ? await call<EmailBrand | null>('email_brand', { p_business: business }).catch(() => null) : null;
@@ -26,10 +26,11 @@ export async function queueEmail(code: string, to: string, vars: Vars = {}, dedu
     { site: env.origin(), legalEntity: s.legal_entity, postalAddress: s.postal_address, supportEmail: s.support_email, bot: s.telegram_bot }, unsubUrl(to), brand);
   // The cardholder's own choice: send now, skip (switched off, the update stays in the portal) or hold for the digest. Locked kinds always send.
   const route = r.category === 'marketing' ? null : await call<{ email: 'send' | 'skip' | 'hold' }>('notice_route', { p: { code, to } }).catch(() => ({ email: 'send' as const }));
-  if (!route || route.email === 'send') await call('email_queue', { p: { to, code, subject: r.subject, html: r.html, text: r.text, category: r.category, dedupe, good_until: goodUntil(code, vars), business_id: brand ? business : undefined, unsubscribe_url: r.category === 'marketing' ? unsubUrl(to) : undefined } });
+  const q = !route || route.email === 'send' ? await call<{ status: string }>('email_queue', { p: { to, code, subject: r.subject, html: r.html, text: r.text, category: r.category, dedupe, good_until: goodUntil(code, vars), business_id: brand ? business : undefined, unsubscribe_url: r.category === 'marketing' ? unsubUrl(to) : undefined } }) : null;
   // The same news as an update in the cardholder portal and a push notice, and by Telegram when it is urgent. The email
   // is already queued: a failure here never stops it.
   if (r.category !== 'marketing') await call('notice_after_email', { p: { code, to, vars, dedupe: dedupe ?? null } }).catch(() => undefined);
+  return q?.status !== 'suppressed';
 }
 /** A campaign as people will get it, for the preview on the page. */
 export async function campaignHtml(vars: Vars): Promise<string> {

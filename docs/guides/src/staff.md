@@ -28,6 +28,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 | **Search** | Find a person, a chat or a lead |
 | **Live now** | Who is on the site this minute |
 | **Visitors** | The live map: who is on the site now and this week, with new leads and the countries |
+| **PDFs to sign** | Upload a PDF, place the fields, get it signed |
 | **Data checks** | Records with something missing or wrong |
 | **Physical cards** | Card orders and where they are |
 | **Social** | Posts and their approval |
@@ -224,6 +225,18 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 4. Once the person fixes it, the line goes away by itself. The same note shows when you open the cardholder.
 
 > Important: We never ask for a name, a phone number or identity documents here. The checks look only at things such as the accepted terms, the PIN and a delivery address.
+
+## PDFs to sign {#documents}
+1. Open **PDFs to sign**. Choose the PDF (up to 15 MB and 60 pages), write its title, and name who signs. Find a lead, or type a name and an email. Up to 10 people can sign.
+2. Press **Upload and find the places**. The tool finds the form fields, the blank lines and the signature lines. Drag a place to move it, or its corner to size it. Add one with the buttons.
+3. Press a place to change it: what goes there, who fills it in, and if it is needed. **PiggyBank, before it is sent** means you fill it in now. A name, a date and initials fill themselves in.
+4. Press **Send to be signed**. Each person gets an email with a private link. They read the PDF, fill in their places and type or draw their signature.
+5. When all have signed, everyone gets the signed PDF with its certificate. What you wrote under **What we must do once it is signed** becomes a To do.
+6. Nobody signed yet? Send a reminder once a day, or copy the link for that person. **Withdraw it** stops the links.
+
+> Good to know: You see the documents of your desk, and an Admin sees all. Once somebody has signed, the document cannot change: use **Make a new one from it**. The phone app has the same page.
+
+> Important: Never ask for a card number, a PIN, a recovery phrase or an identity document in a PDF.
 
 ## Townhall {#townhall}
 1. Open **Townhall** for the next team call. Read the agenda and press **Join the call** when it starts.

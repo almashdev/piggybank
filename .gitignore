@@ -12,3 +12,4 @@ emails/preview/
 /screens/
 /public/live-map/*
 !/public/live-map/tiles/
+/public/vendor/
