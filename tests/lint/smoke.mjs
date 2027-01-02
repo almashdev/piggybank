@@ -1328,11 +1328,12 @@ try {
   const menu = [...new Set([...(/<aside[\s\S]*?<\/aside>/.exec(page.body)?.[0] ?? '').matchAll(/href="(\/(?:staff|admin)[^"#]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&')))];
   ok('the growth menu has the desk, social and visitors, and nothing of Admin', page.status === 200 && ['/staff/growth', '/staff/social', '/staff/visitors'].every((m) => menu.includes(m)) && !menu.some((m) => m.startsWith('/admin')), menu.join(' '));
   const seen = new Set(), queue = [...menu, G, ...['queue', 'plan', 'new', 'channels', 'answers', 'report'].map((v) => `/staff/social?view=${v}`), ...['links', 'campaigns', 'profile', 'chatgpt', 'ai', 'community', 'channels', 'search'].map((v) => `${G}?view=${v}`)];
-  while (queue.length && seen.size < 80) { // every portal link a growth person can see opens
+  while (queue.length && seen.size < 200) { // every portal link a growth person can see opens
     const p = queue.shift(); if (seen.has(p) || /\/(media|sign-out)/.test(p)) continue; seen.add(p);
     const x = await get(p); ok(`growth opens ${p}`, x.status === 200 && (/\/calendar\//.test(p) ? /^BEGIN:VCALENDAR/ : /<h1/).test(x.body), `${x.status} ${x.headers.get('location') ?? ''}`);
-    for (const m of (/<main[\s\S]*<\/main>/.exec(x.body)?.[0] ?? '').matchAll(/href="(\/(?:staff|admin)[^"#]*)"/g)) queue.push(m[1].replace(/&amp;/g, '&'));
+    for (const m of (/<main[\s\S]*/.exec(x.body)?.[0] ?? '').matchAll(/href="(\/(?:staff|admin)[^"#]*)"/g)) queue.push(m[1].replace(/&amp;/g, '&'));   // to the end of the answer: a page that streams sends its content after </main>
   }
+  ok('the walk of the growth pages followed the links inside them', ['/staff/academy/', '/staff/growth?view=links&status=', '/staff/social?view=queue&status='].every((l) => [...seen].some((p) => p.startsWith(l))), [...seen].join(' '));
   for (const p of ['/staff', '/staff/leads', '/staff/inbox', '/staff/cardholders', '/staff/todos', '/admin', '/admin/books', '/admin/profit', '/admin/campaigns']) { const x = await get(p); ok(`growth is sent away from ${p}`, x.status === 307, String(x.status)); }
   page = await get(`${G}?view=links`);
   await submit(`${G}?view=links`, page.body, (f) => f.includes('value="growth_link_save"'), { site: 'Smoke directory', kind: 'listing', status: 'live', live_url: 'https://directory.example.test/pig', cost: '25', currency: 'CAD', notes: '', address: '', owner_id: '' });
