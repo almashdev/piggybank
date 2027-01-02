@@ -9,7 +9,7 @@ import { longDate } from '../../lib/dates.ts';
 export interface LegalSection { h: string; p?: string[]; list?: string[]; rows?: Array<{ label: string; value: string; note?: string }> }
 export interface LegalDoc { title: string; h1?: string; kicker?: string; description: string; lead?: string; sections: LegalSection[]; cta?: { label: string; path: string } }
 type Tuple = { title: string; description: string; sections: Array<[string, string[]]> };
-export const LEGAL_VERSION = 'December 2026';
+export const LEGAL_VERSION = 'January 2027';
 
 const PRIVACY: LegalDoc = { title: 'Privacy notice', description: 'What PiggyBank collects on the website, in the bot and with the card, why, who sees it, how long it is kept, and how to have it erased.',
   lead: 'What we hold about you, why, for how long, and how to have it erased. In plain words.',
@@ -25,7 +25,7 @@ const PRIVACY: LegalDoc = { title: 'Privacy notice', description: 'What PiggyBan
       'Your shipping address, when you order a physical card. It is stored encrypted.',
       'Points, tier, referrals, orders, invoices, reviews, cases, disputes and the files you add to a dispute.',
       'Your sessions with the browser and the country of each sign-in, the devices that get our alerts and your notification choices.'] },
-    { h: 'Voice in the app', p: ['When you press "Speak instead of typing" or "Fill by voice", the recording goes through our server to Cloudflare, whose speech service turns it into words. We do not keep the recording. Never say a card number, a code or a PIN aloud there.'] },
+    { h: 'Voice instead of typing', p: ['When you press "Speak instead of typing" in your account on the website or in the app, or "Fill by voice" in the app, the recording goes through our server to Cloudflare, whose speech service turns it into words. We do not keep the recording. Never say a card number, a code or a PIN aloud there.'] },
     { h: 'What we never collect', list: ['This website and the bot do not ask for or store identity documents.', 'We never ask for full card numbers, security codes or card PINs. The card issuer holds them and shows them only in its own secure view.'] },
     { h: 'Why we use it', list: ['To run your account: payments, top-ups, points, cards by post and the messages about them.', 'To answer you.', 'To keep accounts and money safe: sign-in alerts, payment checks and screening of incoming top-ups for stolen or sanctioned funds.', 'To check that referral earnings are honest. We compare scrambled fingerprints of devices, wallets and payout cards between the two accounts. A match puts that earning on hold until a person looks at it.', 'To keep the money records we must keep, and to see which pages help.', 'To send news, only if you ticked the box. Every news email has an unsubscribe link.', 'To offer a gift of points only where we may: we look at the country your card was sent to and the countries you signed in from in the last 90 days.'] },
     { h: 'Who sees it', p: ['We do not sell data and we run no advertising trackers. These receive only what their part needs:'], list: [
@@ -33,7 +33,7 @@ const PRIVACY: LegalDoc = { title: 'Privacy notice', description: 'What PiggyBan
       'The funding processor: the deposit address made for you and each top-up sent to it.',
       'The screening provider: the wallet address and transaction id of a top-up, to check it for stolen or sanctioned funds. It does not get your name, email or Telegram link.',
       'The message carriers: Telegram for the bot, our email provider for email, and the push service of your phone or browser for alerts.',
-      'The speech service, Cloudflare: a recording you make in the app, only to turn it into words. It does not get your name or email.',
+      'The speech service, Cloudflare: a recording you make in your account or in the app, only to turn it into words. It does not get your name or email.',
       'A business you order from: your order and what you wrote in it.',
       'Our own team, each person only as far as their role needs. Opening your account in read-only view is written in a log each time.',
       'An authority, when a valid legal order says we must.'] },

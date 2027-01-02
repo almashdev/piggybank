@@ -9,7 +9,7 @@ export const appPlatform = (ua: string | null | undefined): 'ios' | 'android' | 
 /** Paths that open in the app when it is installed (universal links, app links): the account, the investor and partner links
  *  and the public pages. A name ending in /* is everything under it. The Android filters in apps/piggybank-native/app.json hold the
  *  same list (shell.test.ts compares them). Never here: /api, /go, /r, /sign-in, /staff, /admin (invitations and resets finish in the browser), /fake-issuer (the issuer's page opens in its own frame). */
-export const APP_PATHS = ['/app', '/account', '/account/*', '/investor', '/investor/*', '/partners/*',
+export const APP_PATHS = ['/app', '/account', '/account/*', '/investor', '/investor/*', '/partners/*', '/call/*',
   '/how-it-works', '/fees', '/faq', '/in', '/in/*', '/transparency', '/status', '/about', '/guide', '/guides', '/guides/*', '/answers', '/answers/*', '/spend', '/spend/*', '/crypto', '/crypto/*', '/crypto-list/*', '/compare', '/compare/*',
   '/alternatives/*', '/top-up/*', '/reviews', '/contact', '/play', '/careers', '/careers/*', '/legal/*', '/unsubscribe', '/search', '/tiers', '/vault', '/non-kyc-crypto-card', '/virtual-crypto-card', '/crypto-debit-card', '/physical-card', '/licensing', '/concierge', '/refer', '/rewards-terms', '/cardholder-terms',
   '/freeze-policy', '/support', '/delete-account'] as const;

@@ -9,6 +9,7 @@ import { ReferCalc, RewardsCalc, TopUpCalc } from './Calc';
 import { CoinDot } from './Coin';
 import { CoinSearch } from './CoinSearch';
 import { ApplyForm, LeadForm, StatusUpdates } from './Forms';
+import { CallView } from './CallForm';
 import { Game } from './Game';
 import { Hero } from './Hero';
 import { Inline } from './Inline';
@@ -92,6 +93,7 @@ export function BlockView({ b, acts, path }: { b: Block; acts?: Block[]; path: s
     case 'review': return <Card><Stars n={b.rating} /><P>{b.body}</P><P quiet>{b.meta}</P>{b.reply ? <View style={{ backgroundColor: c.surface, padding: space.m, borderRadius: radius.inner }}><P>{b.reply}</P><Text style={{ color: c.text2, fontSize: type.small }}>Reply from PiggyBank</Text></View> : null}</Card>;
     case 'cta': return b.kind === 'telegram' ? <Button title={b.label.replace(/\s*→$/, '')} icon="chat" onPress={tg} /> : <Button title={b.label} kind="quiet" onPress={() => open(b.path!)} />;
     case 'form': return b.form === 'apply' ? <ApplyForm slug={b.slug!} /> : <LeadForm form={b.as ?? (b.form === 'lead' ? 'home' : 'contact')} path={path} withMessage={b.form === 'contact'} />;
+    case 'call': return <CallView b={b} />;
     case 'note': return <Note kind={b.kind}>{b.text}</Note>;
     case 'mono': return <View style={{ backgroundColor: c.surface, padding: space.m, borderRadius: radius.inner }}><Text selectable style={{ color: c.text, fontFamily: 'Courier', fontSize: type.small }}>{b.text}</Text></View>;
     case 'game': return <Game prizes={b.prizes} />;

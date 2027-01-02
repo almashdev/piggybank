@@ -6,6 +6,7 @@ import { ipHash, read, requireAdmin, write } from '@/lib/server/session';
 import { call, dbMessage } from '@/lib/db/repo';
 import { readSignPage, sendToSign, sign } from '../esign';
 import { planInterview, stopInterview } from '../interviews';
+import { teamCall, type Call } from '../calls';
 import type { ActState } from './portal';
 
 const rethrow = (e: unknown) => { if ((e as { digest?: string }).digest?.startsWith('NEXT_REDIRECT')) throw e; };
@@ -18,6 +19,11 @@ export async function saveInterview(_: ActState, fd: FormData): Promise<ActState
 /** Cancel an interview: the person is told. */
 export async function cancelInterview(_: ActState, fd: FormData): Promise<ActState> {
   try { const ok = await stopInterview((name, p) => write('admin', name, p), str(fd, 'id')); revalidatePath('/admin/careers'); return { ok }; } catch (e) { rethrow(e); return { error: dbMessage(e) }; }
+}
+
+/** The team moves (Toronto time) or cancels a call about the licence: the guest is told. */
+export async function changeTeamCall(_: ActState, fd: FormData): Promise<ActState> {
+  try { const ok = await teamCall((p) => write<Call>('staff', 'licence_call', p), { id: str(fd, 'id'), at: str(fd, 'at'), cancel: fd.get('cancel') === '1' }); revalidatePath(`/staff/leads/${str(fd, 'lead')}`); return { ok }; } catch (e) { rethrow(e); return { error: dbMessage(e) }; }
 }
 
 /** Send a published document to one person: their name and the fields go in, and a private link goes out by email. */

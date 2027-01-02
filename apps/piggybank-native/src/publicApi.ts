@@ -1,6 +1,6 @@
 // The public pages' calls (server: src/server/mobile-public.ts in the site). Pure: the client comes in, so it runs under node --test.
 import type { Answer } from '@almash/kit/native-app/api-core';
-import type { PageOut, Shell } from './blocks';
+import type { CallBlock, PageOut, Shell } from './blocks';
 
 export interface Client { get: <T>(path: string) => Promise<Answer<T>>; post: <T>(path: string, body?: unknown) => Promise<Answer<T>> }
 export interface SearchHit { path: string; title: string; snippet: string; kind: string }
@@ -19,6 +19,9 @@ export function createPublicApi(c: Client, kept: Client = c) {
     lead: (b: { form: string; email: string; name?: string; message?: string; consent_marketing: boolean; path: string; vid: string | null }) => c.post<{ message: string }>('/public/lead', b),
     typed: (b: Record<string, unknown>) => c.post<Record<string, never>>('/public/typed', b),
     apply: (b: { slug: string; name: string; email: string; telegram?: string; link?: string; note: string }) => c.post<{ message: string }>('/public/apply', b),
+    /** the answer carries the call, or (the time was just taken) the times that are still free */
+    callBook: (b: { at: string; tz: string; name: string; email: string; message: string; consent_marketing: boolean; vid: string | null }) => c.post<{ message: string; call?: CallBlock; slots?: string[] }>('/public/call', b),
+    callChange: (b: { token: string; at?: string; cancel?: boolean }) => c.post<{ message: string; refused?: boolean; call?: CallBlock }>('/public/call/change', b),
     play: (b: { email: string; consent_marketing: boolean; vid: string | null }) => c.post<{ again: boolean; prize: string; code: string; message: string }>('/public/play', b),
     telegram: (from: string, vid: string | null) => c.post<{ url: string | null }>('/public/telegram', { from, vid }),
     track: (kind: string, path: string, vid: string | null, declined: boolean) => c.post<Record<string, never>>('/public/track', { kind, path, vid, declined }),

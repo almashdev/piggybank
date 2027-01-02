@@ -9,6 +9,19 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Newsletters, receipts, spam and automatic answers wait under Set aside with the reason. Is one a real person? Press This is a customer.',
       'It starts when an Admin has set up receiving email. Until then the channel is empty.'
     ] },
+  { release: 'p2027-01-02-bills', date: '2027-01-02', summary: 'Bills that repeat, invoices to anyone, and partner payouts in one list.',
+    items: [
+      'Admins: a bill that repeats is entered once under Books and approved once by another Admin. It then comes into the books on its day, with a To do to pay it.',
+      'Write an invoice to any person or company under Books. They get an email with the PDF and a private page that says how to pay. It needs the company name, address and tax number in Settings first.',
+      'Referrals has one list of what is owed to partners. Check it, have a large one approved by a second Admin, pay it yourself, then enter the reference. Each partner gets a statement.',
+      'A payment written down wrong can be corrected with a reason. The first entry stays in the history.'
+    ] },
+  { release: 'p2027-01-02-calls', date: '2027-01-02', summary: 'Businesses can book a call, and you can speak instead of typing on the website.',
+    items: [
+      'A business books a call about the licence on the licensing page. The lead shows it, Calls in Leads lists them, and you can move or cancel one. It starts when an Admin enters the hours and the link in Settings, Licensing.',
+      'Press in a long box and choose Speak instead of typing. Your words appear in the box: read them before you send.',
+      'Admins: each night the site opens its own public pages. Health shows what it found, and each new problem is one To do that closes by itself when it is fixed.'
+    ] },
   { release: 'p2027-01-02-sign-docs', date: '2027-01-02', summary: 'Send any PDF to be filled in and signed.',
     items: [
       'PDFs to sign, in the menu: choose a PDF, and the places for a name, a date and a signature are found for you. Move them, or add your own.',
@@ -188,6 +201,8 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2027-01-02-bills': ['admin#books', 'admin#campaigns'],
+  'p2027-01-02-calls': ['staff#leads', 'staff#alerts', 'admin#licensing', 'admin#health', 'cardholder#app'],
   'p2027-01-02-mail-in': ['staff#inbox'],
   'p2027-01-02-sign-docs': ['staff#documents', 'growth#documents', 'admin#documents'],
   'p2027-01-02-watch': ['staff#inbox', 'staff#leads', 'staff#agents', 'staff#alerts', 'staff#townhall', 'admin#interviews', 'admin#campaigns', 'admin#self-healing'],

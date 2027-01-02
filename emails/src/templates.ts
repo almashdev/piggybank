@@ -167,6 +167,24 @@ export const TEMPLATES: Record<string, (x: Vars) => Mail> = {
     category: 'transactional', subject: 'Your interview with PiggyBank is cancelled', preheader: 'The interview does not take place.',
     blocks: [{ h: `Hello ${v(x, 'name', 'there')}` }, { p: `The interview for ${v(x, 'role')} on ${v(x, 'when')} does not take place. If we plan a new time, you get a new email.` }, { p: 'Thank you for your interest in PiggyBank.' }]
   }),
+  call_booked: (x) => ({
+    category: 'transactional', subject: `Your call with PiggyBank: ${v(x, 'when')}`, preheader: 'The time, the link and how to move it.', why: 'You get this because this address booked a call on our licensing page.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}, your call is booked` }, { p: `When: ${v(x, 'when')}. It takes about ${v(x, 'minutes')} minutes.` }, { p: `Where: ${v(x, 'place')}` },
+      { p: 'We talk about the concierge licence for your business. The entry for your calendar is attached.' }, { button: { label: 'Move or cancel the call', href: v(x, 'link') } }]
+  }),
+  call_moved: (x) => ({
+    category: 'transactional', subject: `New time for your call with PiggyBank: ${v(x, 'when')}`, preheader: 'This time replaces the earlier one.', why: 'You get this because this address booked a call on our licensing page.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}, your call has a new time` }, { p: `When: ${v(x, 'when')}. It takes about ${v(x, 'minutes')} minutes.` }, { p: `Where: ${v(x, 'place')}` },
+      { p: 'This time replaces the earlier one. The entry for your calendar is attached.' }, { button: { label: 'Move or cancel the call', href: v(x, 'link') } }]
+  }),
+  call_reminder: (x) => ({
+    category: 'transactional', subject: `Your call with PiggyBank is soon: ${v(x, 'when')}`, preheader: 'The time and the link once more.', why: 'You get this because this address booked a call on our licensing page.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}, we talk soon` }, { p: `When: ${v(x, 'when')}. It takes about ${v(x, 'minutes')} minutes.` }, { p: `Where: ${v(x, 'place')}` }, { button: { label: 'Move or cancel the call', href: v(x, 'link') } }]
+  }),
+  call_cancelled: (x) => ({
+    category: 'transactional', subject: 'Your call with PiggyBank is cancelled', preheader: 'The call does not take place.', why: 'You get this because this address booked a call on our licensing page.',
+    blocks: [{ h: `Hello ${v(x, 'name', 'there')}` }, { p: `The call on ${v(x, 'when')} does not take place.` }, { p: 'Do you still want to talk? Choose another time on our licensing page.' }, { button: { label: 'Choose another time', href: '/licensing' } }]
+  }),
   sign_request: (x) => ({
     category: 'transactional', subject: `Please read and sign: ${v(x, 'title')}`, preheader: 'Read the document and sign it on our site.',
     blocks: [{ h: `Hello ${v(x, 'name', 'there')}, a document is ready for you` }, { p: `${v(x, 'title')}. Read it in full, then type your name to sign. The link is yours alone and works for 14 days.` }, { button: { label: 'Read and sign', href: v(x, 'link') } },

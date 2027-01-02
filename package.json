@@ -28,7 +28,7 @@
     "bootstrap-owner": "node scripts/bootstrap-owner.mjs"
   },
   "dependencies": {
-    "@almash/kit": "github:almashdev/almash#kit-v0.126.0",
+    "@almash/kit": "github:almashdev/almash#kit-v0.126.4",
     "@napi-rs/canvas": "0.1.100",
     "next": "16.5.3",
     "pdf-lib": "1.17.1",

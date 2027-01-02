@@ -1,15 +1,16 @@
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
+import { callWhen, OUR_ZONE } from '../../call-times';
 import { Button, H1, Note, P } from '../../ui/ui';
 import { space } from '../../ui/theme';
 import { useAuth } from '../../auth';
 import { door } from '../../session';
-import { label, leadName, when } from '../../staff';
+import { label, leadName, torontoStamp, when } from '../../staff';
 import { staffApi } from './api';
 import { Bubble, DoForm, Fold, Page, Section, Status, Tap, useGo } from './kit';
 import { PersonOnly } from './PersonOnly';
 import { whyOf, type Lead } from './StaffLeads';
 
-interface Detail { lead: Lead; quiet?: boolean; way?: string | null; same?: Lead[]; mail?: string | null; chat?: string | null; notes: Array<{ at: string; body: string; by: string | null }>; signals: Array<{ at: string; kind: string; path: string; label: string }> }
+interface Detail { lead: Lead; quiet?: boolean; way?: string | null; same?: Lead[]; mail?: string | null; chat?: string | null; calls?: Array<{ id: string; at: string; minutes: number; tz: string; status: string; over: boolean; link: string | null }>; notes: Array<{ at: string; body: string; by: string | null }>; signals: Array<{ at: string; kind: string; path: string; label: string }> }
 
 export function StaffLeadsItem({ id }: { id: string }) {
   const go = useGo(), { staff } = useAuth();
@@ -27,6 +28,14 @@ export function StaffLeadsItem({ id }: { id: string }) {
           {d.same?.length ? <Section title="The same person?">
             <P quiet>These leads share a visit, an address or an account with this one. Joining keeps every note and message here.</P>
             {d.same.map((o) => <View key={o.id} style={{ gap: space.s }}><P>{`${leadName(o)} · ${label(o.source)} · ${when(o.created_at)}`}</P><Tap title="Join into this lead" name="lead_merge" set={{ id, other: o.id }} done="Joined." confirm="The other lead goes, and its notes, messages and visits move here. This cannot be undone." onDone={reload} /></View>)}
+          </Section> : null}
+          {d.calls?.length ? <Section title={d.calls.length === 1 ? 'Call about the licence' : 'Calls about the licence'}>
+            {d.calls.map((c) => c.status === 'planned' && !c.over ? <View key={c.id} style={{ gap: space.s }}>
+              <P>{`${callWhen(c.at, OUR_ZONE)}, ${c.minutes} minutes.${callWhen(c.at, c.tz).includes('(') ? ` For them: ${callWhen(c.at, c.tz).split(' (')[0]}.` : ''}`}</P>
+              {c.link ? <Button title="Join the call" onPress={() => void Linking.openURL(c.link!)} /> : <P quiet>No link for calls is set. An Admin enters it in Settings, Licensing.</P>}
+              <Fold title="Move or cancel it">{() => <><DoForm name="licence_call" send={staffApi.call} set={{ id: c.id }} fields={[{ name: 'at', label: 'New day and time (Toronto time)', kind: 'datetime', required: true, initial: torontoStamp(c.at) }]} submit="Move the call" done="Moved. They are told by email." reset={false} onDone={reload} />
+                <DoForm name="licence_call" send={staffApi.call} set={{ id: c.id, cancel: true }} submit="Cancel the call" done="Cancelled. They are told by email." confirm="They are told by email." kind="quiet" onDone={reload} /></>}</Fold>
+            </View> : <P key={c.id} quiet>{`${callWhen(c.at, OUR_ZONE)}: ${c.status === 'cancelled' ? 'cancelled' : 'over'}.`}</P>)}
           </Section> : null}
           <Section title="Contact">
             {d.quiet ? <Tap title={form ? 'Send the finish link' : 'Follow up'} name="lead_follow_up" set={{ id }} done="Sent. It goes once." confirm={form ? 'They get one short email with a link to the form. It is sent once, ever.' : `They get one short message ${d.way === 'telegram' ? 'in Telegram' : 'by email'}, signed with your first name. It is sent once, ever.`} onDone={reload} /> : null}

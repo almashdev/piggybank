@@ -29,6 +29,8 @@ import { compareGroups } from './compare-list';
 import { restrictedPlaces, siteData, siteGuides } from './site-data';
 import { MENU } from '@/components/menu';
 import { longDate } from '@/lib/dates';
+import { BOOK } from '@/features/calls/words';
+import { callBlock, callSlots, readCall } from './calls';
 import { playable } from '@/features/play/lanes';
 import { learn } from '@/features/learn/server';
 import { link, crumbs, texts, htmlBlocks, type Block, type BoardSection, type CardLook, type PageOut, type TopUpIn } from './mobile-public-blocks';
@@ -248,11 +250,11 @@ async function sitePage(segs: string[], query: URLSearchParams): Promise<PageOut
     }
     case 'non-kyc-crypto-card': case 'virtual-crypto-card': case 'crypto-debit-card': case 'physical-card': case 'licensing': {
       if (b) return NOT_FOUND(path);
-      const x = await siteData(), k: KeyPage = KEY_PAGES[path as KeyPath], doc = x ? k.doc(x) : null;
+      const [x, calls] = await Promise.all([siteData(), a === 'licensing' ? callSlots() : null]), k: KeyPage = KEY_PAGES[path as KeyPath], doc = x ? k.doc(x) : null;
       return page(path, k.title, [HOME, [k.name]], [...head('', doc?.h1 ?? k.empty.h1, doc?.lead ?? k.empty.lead), tgAs(doc?.cta ?? 'Open the bot'), ...picture(doc?.card === undefined ? undefined : x?.tiers[doc.card]),
         ...(doc?.sections ?? []).flatMap((y): Block[] => [h2(y.h), ...(y.text ? texts([y.text]) : []), ...(y.rows ? [{ t: 'facts', rows: y.rows } as Block] : []), ...(y.ticks ? [{ t: 'list', items: y.ticks } as Block] : []), ...(y.steps ? [steps(y.steps)] : []),
           ...(y.table ? [{ t: 'table', head: y.table.head, rows: y.table.rows } as Block] : []), ...(y.link ? [go(y.link.label, y.link.href)] : [])]),
-        ...(doc ? [h2('Short answers'), { t: 'faq', items: doc.faq } as Block] : []), ...(a === 'licensing' ? [h2('Tell us about your business'), ...texts(['What you offer, and where your customers are. A person writes back by email.']), { t: 'form', form: 'contact', as: 'licensing' } as Block] : [])]);
+        ...(doc ? [h2('Short answers'), { t: 'faq', items: doc.faq } as Block] : []), ...(a === 'licensing' ? [...(calls?.on ? [h2(BOOK.h), ...texts([BOOK.text(calls.minutes)]), { t: 'call', minutes: calls.minutes, slots: calls.slots } as Block] : []), h2('Tell us about your business'), ...texts(['What you offer, and where your customers are. A person writes back by email.']), { t: 'form', form: 'contact', as: 'licensing' } as Block] : [])]);
     }
     case 'answers': {
       const all = answerPages(await siteData());
@@ -373,6 +375,8 @@ async function sitePage(segs: string[], query: URLSearchParams): Promise<PageOut
       return page(path, 'Cardholder guide to the PiggyBank card', [HOME, ['Cardholder guide']], [...head('Guide', g.title, g.blurb),
         ...g.sections.flatMap((s) => [{ t: 'heading', level: 2, text: s.title } as Block, ...(s.blurb ? [{ t: 'text', muted: true, text: s.blurb } as Block] : []), ...htmlBlocks(s.html)]), tg]);
     }
+    // the private page of a booked call (the link in its email opens the app)
+    case 'call': { const k = b && !c ? await readCall(b) : null; return k ? page(path, 'Your call', [HOME, ['Licensing', '/licensing'], ['Your call']], [{ t: 'heading', level: 1, text: k.name ? `A call for ${k.name}` : 'Your call' }, await callBlock(k)], true) : NOT_FOUND('/call'); }
     case 'unsubscribe': return page(path, 'Unsubscribe', [HOME, ['Unsubscribe']], [...head('Email', 'Unsubscribe')], true);
     case 'crypto': {
       if (!b) return page(path, 'Spend Crypto With a Card, by Coin', [HOME, ['Find your coin']], [

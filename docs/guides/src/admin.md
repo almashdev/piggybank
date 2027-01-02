@@ -71,6 +71,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 2. Open **Brand and plan** and set the name it shows, the monthly fee and the domain its emails come from. Press **Save**. A super admin marks the domain as verified.
 3. Its website needs a key: say what the key is for and press **Make a key**. The key is shown once. **Switch off** stops one at once.
 4. The invoice is made every month and paid in crypto. Reminders go out by themselves, and a late one is marked.
+5. Let a business book a call before it buys: open **Settings**, Licensing, and enter the hours, such as Mon-Fri 10:00-12:00, in Toronto time, and the link of your video room. **Book a call** then shows on the licensing page and in the app. Empty one of the two and it goes. You also set how long a call takes and how late it can be booked. Calls already booked stay.
 
 > Important: A licensee sees only its own offers and orders. It never sees a cardholder's email.
 
@@ -148,7 +149,8 @@ For a super admin: open **Team**.
 1. Open **Health and owner steps**. Owner steps still open are listed; press **Mark done** when one is done, **Undo** if not.
 2. Jobs that failed are listed first, with the reason the provider gave. Each one tries again by itself. **Last had work** says when a job last did something: a job that runs well and never has work may be cut off. A job that failed stays on the list until it runs well again.
 3. The job page watch opens our main pages every hour. It fails when a page carries a script that is not ours or a security header changed. Look at it the same day: such a script can read what people type.
-4. Bug reports have their own page: press **Open bug reports**. In the phone app you open a report there too, see its pictures and set its status.
+4. Every night after 02:00 the site opens its own public pages, slowly, as a visitor does. **Public pages at night** lists what it found: a page that does not answer, has no title or not one main heading, hides from search engines, is slow, or has a broken link. Each new problem is one To do, and it closes by itself the night after it is fixed. In **Settings**, Search, you set how many pages a night, and 0 stops it.
+5. Bug reports have their own page: press **Open bug reports**. In the phone app you open a report there too, see its pictures and set its status.
 
 ## Self-healing {#self-healing}
 > blurb: What the site fixed by itself, and what needs you.

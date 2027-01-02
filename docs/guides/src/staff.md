@@ -88,6 +88,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 10. The pane beside a chat can say that an address is not confirmed: it was typed in a form and nobody proved it. Say nothing about an account until the person signs in or writes in Telegram.
 11. A new lead without an owner is brought up again after half an hour, then twice more with longer waits, only by day. Press **Claim this lead** and it stops.
 12. Everything one person does stands on one card under **Alerts**: a visit, a chat and a form are one card, not three.
+13. A business can book a call about the licence on our licensing page. You get an alert, the lead shows the call, and it stands on **Today** the day before and on the day. **Calls** in Leads lists the calls ahead. Press **Join the call** at its time. Under **Move or cancel it** you choose another time in Toronto time, and the business is told by email.
 
 ### Where leads come from (Admins)
 1. Open **Leads** and press **Dashboard**. Choose today, 7, 30 or 90 days, or all time.
@@ -119,7 +120,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 1. Open **Alerts** and press **Mark all as seen** when you have read them. Alerts about the same person stand on one card, the oldest line first. An alert also goes away once you open it or its page, on every device you use. When one of the team opens a conversation, its alert goes away for everybody until the person writes again.
 2. Something broken? Press **Report a bug** on the page it is about. Say what happened, add up to 6 pictures at once, and press **Send report**. The pictures are sent while you carry on. In the phone app it stands behind the three dots of the bar at the top. **Bug reports** shows where each one stands, with its pictures.
 3. On your phone, add the PiggyBank widget to the Home Screen: people who wait for an answer, your to-dos and new leads. Admins see approvals too. On an iPhone, hold the widget and press Edit Widget to put **To do** or **New leads** first, or **Approvals** if you are an Admin. Hold the app icon for a short menu. After 30 quiet minutes the widget asks you to sign in again.
-4. In the phone app, press **Speak instead of typing** under a long box, or **Fill by voice** on a form with four fields or more. Read the words before you save. Secrets, codes and wallet addresses are always typed. Team pages need a signal: they are never kept on the phone.
+4. Press **Speak instead of typing** in a long box, on the website and in the phone app. The phone app also has **Fill by voice** on a form with four fields or more. Read the words before you save. Secrets, codes and wallet addresses are always typed. Team pages need a signal: they are never kept on the phone.
 
 5. The team also hears when many people are on the site at once, and when a day brings many requests: 5, 10, 25, 50, 100 and more, each once a day.
 

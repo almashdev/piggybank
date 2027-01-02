@@ -20,7 +20,7 @@ export function SettingsForm({ rows }: { rows: Setting[] }) {
           {r.kind === 'switch' ? <select {...p}><option value="true">On</option><option value="false">Off</option></select>
             : opts.length ? <select {...p}>{!opts.some(([x]) => x === val(r)) && <option value={val(r)}>{val(r) || 'Choose'}</option>}{opts.map(([x, l]) => <option key={x} value={x}>{l}</option>)}</select>
             : r.kind === 'number' ? <input {...p} type="number" step={r.whole ? 1 : 'any'} inputMode="decimal" min={r.min ?? undefined} max={r.max ?? undefined} required />
-            : r.kind === 'longtext' || r.kind === 'list' ? <textarea {...p} maxLength={4000} rows={3} />
+            : r.kind === 'longtext' || r.kind === 'list' ? <textarea {...p} maxLength={4000} rows={3} data-voice="off" />
             : <input {...p} maxLength={4000} type={r.kind === 'url' ? 'url' : 'text'} />}
           {lim && <p className="hint" id={`l-${r.key}`}>{lim}</p>}
           {typeof r.waiting === 'string' && <p><span className="badge badge--hot">Waiting for a second Admin: {r.waiting}</span></p>}
