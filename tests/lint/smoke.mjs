@@ -40,7 +40,7 @@ const TG_LOG = join(tmpdir(), `pb-smoke-telegram-${process.pid}.jsonl`);   // wh
 const ISSUER_SECRET = randomBytes(32).toString('hex');
 const COOKIE_SECRET = randomBytes(32).toString('base64');
 
-let failed = 0, passed = 0;
+let failed = 0, passed = 0, pdfs = {};
 const ok = (name, cond, detail = '') => { if (cond) passed++; else { failed++; console.log(`FAIL ${name} ${detail}`); } };
 const sql = (q) => execFileSync('psql', ['-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', DB_ADMIN, '-c', q], { encoding: 'utf8' }).trim();
 
@@ -114,7 +114,7 @@ try {
   // ---------------------------------------------------------------- 1. pages
   const health = JSON.parse((await get('/api/health')).body);
   ok('health is ok and the schema matches', health.ok === true && health.schema === health.db_schema, JSON.stringify(health));
-  const PUBLIC = ['/', '/how-it-works', '/fees', '/faq', '/about', '/guide', '/contact', '/play', '/careers', '/careers/support-agent', '/legal/privacy', '/legal/terms', '/legal/cancellation', '/legal/cookies', '/status', '/transparency', '/support', '/cardholder-terms', '/rewards-terms', '/freeze-policy', '/delete-account', '/spend', '/spend/usdt', '/spend/usdt/trc20', '/compare', '/reviews', '/search', '/search?q=fees'];
+  const PUBLIC = ['/', '/how-it-works', '/fees', '/faq', '/answers', '/answers/crypto-card-in-telegram', '/about', '/guide', '/contact', '/play', '/careers', '/careers/support-agent', '/legal/privacy', '/legal/terms', '/legal/cancellation', '/legal/cookies', '/status', '/transparency', '/support', '/cardholder-terms', '/rewards-terms', '/freeze-policy', '/delete-account', '/spend', '/spend/usdt', '/spend/usdt/trc20', '/compare', '/reviews', '/search', '/search?q=fees'];
   for (const p of PUBLIC) {
     const r = await get(p);
     ok(`${p} answers 200`, r.status === 200, String(r.status));
@@ -178,7 +178,7 @@ try {
     // every page of the sitemap is three clicks from the home page at most (one page of each big family is opened, not all of them)
     { const depth = new Map([['/', 0]]), opened = new Set(); let now = ['/'];
       for (let n = 0; n < 3; n++) { const next = [];
-        for (const p of now) { const fam = /^\/(in|crypto|spend|guides|compare\/networks|crypto-list)\/./.exec(p)?.[1]; if (fam && fam !== 'crypto-list') { if (opened.has(fam)) continue; opened.add(fam); }
+        for (const p of now) { const fam = /^\/(in|crypto|spend|guides|answers|compare\/networks|crypto-list)\/./.exec(p)?.[1]; if (fam && fam !== 'crypto-list') { if (opened.has(fam)) continue; opened.add(fam); }
           for (const m of (await text(p)).matchAll(/<a\b[^>]*href="(\/[^"#?]*)/g)) { const h = m[1].replace(/\/$/, '') || '/'; if (!depth.has(h) && !/^\/(go|api|account)\//.test(h)) { depth.set(h, n + 1); next.push(h); } } }
         now = next; }
       const lost = list.filter((p) => !depth.has(p)); ok('every page of the sitemap is within three clicks of the home page', list.length > 40 && lost.length === 0, `${list.length} pages, not reached: ${lost.slice(0, 8).join(' ')}`); }
@@ -666,7 +666,7 @@ try {
   ok('a paid order offers the invoice and a review', cg.body.includes('Open the invoice') && cg.body.includes('Write a review'));
   await submit('/account/concierge', cg.body, (f) => f.includes('name="rating"'), { rating: '4', body: 'Smoke review: quick answer and a fair price.' });
   x = await get('/reviews');
-  ok('a new review is not public, and the empty page stays out of search', x.body.includes('No reviews yet') && /<meta name="robots" content="noindex/.test(x.body) && !x.body.includes('Smoke review') && sql(`select status from pb.review`) === 'pending');
+  ok('a new review is not public, and the empty page is still offered to search', x.body.includes('No reviews yet') && !/<meta name="robots" content="noindex/.test(x.body) && !x.body.includes('Smoke review') && sql(`select status from pb.review`) === 'pending');
   ok('no review ships with the site', sql(`select count(*) from pb.review`) === '1');
   // ---------------------------------------------------------------- 4f. website chat, AI replies (test model), search, push
   ok('the chat button is on the public pages', (await get('/')).body.includes('Chat with us'));
@@ -1108,6 +1108,47 @@ try {
   const pdf = await fetch(`${BASE}/admin/documents/file/${reqId}`, { headers: { cookie: cookie() } }), bytes = Buffer.from(await pdf.arrayBuffer());
   ok('the signed copy is a PDF for an Admin only', pdf.status === 200 && bytes.subarray(0, 5).toString() === '%PDF-' && (await outside(`/admin/documents/file/${reqId}`)).status !== 200, `${reqId} ${pdf.status}`);
   { const { PDFDocument } = await import('pdf-lib'), d = await PDFDocument.load(bytes, { updateMetadata: false }); ok('the file names PiggyBank as its maker and carries the certificate page', d.getCreator() === 'PiggyBank' && d.getProducer() === 'PiggyBank' && d.getPageCount() === 2, `${d.getCreator()} ${d.getPageCount()}`); }
+  // a PDF to sign, the whole path: upload, find the places, fill, send to two people, sign typed and drawn, the signed PDF with its certificate
+  {
+    const { samplePdf } = await import('@almash/kit/sign-docs/sample'), { PDFDocument } = await import('pdf-lib'), { deflateSync } = await import('node:zlib');
+    const post = async (path, body, head = {}) => { const r = await fetch(BASE + path, { method: 'POST', body: body instanceof FormData ? body : JSON.stringify(body), headers: { origin: BASE, ...(body instanceof FormData ? {} : { 'content-type': 'application/json' }), ...head } }); return { status: r.status, ...(await r.json().catch(() => ({}))) }; };
+    const team = { cookie: cookie() }, phoneHead = { authorization: `Bearer ${jar.get('pb_staff_dev')}`, 'x-pb-build': '99' }, app = (path, body = {}) => post(`/api/m/v1/staff/documents${path}`, body, phoneHead);
+    const people = [{ name: 'Una First', email: 'una@example.test' }, { name: 'Duo Second', email: 'duo@example.test' }], form = new FormData();
+    form.set('title', 'Service agreement'); form.set('signers', JSON.stringify(people)); form.set('file', new File([await samplePdf()], 'agreement.pdf', { type: 'application/pdf' }));
+    ok('a PDF from another website, or without a sign-in, is refused', (await post('/api/staff/sign-doc', form, { ...team, origin: 'https://evil.example.test' })).status === 403 && (await post('/api/staff/sign-doc', form)).status === 401);
+    const made = await post('/api/staff/sign-doc', form, team), id = made.id, api = `/api/staff/sign-doc/${id}`;
+    ok('a PDF is uploaded', made.ok === true && /^[0-9a-f-]{36}$/.test(id ?? ''), JSON.stringify(made));
+    const seen = (await app('/open', { id })).data, drawn = (await app('/page', { id, page: 1 })).data;
+    ok('the app gets the places found in it and its pages as pictures', seen?.found?.length >= 5 && seen.shapes.length === 2 && seen.found.some((f) => f.kind === 'signature') && seen.found.some((f) => f.who === 'us' && f.value === 'una@example.test') && Buffer.from(drawn?.base64 ?? '', 'base64').subarray(0, 2).toString('hex') === 'ffd8', JSON.stringify(seen ?? {}).slice(0, 300));
+    ok('the app lists it, and its raw writes stay shut', (await app('')).data?.rows.some((r) => r.id === id) && (await post('/api/m/v1/staff/do', { tier: 'staff', name: 'sign_doc_act', p: { id, what: 'withdraw' } }, phoneHead)).ok === false);
+    ok('its pages open for the team', /Check every place/.test((await get(`/staff/documents/${id}`)).body) && /PDFs to sign/.test((await get('/staff/documents')).body));
+    const fields = seen.found.map((f) => ({ ...f, n: undefined })).concat({ id: 'z1', kind: 'signature', who: 'signer', n: 1, page: 2, x: 0.1, y: 0.7, w: 0.3, h: 0.05 }, { id: 'z2', kind: 'date', who: 'signer', n: 1, page: 2, x: 0.5, y: 0.7, w: 0.3, h: 0.03 });
+    const saved = await post(api, { what: 'save', title: 'Service agreement', after_note: 'Set up the account', signers: people, fields }, team), went = await post(api, { what: 'send', updated_at: saved.updated_at }, team);
+    ok('it is saved and sent', saved.ok === true && went.ok === true && went.lost.length === 0, JSON.stringify([saved, went]));
+    const link = (who) => /\/sign\/pdf\/([0-9a-f]{64})/.exec(sql(`select html from pb.notification_outbox where code = 'document_to_sign' and to_address = '${who}@example.test' and status <> 'sent'`))?.[1] ?? 'none', una = link('una'), duo = link('duo');
+    const at = await outside(`/sign/pdf/${una}`), shut = await outside(`/sign/pdf/${'0'.repeat(64)}`);
+    ok('each signer has a private page that no search engine sees', una !== duo && at.status === 200 && at.body.includes('Service agreement') && !at.body.includes('Duo Second') && /noindex/.test(at.headers.get('x-robots-tag') ?? '') && /wasm-unsafe-eval/.test(at.headers.get('content-security-policy') ?? '') && shut.status === 404, `${at.status} ${shut.status}`);
+    const sha = sql(`select sent_sha256 from app.sign_doc where id = '${id}'`), consent = { consent: true, file_sha256: sha }, need = fields.filter((f) => f.kind === 'text' && f.who === 'signer').map((f) => [f.id, '12 King St']);
+    ok('a wrong name does not sign', (await post(`/api/sign/${una}`, { what: 'sign', method: 'typed', signed_name: 'Someone Else', values: Object.fromEntries(need), ...consent })).ok === false);
+    const typed = await post(`/api/sign/${una}`, { what: 'sign', method: 'typed', signed_name: 'Una First', values: Object.fromEntries(need), ...consent });
+    // a drawing: a line across a small picture with a clear ground
+    const w = 300, h = 90, rows = Buffer.alloc((w * 4 + 1) * h), crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
+    for (let x = 20; x < 280; x++) for (let t = 0; t < 4; t++) rows[(20 + Math.round(x / 6) + t) * (w * 4 + 1) + 1 + x * 4 + 3] = 255;
+    const chunk = (type, data) => { const b = Buffer.concat([Buffer.from(type), data]), n = Buffer.alloc(4), c = Buffer.alloc(4); n.writeUInt32BE(data.length); c.writeUInt32BE(crc(b)); return Buffer.concat([n, b, c]); }, head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 6;
+    const png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]).toString('base64');
+    const byHand = await post(`/api/sign/${duo}`, { what: 'sign', method: 'drawn', drawing: `data:image/png;base64,${png}`, signed_name: 'Duo Second', values: {}, ...consent });
+    ok('one signs by typing and one by drawing', typed.ok === true && byHand.ok === true && sql(`select status from app.sign_doc where id = '${id}'`) === 'signed', JSON.stringify([typed, byHand]));
+    await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
+    const copy = await fetch(`${BASE}${api}?what=signed`, { headers: team }), own = Buffer.from(await copy.arrayBuffer()), theirs = await fetch(`${BASE}/api/sign/${una}`), phoneCopy = (await app('/file', { id, signed: true })).data;
+    if (process.env.PB_SIGN_PDF) writeFileSync(process.env.PB_SIGN_PDF, own);
+    const pages = own.subarray(0, 5).toString() === '%PDF-' ? (await PDFDocument.load(own, { updateMetadata: false })).getPageCount() : 0;
+    ok('the signed PDF has its certificate page, the same file for the team, the signer and the app', pages === 3 && own.equals(Buffer.from(await theirs.arrayBuffer())) && own.equals(Buffer.from(phoneCopy?.base64 ?? '', 'base64')) && (await outside(`${api}?what=signed`)).status === 401, `${copy.status} ${pages}`);
+    ok('both signers and the sender are told, and the To do is there', sql(`select count(*) from pb.notification_outbox where code in ('document_signed', 'staff_document_signed')`) === '3' && sql(`select count(*) from pb.todo where url = '/staff/documents/${id}' and title like '%Set up the account%'`) === '1');
+    // for a person or a browser: a draft and one that waits for a signature
+    const wait = await post('/api/staff/sign-doc', form, team), found = (await app('/open', { id: wait.id })).data.found.concat({ id: 'z1', kind: 'signature', who: 'signer', n: 1, page: 2, x: 0.1, y: 0.7, w: 0.3, h: 0.05 }), kept = await post(`/api/staff/sign-doc/${wait.id}`, { what: 'save', fields: found }, team);
+    await post(`/api/staff/sign-doc/${wait.id}`, { what: 'send', updated_at: kept.updated_at }, team);
+    pdfs = { signed: id, waiting: wait.id, draft: (await post('/api/staff/sign-doc', form, team)).id, link: `/sign/pdf/${(await post(`/api/staff/sign-doc/${wait.id}`, { what: 'link', signer: sql(`select id from app.sign_doc_signer where doc_id = '${wait.id}' and place = 0`) }, team)).url?.split('/').pop()}`, signedLink: `/sign/pdf/${una}` };
+  }
   // an interview: the invitation goes out once, the result is kept
   page = await get('/admin/careers');
   await submit('/admin/careers', page.body, (q) => q.includes('Send the invitation'), { at: `${new Date(Date.now() + 5 * 86400_000).toISOString().slice(0, 10)}T10:30`, minutes: '30', place: 'https://meet.example.test/interview' });
@@ -1148,7 +1189,7 @@ try {
   }
   // PB_SMOKE_HOLD=<file>: write the signed-in sessions there and keep the seeded server up for a person or a browser, until the file is removed
   if (process.env.PB_SMOKE_HOLD) {
-    writeFileSync(process.env.PB_SMOKE_HOLD, JSON.stringify({ base: BASE, db: DB_ADMIN, settings: SETTINGS, tickSecret: TICK_SECRET, cardholder: amyNow, botLife: life, telegramSecret: WEBHOOK_SECRET, telegramLog: TG_LOG, cardholderWithMoney: rich.jar, rich, business: bizJar, outsiders, staff: Object.fromEntries([...jar].filter(([k]) => k !== 'pb_acct_dev')) }, null, 1));
+    writeFileSync(process.env.PB_SMOKE_HOLD, JSON.stringify({ base: BASE, pdfs, db: DB_ADMIN, settings: SETTINGS, tickSecret: TICK_SECRET, cardholder: amyNow, botLife: life, telegramSecret: WEBHOOK_SECRET, telegramLog: TG_LOG, cardholderWithMoney: rich.jar, rich, business: bizJar, outsiders, staff: Object.fromEntries([...jar].filter(([k]) => k !== 'pb_acct_dev')) }, null, 1));
     console.log(`holding on ${BASE}; remove ${process.env.PB_SMOKE_HOLD} to go on (${passed} passed, ${failed} failed so far)`);
     while (existsSync(process.env.PB_SMOKE_HOLD)) await new Promise((r) => setTimeout(r, 1000));
   }
@@ -1259,7 +1300,7 @@ try {
   const seen = new Set(), queue = [...menu, G, ...['queue', 'plan', 'new', 'channels', 'answers', 'report'].map((v) => `/staff/social?view=${v}`), ...['links', 'campaigns', 'profile', 'chatgpt', 'ai', 'community', 'channels', 'search'].map((v) => `${G}?view=${v}`)];
   while (queue.length && seen.size < 80) { // every portal link a growth person can see opens
     const p = queue.shift(); if (seen.has(p) || /\/(media|sign-out)/.test(p)) continue; seen.add(p);
-    const x = await get(p); ok(`growth opens ${p}`, x.status === 200 && /<h1/.test(x.body), `${x.status} ${x.headers.get('location') ?? ''}`);
+    const x = await get(p); ok(`growth opens ${p}`, x.status === 200 && (/\/calendar\//.test(p) ? /^BEGIN:VCALENDAR/ : /<h1/).test(x.body), `${x.status} ${x.headers.get('location') ?? ''}`);
     for (const m of (/<main[\s\S]*<\/main>/.exec(x.body)?.[0] ?? '').matchAll(/href="(\/(?:staff|admin)[^"#]*)"/g)) queue.push(m[1].replace(/&amp;/g, '&'));
   }
   for (const p of ['/staff', '/staff/leads', '/staff/inbox', '/staff/cardholders', '/staff/todos', '/admin', '/admin/books', '/admin/profit', '/admin/campaigns']) { const x = await get(p); ok(`growth is sent away from ${p}`, x.status === 307, String(x.status)); }

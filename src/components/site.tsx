@@ -7,11 +7,12 @@ import { graph, jsonLdScript, organization, website, breadcrumbs, faq as faqLd, 
 import { SITE } from '@/lib/site';
 import { GROUPS } from '@/features/search/dialog-items';
 import { pct } from '@/features/site/figures';
-import { OFFER_FAMILIES, keyPageOpen } from '@/features/site/key-pages';
+import { OFFER_FAMILIES } from '@/features/site/key-pages';
 import { OfferBar } from '@/features/site/OfferBar';
 import { publicSettings } from '@/server/public';
 import { siteData } from '@/server/site-data';
 import { ChatDock, CookieChoices, SearchButton, SiteScripts } from './site-client';
+import { MotionButton } from './motion';
 import { PigMark } from './pig';
 import { display } from './site-font';
 
@@ -66,10 +67,10 @@ export async function Shell({ children, path, trail, ld = [], faq, wide, offers 
         <div className="foot-top">
           <div className="foot-brand"><Logo /><p>A crypto card you get and manage in Telegram.</p><TelegramButton from={path} label="Open the bot" /></div>
           {groups.map((g) => <nav key={g.label} aria-label={g.label}><h2>{g.label}</h2><ul>{[...g.children!, ...(g.label === 'Card' ? CARD_KINDS : [])].map((c) => <li key={c.href}><Link href={c.href}>{c.label}</Link></li>)}{single.filter((c) => c.href === (g.label === 'Card' ? '/fees' : g.label === 'Coins' ? '/compare' : '')).map((c) => <li key={c.href}><Link href={c.href}>{c.label === 'Compare' ? 'Compare cards' : c.label}</Link></li>)}</ul></nav>)}
-          <nav aria-label="Company"><h2>Company</h2><ul>{COMPANY.filter((c) => keyPageOpen(c.href, d)).map((c) => <li key={c.href}><Link href={c.href}>{c.label}</Link></li>)}<li><Link href="/play">Games</Link></li></ul></nav>
+          <nav aria-label="Company"><h2>Company</h2><ul>{COMPANY.map((c) => <li key={c.href}><Link href={c.href}>{c.label}</Link></li>)}<li><Link href="/play">Games</Link></li></ul></nav>
         </div>
         <div className="foot-legal">
-          <ul>{LEGAL_LINKS.map((c) => <li key={c.href}><Link href={c.href}>{c.label}</Link></li>)}<li><CookieChoices /></li></ul>
+          <ul>{LEGAL_LINKS.map((c) => <li key={c.href}><Link href={c.href}>{c.label}</Link></li>)}<li><CookieChoices /></li><li><MotionButton /></li></ul>
           <p>{s.legal_entity || 'PiggyBank'}{s.postal_address ? `, ${s.postal_address}` : ''}.{s.support_email ? <> Email <a href={`mailto:${s.support_email}`}>{s.support_email}</a>.</> : null} Crypto prices move. Nothing on this site is investment advice.</p>
         </div>
       </div></footer>

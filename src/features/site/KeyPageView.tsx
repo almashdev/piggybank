@@ -5,7 +5,7 @@ import { SITE } from '@/lib/site';
 import { siteData } from '@/server/site-data';
 import { meta } from './content';
 import { LeadForm } from './forms';
-import { KEY_PAGES, keyPageOpen, type KeyPage, type KeyPath, type KeySection } from './key-pages';
+import { KEY_PAGES, type KeyPage, type KeyPath, type KeySection } from './key-pages';
 import { Band, StillCard, Steps, Top } from './Parts';
 import { cardNode } from './schema';
 
@@ -17,7 +17,7 @@ function KeyTable({ t, name }: { t: NonNullable<KeySection['table']>; name: stri
   return <table className="tt"><caption className="sr">{name}</caption><thead><tr>{cols.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
     {t.rows.map((r) => <tbody key={r[0]}><tr><th colSpan={cols.length} scope="rowgroup">{r[0]}</th></tr><tr>{r.slice(1).map((v, i) => <td key={i}>{v}</td>)}</tr></tbody>)}</table>;
 }
-export async function keyMeta(path: KeyPath) { const k: KeyPage = KEY_PAGES[path]; return meta({ title: k.title, path, description: k.description, noindex: !keyPageOpen(path, await siteData()) }); }
+export function keyMeta(path: KeyPath) { const k: KeyPage = KEY_PAGES[path]; return meta({ title: k.title, path, description: k.description }); }
 /** A page for one kind of card (key-pages.ts). `ask` adds the message form at the end. */
 export async function KeyPageView({ path, ask }: { path: KeyPath; ask?: boolean }) {
   const d = await siteData(), k: KeyPage = KEY_PAGES[path], x = d ? k.doc(d) : null, tier = x?.card === undefined ? undefined : d?.tiers[x.card];

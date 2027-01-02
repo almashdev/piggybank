@@ -22,7 +22,7 @@ function PigJar({ prize, onEnd }: { prize: string; onEnd: () => void }) {
     if (guess !== null) return;
     setGuess(g);
     const later = (ms: number, f: () => void) => { timers.current.push(setTimeout(f, ms)); };
-    if (reduce) { setShown(round.count); later(700, onEnd); return; }
+    if (reduce) { setShown(round.count); later(1800, onEnd); return; }
     const by = Math.max(1, Math.ceil(round.count / 26));
     let at = 450;
     for (let n = by; ; n += by, at += 55) { const v = Math.min(n, round.count); later(at, () => setShown(v)); if (v >= round.count) break; }
@@ -43,7 +43,7 @@ function PigJar({ prize, onEnd }: { prize: string; onEnd: () => void }) {
         {counting ? <Text style={{ position: 'absolute', bottom: -8, minWidth: 72, paddingHorizontal: 14, paddingVertical: 4, borderRadius: 16, overflow: 'hidden', backgroundColor: '#FFFFFF', color: c.onInk, textAlign: 'center', fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{shown}</Text> : null}
       </View>
       <Text accessibilityLiveRegion="polite" style={{ color: c.text, fontSize: type.body, lineHeight: 23, fontWeight: '600', textAlign: 'center', minHeight: 46, marginTop: space.s }}>{v ? `${v === 'spot' ? 'Spot on! ' : v === 'close' ? 'So close! ' : 'Not quite, but '}there were ${round.count} cookies. You win ${prize}` : counting ? 'Counting the cookies' : 'How many cookies are in the pig? Every guess wins a prize.'}</Text>
-      <View style={{ flexDirection: 'row', gap: space.s }}>{round.choices.map((g) => <View key={g} style={{ flex: 1 }}><Button title={String(g)} disabled={counting} onPress={() => pick(g)} /></View>)}</View>
+      <View style={{ flexDirection: 'row', gap: space.s }}>{round.choices.map((g) => <View key={g} style={{ flex: 1, borderRadius: 999, borderWidth: 3, borderColor: guess === g ? c.accent : 'transparent' }}><Button title={String(g)} disabled={counting} onPress={() => pick(g)} /></View>)}</View>
     </Card>
   );
 }

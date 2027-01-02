@@ -1,4 +1,4 @@
--- 0141: the list of leads is ordered in the database: the hottest open lead first, however old, closed ones last.
+-- 0147: the list of leads is ordered in the database: the hottest open lead first, however old, closed ones last.
 select test.suite('staff tools');
 create temp table t_st as select test.mk_staff('Stu', 'support') as stu;
 insert into pb.lead (name, email, status, score, level, created_at) values

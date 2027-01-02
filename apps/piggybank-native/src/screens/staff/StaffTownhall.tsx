@@ -2,6 +2,7 @@ import { Button, H2, P } from '../../ui/ui';
 import { door } from '../../session';
 import { useAuth } from '../../auth';
 import { torontoStamp, when } from '../../staff';
+import { FileLink } from './files';
 import { openLink } from './links';
 import { DoForm, Fold, Head, Page, Section, Status, type FormField } from './kit';
 
@@ -25,6 +26,7 @@ export function StaffTownhall() {
           <Section key={t.id} title={t.title} hint={`${when(t.starts_at)}, Toronto time`}>
             <Status s={t.status} />
             {t.link && t.status === 'planned' ? <Button title="Join the call" onPress={() => openLink(t.link)} /> : null}
+            {t.status === 'planned' ? <FileLink title="Add to calendar" kind="townhall" id={t.id} /> : null}
             {t.agenda ? <><H2>Agenda</H2>{t.agenda.split('\n').filter((l) => l.trim()).map((l, i) => <P key={i}>{`• ${l.replace(/^[-*]\s*/, '')}`}</P>)}</> : null}
             {t.notes ? <><H2>Notes</H2><P>{t.notes}</P></> : null}
             {admin ? <Fold title={t.status === 'planned' ? 'Edit, or add the notes' : 'Edit'}>{(close) => form(close, t)}</Fold> : null}

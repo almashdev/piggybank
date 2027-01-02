@@ -31,6 +31,7 @@ export default async function Page() {
     <h2 className="h-sm">Interviews</h2>
     {next.length === 0 && <p className="empty">No interview is planned. Invite someone from the applications below.</p>}
     {next.map((i) => <section className="panel" key={i.id}><h2>{i.name}</h2><p className="tags"><Badge status={i.title} /><span>{at(i.starts_at)}, Toronto time, {i.minutes} minutes</span></p><p>{/^https:\/\/\S+$/.test(i.place) ? <a href={i.place} target="_blank" rel="noopener noreferrer">{i.place}</a> : i.place}</p>
+      <p className="acts"><a className="btn btn--sm" href={`${P}/calendar/${i.id}`} download>Add to calendar</a></p>
       <Do tier="admin" name="interview_result" path={P} set={{ id: i.id }} submit="Save the result" done="Result saved." inline={false}>
         <div className="field"><label className="label" htmlFor={`in-${i.id}`}>Notes</label><textarea className="input" id={`in-${i.id}`} name="notes" maxLength={4000} rows={4} /></div>
         <div className="field"><label className="label" htmlFor={`ir-${i.id}`}>Result</label><select className="input" id={`ir-${i.id}`} name="result" required defaultValue=""><option value="" disabled>Choose</option><option value="yes">Yes, go on with them</option><option value="maybe">Maybe</option><option value="no">No</option></select></div></Do>
