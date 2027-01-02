@@ -12,7 +12,8 @@ import { buildPage, linkLabel, type Family, type SeoRow } from './page';
 import { CATEGORIES, USES, catBySlug, usageBySlug } from '@/lib/seo-grid/dims';
 import { modPath, NO_MODS, type Mods } from '@/lib/seo-grid/grid';
 import { inGrid, isRestricted, nearby, placeBySlug, placeCtx } from '@/lib/seo-grid/places';
-import { restrictedPlaces } from '@/server/site-data';
+import { restrictedPlaces, siteData } from '@/server/site-data';
+import { routesSection } from './facts';
 import { NotOffered, notOfferedMeta, restrictedRow } from './NotOffered';
 import { gridBlocks, gridFaq, variantH1, variantTitle, type Ctx, type Subject } from '@/lib/seo-grid/text';
 
@@ -65,6 +66,7 @@ export async function SeoPage({ family, a, b, c, mods = NO_MODS }: { family: Fam
   const faq = [...extraFaq, ...p.faq];
   const trail = g.grid ? [...p.trail.slice(0, -1), [p.trail[p.trail.length - 1]![0], r.path] as const, ...[ctx.cat?.name, ctx.use?.name, ctx.place?.name].filter((x): x is string => !!x).map((x) => [x] as const)] : p.trail;
   const near = ctx.place ? nearby(placeBySlug(ctx.place.slug)!, 24).filter((q) => inGrid(q) && !isRestricted(q, set)).slice(0, 6) : [];
+  const routes = r.coin ? routesSection(await siteData(), [r.coin.symbol], r.network ? [r.network.slug] : undefined) : null;
   // Variants are linked from their base page only (one click deeper), and place variants from their neighbours: a crawler never walks category x use x place chains.
   const base = !(ctx.cat || ctx.use || ctx.place);
   const links: Array<{ title: string; items: Array<{ href: string; label: string }> }> = family === 'topup' ? [] : [
@@ -80,6 +82,7 @@ export async function SeoPage({ family, a, b, c, mods = NO_MODS }: { family: Fam
         <TelegramButton from={g.path} label="Get the card" />
         <VizBoard sections={[
           ...extra.map((x, i) => textSection(`g${i}`, x.heading, x.paragraphs, 'sparkle')),
+          ...(routes ? [routes] : []),
           ...(p.facts.length > 0 ? [factsSection('The numbers', p.facts)] : []),
           ...(r.networks && r.networks.length > 0 ? [linkSection('networks', 'Networks', r.networks.map((n) => ({ href: `/spend/${a}/${n.slug}`, label: `${r.coin!.symbol} on ${n.name}` })), 'globe')] : []),
           ...(p.steps.length > 0 ? [stepsSection(p.steps)] : []),

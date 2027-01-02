@@ -116,14 +116,17 @@ export type KeyPath = keyof typeof KEY_PAGES;
 /** Licensing sells the concierge: while the concierge is switched off the page is not indexed and nothing links to it. */
 export const keyPageOpen = (path: string, d: SiteData | null): boolean => path !== '/licensing' || !!d?.concierge_on;
 
-/** The page families whose own text says little about the rest of the offer. The site shell draws the bar on each of them. */
-export const OFFER_FAMILIES = /^\/(spend|top-up|compare|alternatives|crypto|crypto-list|in|guides?|fees|faq|how-it-works|transparency|reviews)(\/|$)/;
+/** Every search page family, the pages for one kind of card included (REQ-012: every offer on every page). The site shell draws the bar on each. */
+export const OFFER_FAMILIES = /^\/(spend|top-up|compare|alternatives|crypto|crypto-list|in|guides?|fees|faq|how-it-works|transparency|reviews|non-kyc-crypto-card|virtual-crypto-card|crypto-debit-card|physical-card|tiers|vault|refer|concierge|licensing)(\/|$)/;
 /** Everything a cardholder gets, one line each: the bar on every page family, built once from the live figures. */
 export function offerItems(d: SiteData): Array<{ label: string; value: string; href: string }> {
   const last = d.tiers[d.tiers.length - 1], most = Math.max(...d.tiers.map((t) => t.virtual_max)), share = Math.max(...d.tiers.map((t) => t.referral_bps));
+  const coins = new Set(d.assets.map((a) => a.symbol)).size;
   return [
+    { label: 'Top up with crypto', value: coins ? `${coins} ${coins === 1 ? 'coin' : 'coins'}, ${pct(d.fee_bps)} fee` : 'Coins and networks', href: '/spend' },
     { label: 'Virtual cards', value: `Up to ${most}, $0 each`, href: '/virtual-crypto-card' },
     { label: 'Physical card', value: `First one ${firstCard(d).toLowerCase()}`, href: '/physical-card' },
+    ...(d.vault.total > 0 ? [{ label: 'Metal Vault card', value: `${num(d.vault.total)} numbered cards`, href: '/vault' }] : []),
     { label: 'Tiers and points', value: last ? `Up to ${num(last.rate)} points per $1` : 'Points when you spend', href: '/tiers' },
     { label: 'Refer a friend', value: `Up to ${pct(share)} of their spending`, href: '/refer' },
     ...(d.concierge_on ? [{ label: 'Concierge', value: 'Travel booked by a person', href: '/concierge' }, { label: 'For business', value: 'License the concierge', href: '/licensing' }] : [])];
