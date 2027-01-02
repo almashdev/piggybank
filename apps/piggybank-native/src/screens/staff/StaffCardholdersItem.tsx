@@ -8,7 +8,8 @@ import { declineWord } from '../../admin-form';
 import { label, pts, when, usd } from '../../staff';
 import { holderName } from '../../desk';
 import { Bubble, DoForm, Page, ReplyForm, Section, Tabs, Tap, Tiles, useGo } from './kit';
-import { useDesk, type From } from './desk';
+import { History } from './History';
+import { Marks, PersonFold, useDesk, type From } from './desk';
 import { FileLink } from './files';
 import { PersonOnly } from './PersonOnly';
 import { DataCheckBlock, type CheckIssue } from './DataCheckBlock';
@@ -28,7 +29,7 @@ interface H { id: string; telegram?: string | null; tier: string; tier_source: s
 interface Memo { id: number; at: string; body: string; by: string | null }
 type Part = { h: H; admin: boolean; reload: () => void; open: (tab: string) => void };
 const REASONS = ['unusual_activity', 'funds_source', 'issuer_request', 'legal_order', 'chargeback_abuse', 'other'];
-const TABS: Array<[string, string]> = [['', 'Summary'], ['money', 'Money'], ['cards', 'Cards'], ['cases', 'Cases'], ['notes', 'Notes'], ['actions', 'Account actions']];
+const TABS: Array<[string, string]> = [['', 'Summary'], ['money', 'Money'], ['cards', 'Cards'], ['cases', 'Cases'], ['history', 'History'], ['notes', 'Notes'], ['actions', 'Account actions']];
 
 // One cardholder, in the website's parts: the account at a glance with the support messages, then money, cards, cases, notes and actions.
 // No card number exists here to show.
@@ -59,7 +60,9 @@ export function StaffCardholdersItem({ id, tab: first, from }: { id: string; tab
             <H2>Support messages</H2>
             {!d.messages.length ? <P quiet>No messages yet. Your first message starts the thread.</P> : null}
             {d.messages.map((m) => <Bubble key={m.id} out={m.direction === 'out'} body={m.body} meta={`${m.direction === 'in' ? 'Cardholder' : m.by ?? 'Team'} · ${when(m.at)}`}>{m.photos?.map((f, i) => <FileLink key={f} kind="photo" id={f} title={m.photos!.length > 1 ? `Open photo ${i + 1}` : 'Open the photo'} />)}</Bubble>)}
-            {c.status === 'active' ? <Section title="Reply" hint={REACH[c.reach ?? 'email']}><ReplyForm who={desk.person?.lead?.name} via="act" name="cardholder_reply" set={{ id }} fields={[{ name: 'body', label: 'Reply', kind: 'long', required: true, max: 4000 }]} submit="Send reply" done="Sent." onDone={reload} next={desk.next} /></Section> : null}
+            {c.status === 'active' ? <Section title="Reply" hint={REACH[c.reach ?? 'email']}><ReplyForm who={desk.person?.lead?.name} via="act" name="cardholder_reply" set={{ id }} fields={[{ name: 'body', label: 'Reply', kind: 'long', required: true, max: 4000 }]} submit="Send reply" done="Sent." onDone={() => { reload(); void desk.reload(); }} next={desk.next} /></Section> : null}
+            {(desk.person?.threads?.length ?? 0) > 1 ? <PersonFold p={desk.person} at={desk.at} onDone={desk.reload} /> : null}
+            {d.messages.length ? <Marks p={desk.person} at={desk.at} seen={d.messages.at(-1)?.at} onDone={desk.reload} /> : null}
             {!c.erased_at ? <Section title="Who writes to them"><PersonOnly kind="cardholder" id={id} on={!!c.person_only} onDone={reload} /></Section> : null}
           </> : null}
           {tab === 'money' && part ? <Money {...part} /> : null}
@@ -70,6 +73,7 @@ export function StaffCardholdersItem({ id, tab: first, from }: { id: string; tab
             <H2>Disputes</H2>
             {h.disputes.length ? h.disputes.map((x) => <Row key={x.id} title={`${usd(x.amount_cents)} at ${x.merchant}`} trailing={label(x.status)} onPress={() => go(`/staff/disputes?id=${x.id}`)} />) : <P quiet>No disputes.</P>}
           </> : null}
+          {tab === 'history' ? <History of={{ holder: id }} /> : null}
           {tab === 'notes' ? <Notes id={id} /> : null}
           {tab === 'actions' ? <>
             {admin && c.status === 'active' ? <ViewIt id={id} name={holderName({ email: c.email, telegram: h?.telegram, erased_at: c.erased_at })} /> : null}

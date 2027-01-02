@@ -412,7 +412,7 @@ alter table pb.notification_outbox add column invoice_id uuid references pb.sent
 create index notification_outbox_invoice on pb.notification_outbox (invoice_id) where invoice_id is not null; -- locks-ok: a partial index over a column that is empty in every row
 select pg_temp.patch_fn('app.email_queue(jsonb)'::regprocedure, $o$send_after, good_until, calendar)$o$, $n$send_after, good_until, calendar, invoice_id)$n$);
 select pg_temp.patch_fn('app.email_queue(jsonb)'::regprocedure, $o$p ->> 'calendar')$o$, $n$p ->> 'calendar', nullif(p ->> 'invoice_id', '')::uuid)$n$);
-select pg_temp.patch_fn('app.email_due(integer)'::regprocedure, $o$o.from_name, o.calendar)$o$, $n$o.from_name, o.calendar, o.invoice_id)$n$);
+select pg_temp.patch_fn('app.email_due(integer)'::regprocedure, $o$o.from_name, o.calendar$o$, $n$o.from_name, o.calendar, o.invoice_id$n$);
 
 -- a transfer on the chain with exactly the amount of one of these invoices
 create function app._sent_invoice_seen(p_invoice uuid, p_txid text, p_amount numeric, p_confirmations integer) returns jsonb language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$

@@ -54,7 +54,7 @@ select test.ok('and that one is not sure', not app._mail_sure((select id::text f
 insert into pb.cardholder (email, terms_accepted) values ('mi-holder@people.example', '1') returning id as holder \gset
 select pg_temp.mail('10', 'mi-holder@people.example', 'My card', 'How do I freeze it?', '{"proven":false}') ->> 'thread' as h \gset
 select test.eq('no lead is made for a cardholder', (select lead_id from pb.mail_thread where id = :'h'), null);
-select test.eq('the person beside it is found by the address only', (select (x ->> 'by_address') || ':' || (x #>> '{holder,id}') from app._desk_person(test.id('staff:MiSup'), jsonb_build_object('channel', 'email', 'ref', :'h')) x), 'true:' || :'holder');
+select test.eq('the account beside it is only suggested, by the address', (select (x ->> 'by_address') || ':' || (x #>> '{guess,id}') || ':' || jsonb_typeof(x -> 'holder') from app._desk_person(test.id('staff:MiSup'), jsonb_build_object('channel', 'email', 'ref', :'h')) x), 'true:' || :'holder' || ':null');
 insert into pb.notification_outbox (code, to_address, subject, html, body_text, category, status, message_id, sent_at) values ('support_reply', 'mi-holder@people.example', 'We answered you', 'x', 'x', 'transactional', 'sent', 'ses-bbb-2', now());
 select pg_temp.mail('11', 'mi-holder@people.example', 'Re: We answered you', 'Thank you, but how?', '{"refs":["ses-bbb-2@mail.example"]}') ->> 'thread' as h2 \gset
 select test.eq('an answer to one of our notices begins with it', app.door((select sup from t_mi), 'staff_read', 'mail_thread', jsonb_build_object('id', :'h2')) #>> '{thread,began}', 'We answered you');

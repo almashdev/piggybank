@@ -487,3 +487,12 @@ How to use this file:
 - Owner: "Have you gone through all of the error alerts and alerts that state that something couldn't get done properly and made sure to fix those issues permanently so that it doesn't happen again?" and "Make sure all of the changes that have now been done are being applied to everything, and make sure all of the bug reports are completed."
 - Rule: a repair that switched itself off is tried again after seven days and its To do closes; what an Admin switched off stays off. Failures count for 24 hours. A To do about a month ends with the month.
 - Done when: the database test passes for all four.
+
+### REQ-095 One conversation for each person, slow pages are found, a failed job stays visible
+- Status: in progress (built and tested; open: live)
+- Proof: db/migrations/0150_one_person.sql, docs/changes/2027-01-02-0150_one_person.md, db/migrations/0144_watch.sql (slow pages, failed jobs), src/app/staff/inbox/page.tsx, src/features/portal/History.tsx, apps/piggybank-native/src/screens/staff/desk.tsx
+- Test: db/tests/99_zzzzzzzzzzzzz_one_person.sql, db/tests/99_zzzzzzzzzz_watch.sql, apps/piggybank-native/src/desk.test.ts, tests/lint/smoke.mjs
+- Asked: Jan 2 2027
+- Owner: "make sure that all the changes are being applied to the rest of the builds" and "I want a permanent fix"
+- Rule: one person is one conversation over every channel. What somebody typed is only a suggestion until a person of the team says yes, and that can be undone. No page and no job fails quietly.
+- Done when: it is live, and the team answers a person who wrote in two places from one row.

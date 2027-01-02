@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { Badge, Do, Head, when } from '@/features/portal/ui';
 import { Composer, type SavedReply } from '@/features/portal/Composer';
 import { holderName } from '@/features/portal/lists';
+import { History } from '@/features/portal/History';
 import { first, Photos } from '@/features/portal/Thread';
 import { getSession, isAdmin, read } from '@/lib/server/session';
 import { settle } from '@/lib/settle';
@@ -15,9 +16,9 @@ import { StaffDataCheck } from '@/features/portal/DataChecks';
 
 interface D { cardholder: { id: string; person_only: boolean; reach?: Reach; email: string | null; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; delete_due_at: string | null; erased_at: string | null; blockers: string[] | null; terms_accepted: string | null; close_blocks: string[] }; lead_id: string | null; data_checks?: unknown; remind: boolean;
   messages: Array<{ id: number; at: string; direction: 'in' | 'out'; body: string; by: string | null; photos?: string[] }> }
-const TABS: Array<[string, string]> = [['', 'Summary'], ['money', 'Money'], ['cards', 'Cards'], ['cases', 'Cases'], ['notes', 'Notes'], ['actions', 'Account actions']];
-export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
-  const { id } = await params, t = (await searchParams).tab ?? '', tab = TABS.some(([k]) => k === t) ? t : '';
+const TABS: Array<[string, string]> = [['', 'Summary'], ['money', 'Money'], ['cards', 'Cards'], ['cases', 'Cases'], ['history', 'History'], ['notes', 'Notes'], ['actions', 'Account actions']];
+export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; before?: string }> }) {
+  const { id } = await params, sp = await searchParams, t = sp.tab ?? '', tab = TABS.some(([k]) => k === t) ? t : '';
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const [d, me, h, replies, notes] = await Promise.all([read<D | null>('staff', 'cardholder', { id }), getSession(), cardHolder(id), settle(read<SavedReply[]>('staff', 'saved_replies'), [], 'saved replies'),
     tab === 'notes' ? read<Array<{ id: number; at: string; body: string; by: string | null }>>('staff', 'holder_notes', { id }) : []]);
@@ -43,6 +44,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     {tab === 'money' && h && <CardMoney h={h} admin={admin} path={path} />}
     {tab === 'cards' && h && <CardCards h={h} />}
     {tab === 'cases' && h && <CardCases h={h} />}
+    {tab === 'history' && <History holder={id} before={sp.before} path={`${path}?tab=history`} />}
     {tab === 'notes' && <section className="panel"><h2>Notes for the team</h2><p className="hint">The cardholder never sees these. Write what the next person needs to know. Leave out card numbers and identity documents.</p>
       <Do name="holder_note" path={path} set={{ id }} submit="Add note" done="Added." inline={false}><label className="label" htmlFor="hn">Note</label><textarea className="input" id="hn" name="body" required maxLength={2000} /></Do>
       {notes.map((n) => <p className="bubble" key={n.id}>{n.body}<small>{n.by ?? 'Team'} · {when(n.at)}</small></p>)}</section>}

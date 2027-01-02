@@ -2,6 +2,14 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-one-person', date: '2027-01-02', summary: 'The inbox shows one conversation for each person, and you can search it.',
+    items: [
+      'Telegram, email, support, cases, website chat and contact forms of one person are one row. Buttons above the messages open each of them.',
+      'Search the inbox for a name, an address or words, answered or not.',
+      'Press Take it, Give it back or No answer needed under the messages. The agents and the alerts follow what you choose.',
+      'The same person? suggests a cardholder when somebody typed their address. Link them only when you are sure. You can undo it.',
+      'History on a cardholder or a lead has every message, email, call and update. An email from their address says that the address is not verified. All of this is in the phone app too.'
+    ] },
   { release: 'p2027-01-02-mail-in', date: '2027-01-02', summary: 'Emails to our support address come to the inbox.',
     items: [
       'Email is a channel of the Inbox, on the website and in the phone app. Answer there: it goes out under their own email, and a reply comes back to the same conversation.',
@@ -201,6 +209,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2027-01-02-one-person': ['staff#inbox', 'staff#cardholders'],
   'p2027-01-02-bills': ['admin#books', 'admin#campaigns'],
   'p2027-01-02-calls': ['staff#leads', 'staff#alerts', 'admin#licensing', 'admin#health', 'cardholder#app'],
   'p2027-01-02-mail-in': ['staff#inbox'],
