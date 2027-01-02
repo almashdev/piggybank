@@ -16,14 +16,13 @@ select pg_temp.patch_fn('app._bug_report(uuid,jsonb)'::regprocedure, $o$'/admin/
 select pg_temp.patch_fn('app.job_apply(jsonb)'::regprocedure, $o$'/admin/careers'$o$, $n$'/admin/careers?on=' || v_id$n$);
 select pg_temp.patch_fn('app._cardholder_reply(uuid,jsonb)'::regprocedure, $o$'/account'$o$, $n$'/account/updates'$n$);
 select pg_temp.patch_fn('app.biz_quote(uuid,uuid,numeric,text,text)'::regprocedure, $o$'/account/concierge'$o$, $n$'/account/concierge?on=' || r.id$n$);
-select pg_temp.patch_fn('app.pay_seen(uuid,text,numeric,integer,numeric)'::regprocedure, $o$'/admin/concierge', 'payextra:$o$, $n$'/admin/concierge' || coalesce('?on=' || (select y.id from pb.payment y where y.txid = p_txid), ''), 'payextra:$n$);
-select pg_temp.patch_fn('app.pay_seen(uuid,text,numeric,integer,numeric)'::regprocedure, $o$'/admin/concierge', 'payments'$o$, $n$'/admin/concierge' || coalesce('?on=' || (select y.id from pb.payment y where y.txid = p_txid), ''), 'payments'$n$);
+select pg_temp.patch_fn('app.pay_seen(uuid,text,numeric,integer,numeric)'::regprocedure, $o$'/admin/concierge', 'payextra:$o$, $n$'/admin/concierge' || coalesce('?on=' || (select y.id from pb.payment y where y.txid = p_txid limit 1), ''), 'payextra:$n$);
+select pg_temp.patch_fn('app.pay_seen(uuid,text,numeric,integer,numeric)'::regprocedure, $o$'/admin/concierge', 'payments'$o$, $n$'/admin/concierge' || coalesce('?on=' || (select y.id from pb.payment y where y.txid = p_txid limit 1), ''), 'payments'$n$);
 select pg_temp.patch_fn('app.pay_seen(uuid,text,numeric,integer,numeric)'::regprocedure, $o$'/account/concierge'$o$, $n$'/account/concierge?on=' || r.id$n$);
 select pg_temp.patch_fn('app.ch_review_save(uuid,uuid,integer,text)'::regprocedure, $o$'/staff/reviews'$o$, $n$'/staff/reviews?on=' || v$n$);
-select pg_temp.patch_fn('app.job_licence_invoices()'::regprocedure, $o$'/admin/licensing', 'licensing$o$, $n$'/admin/licensing?on=' || r.id, 'licensing$n$);
-select pg_temp.patch_fn('app._licence_seen(uuid,text,numeric,integer)'::regprocedure, $o$'/admin/licensing', 'licensing$o$, $n$'/admin/licensing?on=' || l.id, 'licensing$n$);
-select pg_temp.patch_fn('app.pay_match(text,text,text,numeric,integer,numeric,timestamp with time zone)'::regprocedure, $o$'/admin/concierge'$o$, $n$'/admin/concierge' || coalesce('?on=' || (select y.id from pb.payment y where y.txid = p_txid), '')$n$);
-select pg_temp.patch_fn('app.ledger_sweep(integer)'::regprocedure, $o$'/admin/accounting'$o$, $n$'/admin/accounting?on=' || v_key$n$);
+select pg_temp.patch_fn('app.job_licence_invoices()'::regprocedure, $o$'/admin/licensing', 'licensing$o$, $n$'/admin/licensing?view=invoices&on=' || r.id, 'licensing$n$);
+select pg_temp.patch_fn('app._licence_seen(uuid,text,numeric,integer)'::regprocedure, $o$'/admin/licensing', 'licensing$o$, $n$'/admin/licensing?view=invoices&on=' || l.id, 'licensing$n$);
+select pg_temp.patch_fn('app.pay_match(text,text,text,numeric,integer,numeric,timestamp with time zone)'::regprocedure, $o$'/admin/concierge'$o$, $n$'/admin/concierge' || coalesce('?on=' || (select y.id from pb.payment y where y.txid = p_txid limit 1), '')$n$);
 select pg_temp.patch_fn('app._referral_pay()'::regprocedure, $o$'/admin/cards?view=referrals'$o$, $n$'/admin/cards?view=referrals&on=' || e.id$n$);
 select pg_temp.patch_fn('app._op_redeem_merch(pb.cardholder,jsonb)'::regprocedure, $o$'/admin/cards?view=redemptions'$o$, $n$'/admin/cards?view=redemptions&on=' || r.id$n$);
 select pg_temp.patch_fn('app.card_tick()'::regprocedure, $o$'/staff/cases'$o$, $n$'/staff/cases?id=' || r.id$n$);
@@ -49,10 +48,12 @@ select pg_temp.patch_fn('app.growth_tick(jsonb)'::regprocedure, $o$ || r.name, '
 select pg_temp.patch_fn('app.fx_state()'::regprocedure, $o$'/admin/books?view=rates'$o$, $n$'/admin/books?view=rates&on=' || m.base$n$);
 select pg_temp.patch_fn('app._bill_save(uuid,jsonb)'::regprocedure, $o$'/admin/books?view=bills'$o$, $n$'/admin/books?view=bills&on=' || v_id$n$);
 select pg_temp.patch_fn('app._business_waiting(timestamp with time zone)'::regprocedure, $o$'/admin/concierge'$o$, $n$'/admin/concierge?on=' || r.id$n$);
+update pb.todo set url = '/admin/licensing?view=invoices&on=' || split_part(dedupe, ':', 2)
+ where done_at is null and url = '/admin/licensing' and split_part(dedupe, ':', 1) = 'licoverdue' and split_part(dedupe, ':', 2) <> '';
 
 -- what is still open from before: the same rule, where the To do says which row it was made for
 update pb.todo t set url = split_part(t.url, '#', 1) || case when t.url like '%?%' then '&' else '?' end || 'on=' || split_part(t.dedupe, ':', 2) || coalesce('#' || nullif(split_part(t.url, '#', 2), ''), '')
-  from (values ('apply', '/admin/careers'), ('review', '/staff/reviews'), ('licoverdue', '/admin/licensing'), ('ledger', '/admin/accounting'), ('refdue', '/admin/cards?view=referrals'), ('merch', '/admin/cards?view=redemptions'), ('appr', '/admin/cards?view=approvals'), ('commback', '/admin/referrals'), ('growthpost', '/staff/growth?view=community'), ('campaign', '/admin/campaigns'), ('fxrate', '/admin/books?view=rates'), ('bill', '/admin/books?view=bills'), ('cgsilent', '/admin/concierge')) v(made_for, page)
+  from (values ('apply', '/admin/careers'), ('review', '/staff/reviews'), ('refdue', '/admin/cards?view=referrals'), ('merch', '/admin/cards?view=redemptions'), ('appr', '/admin/cards?view=approvals'), ('commback', '/admin/referrals'), ('growthpost', '/staff/growth?view=community'), ('campaign', '/admin/campaigns'), ('fxrate', '/admin/books?view=rates'), ('bill', '/admin/books?view=bills'), ('cgsilent', '/admin/concierge')) v(made_for, page)
  where t.done_at is null and t.url = v.page and split_part(t.dedupe, ':', 1) = v.made_for and split_part(t.dedupe, ':', 2) not in ('', 'unproven');
 
 update app.schema_marker set version = 140, applied_at = now();
