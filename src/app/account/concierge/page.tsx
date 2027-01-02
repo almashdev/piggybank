@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
     <h1>Concierge</h1>
     <p className="lead">Partner businesses book it for you. Ask, get a price, then pay from your balance, with points or in crypto.</p>
     {!st.on && <Empty text="Concierge opens soon. Offers from partner businesses will be listed here." />}
-    {mine.length > 0 && <Section title="Your requests">{mine.map((r) => { const more = details(r); return <article className={`panel${r.status === 'quoted' ? ' stage' : ''}`} key={r.id} data-testid={`req-${r.status}`}>
+    {mine.length > 0 && <Section title="Your requests">{mine.map((r) => { const more = details(r); return <article className={`panel${r.status === 'quoted' ? ' stage' : ''}`} key={r.id} data-row={r.id} data-testid={`req-${r.status}`}>
       <div className="between"><h3 style={{ margin: 0 }}>{r.offer}</h3><span className={`badge badge--${r.status === 'paid' ? 'ok' : r.status === 'quoted' ? 'new' : 'off'}`}>{REQUEST_WORD[r.status] ?? label(r.status)}</span></div>
       <p className="muted">{r.business} · {at(r.created_at)}{more ? <><br />{more}</> : null}</p>{r.note && <p>{r.note}</p>}
       {r.asks?.filter((a) => a.answer).map((a) => <p className="muted" key={a.id}>{a.question}<br />You: {a.answer}</p>)}

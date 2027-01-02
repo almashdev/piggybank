@@ -1,3 +1,4 @@
+import { askRow } from '@almash/kit/native-app/row-first';
 import { accountTab, screenFor } from './account.ts';
 import { investorToken, partnerLink } from './admin-form.ts';
 import { tapTab, tapTarget } from './pushTap.ts';
@@ -24,6 +25,7 @@ export function placeOf(url: string | null | undefined): Place | null {
   if (!url) return null;
   const p = sitePath(url);
   if (p === null) return null;
+  askRow(p);   // an alert's ?on=<id>: the lists of that page begin with that row
   const path = p.split('?')[0]!.replace(/\/+$/, '') || '/', q = new URLSearchParams(p.split('?')[1] ?? ''), t = q.get('t') ?? '';
   if (path === '/account/verify' || path === '/verify') return T.test(t) ? { k: 'verify', t } : { k: 'sign-in' };
   if (path === '/account/email' && T.test(q.get('stop') ?? '')) return { k: 'email', t: q.get('stop')!, stop: true };
