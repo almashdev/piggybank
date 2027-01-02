@@ -85,10 +85,12 @@ export async function auditLayout(page, opts = {}) {
     }
 
     // 3. text on top of text: two lines from different parts that share more than a sliver
-    const lines = runs.flatMap((r) => r.rects.map((b) => ({ r, l: b.left, t: b.top + b.height * 0.18, rt: b.right, b: b.bottom - b.height * 0.18 }))).filter((q) => {
-      const sx = q.r.x?.scrolls ? q.r.x.el.getBoundingClientRect() : null; const sy = q.r.y?.scrolls ? q.r.y.el.getBoundingClientRect() : null;
-      return !(sx && (q.l > sx.right || q.rt < sx.left)) && !(sy && (q.t > sy.bottom || q.b < sy.top));
-    }).sort((a, b) => a.t - b.t);
+    // what a list that scrolls hides is not on the page: words count only where every list around them shows them
+    const scrollers = (e) => { const all = []; for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const s = getComputedStyle(p); if (/auto|scroll/.test(`${s.overflowX} ${s.overflowY}`)) all.push(p.getBoundingClientRect()); } return all; };
+    const lines = runs.flatMap((r) => { const inside = scrollers(r.el); return r.rects.map((b) => ({ r,
+      l: Math.max(b.left, ...inside.map((s) => s.left)), t: Math.max(b.top + b.height * 0.18, ...inside.map((s) => s.top)),
+      rt: Math.min(b.right, ...inside.map((s) => s.right)), b: Math.min(b.bottom - b.height * 0.18, ...inside.map((s) => s.bottom)) })); })
+      .filter((q) => q.rt > q.l && q.b > q.t).sort((a, b) => a.t - b.t);
     const told = new Set();
     for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length && lines[j].t < lines[i].b; j++) {
       const a = lines[i]; const b = lines[j];
