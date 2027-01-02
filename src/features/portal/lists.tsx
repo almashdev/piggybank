@@ -4,6 +4,7 @@ import { longDate } from '@/lib/dates';
 import { label, usd } from '@/features/card/format';
 import type { Ship } from '@/features/card/types';
 import { one, type Params } from './list-query';
+import { cameFrom, LEAD_SOURCES } from './inbox';
 import { countryName } from '@/features/growth/country';
 import type { DataListDef } from './DataList';
 import { Badge, Do, waited, when } from './ui';
@@ -27,10 +28,10 @@ export const leads: DataListDef<Lead> = {
     { label: 'Lead', text: who, sort: 'name', cell: (l) => <><Link href={`/staff/leads/${l.id}`}>{who(l)}</Link>{l.call_at && <span className="why">Call {when(l.call_at)}</span>}</> },
     { label: 'Interest', text: (l) => l.score, sort: 'interest', cell: (l) => <><Badge status={l.level} /> {l.score}{l.why && <span className="why">{l.why}{l.last_signal_at ? `, ${waited(l.last_signal_at)} ago` : ''}</span>}</> },
     { label: 'Status', text: (l) => l.status, sort: 'status', cell: (l) => <Badge status={l.status} /> },
-    { label: 'From', text: (l) => `${l.source}${l.form ? ` (${l.form})` : ''}${l.is_test ? ', test' : ''}` },
+    { label: 'From', text: (l) => `${cameFrom(l)}${l.is_test ? ', test' : ''}` },
     { label: 'Owner', text: (l) => l.owner, sort: 'owner', cell: (l) => l.owner ?? (l.locked ? <span className="hint">On offer to {l.offered}</span> : <Do name="lead_claim" path="/staff/leads" set={{ id: l.id }} submit="Claim" done="Yours." guide="lead-claim" />) },
     { label: 'Created', text: (l) => l.created_at, sort: 'created', cell: (l) => when(l.created_at) }],
-  filters: [{ name: 'level', label: 'Interest', options: opts(['hot', 'warm', 'cold']), test: (l, v) => l.level === v }, { name: 'from', label: 'From', options: opts(['form', 'telegram', 'email', 'game', 'staff']), test: (l, v) => l.source === v },
+  filters: [{ name: 'level', label: 'Interest', options: opts(['hot', 'warm', 'cold']), test: (l, v) => l.level === v }, { name: 'from', label: 'From', options: Object.entries(LEAD_SOURCES), test: (l, v) => l.source === v },
     { name: 'owner', label: 'Owner', options: [['none', 'No owner'], ['some', 'Has an owner']], test: (l, v) => (v === 'none') === !l.owner_id }]
 };
 export interface Holder { id: string; email: string | null; telegram: string | null; tier: string; balance_cents: number; restricted: boolean; status: string; created_at: string; last_sign_in_at: string | null; deletion_requested_at: string | null; erased_at?: string | null; is_test: boolean; waiting: number }

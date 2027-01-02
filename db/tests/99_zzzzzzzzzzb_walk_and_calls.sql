@@ -69,10 +69,20 @@ select app.call_book(jsonb_build_object('email','bo@example.test','name','Win no
 select test.ok('an address that has a call gets that call again, never a refusal that says so', :'again'::jsonb ->> 'id' = :'call' and (:'again'::jsonb ->> 'at')::timestamptz = :'s1' and (:'again'::jsonb ->> 'again')::boolean and not :'again'::jsonb ? 'refused');
 select test.ok('one call at a time for one address, and its lead is as it was', (select count(*) from pb.licence_call) = 1 and (select name || message from pb.lead where id = :'lead') = 'Bo ExampleWe sell trips.');
 select test.ok('a wrong address is told', app.call_book(jsonb_build_object('email','nobody','name','Al','at',:'s2','ip_key','cl4')) ->> 'refused' like 'Enter a valid email%');
--- refused tries count: five in an hour from one place, five a day for one address, twenty an hour for the app, which has no bot check
-do $$ begin for i in 1..5 loop perform app.call_book(jsonb_build_object('email', 'p' || i || '@example.test', 'name', 'Al', 'at', 'x', 'ip_key', 'cl5')); perform app.call_book(jsonb_build_object('email', 'AIM@example.test', 'name', 'Al', 'at', 'x', 'ip_key', 'aim' || i)); end loop; end $$;
+-- refused tries count, and stop at the first limit: who is over their own uses up nothing of anybody else
+create function pg_temp.hits(p text) returns bigint language sql as $$ select coalesce(sum(hits), 0) from app.rate_limit_hits where key like p $$;
+delete from app.rate_limit_hits where key like 'call%';
+do $$ begin for i in 1..30 loop perform app.call_book(jsonb_build_object('email', 'aim@example.test', 'name', 'Al', 'at', 'x', 'ip_key', 'cl5', 'app', true)); end loop; end $$;
 select test.ok('five refused tries close the door for that visitor', app.call_book(jsonb_build_object('email','p6@example.test','name','Al','at',:'s2','ip_key','cl5')) ->> 'refused' like 'Too many tries%');
-select test.ok('and for that address, from anywhere', app.call_book(jsonb_build_object('email','aim@example.test','name','Al','at',:'s2','ip_key','aim9')) ->> 'refused' like 'Too many tries%');
+select test.eq('thirty tries of one visitor count five times for the address and for the app', pg_temp.hits('callto:aim@example.test') || ':' || pg_temp.hits('callapp'), '5:5');
+select test.ok('so another visitor still books with that address', app.call_book(jsonb_build_object('email','aim@example.test','name','Al','at','x','ip_key','other1')) ->> 'refused' like 'Choose a day%');
+update app.rate_limit_hits set hits = 0 where key = 'call:cl5';   -- an hour later
+do $$ begin for i in 1..30 loop perform app.call_book(jsonb_build_object('email', 'aim@example.test', 'name', 'Al', 'at', 'x', 'ip_key', 'cl5')); end loop; end $$;
+select test.ok('nor can they close it over a whole day', pg_temp.hits('callto:aim@example.test') = 7 and app.call_book(jsonb_build_object('email','aim@example.test','name','Al','at','x','ip_key','other2')) ->> 'refused' like 'Choose a day%');
+do $$ begin for i in 1..10 loop perform app.call_book(jsonb_build_object('email', 'AIM@example.test', 'name', 'Al', 'at', 'x', 'ip_key', 'aim' || i, 'app', true)); end loop; end $$;
+select test.ok('ten a day for one address, from anywhere', app.call_book(jsonb_build_object('email','aim@example.test','name','Al','at',:'s2','ip_key','aim99')) ->> 'refused' like 'Too many tries%');
+select test.eq('and what the address limit stopped does not count for the app', pg_temp.hits('callapp'), 7::bigint);
+delete from app.rate_limit_hits where key = 'callapp';
 do $$ begin for i in 1..20 loop perform app.call_book(jsonb_build_object('email', 'q' || i || '@example.test', 'name', 'Al', 'at', 'x', 'ip_key', 'app' || i, 'app', true)); end loop; end $$;
 select test.ok('the app has a limit for all of its bookings', app.call_book(jsonb_build_object('email','q21@example.test','name','Al','at',:'s2','ip_key','app21','app',true)) ->> 'refused' like 'Too many tries%');
 select test.ok('the website goes on', app.call_book(jsonb_build_object('email','q22@example.test','name','Al','at','x','ip_key','web22')) ->> 'refused' like 'Choose a day%');

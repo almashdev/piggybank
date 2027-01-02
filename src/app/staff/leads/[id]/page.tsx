@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Badge, Do, Head, Table, waited, when } from '@/features/portal/ui';
-import { label } from '@/features/card/format';
 import { isAdmin, read, requireStaff } from '@/lib/server/session';
 import { emailLead } from '@/server/actions/portal';
 import { changeTeamCall } from '@/server/actions/team';
@@ -12,6 +11,7 @@ import { LeadEmailBox } from '@almash/kit/ui/lead-email-box';
 import '@almash/kit/ui/lead-email.css';
 import { History } from '@/features/portal/History';
 import { PersonOnly } from '@/features/portal/PersonOnly';
+import { cameFrom } from '@/features/portal/inbox';
 import { leadTurn, who, type Lead } from '@/features/portal/lists';
 
 const local = (iso: string) => new Date(iso).toLocaleString('sv-SE', { timeZone: OUR_ZONE }).slice(0, 16).replace(' ', 'T');
@@ -27,11 +27,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <p className="tags"><Badge status={l.status} /><Badge status={l.level} />{l.person_only && <Badge status="only a person writes" />}</p>
       {l.why && <p>{l.why}{l.last_signal_at ? `, ${waited(l.last_signal_at)} ago` : ''}. <span className="hint">Interest {l.score}, it cools down with time.</span></p>}
       {l.source === 'unfinished_form' && !['won', 'lost', 'spam'].includes(l.status) && <p>They left their contact in a form and did not send it. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.</p>}
-      <p className="hint">From {label(l.source)} · {when(l.created_at)}{l.owner ? ` · owner ${l.owner}` : ' · no owner'}</p>
+      <p className="hint">{cameFrom(l)} · {when(l.created_at)}{l.owner ? ` · owner ${l.owner}` : ' · no owner'}</p>
       {turn.line && <p className="alert is-info">{turn.line}</p>}
     </Head>
     {d.same.length > 0 && <div className="panel"><h2>The same person?</h2><p className="hint">These leads share a visit, an address or an account with this one. Joining keeps every note and message here.</p>
-      {d.same.map((o) => <div className="between" key={o.id}><p><Link href={`/staff/leads/${o.id}`}>{who(o)}</Link> <span className="hint">{label(o.source)} · {when(o.created_at)}</span></p><Do name="lead_merge" path={path} set={{ id, other: o.id }} submit="Join into this lead" done="Joined." confirm="The other lead goes, and its notes, messages and visits move here. This cannot be undone." /></div>)}</div>}
+      {d.same.map((o) => <div className="between" key={o.id}><p><Link href={`/staff/leads/${o.id}`}>{who(o)}</Link> <span className="hint">{cameFrom(o)} · {when(o.created_at)}</span></p><Do name="lead_merge" path={path} set={{ id, other: o.id }} submit="Join into this lead" done="Joined." confirm="The other lead goes, and its notes, messages and visits move here. This cannot be undone." /></div>)}</div>}
     {d.calls.length > 0 && <div className="panel" id="calls"><h2>{d.calls.length === 1 ? 'Call about the licence' : 'Calls about the licence'}</h2>
       {d.calls.map((c) => c.status === 'planned' && !c.over ? <div key={c.id}>
         <p><strong>{callWhen(c.at, OUR_ZONE)}</strong>, {c.minutes} minutes.{c.tz !== OUR_ZONE && callWhen(c.at, c.tz).includes('(') ? <span className="hint"> For them: {callWhen(c.at, c.tz).split(' (')[0]}.</span> : null}</p>

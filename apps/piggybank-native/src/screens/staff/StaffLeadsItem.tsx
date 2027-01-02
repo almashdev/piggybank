@@ -4,6 +4,7 @@ import { Button, H1, Note, P } from '../../ui/ui';
 import { space } from '../../ui/theme';
 import { useAuth } from '../../auth';
 import { door } from '../../session';
+import { cameFrom } from '../../desk';
 import { label, leadName, torontoStamp, when } from '../../staff';
 import { staffApi } from './api';
 import { Bubble, DoForm, Fold, Page, Section, Status, Tap, useGo } from './kit';
@@ -26,11 +27,11 @@ export function StaffLeadsItem({ id, from }: { id: string; from?: From }) {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s }}><Status s={l.status} /><Status s={l.level} /></View>
           {l.why ? <P>{`${whyOf(l)}. Interest ${l.score}, it cools down with time.`}</P> : null}
           {l.source === 'unfinished_form' && !['won', 'lost', 'spam'].includes(l.status) ? <P>They left their contact in a form and did not send it. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.</P> : null}
-          <P quiet>{`${l.why ? '' : `Interest ${l.score} · `}From ${label(l.source)} · ${when(l.created_at)}${l.owner ? ` · owner ${l.owner}` : ' · no owner'}`}</P>
+          <P quiet>{`${l.why ? '' : `Interest ${l.score} · `}${cameFrom(l)} · ${when(l.created_at)}${l.owner ? ` · owner ${l.owner}` : ' · no owner'}`}</P>
           {turn.line ? <Note kind="warn">{turn.line}</Note> : null}
           {d.same?.length ? <Section title="The same person?">
             <P quiet>These leads share a visit, an address or an account with this one. Joining keeps every note and message here.</P>
-            {d.same.map((o) => <View key={o.id} style={{ gap: space.s }}><P>{`${leadName(o)} · ${label(o.source)} · ${when(o.created_at)}`}</P><Tap title="Join into this lead" name="lead_merge" set={{ id, other: o.id }} done="Joined." confirm="The other lead goes, and its notes, messages and visits move here. This cannot be undone." onDone={reload} /></View>)}
+            {d.same.map((o) => <View key={o.id} style={{ gap: space.s }}><P>{`${leadName(o)} · ${cameFrom(o)} · ${when(o.created_at)}`}</P><Tap title="Join into this lead" name="lead_merge" set={{ id, other: o.id }} done="Joined." confirm="The other lead goes, and its notes, messages and visits move here. This cannot be undone." onDone={reload} /></View>)}
           </Section> : null}
           {d.calls?.length ? <Section title={d.calls.length === 1 ? 'Call about the licence' : 'Calls about the licence'}>
             {d.calls.map((c) => c.status === 'planned' && !c.over ? <View key={c.id} style={{ gap: space.s }}>

@@ -3,7 +3,7 @@ import { door } from '../../session';
 import { useAuth } from '../../auth';
 import { useNav } from '../../nav';
 import { when } from '../../staff';
-import { asideWords, CHANNELS, clip, deskScreen, waited, type Thread } from '../../desk';
+import { asideWords, channelWords, CHANNELS, clip, deskScreen, waited, type Thread } from '../../desk';
 import { StaffList } from './kit';
 
 const SHOW: Array<[string, string]> = [['waiting', 'Waiting'], ['mine', 'Mine'], ['all', 'All'], ['aside', 'Set aside']];
@@ -26,7 +26,7 @@ export function StaffInbox({ show: s, channel: c, title = 'Inbox', purpose = 'On
       filter={{ value: show, options: SHOW, onChange: setShow }}
       more={show === 'aside' ? undefined : { title: 'Channel', value: channel, options: [['', 'Every channel'], ...Object.entries(CHANNELS).filter(([k]) => k !== 'social' || all)], onChange: setChannel }}
       rows={(rows) => rows.map((r) => ({
-        id: r.channel + r.ref, title: r.who, detail: `${clip(r.line?.replace(/\s+/g, ' ') ?? 'No text')}\n${[r.channel, ...(r.also ?? [])].map((k) => CHANNELS[k]).join(', ')}${r.status === 'aside' ? ` · ${show === 'aside' ? '' : 'set aside: '}${asideWords(r.why)}` : r.since ? '' : ' · answered'}${r.owner ? ` · ${r.owner}` : ''}`,
+        id: r.channel + r.ref, title: r.who, detail: `${clip(r.line?.replace(/\s+/g, ' ') ?? 'No text')}\n${channelWords(r)}${r.status === 'aside' ? ` · ${show === 'aside' ? '' : 'set aside: '}${asideWords(r.why)}` : r.since ? '' : ' · answered'}${r.owner ? ` · ${r.owner}` : ''}`,
         ...(r.due && Date.parse(r.due) < Date.now() ? { state: 'Late', tone: 'bad' as const } : { trailing: r.since ? waited(r.since) : when(r.last_at) }),
         onPress: () => { const to = deskScreen(r.channel, r.ref); push(to.name, { ...to.params, from: { show, channel } }); } }))} />
   );

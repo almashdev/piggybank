@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ASIDE, CHANNELS, KIND, SHOW, addDays, clip, dayOf, deskScreen, dueIs, holderName, isLate, nextUp, pageName, todoOrder, waited, weekOf, workWhen, type Thread, type Todo, type Work } from './desk.ts';
+import { ASIDE, CHANNELS, LEAD_FORMS, LEAD_SOURCES, cameFrom, channelWords, KIND, SHOW, addDays, clip, dayOf, deskScreen, dueIs, holderName, isLate, nextUp, pageName, todoOrder, waited, weekOf, workWhen, type Thread, type Todo, type Work } from './desk.ts';
 import * as webInbox from '../../../src/features/portal/inbox.ts';
 import * as webWeek from '../../../src/features/social/week.ts';
 
@@ -25,6 +25,8 @@ test('the working list has the words, the filters and the waits of the website',
 test('the inbox: the channels of the website, each opens the screen that answers it, and who is next', () => {
   assert.deepEqual(CHANNELS, webInbox.CHANNELS);
   assert.deepEqual(ASIDE, webInbox.ASIDE);
+  assert.deepEqual(LEAD_FORMS, webInbox.LEAD_FORMS); assert.deepEqual(LEAD_SOURCES, webInbox.LEAD_SOURCES);
+  for (const f of ['cameFrom', 'channelWords'] as const) assert.equal(String(webInbox[f]), String({ cameFrom, channelWords }[f]));
   assert.deepEqual((Object.keys(CHANNELS) as Array<keyof typeof CHANNELS>).map((c) => deskScreen(c, '7').name), ['StaffInboxItem', 'StaffMailItem', 'StaffChatItem', 'StaffCardholdersItem', 'StaffCases', 'StaffSocial', 'StaffLeadsItem']);
   const rows = [T({ ref: '1' }), T({ ref: '2' }), T({ ref: '3', since: null }), T({ ref: '4', channel: 'case' })];
   assert.equal(nextUp(rows, 'chat', '1')?.ref, '2');

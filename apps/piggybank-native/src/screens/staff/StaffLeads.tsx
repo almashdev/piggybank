@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { door } from '../../session';
 import { label, leadName, when } from '../../staff';
 import { useNav } from '../../nav';
-import { waited } from '../../desk';
+import { cameFrom, LEAD_SOURCES, waited } from '../../desk';
 import { useAuth } from '../../auth';
 import type { BulkChoice } from '../../ui/pick';
 import { LeadDashboard } from './LeadDashboard';
@@ -41,9 +41,9 @@ export function StaffLeads({ status: first, owner: whose }: { status?: string; o
       load={() => door.read<Lead[]>('staff', 'leads', { status })} empty={status === 'quiet' ? 'Nobody has gone quiet. A lead shows here when we wrote last and heard nothing for some days, or left a form unsent a day ago.' : status === 'calls' ? 'No call is planned. A business books one on the licensing page once an Admin has entered the hours and the link in Settings, Licensing.' : status === 'hot' ? 'No hot leads right now. A lead turns hot when it clicks the bot, reads the fees and comes back within a few days.' : 'No leads here yet. They appear when someone starts the bot or sends a form.'}
       pick={{ title: 'Select leads', choices: status === 'quiet' ? [FOLLOW, ...PICK] : PICK }}
       filter={{ value: status, options: tabs, onChange: setStatus }}
-      more={[{ title: 'Interest', value: level, options: [['', 'Any'], ['hot', 'Hot'], ['warm', 'Warm'], ['cold', 'Cold']], onChange: setLevel }, { title: 'From', value: src, options: [['', 'Anywhere'], ['form', 'Form'], ['telegram', 'Telegram'], ['game', 'Game'], ['staff', 'Staff']], onChange: setSrc },
+      more={[{ title: 'Interest', value: level, options: [['', 'Any'], ['hot', 'Hot'], ['warm', 'Warm'], ['cold', 'Cold']], onChange: setLevel }, { title: 'From', value: src, options: [['', 'Anywhere'], ...Object.entries(LEAD_SOURCES)], onChange: setSrc },
         { title: 'Owner', value: owner, options: [['', 'Anyone'], ['none', 'No owner'], ['some', 'Has an owner']], onChange: setOwner }, { title: 'Order', value: order, options: [['', status === 'hot' ? 'Highest interest' : 'Newest first'], status === 'hot' ? ['new', 'Newest first'] : ['hot', 'Highest interest']], onChange: setOrder }]}
       rows={(rows) => rows.filter((l) => (!level || l.level === level) && (!src || l.source === src) && (!owner || (owner === 'none') === !l.owner_id)).sort((order || status) === 'hot' ? hottest : status === 'calls' && !order ? nextCall : newest).map((l) => ({ id: l.id, title: leadName(l),
-        detail: [l.call_at ? `Call ${when(l.call_at)}` : '', whyOf(l), `${label(l.level)} ${l.score} · ${label(l.status)} · from ${label(l.source)}${l.form ? ` (${l.form})` : ''}${l.is_test ? ', test' : ''} · ${l.owner ?? 'no owner'}`, leadTurn(l, staff?.staff_id ?? '', admin).line ?? ''].filter(Boolean).join('\n'), trailing: when(l.created_at), onPress: () => push('StaffLeadsItem', { id: l.id }) }))} />
+        detail: [l.call_at ? `Call ${when(l.call_at)}` : '', whyOf(l), `${label(l.level)} ${l.score} · ${label(l.status)} · ${cameFrom(l)}${l.is_test ? ', test' : ''} · ${l.owner ?? 'no owner'}`, leadTurn(l, staff?.staff_id ?? '', admin).line ?? ''].filter(Boolean).join('\n'), trailing: when(l.created_at), onPress: () => push('StaffLeadsItem', { id: l.id }) }))} />
   );
 }

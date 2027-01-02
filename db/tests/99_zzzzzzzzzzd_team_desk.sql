@@ -297,6 +297,31 @@ select test.ok('and the notices on a phone', not exists (select 1 from pb.push_n
 delete from pb.notification_outbox where dedupe like 'tdgone:%'; delete from pb.staff_mail where dedupe like 'tdgone:%'; delete from pb.licence_call where lead_id = pg_temp.lq('td-call'); delete from pb.chat where key_hash in (repeat('a1', 32), repeat('a2', 32)); delete from pb.mail_thread where address like 'td-%@td-lead.example'; delete from pb.tg_chat where chat_id = 990077001;
 delete from pb.support_message where cardholder_id in (select id from pb.cardholder where email = 'td-sup@td-lead.example'); delete from pb.cardholder where email = 'td-sup@td-lead.example';
 
+-- whole addresses and whole @names only, and only mail to the team
+create function pg_temp.named(p_html text, p_words text[]) returns boolean language plpgsql as $$
+declare v boolean;
+begin
+  insert into pb.notification_outbox (to_address, code, subject, body_text, html, category, dedupe) values ('td_kim@example.test', 'staff_digest_morning', 'x', 'x', p_html, 'staff', 'tdname:1');
+  insert into pb.staff_mail (staff_id, code, vars, dedupe) values (pg_temp.s('adm'), 'staff_alert', jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('title', E'Row\n' || p_html))), 'tdname:1');
+  perform app._erase_named(p_words);
+  select not exists (select 1 from pb.notification_outbox where dedupe = 'tdname:1') into v;
+  if v is distinct from not exists (select 1 from pb.staff_mail where dedupe = 'tdname:1') then raise exception 'the two tables differ: %', p_html; end if;
+  delete from pb.notification_outbox where dedupe = 'tdname:1'; delete from pb.staff_mail where dedupe = 'tdname:1';
+  return v;
+end $$;
+select test.ok('ann@example.test goes: ' || h, pg_temp.named(h, array['ann@example.test'])) from unnest(array['ann@example.test', '<b>Ann@Example.test</b>: a case', 'From ann@example.test.', '(ann@example.test)', 'to=ann@example.test, x']) h;
+select test.ok('another address stays: ' || h, not pg_temp.named(h, array['ann@example.test'])) from unnest(array['joann@example.test', 'mary.ann@example.test', 'jo-ann@example.test', 'jo+ann@example.test', 'o''ann@example.test', 'ann@example.test.org', 'ann@example.tests', 'ann@exampleZtest']) h;
+select test.ok('@alex1 goes: ' || h, pg_temp.named(h, array['@alex1'])) from unnest(array['@alex1', '<b>@Alex1</b>: hi', 'ask @alex1.']) h;
+select test.ok('another name stays: ' || h, not pg_temp.named(h, array['@alex1'])) from unnest(array['@alex12', '@alex1_b', 'jo@alex1.example']) h;
+select test.ok('@proton is no mail domain: ' || h, not pg_temp.named(h, array['@proton'])) from unnest(array['bob@proton.me', 'bob@proton', '@proton.me']) h;
+select test.ok('an empty list, or one with nothing in it, deletes nothing', not pg_temp.named('ann@example.test', '{}') and not pg_temp.named('ann@example.test', array[null, '']::text[]));
+
+-- a row of Social names the platform
+insert into pb.social_inbox (channel_id, external_id, kind, author, body, route, why, status) select id, 'td-' || id, 'comment', 'Td fan ' || id, 'Hello', 'staff', 'x', 'open' from pb.social_channel order by id limit 2;
+select test.ok('each row of Social has its platform, other rows none', (select count(*) filter (where x ->> 'channel' = 'social' and x ->> 'who' like 'Td fan %' and x ->> 'place' = (select c.name from pb.social_channel c where c.id = substr(x ->> 'who', 8))) = 2 and bool_and(x ->> 'channel' = 'social' or x ->> 'place' is null)
+  from jsonb_array_elements(pg_temp.d('adm', 'staff_read', 'inbox_all', '{"show":"waiting","people":"1"}')) x));
+delete from pb.social_inbox where external_id like 'td-%';
+
 -- as it was
 delete from app.agent_item where title in ('x', 'Write to them', 'Td its own work', 'Td asked by a person');
 delete from pb.activity where url = '/staff/leads/td'; delete from pb.todo where title like 'Td %' or dedupe like 'lead:%'; delete from pb.growth_job where title like 'Td %'; delete from pb.growth_link where site = 'td.example';
