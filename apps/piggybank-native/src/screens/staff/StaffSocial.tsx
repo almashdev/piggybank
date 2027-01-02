@@ -208,7 +208,7 @@ function MessageCard({ id, from }: { id: string; from?: From }) {
         return (<>
           <H1>{m.author}</H1>
           <P quiet>{`${m.channel_name}, ${m.kind === 'dm' ? 'direct message' : 'comment'} · ${when(m.at)}${m.status === 'open' && m.mins_left !== null ? ` · Reply by ${when(m.due_at ?? m.at)}, ${left(m.mins_left)}` : ''}`}</P>
-          {staff?.role === 'growth' ? null : <PersonFold p={desk.person} onDone={desk.reload} />}
+          {staff?.role === 'growth' ? null : <PersonFold p={desk.person} at={desk.at} onDone={desk.reload} />}
           <Bubble body={m.body} meta={m.author} />
           {m.status === 'open' ? <>
             <P quiet>{`Why it is here: ${m.why}`}</P>

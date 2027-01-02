@@ -1,4 +1,4 @@
-// The calendar file of an interview or a townhall (kit calendar/ics). Pure: the email to an applicant, the website and the app share it.
+// The calendar file of an interview, a townhall or a call about the licence (kit calendar/ics). Pure: the email to an applicant, the website and the app share it.
 import { buildIcs, type IcsMethod } from '@almash/kit/src/calendar/ics.ts';
 
 export interface Meeting { id: string; at: string; minutes: number; title: string; where?: string | null; about?: string | null }
@@ -9,7 +9,7 @@ export function organizer(from: string): { name: string; email: string } {
 }
 /** With `to` it is an invite for that person (REQUEST), or its end (CANCEL): the same id and a higher number each time, so a calendar moves the
  *  entry and never makes a second one. Without `to` it is a file to add to one's own calendar. */
-export function meetingFile(kind: 'interview' | 'townhall', m: Meeting, from: string, to?: { name: string; email: string }, cancel = false, now = new Date()): string {
+export function meetingFile(kind: 'interview' | 'townhall' | 'call', m: Meeting, from: string, to?: { name: string; email: string }, cancel = false, now = new Date()): string {
   const start = new Date(m.at), method: IcsMethod = !to ? 'PUBLISH' : cancel ? 'CANCEL' : 'REQUEST';
   return buildIcs({ method, uid: `${kind}-${m.id}@piggybank.cards`, sequence: Math.floor(now.getTime() / 1000), stamp: now, start, end: new Date(start.getTime() + m.minutes * 60_000),
     summary: m.title, description: m.about ?? undefined, location: m.where ?? undefined, organizer: organizer(from), attendee: to, prodId: '-//PiggyBank//Team//EN' });

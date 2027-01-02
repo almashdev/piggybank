@@ -5,13 +5,21 @@ import { routeName } from '../card/format.ts';
 // identity-check rules or a guarantee: those may only come from issuer-approved facts, and the fact writer refuses them.
 export interface Fact { subject: string; label: string; value: string; source: string; as_of: string }
 export interface SeoRow {
-  status: 'ok' | 'redirect' | 'gone'; to?: string; path: string; indexable: boolean; fact_count: number;
+  status: 'ok' | 'redirect' | 'gone' | 'paused'; to?: string; path: string; indexable: boolean; fact_count: number;
   coin?: { slug: string; symbol: string; name: string } | null; network?: { slug: string; name: string; chain: string } | null;
   wallet?: { slug: string; name: string; kind: string } | null; card?: { slug: string; name: string } | null;
   networks?: Array<{ slug: string; name: string; chain: string }> | null; also?: string[];
   facts: Fact[]; links: Array<{ path: string; family: string; a: string; b: string | null; c: string | null }>; lastmod: string | null;
 }
 export type Family = 'spend_coin' | 'spend_pair' | 'topup' | 'compare' | 'alternatives';
+/** The note in place of a top-up page whose network is closed for the moment (app.seo_page, status paused). The website and the app say the same. */
+export function pausedNote(r: SeoRow) {
+  const sym = r.coin!.symbol, what = r.network ? `${sym} on ${r.network.name}` : sym, open = r.networks ?? [];
+  return { title: fit(`${what} top-ups are paused`, 'Top-ups are paused'), description: `Topping up with ${what} is paused right now. See what is open, or ask a person.`, h1: `${what} is paused right now`,
+    lead: `You cannot top up with ${what} at the moment. Please send nothing ${r.network ? 'on this network' : 'in this coin'} until it opens again.`,
+    more: 'Cards and balances work as usual. A top-up that we already received is not affected.',
+    links: [...open.map((n) => ({ path: `/spend/${r.coin!.slug}/${n.slug}`, label: `${sym} on ${n.name} is open` })), { path: '/spend', label: 'See every open coin and network' }] };
+}
 export interface Built {
   title: string; description: string; h1: string; kicker: string; paragraphs: string[]; steps: string[];
   facts: Fact[]; faq: Array<{ question: string; answer: string }>; faqHasData: boolean; note: string | null; words: number;

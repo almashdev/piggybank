@@ -145,7 +145,7 @@ function Ask({ f, purpose, number, tier: vault, reload }: { f: Funding; purpose:
         <Field label={mode === 'target_usd' ? 'Dollars on the card' : `${asset.symbol} to send`} value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9.,]/g, ''))} keyboardType="decimal-pad" placeholder={mode === 'target_usd' ? '100' : asset.min} maxLength={16} style={{ fontSize: 30, fontWeight: '800', minHeight: 68 }} returnKeyType="done" onSubmitEditing={send} />
         {mode === 'target_usd' ? <Choice value={amount} options={['25', '50', '100', '250'].map((x) => [x, `$${x}`] as [string, string])} onChange={setAmount} /> : null}
         {est ? <Text accessibilityLiveRegion="polite" style={{ color: c.text, fontSize: type.body, lineHeight: 23 }}>{est}</Text> : null}</>}
-      {purpose === 'tier_vault' && vault ? <><PickField label="Your Vault number" value={no} options={[['', 'The next free one'], ...vault.vault_free.map((x) => [String(x), `No. ${String(x).padStart(3, '0')}`] as [string, string])]} onChange={setNo} /><Hint>It is yours if it is still free when your payment lands.</Hint></> : null}
+      {purpose === 'tier_vault' && vault ? <><PickField label="Your Vault number" value={no} options={[['', 'The next available one'], ...vault.vault_free.map((x) => [String(x), `No. ${String(x).padStart(3, '0')}`] as [string, string])]} onChange={setNo} /><Hint>It is yours if it is still available when your payment lands.</Hint></> : null}
       <Button title="Show my quote" busy={busy} onPress={send} />
       {note}
     </Section>

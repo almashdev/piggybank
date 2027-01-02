@@ -4,7 +4,9 @@ import { BRAND, SAFE, type BrandFacts } from './brand.ts';
 export const esc = (s: unknown): string => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export type Row = [label: string, value: string];
 /** One block of an email. A link is a path on this site ("/account") or a full address (a one-time link, the bot). */
-export interface Block { p?: string; h?: string; button?: { label: string; href: string }; code?: string; list?: string[]; rows?: Row[] }
+export interface Block { p?: string; h?: string; button?: { label: string; href: string }; code?: string; list?: string[]; rows?: Row[];
+  /** lines that each open their own page, with a short word beside them ("3 hours", "late") */
+  links?: Array<{ label: string; href: string; note?: string }> }
 export interface Mail { subject: string; preheader: string; blocks: Block[]; category: 'transactional' | 'marketing' | 'staff'; unsubscribeUrl?: string;
   /** what the unsubscribe link says, when it is not "Unsubscribe" */
   unsubscribeLabel?: string;
@@ -16,7 +18,7 @@ export interface Rendered { subject: string; html: string; text: string }
 
 /** Text a person wrote keeps its line breaks: an empty line starts a new paragraph, a single one stays a line break. */
 export const paragraphs = (s: string): string[] => s.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n+/).map((x) => x.trim()).filter(Boolean);
-const clean = (b: Block): boolean => (b.list ? b.list.length > 0 : b.rows ? b.rows.length > 0 : true);
+const clean = (b: Block): boolean => (b.list ? b.list.length > 0 : b.rows ? b.rows.length > 0 : b.links ? b.links.length > 0 : true);
 const rowsOf = (r: Row[]): Row[] => r.filter(([, v]) => v !== '');
 
 /** One layout for every email: dark card, pink mark, footer with the reason, the legal line, the security line and unsubscribe. */
@@ -35,6 +37,7 @@ export function render(m: Mail, f: BrandFacts = {}): Rendered {
     if (b.button) return button(b.button);
     if (b.code) return `<p style="margin:0 0 16px;padding:14px 18px;border:1px dashed ${BRAND.coin};border-radius:12px;font:700 22px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;color:${BRAND.coin};text-align:center;word-break:break-word">${esc(b.code)}</p>`;
     if (b.rows) return table(b.rows);
+    if (b.links) return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;border-top:1px solid ${BRAND.line}">${b.links.map((x) => `<tr><td valign="top" style="padding:0;border-bottom:1px solid ${BRAND.line}"><a href="${esc(at(x.href))}" style="display:block;padding:13px 12px 13px 0;font:600 15px/1.45 ${F};color:${BRAND.text};text-decoration:underline;word-break:break-word">${esc(x.label)}</a></td><td valign="top" align="right" style="padding:13px 0;border-bottom:1px solid ${BRAND.line};font:400 14px/1.45 ${F};color:${x.note === 'late' ? BRAND.coin : BRAND.soft};white-space:nowrap">${esc(x.note ?? '')}</td></tr>`).join('')}</table>`;
     if (b.list) return `<ul style="margin:0 0 16px;padding-left:20px;font:400 16px/1.6 ${F};color:${BRAND.soft}">${b.list.map((x) => `<li style="margin:0 0 6px;word-break:break-word">${esc(x)}</li>`).join('')}</ul>`;
     return '';
   }).join('\n');
@@ -55,7 +58,7 @@ ${CONTENT_START}${body}${CONTENT_END}
 </td></tr>
 <tr><td style="padding:20px 4px 0;font:400 13px/1.6 ${F};color:${BRAND.soft};word-break:break-word">${foot.map(esc).join('<br>')}<br>${who.map(esc).join(', ')}${unsub}</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = [...blocks.map((b) => b.h ?? (b.p ? paragraphs(b.p).join('\n\n') : b.button ? `${b.button.label}: ${at(b.button.href)}` : b.code ? `Code: ${b.code}` : b.rows ? b.rows.map(([k, v]) => `${k}: ${v}`).join('\n') : b.list ? b.list.map((x) => `- ${x}`).join('\n') : '')),
+  const text = [...blocks.map((b) => b.h ?? (b.p ? paragraphs(b.p).join('\n\n') : b.button ? `${b.button.label}: ${at(b.button.href)}` : b.code ? `Code: ${b.code}` : b.rows ? b.rows.map(([k, v]) => `${k}: ${v}`).join('\n') : b.links ? b.links.map((x) => `- ${x.label}${x.note ? ` (${x.note})` : ''}: ${at(x.href)}`).join('\n') : b.list ? b.list.map((x) => `- ${x}`).join('\n') : '')),
     '--', foot.join('\n'), who.join(', '), m.unsubscribeUrl ? `${stop}: ${m.unsubscribeUrl}` : ''].filter(Boolean).join('\n\n').trim();
   return { subject: m.subject, html, text };
 }

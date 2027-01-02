@@ -35,7 +35,7 @@ const BASE = `http://127.0.0.1:${srv.address().port}`;
 const P = { About: '/about', Careers: '/careers', CareersItem: `/careers/${id.job}`, Compare: '/compare', CompareItem: '/compare/prepaid-card-vs-piggybank', CompareItemRest: '/compare/networks/usdt/bep20-vs-trc20', Contact: '/contact', Crypto: '/crypto', CryptoItemRest: '/crypto/bitcoin', CryptoListItem: '/crypto-list/b', AlternativesItem: '/alternatives/prepaid-card', AlternativesItemRest: '/alternatives/prepaid-card/for/travel',
   Faq: '/faq', Fees: '/fees', Guide: '/guide', Home: '/', HowItWorks: '/how-it-works', In: '/in', InItem: '/in/canada', LegalItem: '/legal/privacy', NotFound: '/nothing-here', Play: '/play', Reviews: '/reviews', Search: '/search', SitePage: '/tiers', Spend: '/spend', SpendItem: '/spend/usdt', SpendItemItem: '/spend/usdt/bep20', SpendItemItemRest: '/spend/usdt/bep20/at/airlines', Status: '/status', TopUpItemItemFromItem: '/top-up/usdt/bep20/from/metamask', Transparency: '/transparency', Unsubscribe: '/unsubscribe' };
 const params = { ...Object.fromEntries(Object.entries(P).map(([k, v]) => [k, { path: v }])), AccountCardsItemReveal: { id: id.card }, AccountConfirm: { t: 'A'.repeat(43) }, AccountInvoicesItem: { id: id.invoice }, AccountTransactionsItem: { id: id.tx }, UpdatesItem: { id: Number(id.update) },
-  StaffCardholdersItem: { id: id.holder }, StaffChatItem: { id: id.chat }, StaffInboxItem: { chat: id.tg }, StaffLeadsItem: { id: id.lead }, StaffAcademyItem: { slug: F.lesson }, StaffBugReport: { id: id.bug }, StaffDocumentsItem: { id: S.pdfs?.draft }, InvestorRead: { slug: 'business-plan' }, PartnersItemItem: { code: F.partner.code, secret: F.partner.secret } };
+  StaffCardholdersItem: { id: id.holder }, StaffChatItem: { id: id.chat }, StaffInboxItem: { chat: id.tg }, StaffMailItem: { id: id.mail }, StaffLeadsItem: { id: id.lead }, StaffAcademyItem: { slug: F.lesson }, StaffBugReport: { id: id.bug }, StaffDocumentsItem: { id: S.pdfs?.draft }, InvestorRead: { slug: 'business-plan' }, PartnersItemItem: { code: F.partner.code, secret: F.partner.secret } };
 const HOME = { card: ['/account', 'more'], team: ['/staff', 'more'], admin: ['/admin', 'overview'], investor: ['/investor', 'home'], explore: ['/', 'more'] };
 const portalOf = (n) => (/^(Admin)/.test(n) ? 'admin' : /^Staff(?!SignIn)/.test(n) ? 'team' : /^Investor/.test(n) ? 'investor' : /^(Card$|Account|Settings|Support|Updates)/.test(n) ? 'card' : 'explore');
 // screens that need another person's account: a business owner's, and the buyer of the sample invoice
@@ -235,7 +235,7 @@ if (mode === 'record') {
   for (const portal of ['card', 'explore', 'team', 'admin', 'investor']) {
     const g = await open('phone', portal, { route }); for (const t of ROOTS[portal]) await tab(g, t);
     for (const n of NAMES.filter((x) => portalOf(x) === portal && !WHO[x])) await page(g, portal, n);
-    if (portal === 'team') { await tab(g, 'leads'); await g.getByText('Dashboard', { exact: true }).last().click(); await quiet(g); }   // an answer behind a tab of its own
+    if (portal === 'team') { await tab(g, 'leads'); await g.getByText('Dashboard', { exact: true }).filter({ visible: true }).last().click(); await quiet(g); }   // an answer behind a tab of its own
     await g.context().close();
   }
   for (const [n, who] of Object.entries(WHO)) { const g = await open('phone', 'card', { route, who }); await page(g, 'card', n); await g.context().close(); }
@@ -243,7 +243,7 @@ if (mode === 'record') {
   text = text.replaceAll('@mail.example.test', '@example.test').replaceAll(S.base, 'https://piggybank.cards').replaceAll(S.base.replace(/^https?:\/\//, ''), 'piggybank.cards').replaceAll(F.partner.secret, 'A'.repeat(43)).replace(/\b(\w+ )?Blowfish\b/g, (_, w) => (w === 'own ' ? 'own' : `${w ?? ''}issuer`)).replace(/faketx_[0-9a-f]+/g, 'sample_transaction').replace(/(\b|0x)[0-9a-f]{64}\b/g, 'sample');
   for (const [k, v] of Object.entries({ card: F.card, biz: F.biz, amy: F.amy, investor: F.investor, staff: S.staff.pb_staff_dev })) if (text.includes(v)) throw new Error(`the ${k} token is in the recording`);
   fs.writeFileSync(path.join(APP, 'src/demo/answers.json'), text + '\n');
-  const site = JSON.parse(fs.readFileSync(path.join(APP, 'parity.json'))), fill = { AccountCardsItemReveal: id.card, AccountInvoicesItem: id.invoice, AccountTransactionsItem: id.tx, StaffCardholdersItem: id.holder, StaffChatItem: id.chat, StaffInboxItem: id.tg, StaffLeadsItem: id.lead, StaffAcademyItem: F.lesson, InvestorRead: 'business-plan' };
+  const site = JSON.parse(fs.readFileSync(path.join(APP, 'parity.json'))), fill = { StaffDocumentsItem: S.pdfs?.draft, AccountCardsItemReveal: id.card, AccountInvoicesItem: id.invoice, AccountTransactionsItem: id.tx, StaffCardholdersItem: id.holder, StaffChatItem: id.chat, StaffInboxItem: id.tg, StaffLeadsItem: id.lead, StaffAcademyItem: F.lesson, InvestorRead: 'business-plan' };
   const links = Object.entries(site).filter(([p, n]) => NAMES.concat('Card').includes(n) && !/^(AccountConfirm|InvestorSignIn|AccountRecover|NotFound|Unsubscribe|PartnersItemItem)$/.test(n) && (!P[n] || all[`GET /page${P[n] === '/' ? '' : P[n]}`]?.data?.status === 'ok')).map(([p, n]) => ({ name: n, path: (P[n] ?? p.replace(/\[[^\]]+\]/, fill[n] ?? 'x')).slice(1) }));
   const main = ['Card', 'AccountTransactions', 'StaffInboxItem', 'Admin', 'Home', 'AccountTopup', 'AccountCards', 'Staff', 'Updates', 'Settings'];
   links.sort((a, z) => (main.indexOf(a.name) + 1 || 99) - (main.indexOf(z.name) + 1 || 99)); const seen = new Set();
@@ -313,26 +313,44 @@ if (mode === 'shots') {
     F.sql(`insert into pb.holder_notice (cardholder_id, code, title, body, link, dedupe, created_at) values (${who}, '${c}', '${t}', '${x}', '/account', 'demo_${i}_${pw}', now() - interval '${h} hours')`));
   const a = await (await fetch(`${S.base}/api/m/v1/auth/password`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-pb-build': '1', 'cf-connecting-ip': '192.0.2.99' }, body: JSON.stringify({ email, password: pw }) })).json();
   if (!a.ok) throw new Error(a.error);
-  const RATIO = { 'iphone-6.9': 3, 'ipad-13': 2, 'android-phone': 3, 'android-tablet-7': 2, 'android-tablet-10': 2 };
+  const WINDOW = { 'iphone-6.9': [440, 956], 'ipad-13': [1032, 1376], 'android-phone': [412, 860], 'android-tablet-7': [600, 960], 'android-tablet': [800, 1280] };
+  // iPhone Duo: the app keeps its own window (folded, or open and wide) with the strip at the right where the phone shows its status
+  const FOLD = { 'iphone-duo-outer': 'duo', 'iphone-duo-inner': 'duoopen' };
   const only3 = only ? only.split(',') : Object.keys(list.devices);
+  const CAPTURES = path.join(WORK, 'captures');
   for (const dev of only3) {
-    const [W, H] = list.devices[dev], k = RATIO[dev], w = W / k, h = H / k, band = Math.round(h * 0.17), side = Math.round(w * 0.06), iw = w - side * 2, wide = w >= 700;
-    const vw = Math.round(iw * (wide ? 1 : 1.12)), scale = iw / vw, vh = Math.round((h - band) / scale);
-    fs.rmSync(path.join(STORE, 'screenshots', dev), { recursive: true, force: true }); fs.mkdirSync(path.join(STORE, 'screenshots', dev), { recursive: true });
+    const [W] = list.devices[dev];
+    // the window the app gets, in points: the size of a phone or tablet of that store set
+    let [vw, vh] = WINDOW[dev] ?? [0, 0], safe = [0, 0, 0, 0];
+    if (FOLD[dev]) [vw, vh, , safe] = SIZES[FOLD[dev]];
+    const scale = FOLD[dev] ? 3 : (W * 0.9) / vw;
+    fs.mkdirSync(path.join(CAPTURES, dev), { recursive: true });
     for (const [i, shot] of list.shots.entries()) {
-      const cx = await b.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: k * scale, hasTouch: true, reducedMotion: 'reduce', colorScheme: 'dark' });
+      const cx = await b.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: scale, hasTouch: true, reducedMotion: 'reduce', colorScheme: 'dark' });
       await cx.addInitScript((t) => { localStorage.setItem('ss.piggybank.consent', 'no'); localStorage.setItem('ss.piggybank.token', t); }, a.data.token);
-      const g = await cx.newPage(); await g.route('**/api/m/v1/meta', async (r) => { const x = await r.fetch(), j = await x.json(); await r.fulfill({ json: { ...j, data: { ...j.data, test: false } } }); });
+      const g = await cx.newPage(); await edges(g, safe);
+      // not the test banner, and a pending amount that matches the sample's pending payment: no zero stands on the card
+      await g.route('**/api/m/v1/**', async (r) => { const x = await r.fetch(), t = await x.text(); await r.fulfill({ response: x, body: t.replace('"test":true', '"test":false').replace('"pending_cents":0', '"pending_cents":2199').replace('"spent_today":0,', '"spent_today":3645,').replace(/"points_available":0\b/, '"points_available":50').replace(/"points_value_cents":0\b/, '"points_value_cents":25') }); });
       await g.goto(BASE); await g.waitForFunction(() => globalThis.__app?.nav.isReady()); await g.waitForTimeout(400);
       const t = { Card: 'card', AccountTransactions: 'activity', Updates: 'updates' }[shot.screen];
       if (t) await tab(g, t); else await page(g, 'card', shot.screen, {});
-      const pic = (await g.screenshot({ type: 'png' })).toString('base64'); await cx.close();
-      const fx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: k }), p = await fx.newPage();
-      await p.setContent(`<body style="margin:0;background:linear-gradient(160deg,#F85AB0,#AD36A7 45%,#111116 85%);height:${h}px;overflow:hidden;font-family:Inter,'Helvetica Neue',Arial,sans-serif"><div style="height:${band}px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:800;font-size:${Math.round(Math.min(w * 0.072, 46))}px;line-height:1.15;padding:0 ${side}px;text-wrap:balance">${shot.caption}</div><img src="data:image/png;base64,${pic}" style="display:block;margin:0 ${side}px;width:${iw}px;border-radius:${wide ? 22 : 28}px 28px 0 0;box-shadow:0 0 0 5px #000,0 0 0 6px #5b5b66"></body>`);
-      await p.waitForTimeout(150); await p.screenshot({ path: path.join(STORE, 'screenshots', dev, `0${i + 1}.png`), omitBackground: false }); await fx.close();
+      await g.waitForTimeout(600);
+      // where the list stands beside what was chosen, choose one, so no half of the picture is empty
+      const pick = { AccountTransactions: 'Corner Grocer', Updates: 'Payment at Corner Grocer' }[shot.screen];
+      if (pick && (dev === 'iphone-duo-inner' || dev === 'ipad-13')) { for (const row of (await g.getByText(pick, { exact: true }).all()).reverse()) if (await row.click({ timeout: 1500 }).then(() => true, () => false)) break; await quiet(g); }
+      let pic = await g.screenshot({ type: 'png' }); await cx.close();
+      // the Duo's own status strip, which a browser does not draw
+      if (FOLD[dev]) {
+        const u = scale, fx = await b.newContext({ viewport: { width: vw * u, height: vh * u } }), p = await fx.newPage();
+        await p.setContent(`<body style="margin:0;font-family:Inter,'Helvetica Neue',Arial,sans-serif"><img src="data:image/png;base64,${pic.toString('base64')}" style="display:block;width:${vw * u}px;height:${vh * u}px"><div style="position:absolute;right:0;top:${22 * u}px;width:${84 * u}px;display:flex;flex-direction:column;align-items:center;gap:${8 * u}px;color:#fff;font-weight:600;font-size:${15 * u}px"><div>9:41</div><svg width="${26 * u}" height="${13 * u}" viewBox="0 0 24 12"><rect x=".5" y=".5" width="20" height="11" rx="3" fill="none" stroke="#fff" opacity=".5"/><rect x="2" y="2" width="17" height="8" rx="1.5" fill="#fff"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="#fff" opacity=".5"/></svg></div></body>`);
+        pic = await p.screenshot({ type: 'png' }); await fx.close();
+      }
+      fs.writeFileSync(path.join(CAPTURES, dev, `0${i + 1}.png`), pic);
     }
     console.log(dev);
   }
+  const ROOT = path.join(import.meta.dirname, '../../../..');
+  execFileSync(process.execPath, [path.join(ROOT, 'node_modules/@almash/kit/bin/native-store-frame.mjs'), CAPTURES], { cwd: ROOT, stdio: 'inherit' });
 }
 
 if (mode === 'tap') {

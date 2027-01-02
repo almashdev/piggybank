@@ -1,5 +1,6 @@
 'use server';
 import { pageField } from '@almash/kit/track';
+import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { call, dbMessage } from '@/lib/db/repo';
 import { CHECK_FAILED, formGuard as guard } from '../form-guard';
@@ -8,6 +9,7 @@ import { dailyKey, visitorId } from '../public';
 import { askStatusUpdates } from '../status-updates';
 import { queueEmail } from '../mail';
 import { refAttach } from '../referral';
+import { BOOKED, bookCall, callPath, changeCall } from '../calls';
 import type { FormState } from '@/components/client';
 
 // Public forms. Each one: honeypot, Turnstile when configured, then one database function that holds the rate limit
@@ -55,4 +57,26 @@ export async function statusSubAction(_: FormState, fd: FormData): Promise<FormS
   const bad = await guard(fd);
   if (bad) return { error: bad };
   try { return { ok: await askStatusUpdates(String(fd.get('email') ?? '')) }; } catch (e) { return { error: dbMessage(e) }; }
+}
+
+/** A call about the licence. The private page of the call opens from the email alone. */
+export async function bookCallAction(_: FormState, fd: FormData): Promise<FormState> {
+  const bad = await guard(fd);
+  if (bad) return { error: bad, bot: bad === CHECK_FAILED };
+  try {
+    const r = await bookCall({ ...(await ctx(fd)), email: String(fd.get('email') ?? ''), name: String(fd.get('name') ?? ''), message: String(fd.get('message') ?? ''), at: String(fd.get('at') ?? ''), tz: String(fd.get('tz') ?? ''), consent_marketing: fd.get('consent_marketing') === 'on' });
+    if ('refused' in r) { revalidatePath('/licensing'); return { error: r.refused }; }   // a time that was just taken leaves the list
+    if (r.lead) await refAttach('lead', r.lead);
+    return { ok: BOOKED };
+  } catch (e) { return { error: dbMessage(e) }; }
+}
+/** The guest moves or cancels the call on its private page. */
+export async function changeCallAction(_: FormState, fd: FormData): Promise<FormState> {
+  const token = String(fd.get('token') ?? ''), cancel = fd.get('cancel') === '1';
+  try {
+    const c = await changeCall(token, { cancel, at: String(fd.get('at') ?? '') });
+    if (!c) return { error: 'This link is not valid. Open the newest email about your call.' };
+    revalidatePath(callPath(c.id));
+    return { ok: cancel ? 'Cancelled. We confirm it by email.' : 'Moved. The new time is in your email.' };
+  } catch (e) { revalidatePath(`/call/${token}`); return { error: dbMessage(e) }; }
 }

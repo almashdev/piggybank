@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CHANNELS, KIND, SHOW, addDays, clip, dayOf, deskScreen, dueIs, holderName, isLate, nextUp, pageName, todoOrder, waited, weekOf, workWhen, type Thread, type Todo, type Work } from './desk.ts';
+import { ASIDE, CHANNELS, LEAD_FORMS, LEAD_SOURCES, cameFrom, channelWords, KIND, SHOW, addDays, clip, dayOf, deskScreen, dueIs, holderName, isLate, nextUp, pageName, todoOrder, waited, weekOf, workWhen, type Thread, type Todo, type Work } from './desk.ts';
 import * as webInbox from '../../../src/features/portal/inbox.ts';
 import * as webWeek from '../../../src/features/social/week.ts';
 
@@ -24,13 +24,17 @@ test('the working list has the words, the filters and the waits of the website',
 });
 test('the inbox: the channels of the website, each opens the screen that answers it, and who is next', () => {
   assert.deepEqual(CHANNELS, webInbox.CHANNELS);
-  assert.deepEqual((Object.keys(CHANNELS) as Array<keyof typeof CHANNELS>).map((c) => deskScreen(c, '7').name), ['StaffInboxItem', 'StaffChatItem', 'StaffCardholdersItem', 'StaffCases', 'StaffSocial']);
+  assert.deepEqual(ASIDE, webInbox.ASIDE);
+  assert.deepEqual(LEAD_FORMS, webInbox.LEAD_FORMS); assert.deepEqual(LEAD_SOURCES, webInbox.LEAD_SOURCES);
+  for (const f of ['cameFrom', 'channelWords'] as const) assert.equal(String(webInbox[f]), String({ cameFrom, channelWords }[f]));
+  assert.deepEqual((Object.keys(CHANNELS) as Array<keyof typeof CHANNELS>).map((c) => deskScreen(c, '7').name), ['StaffInboxItem', 'StaffMailItem', 'StaffChatItem', 'StaffCardholdersItem', 'StaffCases', 'StaffSocial', 'StaffLeadsItem']);
   const rows = [T({ ref: '1' }), T({ ref: '2' }), T({ ref: '3', since: null }), T({ ref: '4', channel: 'case' })];
   assert.equal(nextUp(rows, 'chat', '1')?.ref, '2');
   assert.equal(nextUp(rows, 'chat', '2')?.ref, '4');   // the answered one is passed over
   assert.equal(nextUp(rows, 'case', '4')?.ref, '1');   // the last one goes back to the longest wait
   assert.equal(nextUp(rows, 'chat', 'gone')?.ref, '1');
   assert.equal(nextUp([rows[0]!], 'chat', '1'), null);
+  assert.equal(nextUp([T({ ref: '1', refs: ['chat:1', 'support:9'] }), T({ ref: '2' })], 'support', '9')?.ref, '2');   // another conversation of the same person is not the next person
 });
 test('to-dos: late by the Toronto day, late ones first, then the due day, then the newest', () => {
   const t = (id: string, due: string | null, created_at = ago(1), done_at: string | null = null): Todo => ({ id, title: id, url: null, source: 'x', due, created_at, done_at, held: null });
@@ -41,7 +45,7 @@ test('to-dos: late by the Toronto day, late ones first, then the due day, then t
 });
 test('a cardholder and a page have the same name as on the website', () => {
   assert.equal(holderName({ email: null, telegram: 'life_test' }), '@life_test'); assert.equal(holderName({ email: 'a@example.test', telegram: 'x' }), 'a@example.test');
-  assert.equal(holderName({ email: null, erased_at: ago(1) }), 'Deleted account'); assert.equal(holderName({ email: null }), 'Telegram cardholder');
+  assert.equal(holderName({ email: null, erased_at: ago(1) }), 'Deleted account'); assert.equal(holderName({ email: null }), 'Telegram cardholder'); assert.equal(holderName({ email: null, merged_into: 'x' }), 'Joined account'); assert.equal(holderName({ email: null, merged_into: 'x', erased_at: ago(1) }), 'Deleted account');
   assert.equal(pageName('/'), 'Home page'); assert.equal(pageName('/fees'), '/fees'); assert.equal(pageName(null, 'Chat'), 'Chat');
   assert.equal(clip('one two three', 9), 'one two...'); assert.equal(clip('short'), 'short');
 });

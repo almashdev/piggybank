@@ -1,6 +1,6 @@
 import { pageField } from '@almash/kit/track';
 import 'server-only';
-import { call } from '@/lib/db/repo';
+import { call, dbMessage } from '@/lib/db/repo';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { ipHash } from '@/lib/server/session';
 import { botLink } from '@/integrations/telegram';
@@ -9,7 +9,8 @@ import { dailyKey, publicSettings, unsubOk } from './public';
 import { searchList } from './search-list';
 import { queueEmail } from './mail';
 import { chatContactWith, chatReadWith, chatSendWith } from './chat';
-import { bad, str } from './mobile-core';
+import { ApiRefusal, bad, str } from './mobile-core';
+import { BOOKED, bookCall, callBlock, callSlots, changeCall, readCall } from './calls';
 import { publicPage, publicShell } from './mobile-public-pages';
 import type { Ext } from './mobile-ext';
 import { askStatusUpdates } from './status-updates';
@@ -20,7 +21,7 @@ import { unsentFromApp } from '@/server/unsent';
 //   GET  /page/<site path>   the blocks of that page (same address grammar as the website)
 //   GET  /public/shell       menu, footer links and the settings the chrome needs
 //   GET  /public/search?q=   site search (the website's /search); /public/coins?q= the coin finder
-//   POST /public/lead|status-updates|apply|play|telegram|track|unsubscribe|chat/read|chat/send   the website's forms, bot link, beacon and chat
+//   POST /public/lead|status-updates|apply|call|call/change|play|telegram|track|unsubscribe|chat/read|chat/send   the website's forms, bot link, beacon and chat
 // Forms rely on the per-address limit of the database functions and of the mobile API: the app has no Turnstile.
 const VID = /^[A-Za-z0-9_-]{8,64}$/;
 const vidOf = async (v: unknown) => (typeof v === 'string' && VID.test(v) ? v : await dailyKey());
@@ -66,6 +67,21 @@ export const publicRoutes: Ext = async (req, path, body) => {
         ip_key: await ipHash(), slug: str(body.slug, 120), name: str(body.name, 120), email: str(body.email, 254), telegram: str(body.telegram, 64), link: str(body.link, 300), note: str(body.note, 3000) } });
       if (r.created) await queueEmail('job_application_received', r.email, { title: r.title });
       return { message: r.created ? 'Thanks. We have your application and will reply by email.' : 'We already have your application for this role.' };
+    }
+    // a call about the licence: the same rules and emails as on the website. `app`: no bot check here, so all bookings of the app together have a limit too
+    case 'POST /public/call': {
+      try {
+        const r = await bookCall({ app: true, vid: await vidOf(body.vid), ip_key: await ipHash(), path: '/licensing', email: str(body.email, 254).trim(), name: str(body.name, 120), message: str(body.message, 2000), at: str(body.at, 40), tz: str(body.tz, 64), consent_marketing: body.consent_marketing === true });
+        return 'refused' in r ? { message: r.refused, slots: (await callSlots()).slots } : { message: BOOKED, booked: true, slots: (await callSlots()).slots.filter((x) => Date.parse(x) !== Date.parse(str(body.at, 40))) };
+      } catch (e) { return { message: dbMessage(e), slots: (await callSlots()).slots }; }
+    }
+    case 'POST /public/call/change': {
+      const token = str(body.token, 80), cancel = body.cancel === true;
+      try {
+        const c = await changeCall(token, { cancel, at: str(body.at, 40) });
+        if (!c) throw bad('This link is not valid. Open the newest email about your call.');
+        return { message: cancel ? 'Cancelled. We confirm it by email.' : 'Moved. The new time is in your email.', call: await callBlock(c) };
+      } catch (e) { if (e instanceof ApiRefusal) throw e; const c = await readCall(token); return { message: dbMessage(e), refused: true, ...(c ? { call: await callBlock(c) } : {}) }; }
     }
     case 'POST /public/play': {
       const email = str(body.email, 254).trim();

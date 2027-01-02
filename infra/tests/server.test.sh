@@ -163,12 +163,18 @@ for d in 2020-01-02T0000Z 2020-01-05T0000Z; do mkdir -p "$W/s3/pb-test/dumps/pig
 kept=$(ls "$W/s3/pb-test/dumps/piggybank"); [ "$(wc -l <<<"$kept")" = 1 ] || fail "old offsite copies are not pruned: $kept"; ok "old offsite copies are pruned with one app"
 grep -rlqa 'owner@example.test' "$W/s3/pb-test/dumps" "$W/s3/pb-test/config" && fail "the bucket holds a readable dump"
 [ -n "$(ls "$W/s3/pb-test/config/")" ] || fail "no config backup"; ok "dump and config are in the bucket, encrypted"
+# a readable copy from before the encryption goes once the encrypted one is checked
+mkdir -p "$W/s3/pb-test/files/piggybank/current/evidence" && echo one > "$W/s3/pb-test/files/piggybank/current/evidence/a.txt"
 "$PB" backup files; web sh -c 'echo two > /data/files/evidence/a.txt'; "$PB" backup files
+[ -z "$(find "$W/s3/pb-test/files" -type f 2>/dev/null)" ] && [ -n "$(find "$W/s3/pb-test/files-enc/piggybank/current" -type f)" ] && ! find "$W/s3/pb-test/files-enc" -name '*a.txt*' | grep -q . && ! grep -rqx 'two' "$W/s3/pb-test/files-enc" || fail "the uploaded files are readable in the bucket"; ok "uploaded files are in the bucket, encrypted, names too"
 sql piggybank "update pb.staff set name = 'Changed again'"; web sh -c 'rm -r /data/files/evidence'
 "$PB" backup restore piggybank "$kept" --identity "$W/identity" --yes; "$PB" backup restore-files piggybank --yes
 [ "$(sql piggybank 'select name from pb.staff')" = "Owner O'Test" ] && [ "$(web cat /data/files/evidence/a.txt)" = two ] || fail "the restore from the bucket"
 "$PB" backup restore-files piggybank --day "$(date -u +%F)" --yes; [ "$(web cat /data/files/evidence/a.txt)" = one ] || fail "an older version of a file does not come back"; ok "database, files and an older file version come back from the bucket"
-BACKUP_AGE_IDENTITY="$(cat "$W/identity")" BACKUP_S3_ENDPOINT="$S3" BACKUP_S3_REGION=us-east-1 BACKUP_S3_BUCKET=pb-test BACKUP_S3_ACCESS_KEY_ID=testkey123 BACKUP_S3_SECRET_ACCESS_KEY=testsecret123 \
+# the first encrypted night broke off half way: the whole readable copy is still there, and a restore misses nothing
+mkdir -p "$W/s3/pb-test/files/piggybank/current/evidence"; echo one > "$W/s3/pb-test/files/piggybank/current/evidence/a.txt"; echo three > "$W/s3/pb-test/files/piggybank/current/evidence/b.txt"; web sh -c 'rm -r /data/files/evidence'
+"$PB" backup restore-files piggybank --yes; [ "$(web cat /data/files/evidence/a.txt)$(web cat /data/files/evidence/b.txt)" = twothree ] || fail "a half encrypted copy hides files"; rm -r "$W/s3/pb-test/files"; web rm /data/files/evidence/b.txt; ok "a half encrypted copy never wins over the whole older one"
+BACKUP_AGE_IDENTITY="$(cat "$W/identity")" BACKUP_WALG_KEY="$(grep -m1 '^[0-9a-f]\{64\}$' "$W/keys.txt")" BACKUP_S3_ENDPOINT="$S3" BACKUP_S3_REGION=us-east-1 BACKUP_S3_BUCKET=pb-test BACKUP_S3_ACCESS_KEY_ID=testkey123 BACKUP_S3_SECRET_ACCESS_KEY=testsecret123 \
   bash "$ROOT/infra/backup/offsite-restore-test.sh"; ok "the offsite restore test passes without the server"
 "$PB" backup pitr-test | tee "$W/pitr.txt"; jq -se 'map(select(.db == "piggybank"))[0].rows > 0' "$W/pitr.txt" > /dev/null || fail "point in time: no rows"; ok "base backup plus WAL replays to the end"
 "$PB" backup report > /dev/null; ok "pb backup report"
@@ -177,10 +183,10 @@ second pb-test testkey123 > "$W/same.json"; second pb-test-two wrongkey > "$W/wr
 refuses 'this is the first bucket' "$PB" backup configure-second < "$W/same.json"
 second pb-test-two testkey123 | "$PB" backup configure-second
 refuses 'did not answer' "$PB" backup configure-second < "$W/wrong.json"
-two="$W/s3/pb-test-two"; [ -f "$two/dumps/piggybank/$kept/dump.age" ] && [ -n "$(ls "$two/config")" ] && [ "$(cat "$two/files/piggybank/current/evidence/a.txt")" = two ] || fail "the second bucket has no full copy: $(find "$two" -type f | head)"
+two="$W/s3/pb-test-two"; [ -f "$two/dumps/piggybank/$kept/dump.age" ] && [ -n "$(ls "$two/config")" ] && [ -n "$(find "$two/files-enc/piggybank/current" -type f)" ] && [ ! -e "$two/files" ] || fail "the second bucket has no full copy: $(find "$two" -type f | head)"
 rm -r "$W/s3/pb-test/dumps/piggybank"; "$PB" backup second
 [ -f "$two/dumps/piggybank/$kept/dump.age" ] || fail "a dump that is gone from the first bucket left the second one too"
-BACKUP_AGE_IDENTITY="$(cat "$W/identity")" BACKUP_S3_ENDPOINT="$S3" BACKUP_S3_REGION=us-east-1 BACKUP_S3_BUCKET=pb-test-two BACKUP_S3_ACCESS_KEY_ID=testkey123 BACKUP_S3_SECRET_ACCESS_KEY=testsecret123 \
+BACKUP_AGE_IDENTITY="$(cat "$W/identity")" BACKUP_WALG_KEY="$(grep -m1 '^[0-9a-f]\{64\}$' "$W/keys.txt")" BACKUP_S3_ENDPOINT="$S3" BACKUP_S3_REGION=us-east-1 BACKUP_S3_BUCKET=pb-test-two BACKUP_S3_ACCESS_KEY_ID=testkey123 BACKUP_S3_SECRET_ACCESS_KEY=testsecret123 \
   bash "$ROOT/infra/backup/offsite-restore-test.sh"; ok "the second copy is complete, outlives the first, and restores without the server"
 
 echo "== daily jobs"

@@ -89,7 +89,7 @@ function Request({ r, d, purse, reload }: { r: Req; d: Concierge; purse: Purse; 
     <Card>
       <H2>{r.offer}</H2>
       <Hint>{`${r.business} · ${at(r.created_at)}`}</Hint>
-      <Badge kind={r.status === 'paid' ? 'ok' : r.status === 'quoted' ? 'warn' : 'quiet'}>{REQUEST_WORD[r.status] ?? label(r.status)}</Badge>
+      <Badge kind={r.status === 'paid' ? 'ok' : r.status === 'quoted' ? 'warn' : 'quiet'}>{r.status === 'quoted' && r.part_cents ? 'Part paid' : REQUEST_WORD[r.status] ?? label(r.status)}</Badge>
       {more ? <P>{more}</P> : null}{r.note ? <P quiet>{r.note}</P> : null}
       {r.asks?.filter((a) => a.answer).map((a) => <P key={a.id} quiet>{`${a.question}\nYou: ${a.answer}`}</P>)}
       {r.status === 'declined' && r.decline_reason ? <P>{`The business wrote: ${r.decline_reason}`}</P> : null}
@@ -97,7 +97,9 @@ function Request({ r, d, purse, reload }: { r: Req; d: Concierge; purse: Purse; 
         {open ? <><P>{`${r.business} asks: ${open.question}`}</P>{ro ? null : <><Field label="Your answer" value={reply} onChangeText={setReply} multiline maxLength={1000} style={{ minHeight: 80, textAlignVertical: 'top' }} /><Hint>Never send a card number, a PIN or an identity document.</Hint>
           <Button title="Send answer" busy={x.busy} onPress={async () => { if (!reply.trim()) return x.setMsg({ kind: 'bad', text: 'Check: Your answer.' }); if (await x.run(() => acct.act('concierge_answer', { id: r.id, text: reply.trim() }), 'Answer sent. The business comes back with a price.')) setReply(''); }} /></>}</> : <P>Waiting for the business to answer with a price.</P>}
         {r.promo_code ? <Note kind="ok">{`Code ${r.promo_code} is on this request.`}</Note> : <><Field label="Promo code" value={code} onChangeText={setCode} autoCapitalize="characters" maxLength={20} /><Button title="Add code" kind="quiet" busy={x.busy} onPress={() => act({ action: 'promo', code })} /></>}</> : null}
-      {r.status === 'quoted' ? <>
+      {r.status === 'quoted' && r.paid_from === 'hand' ? <><Note kind="ok">{r.part_cents ? `We recorded ${((r.part_cents ?? 0) / 100).toFixed(2)} ${r.token} of ${Number(r.amount).toFixed(2)} ${r.token}.` : 'The payment recorded for this order was taken back.'}</Note>
+        <P>{`${(Number(r.amount) - (r.part_cents ?? 0) / 100).toFixed(2)} ${r.token} is still due. Our team agrees with you how to pay the rest.`}</P><Button title="Write to us" kind="quiet" onPress={() => nav.push('AccountSupport')} /></> : null}
+      {r.status === 'quoted' && r.paid_from !== 'hand' ? <>
         <Text style={{ color: c.text, fontSize: size.display, fontWeight: '800' }}>{`${Number(r.amount).toFixed(2)} ${r.token}`}</Text>
         <Hint>{`This price is held until ${stop(at(r.expires_at))}`}</Hint>
         {r.confirmations !== null ? <Note kind="ok">{`We see your transfer: ${r.confirmations} confirmations so far.`}</Note> : stable ? <Acts><Pay r={r} purse={purse} reload={reload} /></Acts> : null}
@@ -109,7 +111,7 @@ function Request({ r, d, purse, reload }: { r: Req; d: Concierge; purse: Purse; 
         {r.address ? <CopyLine name="Address" text={r.address} /> : null}<CopyLine name="Exact amount" text={Number(r.pay_amount).toFixed(6)} />
         {d.mode === 'fake' ? <><Hint>Test chain: no real money moves.</Hint><Button title="Send a test payment" kind="quiet" busy={x.busy} onPress={() => act({ action: 'fake_pay' })} /></> : null}</> : null}</> : null}
       {r.status === 'paid' ? <>
-        <Note kind="ok">{`Paid. The business has your order.${r.paid_from && r.paid_from !== 'crypto' ? ` ${[r.paid_cents ? `${usd(r.paid_cents)} from your balance` : '', r.paid_points ? `${pts(r.paid_points)} points` : ''].filter(Boolean).join(' and ')}.` : ''}`}</Note>
+        <Note kind="ok">{`Paid. The business has your order.${r.paid_from && !['crypto', 'hand'].includes(r.paid_from) ? ` ${[r.paid_cents ? `${usd(r.paid_cents)} from your balance` : '', r.paid_points ? `${pts(r.paid_points)} points` : ''].filter(Boolean).join(' and ')}.` : ''}`}</Note>
         {r.invoice_id ? <Button title="Open the invoice" kind="quiet" onPress={() => nav.push('AccountInvoicesItem', { id: r.invoice_id })} /> : null}
         {d.reviews_on ? (r.reviewed ? <Hint>Thank you for your review.</Hint> : <Acts>
           <Button title="Write a review" kind="quiet" onPress={() => setRev(!rev)} />
@@ -120,7 +122,7 @@ function Request({ r, d, purse, reload }: { r: Req; d: Concierge; purse: Purse; 
         <DateField label="From (optional)" value={again.from} min={today()} onChange={(from) => setAgain({ ...again, from })} /><DateField label="To (optional)" value={again.to} min={again.from || today()} onChange={(to) => setAgain({ ...again, to })} />
         <Hint>Your note and budget are sent again.</Hint>
         <Button title="Ask for a new price" busy={x.busy} onPress={() => x.run(() => acct.act('concierge_request', { again: r.id, ...(again.from ? { from: again.from } : {}), ...(again.to ? { to: again.to } : {}) }).finally(() => setAgain(null)), 'Request sent. The business will answer with a price.')} /></>) : null}
-      {(r.status === 'requested' || r.status === 'quoted') && r.confirmations === null ? <Button title="Cancel request" kind="quiet" busy={x.busy} confirm={{ title: 'Cancel this request?', yes: 'Cancel the request' }} onPress={() => act({ action: 'cancel' })} /> : null}
+      {(r.status === 'requested' || (r.status === 'quoted' && r.paid_from !== 'hand')) && r.confirmations === null ? <Button title="Cancel request" kind="quiet" busy={x.busy} confirm={{ title: 'Cancel this request?', yes: 'Cancel the request' }} onPress={() => act({ action: 'cancel' })} /> : null}
       {x.note}
     </Card>
   );

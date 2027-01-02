@@ -5,6 +5,7 @@ import { holderRecoveryCode } from '@/lib/auth/recovery';
 import { randomToken, sha256hex } from '@/lib/crypto/enc';
 import { env } from '@/lib/server/env';
 import { whenToronto } from '@/lib/dates';
+import { goesWith, staysWith, type MoreEmail } from '@/features/card/merge';
 import { hDo, type Holder } from './account';
 import { queueEmail } from './mail';
 
@@ -46,6 +47,26 @@ export async function removePassword(h: Holder, p: Proof): Promise<string> {
   await call('ch_password_remove', { p_sid: h.sid });
   if (h.email) await queueEmail('cardholder_security_notice', h.email, { what: 'The password of your account was removed. The email link still signs you in.' });
   return 'Password removed. Sign in with the email link.';
+}
+
+/** The second account of the same person: proved from both, the second time with the code the first one showed. */
+export async function confirmMerge(h: Holder, id: string, code: string, p: Proof): Promise<{ say: string; code?: string }> {
+  await prove(h, p);
+  const r = await call<{ ok: boolean; say?: string; code?: string; error?: string }>('ch_merge_confirm', { p_sid: h.sid, p_id: id, p_code: code || null });
+  if (!r.ok) throw new Refusal(r.error ?? 'That did not work.');
+  return { say: r.say ?? 'Confirmed.', ...(r.code ? { code: r.code } : {}) };
+}
+export const refuseMerge = async (h: Holder, id: string): Promise<string> => (await call<{ say: string }>('ch_merge_refuse', { p_sid: h.sid, p_id: id })).say;
+
+/** An address that came with a joined account signs in no more. Both addresses are told. */
+export async function removeEmail(h: Holder, email: string, p: Proof): Promise<string> {
+  await prove(h, p);
+  const r = await call<MoreEmail & { hours: number }>('ch_email_remove', { p_sid: h.sid, p_email: email }), mask = (e: string) => e.replace(/^(.).*(@.*)$/, '$1***$2');
+  const gone = goesWith(r), what = `The address ${mask(r.email)} no longer signs in to your account.${gone ? ` Removed with it: ${gone}.` : ''} Every other device was signed out.`;
+  await queueEmail('cardholder_security_notice', r.email, { what, gone: 'yes' });
+  // only the address that stays hears what still signs in
+  if (r.left.email) await queueEmail('cardholder_security_notice', r.left.email, { what: `${what} You still sign in with ${staysWith({ ...r, left: { ...r.left, email: mask(r.left.email) } })}.` });
+  return `${r.email} no longer signs in here.${gone ? ` Removed with it: ${gone}.` : ''} You still sign in with ${staysWith(r)}. Every other device was signed out${r.hours ? `, and money actions wait ${r.hours} hours` : ''}.`;
 }
 
 export async function startEmailChange(h: Holder, email: string, p: Proof): Promise<string> {

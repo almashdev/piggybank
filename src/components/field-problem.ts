@@ -2,6 +2,11 @@ import { emailHint } from '@almash/kit/src/forms/email-hint.ts';
 
 /** The browser accepts "sam@gmailcom" as an email address. True when a field stops its form. */
 export const isWrong = (f: { type: string; value: string; checkValidity: () => boolean }): boolean => !f.checkValidity() || (f.type === 'email' && emailHint(f.value) !== null);
+/** The name of a field, for a sentence about it: the words of its label, without what the fields inside that label hold (the choices of a list, the text in a box). */
+interface Bit { nodeName: string; nodeValue: string | null; childNodes: ArrayLike<Bit> }
+const INSIDE = new Set(['SELECT', 'TEXTAREA', 'INPUT', 'BUTTON', 'OUTPUT', 'SMALL', 'SVG', 'svg']);
+const wordsIn = (n: Bit): string => (INSIDE.has(n.nodeName) ? ' ' : n.nodeName === '#text' ? n.nodeValue ?? '' : Array.from(n.childNodes, wordsIn).join(''));
+export const fieldName = (f: { name: string; labels?: ArrayLike<Bit> | null; getAttribute: (k: string) => string | null }): string => (f.labels?.[0] ? wordsIn(f.labels[0]).replace(/\s+/g, ' ').trim() : '') || f.getAttribute('aria-label') || f.name;
 /** Why a field stops a form, in plain words. It reads the browser's own checks, so a form needs no second set of rules. */
 export interface Checked { name: string; type: string; value: string; minLength?: number; maxLength?: number; min?: string; max?: string; validity: Pick<ValidityState, 'valueMissing' | 'typeMismatch' | 'tooShort' | 'tooLong' | 'patternMismatch' | 'rangeUnderflow' | 'rangeOverflow' | 'stepMismatch' | 'badInput'> }
 export function fieldProblem(f: Checked): string {

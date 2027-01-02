@@ -17,6 +17,8 @@ export const staffApi = {
   act: (name: 'inbox_reply' | 'cardholder_reply', p: Record<string, unknown>) => c.post<unknown>('/staff/act', { name, p }),
   /** An email to a lead, in the brand's own look; the server makes it. */
   leadEmail: (p: { id: string; subject: string; body: string }) => c.post<unknown>('/staff/lead-email', p),
+  /** Move (Toronto time) or cancel a call about the licence; the guest is told by email. */
+  call: (p: Record<string, unknown>) => c.post<{ say: string }>('/staff/call', p),
   guides: () => c.get<Guide[]>('/staff/learn/guides'),
   home: () => c.get<Home>('/staff/learn/home'),
   gate: () => c.get<{ gate: boolean; blocked: boolean }>('/staff/learn/gate'),

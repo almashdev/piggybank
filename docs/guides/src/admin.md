@@ -19,7 +19,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 | **Concierge** | Businesses, widget origins, receiving addresses, requests |
 | **Tax, codes and invoices** | Tax rules, promo codes and invoices |
 | **Accounting** | The books: trial balance, profit and loss, GST/HST return, what partners are owed |
-| **Bills and rates** | Supplier bills, daily exchange rates, comparing with statements |
+| **Bills and rates** | Supplier bills, bills that repeat, invoices we send, recorded payments, daily exchange rates, comparing with statements |
 | **Profit** | What each cardholder and each sign-up month earns |
 | **Licensing** | Each licensee: plan, keys, invoices and domain |
 | **Transparency** | The monthly balance statement and changes of terms ahead |
@@ -55,6 +55,12 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 2. The books are kept in one currency. Add the rate of a day and press **Save the rate**, or choose the Bank of Canada as the source. A to-do says which day is missing; entries wait until it is there.
 3. To check an account, type the balance on its statement and press **Compare**.
 4. The card business is posted once a day, after the day is over.
+5. A bill that comes every month or every year: open **Repeating bills**, fill it in once and press **Save the repeating bill**. Another Admin approves it. Then each bill is in the books on its day by itself, and a to-do asks you to pay it and to add the receipt. The page shows the next day. **Stop** ends it; the bills that came stay.
+6. To invoice a company or a person who is not a licensee, open **Invoices we send**. Write the lines, the tax, the currency and the due date and press **Save as a draft**. Say how to pay: choose a coin, or write it in your words; without it the invoice cannot be sent. Look at the PDF, then press **Send it**: it gets the next number and goes out by email with the PDF. A sent invoice is never changed: press **Cancel the invoice** and send a new one.
+7. When the money arrives, press **Record a payment** and enter its reference. An invoice paid in crypto to one of our addresses marks itself as paid when the exact amount arrives. A late one is marked **Overdue** and makes a to-do.
+8. Money that came another way for an order, a licence invoice or an invoice we sent: open **Payments** and press **Record a payment**. Choose what it is for, the amount, the day, the reference and why. It sends no money. One payment for several: press **Split it over one more** and give each its part; an empty last amount takes the rest, and its box shows how much. A part payment leaves the rest due, and the same reference is counted once.
+9. A payment typed by mistake: open **Payments**. **Correct, move or split it** puts the right one beside it, also on another order or invoice. **Take it back** is for one that never happened. Both keep the old entry and your reason.
+10. What one Admin records, corrects and pays out alone is added up over 24 hours. Above the limit, and always when a currency has no rate today, a second Admin approves it first; the message says which. Until then the payment stands in **Payments** and on its invoice or order as waiting, with a link to **Approvals**.
 
 ## Profit {#profit}
 1. Open **Profit** to see income, costs and margin per cardholder and per sign-up month.
@@ -66,7 +72,8 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 1. Add the business on **Concierge** first. It then shows on **Licensing**.
 2. Open **Brand and plan** and set the name it shows, the monthly fee and the domain its emails come from. Press **Save**. A super admin marks the domain as verified.
 3. Its website needs a key: say what the key is for and press **Make a key**. The key is shown once. **Switch off** stops one at once.
-4. The invoice is made every month and paid in crypto. Reminders go out by themselves, and a late one is marked.
+4. The invoice is made every month and paid in crypto. Reminders go out by themselves, and a late one is marked. Paid another way? Press **Record a payment** on the invoice. While a part of it is paid it cannot be cancelled: move or take back that payment first.
+5. Let a business book a call before it buys: open **Settings**, Licensing, and enter the hours, such as Mon-Fri 10:00-12:00, in Toronto time, and the link of your video room. **Book a call** then shows on the licensing page and in the app. Empty one of the two and it goes. You also set how long a call takes and how late it can be booked. Calls already booked stay.
 
 > Important: A licensee sees only its own offers and orders. It never sees a cardholder's email.
 
@@ -99,7 +106,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 ## Settings {#settings}
 1. Open **Settings**. Pick a group, or type a word under Search settings, for example fee.
 2. Change what you need. Each changed field is marked. Limits stand under the field.
-3. How soon people hear from us is here too: under reminders, the hours until we remind someone of a card, top-up or question left unfinished (0 is off). Under leads, the minutes until a lead without an owner is brought up again and the days until a lead has gone quiet. Under usage, the most emails a day to addresses nobody has proven yet.
+3. How soon people hear from us is here too: under reminders, the hours until we remind someone of a card, top-up or question left unfinished (0 is off). Under leads, the minutes a new lead is on offer to one person, the minutes until everyone and the Admins hear of it, the minutes until a claimed lead that nobody answers goes back to the team, and the days until a lead has gone quiet. Under reminders too, the hours the morning and the evening summary of the team go out. Under usage, the most emails a day to addresses nobody has proven yet.
 4. Press **Save all** once. **Undo** puts the fields back. A setting about money waits for a second Admin, who sees the old and the new value under **Approvals**.
 5. Under **Lead interest points**, set how much each action on the site counts toward a lead, and press **Save**.
 
@@ -114,7 +121,10 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 4. With Google Search Console connected, the page shows the words people searched and which pages need new text.
 5. Every page of the site is offered to Google, Bing and Brave by itself. The tiles show how many coin and place pages Bing has been told of and how many changed pages still wait. The setting "Pages told to Bing in one day" in **Settings** holds the pace; 0 stops it.
 6. When Google reads far fewer pages than before, or Bing refuses our notices three times in a row, a to-do opens and says what to check.
-7. The list Facts still missing names what the search pages cannot say yet, such as the card network. Pick one and the form opens with its name filled in. One to-do on Today points to this list until it is empty.
+7. When clearly fewer people come from Google than a week or four weeks ago, one to-do says from what to what. Small moves say nothing. A to-do also opens when an AI answer no longer names us.
+8. The list Facts still missing names what the search pages cannot say yet, such as the card network. Pick one and the form opens with its name filled in. One to-do on Today points to this list until it is empty.
+
+8. A coin or network that is paused for top-ups leaves every public page, the sitemap and the answers at once. Its own address says that it is paused and links to what is open. It comes back by itself when top-ups open again.
 
 > Important: A fact without a source is never published. Never write a fee or a limit the card issuer has not confirmed.
 
@@ -122,6 +132,7 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 1. Open **Concierge**. Add a business and press **Add**, then **Add admin** for its admin's email.
 2. Set the sites that may embed the widget and press **Save origins**. **Remove** takes an admin off a business. **Pause this business** hides its widget and offers at once; **Open it again** brings them back.
 3. Set a receiving address for each token and network and press **Save address**.
+4. A person paid an order another way? Press **Record a payment** on the request. A part payment keeps the order open with the rest due; the full amount makes it paid and the invoice follows.
 
 ## Money {#money}
 1. Open **Tax, codes and invoices**. Add a tax rule and press **Save rule**.
@@ -132,23 +143,26 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 2. **Holiday greetings**, on the same page: one short email on each holiday to cardholders who ticked the news box, with a few points for people who use their card in a country you allow. At the top, **Who gets what today** counts who gets points and who gets words only. Points go only to people we know are in a country on the list, which starts with Canada. Somebody whose country we do not know, or who signed in from another country in the last 90 days, gets an email that does not name points. Press **Change the countries** to change the list, and check the promotion rules of a country before you add it. It is off at first. To start, enter the postal address in **Settings**, open Change the gift, tick **Send a greeting on each holiday** and press **Save**. A change of the points waits for a second Admin. **Edit** changes the words or the day of one holiday, or stops it. Nothing goes on a day a campaign goes.
    Nobody gets two such emails within two days. A campaign waits for the people who just had another one and goes on by itself; when its holiday is over or its promo code has ended, the rest get nothing. Who had a campaign in the last two days gets no greeting, only its points.
 3. Open **Referral partners**. Press **Add partner** with a name, link code and rate. Send a commission first, then press **Mark paid** and enter the reference of the transfer. The partner sees it on their page and gets an email with the reference.
+4. To pay everyone in one go, open **Pay the partners**, choose the day up to which you pay and press **Make the list**. Above the limit for one Admin (24 hours added up), or when a currency has no rate today, a second Admin approves it. Send each transfer yourself, press **Mark as paid** and enter its reference. Each partner has a statement as a PDF. **Stop this list** puts what is not paid back to owed.
 
 ## The team {#team}
 For a super admin: open **Team**.
-1. Fill Invite and press **Invite**. The role growth sees the growth desk, social and visitors, and nothing about cardholders.
-2. **Suspend** ends a person's access at once; **Reactivate** gives it back.
-3. A person who lost their second sign-in step: press **Reset second step**.
+1. Fill Invite and press **Invite**. The role growth sees the growth desk, social and visitors, and nothing about cardholders. **Support and Growth** gives one person both: both menus, both kinds of alerts, one summary.
+2. To change what a person may do, press **Change role**, choose the role and confirm. The person is signed out everywhere and signs in again with the new role. You cannot change your own role, and the last super admin cannot be removed.
+3. **Suspend** ends a person's access at once; **Reactivate** gives it back.
+4. A person who lost their second sign-in step: press **Reset second step**.
 
 ## Health and owner steps {#health}
 1. Open **Health and owner steps**. Owner steps still open are listed; press **Mark done** when one is done, **Undo** if not.
 2. Jobs that failed are listed first, with the reason the provider gave. Each one tries again by itself. **Last had work** says when a job last did something: a job that runs well and never has work may be cut off. A job that failed stays on the list until it runs well again.
 3. The job page watch opens our main pages every hour. It fails when a page carries a script that is not ours or a security header changed. Look at it the same day: such a script can read what people type.
-4. Bug reports have their own page: press **Open bug reports**. In the phone app you open a report there too, see its pictures and set its status.
+4. Every night after 02:00 the site opens its own public pages, slowly, as a visitor does. **Public pages at night** lists what it found: a page that does not answer, has no title or not one main heading, hides from search engines, is slow, or has a broken link. Each new problem is one To do. No phone rings at night: after 8:00 one alert sums up what is new. A To do closes by itself the night after it is fixed. In **Settings**, Search, you set how many pages a night, and 0 stops it.
+5. Bug reports have their own page: press **Open bug reports**. In the phone app you open a report there too, see its pictures and set its status.
 
 ## Self-healing {#self-healing}
 > blurb: What the site fixed by itself, and what needs you.
 
-**Self-healing** shows what the site fixed by itself and what it could not. **Needs you** lists each problem no fix cleared, with what was tried. Fix the cause, then press **Resolve** with one line on what fixed it, or **Save as fix** to add the fix to the library so the site runs it next time. A fix that fails 4 times in a row switches itself off and is tried again after 7 days. Once the cause is fixed you can switch it on yourself sooner; one you switch off stays off. Money is never fixed automatically: a card top-up, the ledger, a payout or a concierge payment always comes to you. It also shows if search engines met errors on our pages in the last 24 hours, and if Google suddenly reads far fewer pages than in the weeks before. When a team page opened slowly yesterday, one to-do on Today names it; what slow means is a number in **Settings**, under General. Below the fixes, **Site errors, last 3 days** lists the real errors of the site's own code, with no names, addresses or numbers.
+**Self-healing** shows what the site fixed by itself and what it could not. A scheduled job that failed stays on the list until it works again. **Needs you** lists each problem no fix cleared, with what was tried. Fix the cause, then press **Resolve** with one line on what fixed it, or **Save as fix** to add the fix to the library so the site runs it next time. A fix that fails 4 times in a row switches itself off and is tried again after 7 days. Once the cause is fixed you can switch it on yourself sooner; one you switch off stays off. Money is never fixed automatically: a card top-up, the ledger, a payout or a concierge payment always comes to you. It also shows if search engines met errors on our pages in the last 24 hours, and if Google suddenly reads far fewer pages than in the weeks before. When a team page opened slowly yesterday, one to-do on Today names it; what slow means is a number in **Settings**, under General. Below the fixes, **Site errors, last 3 days** lists the real errors of the site's own code, with no names, addresses or numbers.
 
 ## Agents {#agents}
 > blurb: Switch an agent on or off, read what it did, and what it can never do.

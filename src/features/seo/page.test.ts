@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPage, FORBIDDEN, wordCount, type Fact, type SeoRow } from './page.ts';
+import { buildPage, FORBIDDEN, pausedNote, wordCount, type Fact, type SeoRow } from './page.ts';
 import { checkMeta } from '@almash/kit/src/seo/meta.ts';
 
 // Fixture facts only: made-up values to exercise the builder. Real values come from the issuer schedule in Admin.
@@ -54,4 +54,13 @@ test('two sibling pages are not near duplicates (five-word shingles, similarity 
   const sim = both / (a.size + b.size - both);
   assert.ok(sim < 0.5, `similarity ${sim.toFixed(2)}`);
   assert.ok(wordCount('a b  c') === 3);
+});
+
+test('a paused route says so, offers nothing and links to what is open', () => {
+  const net = pausedNote({ ...usdtTrc, status: 'paused', facts: [], networks: [{ slug: 'polygon', name: 'Polygon', chain: 'Polygon' }] });
+  assert.match(net.h1, /USDT on TRC20 is paused/); assert.match(net.lead, /send nothing on this network/);
+  assert.deepEqual(net.links.map((l) => l.path), ['/spend/usdt/polygon', '/spend']);
+  const coin = pausedNote({ ...usdtTrc, status: 'paused', network: null, networks: [] });
+  assert.match(coin.lead, /in this coin/); assert.deepEqual(coin.links.map((l) => l.path), ['/spend']);
+  assert.deepEqual(checkMeta({ title: net.title, description: net.description }, ' | PiggyBank'), []);
 });

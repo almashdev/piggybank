@@ -70,7 +70,7 @@ export function PageScreen({ path: start }: { path: string }) {
     } else { const e = r.ok ? 'Something went wrong. Try again.' : r.error; setError(had.current ? `${e} Showing the last copy.` : e); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
-  useEffect(() => { void Promise.resolve().then(load); void beacon('page_view', path); return () => { turn.current++; }; }, [load, path]);
+  useEffect(() => { void Promise.resolve().then(load); if (!path.startsWith('/call/')) void beacon('page_view', path); return () => { turn.current++; }; }, [load, path]);
   useEffect(() => onBackOnline(() => { void load(); }), [load]);
   useAskAgain(fails, load);
   useSavedReload(copy !== null, load);

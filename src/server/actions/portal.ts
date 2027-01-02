@@ -17,7 +17,7 @@ const TIERS = new Set(['staff', 'admin', 'super']);
  *  fields become its arguments (n:x is a number, b:x a boolean, j:x JSON). The database decides whether it is allowed. */
 export async function act(_: ActState, fd: FormData): Promise<ActState> {
   const tier = String(fd.get('_tier') ?? ''), name = String(fd.get('_name') ?? ''), path = String(fd.get('_path') ?? '/staff');
-  if (!TIERS.has(tier) || name === 'lead_email' || !/^[a-z][a-z0-9_]{1,62}$/.test(name)) return { error: 'That action is not available.' };
+  if (!TIERS.has(tier) || name === 'lead_email' || name === 'licence_call' || !/^[a-z][a-z0-9_]{1,62}$/.test(name)) return { error: 'That action is not available.' };
   const p: Record<string, unknown> = {};
   for (const [k, raw] of fd.entries()) {
     if (k.startsWith('_') || k.startsWith('$') || typeof raw !== 'string') continue;
@@ -32,7 +32,7 @@ export async function act(_: ActState, fd: FormData): Promise<ActState> {
     say = out?.say ?? out?.notice;
     if (name === 'inbox_reply') await sendTelegramQueue(5).catch(() => 0);
     if (name === 'cardholder_reply' && out?.email) await queueEmail('cardholder_support_reply', out.email, { body: out.body });
-    if (out?.waiting) { if (path.startsWith('/')) revalidatePath(path); return { ok: 'Waiting for a second Admin. Nothing changes until they approve it.' }; }
+    if (out?.waiting) { if (path.startsWith('/')) revalidatePath(path); return { ok: say ?? 'Waiting for a second Admin. Nothing changes until they approve it.' }; }
   } catch (e) {
     if ((e as { digest?: string }).digest?.startsWith('NEXT_REDIRECT')) throw e;
     return { error: dbMessage(e) };

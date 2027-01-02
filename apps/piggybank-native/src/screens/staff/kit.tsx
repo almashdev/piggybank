@@ -124,7 +124,7 @@ export function DoForm({ tier = 'staff', name, via, set = {}, fields = [], submi
     const p = { ...f.p, ...set };
     const r: Answer<unknown> = send ? await send(p) : via === 'act' ? await staffApi.act(name as 'inbox_reply', p) : await door.do(tier, name, p);
     setBusy(false);
-    if (r.ok) { success(); setMsg({ kind: 'ok', text: done }); if (reset) setV(init()); if (onward) next?.(); else onDone?.(); } else setMsg({ kind: 'bad', text: r.error });
+    if (r.ok) { success(); setMsg({ kind: 'ok', text: (send && (r.data as { say?: string } | null)?.say) || done }); if (reset) setV(init()); if (onward) next?.(); else onDone?.(); } else setMsg({ kind: 'bad', text: r.error });
   };
   const ask = confirm ? { title: submit, body: confirm, yes: submit } : undefined;
   return (

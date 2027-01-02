@@ -24,7 +24,7 @@ h2 { font-size: var(--fs-d2); font-weight: 750; }
 h3 { font-size: var(--fs-d3); font-weight: 700; }
 p { margin: 0 0 var(--s-4); }
 .muted, .hint { color: var(--text-2); }
-.hint { font-size: 0.875rem; margin: var(--s-1) 0 0; }
+.hint { font-size: 0.875rem; margin: var(--s-1) 0 0; } .hint--bad { color: #ffb4b4; }
 .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
 .wrap { max-width: 72rem; margin: 0 auto; padding: 0 var(--gutter); }
 .narrow { max-width: 46rem; }

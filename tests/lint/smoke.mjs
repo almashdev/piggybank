@@ -43,6 +43,8 @@ const COOKIE_SECRET = randomBytes(32).toString('base64');
 let failed = 0, passed = 0, pdfs = {};
 const ok = (name, cond, detail = '') => { if (cond) passed++; else { failed++; console.log(`FAIL ${name} ${detail}`); } };
 const sql = (q) => execFileSync('psql', ['-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', DB_ADMIN, '-c', q], { encoding: 'utf8' }).trim();
+// The run looks at every page as each role with one account. The database refuses to leave the team without a super admin, so the trigger is off for this one statement.
+const ownerIs = (role) => sql(`set session_replication_role = replica; update pb.staff set role = '${role}', extra_roles = '{}' where email = 'owner@example.test'`);
 
 // ---------------------------------------------------------------- database
 execFileSync('bash', ['scripts/test-db.sh'], { cwd: ROOT, env: { ...process.env, PB_PGURL: ADMIN, PB_DB: DB, PB_SKIP_TESTS: '1' }, stdio: 'ignore' });
@@ -270,7 +272,8 @@ try {
   ok('the webhook accepts the right secret', (await hook(update, WEBHOOK_SECRET)).status === 200);
   await hook(update, WEBHOOK_SECRET);
   // the live map (REQ-112): a page view with the place the network names, then a sign of life
-  for (const kind of ['page_view', 'beat']) await get('/api/track', { method: 'POST', body: JSON.stringify({ kind, path: '/faq?x=1', referrer: 'https://www.google.com/' }), headers: { 'content-type': 'application/json', origin: BASE, 'cf-ipcountry': 'CA', 'cf-region-code': 'QC', 'cf-ipcity': Buffer.from('Montréal').toString('latin1'), 'cf-iplatitude': '45.5019', 'cf-iplongitude': '-73.5674' } });
+  const V = jar.get('pb_v'), reading = (kind) => get('/api/track', { method: 'POST', body: JSON.stringify({ kind, path: '/faq?x=1', referrer: 'https://www.google.com/' }), headers: { cookie: `pb_v=${V}`, 'content-type': 'application/json', origin: BASE, 'cf-ipcountry': 'CA', 'cf-region-code': 'QC', 'cf-ipcity': Buffer.from('Montréal').toString('latin1'), 'cf-iplatitude': '45.5019', 'cf-iplongitude': '-73.5674' } });
+  for (const kind of ['page_view', 'beat']) await reading(kind);
   ok('one lead, linked to the visit that clicked', sql(`select count(*) || ':' || bool_and(visitor = '${jar.get('pb_v')}') from pb.lead where telegram_user_id = 555010077`) === '1:true');
   ok('the visit, the click and the start are signals of that visitor', sql(`select count(distinct kind) from pb.visitor_signal where visitor = '${jar.get('pb_v')}' and kind in ('fees_view','page_view','telegram_click','bot_start')`) === '3');
   ok('the welcome went out through the bot', sql(`select send_status from pb.tg_message where chat_id = 555010077 and direction = 'out' and auto`) === 'sent');
@@ -734,7 +737,7 @@ try {
   ok('the agreement page shows the clauses', page.status === 200 && page.body.includes('Keep PiggyBank information private') && page.body.includes('No competing work'), String(page.status));
   sql(`insert into pb.staff_agreement (staff_id, version, engagement, typed_name) select id, app._setting_text('staff_agreement_version'), engagement, name from pb.staff on conflict do nothing`);
   const PORTAL = ['/staff', '/staff/cases', '/staff/disputes', '/admin/cards', '/admin/cards?view=approvals', '/admin/cards?view=referrals', '/admin/cards?view=redemptions', '/admin/cards?view=rules', '/admin/cards?view=leaderboard', '/admin/cards?view=broadcasts', '/admin/cards?view=shipments', '/admin/cards/simulator', '/admin/social', '/admin/social?view=plan', '/admin/social?view=new', '/admin/social?view=channels', '/admin/social?view=report', '/admin/social?view=paid', '/staff/social', '/staff/social?view=plan', '/staff/shipments', '/admin/status', '/admin/alerts', '/admin/alerts?role=admin', '/admin/transparency', '/staff/notifications', '/admin/accounting', '/admin/accounting?view=journal', '/admin/agreements', '/staff/leads', '/staff/inbox', '/staff/inbox?show=all&open=telegram:555010077', '/staff/visitors', '/staff/cardholders', '/staff/townhall', '/admin/replies', '/admin/documents', '/admin/telegram', '/staff/passkeys', '/staff/reviews', '/staff/search', '/staff/search?q=amy', '/staff/todos', '/staff/agents', '/admin/agents', '/staff/alerts', '/staff/activity',
-    '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/campaigns', '/admin/books', '/admin/books?view=rates', '/admin/books?view=reconcile', '/admin/profit', '/admin/licensing', '/admin/licensing?view=invoices', '/admin/licensing?view=risk', ...['week', 'links', 'campaigns', 'profile', 'chatgpt', 'ai', 'community', 'channels', 'search'].map((v) => `/staff/growth?view=${v}`), '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck'];
+    '/admin', '/admin/settings', '/admin/seo', '/admin/emails', '/admin/concierge', '/admin/money', '/admin/referrals', '/admin/referrals?view=payouts', '/admin/campaigns', '/admin/books', '/admin/books?view=repeating', '/admin/books?view=invoices', '/admin/books?view=payments', '/admin/books?view=rates', '/admin/books?view=reconcile', '/admin/profit', '/admin/licensing', '/admin/licensing?view=invoices', '/admin/licensing?view=risk', ...['week', 'links', 'campaigns', 'profile', 'chatgpt', 'ai', 'community', 'channels', 'search'].map((v) => `/staff/growth?view=${v}`), '/admin/usage', '/admin/careers', '/admin/games', '/admin/health', '/admin/self-healing', '/admin/audit', '/admin/staff', '/staff/guide', '/staff/academy', '/admin/academy', '/admin/deck'];
   for (const p of PORTAL) { const x = await get(p); ok(`super admin opens ${p}`, x.status === 200 && /<h1/.test(x.body) && /noindex/.test(x.headers.get('x-robots-tag') ?? ''), String(x.status)); }
   // REQ-083: a month of the balance statement with its document, and who hears about what
   // the Admin pages of the phone app that the server answers itself, asked with the same session the app holds
@@ -935,6 +938,7 @@ try {
     const out = await fetch(`${BASE}/api/staff/live-map`); ok('the live map answers the team only', out.status === 401); ok('the map files are served', (await fetch(`${BASE}/live-map/world.geojson`)).status === 200); }
   // REQ-112: the map's small answer, and a bug report with its pictures sent ahead, from the website and from the phone app
   { const team = { authorization: `Bearer ${jar.get('pb_staff_dev')}`, 'x-pb-build': '99', cookie: '' }, onApp = async (path, body, headers = team) => { const r = await get(`/api/m/v1/staff/${path}`, { ...(body ? { method: 'POST', body: body instanceof FormData ? body : JSON.stringify(body) } : {}), headers: { origin: BASE, ...(body && !(body instanceof FormData) ? { 'content-type': 'application/json' } : {}), ...headers } }); return { status: r.status, ...(() => { try { return JSON.parse(r.body); } catch { return {}; } })() }; };
+    await reading('beat');   // the visitor still reads: "now" means the last two minutes, and the run got here later than that
     const small = JSON.parse((await get('/api/staff/live-map?now=1')).body), same = await onApp('read', { tier: 'staff', name: 'live_map', p: { part: 'now' } }), whole = JSON.parse((await get('/api/staff/live-map')).body);
     ok('the live map answers who is here now, small, on the website and in the app', small.now?.some((x) => x.city === 'Montréal' && whole.pins.some((q) => q.id === x.id)) && !small.pins && same.ok && same.data.now?.length === small.now.length, JSON.stringify({ small, same }).slice(0, 500));
     ok('the app asks the live map with a session of the team only', (await onApp('read', { tier: 'staff', name: 'live_map', p: { part: 'now' } }, { ...team, authorization: '' })).status === 401 && (await onApp('read', { tier: 'staff', name: 'live_map', p: { part: 'now' } }, { ...team, authorization: `Bearer ${jar.get('pb_acct_dev')}` })).status === 401);
@@ -954,6 +958,32 @@ try {
   await submit(`/staff/inbox?show=all&open=chat:${chatId}`, page.body, (f) => f.includes('value="chat_reply"'), { body: 'Hello. A person here. How can we help?' });
   chat = JSON.parse((await get('/api/chat')).body);
   ok('the staff reply appears in the visitor chat and closes the to-do', chat.messages.at(-1).sender === 'staff' && chat.messages.at(-1).body.includes('A person here') && sql(`select count(*) from pb.todo where dedupe = 'chat:${chatId}' and done_at is null`) === '0');
+  // 0151: one conversation a person. Somebody types Amy's address in the contact form: suggested, linked by a person, undone
+  { const form = sql(`insert into pb.lead (name, email, source, form, message, path) values ('Form Writer', 'amy@example.test', 'form', 'contact', 'Smoke: may I ask something?', '/contact') returning id`), at = `/staff/inbox?open=lead:${form}`, mark = (act) => (f) => f.includes('value="inbox_mark"') && f.includes(`value="${act}"`);
+    page = await get('/staff/inbox?q=may+I+ask'); ok('the inbox search finds a contact form by its words', page.body.includes('Form Writer') && page.body.includes(`open=lead:${form}`));
+    page = await get(at); ok('the form opens with its message and Amy is only suggested', page.body.includes('Smoke: may I ask something?') && page.body.includes('value="not_them"') && !page.body.includes('value="unlink"'));
+    await submit(at, page.body, mark('link'), {}); page = await get(at);
+    ok('after a yes it is one conversation with her support messages', page.body.includes('value="unlink"') && page.body.includes('Their conversations') && page.body.includes(`open=support:${amyId}`));
+    page = await get(`/staff/cardholders/${amyId}?tab=history`); ok('her history has the form and the support messages', page.body.includes('Smoke: may I ask something?') && page.body.includes('It has arrived now.'));
+    page = await get(at); await submit(at, page.body, mark('unlink'), {}); page = await get(at); ok('undone, and not suggested again', !page.body.includes('value="unlink"') && !page.body.includes('value="not_them"'));
+    await submit(at, page.body, mark('take'), {}); page = await get(at); ok('Take it on a contact form makes them the owner of the lead', sql(`select owner_id is not null from pb.lead where id = '${form}'`) === 't' && page.body.includes('value="give_back"'));
+    await submit(at, page.body, mark('give_back'), {}); page = await get(at);
+    await submit(at, page.body, mark('no_answer'), {}); ok('no answer needed: it is not in the waiting list', !(await get('/staff/inbox')).body.includes(`open=lead:${form}`));
+    // a message that comes while they read is not marked with the others
+    const wrote = (body) => sql(`insert into pb.chat_message (chat_id, sender, body) values ('${chatId}', 'visitor', '${body}'); update pb.chat set last_in_at = now() where id = '${chatId}'`), ch = `/staff/inbox?open=chat:${chatId}`;
+    wrote('Smoke: thank you'); page = await get(ch); wrote('Smoke: one more question'); await submit(ch, page.body, mark('no_answer'), {});
+    page = await get(ch); ok('the message that came while they read still waits', page.body.includes('Smoke: one more question') && page.body.includes('value="no_answer"'));
+    await submit(ch, page.body, mark('no_answer'), {}); page = await get(ch); ok('pressed again with it on the screen, it waits no more', page.body.includes('value="answer_again"') && !page.body.includes('value="no_answer"')); }
+  // and an email from Amy's address: it proves nothing, so her account is only suggested, and nothing in it stands beside the email
+  { const mail = (n, from, subject, body, p = {}) => JSON.parse(sql(`select app.mail_in('${JSON.stringify({ ses_id: `smoke-${n}`, message_id: `<smoke-${n}@mail.people.example>`, from, name: 'Email Writer', subject, body, proven: false, ...p })}')`)).thread;
+    const m = mail(1, 'amy@example.test', 'Smoke: a question by email', 'Smoke: which coins can I use?'), at = `/staff/inbox?open=email:${m}`, mark = (act) => (f) => f.includes('value="inbox_mark"') && f.includes(`value="${act}"`);
+    page = await get(at); ok('an email from a known address is only suggested, and says that the address is not verified', page.body.includes('Smoke: which coins can I use?') && page.body.includes('The address is not verified') && page.body.includes('value="not_them"') && !page.body.includes('<dt>Balance</dt>'));
+    page = await get(`/staff/cardholders/${amyId}?tab=history`); ok('her history has it, marked as not verified', page.body.includes('Smoke: which coins can I use?') && page.body.includes('address not verified'));
+    page = await get(at); await submit(at, page.body, mark('link'), {}); page = await get(at);
+    ok('after a yes it is one conversation, and still nothing of the account beside it', page.body.includes('value="unlink"') && page.body.includes(`open=support:${amyId}`) && !page.body.includes('<dt>Balance</dt>'));
+    const news = mail(2, 'news@shop.example', 'Smoke: our news of the month', 'Smoke: twenty offers', { why: 'list' });
+    page = await get('/staff/inbox?show=aside'); ok('a newsletter is under Set aside with its reason', page.body.includes(`open=email:${news}`) && page.body.includes('A newsletter'));
+    page = await get('/staff/inbox?q=twenty+offers'); ok('a search finds it and says so', page.body.includes(`open=email:${news}`) && page.body.includes('A newsletter')); }
   page = await get('/staff/reviews');
   ok('staff see the new review', page.body.includes('Smoke review: quick answer'));
   await submit('/staff/reviews', page.body, (f) => f.includes('value="published"'), {});
@@ -1197,13 +1227,13 @@ try {
   // layout fault fails the run (the pages used to throw "Hydration failed" after every refresh, and nothing noticed)
   {
     const browser = await openBrowser(), cookies = [...jar].filter(([k]) => k !== 'pb_acct_dev');
-    const desk = [`/staff/cardholders/${amyId}`, ...['money', 'cards', 'cases', 'notes', 'actions'].map((t) => `/staff/cardholders/${amyId}?tab=${t}`), `/staff/leads/${lead}`, TG, `/staff/inbox?show=all&open=chat:${chatId}`, `/staff/inbox?show=all&open=support:${amyId}`];
+    const desk = [`/staff/cardholders/${amyId}`, ...['money', 'cards', 'cases', 'history', 'notes', 'actions'].map((t) => `/staff/cardholders/${amyId}?tab=${t}`), `/staff/leads/${lead}`, TG, `/staff/inbox?show=all&open=chat:${chatId}`, `/staff/inbox?show=all&open=support:${amyId}`, `/staff/inbox?show=all&q=amy`, `/staff/inbox?show=all&open=lead:${sql(`select id from pb.lead where name = 'Form Writer'`)}`, '/staff/inbox?show=aside', `/staff/inbox?show=all&open=email:${sql(`select id from pb.mail_thread where subject = 'Smoke: a question by email'`)}`];
     for (const [role, paths] of [['super_admin', [...STAFF_PAGES, ...ADMIN_PAGES, ...desk]], ['admin', ['/admin', '/admin/cards', '/staff', '/admin/settings']], ['support', [...STAFF_PAGES, ...desk]], ['growth', GROWTH_PAGES]]) {
-      sql(`update pb.staff set role = '${role}' where email = 'owner@example.test'`);
+      ownerIs(role);
       const f = await crawl({ browser, base: BASE, cookies, paths });
       ok(`every page for ${role} opens without a page error or a layout fault`, f.length === 0, `${f.length} faults\n    ${f.slice(0, 40).join('\n    ')}`);
     }
-    sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
+    ownerIs('super_admin');
     const small = await crawl({ browser, base: BASE, cookies, widths: [320], paths: ['/staff', '/staff/leads', '/staff/cardholders', '/staff/shipments', '/staff/cases', '/admin', '/admin/cards', '/admin/settings', '/admin/social', '/admin/accounting', '/admin/emails', ...desk] });
     const mid = await crawl({ browser, base: BASE, cookies, widths: [768, 1024], paths: ['/admin/cards', '/admin/profit', '/admin/transparency', '/admin/accounting', '/staff/growth?view=week'] });
     ok('large figures fit at tablet widths too', mid.length === 0, `${mid.length} faults\n    ${mid.slice(0, 20).join('\n    ')}`);
@@ -1234,7 +1264,7 @@ try {
     }
     const found = await lists({ browser, base: BASE, cookies });
     ok('a list is found in, filtered and sorted, and the order is remembered', found.length === 0, found.join(' | '));
-    const tools = await staffTools({ browser, base: BASE, cookies, sql, telegram: 555010077, chat: chatId, lead });
+    const tools = await staffTools({ browser, base: BASE, cookies, sql, telegram: 555010077, chat: chatId, lead, ownerIs });
     ok('every staff tool does its job for the role it is for, and only for that role', tools.length === 0, tools.join('\n    '));
     const keep = (o = {}) => fetch(`${BASE}/api/list-sort`, { method: 'POST', body: JSON.stringify({ list: 'team', sort: 'az' }), ...o, headers: { 'user-agent': UA, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...(o.headers ?? {}) } });
     ok('only a signed-in person keeps an order, and only a known one', (await keep()).status === 401 && (await keep({ headers: { cookie: cookie() }, body: JSON.stringify({ list: 'team', sort: 'random' }) })).status === 400 && (await keep({ headers: { cookie: cookie() } })).status === 204);
@@ -1270,29 +1300,29 @@ try {
     const no = []; for (const [path, body] of tries) no.push([path, await onApp(path, va, body)]);
     ok('every change in that view is refused', no.every(([, r]) => r.status === 403 && /read-only view/.test(r.error ?? '')) && wrote() === was, JSON.stringify(no).slice(0, 500));
     ok('a cardholder cannot open a view', (await onApp('staff/view-as', jar.get('pb_acct_dev') || 'x', { id: amyId })).status === 401);
-    sql(`update pb.staff set role = 'support' where email = 'owner@example.test'`);
+    ownerIs('support');
     const sup = await onApp('staff/view-as', mine, { id: amyId });
-    sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
+    ownerIs('super_admin');
     ok('Support cannot open a view', !sup.ok && !sup.data?.token, JSON.stringify(sup).slice(0, 200));
   }
-  // reminders: a request that waited goes to the business admin once; the daily summary goes to the team
-  sql(`update pb.setting set value = '0' where key = 'digest_hour_utc'; insert into pb.todo (title) values ('Smoke to-do');
+  // reminders: a request that waited goes to the business admin once; the morning summary goes to the team
+  sql(`update pb.setting set value = extract(hour from now() at time zone 'America/Toronto')::int::text::jsonb where key = 'digest_morning_hour'; insert into pb.todo (title) values ('Smoke to-do');
        insert into pb.concierge_request (cardholder_id, offer_id, business_id, note, created_at) select c.id, o.id, o.business_id, 'waiting long', now() - interval '6 hours' from pb.cardholder c, pb.offer o where c.email = 'ben2@example.test' and o.title = 'Smoke offer'`);
   const tick = await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
   await get('/api/tick?all=1', { method: 'POST', headers: { 'x-tick-secret': TICK_SECRET } });
-  ok('reminders go out once, in the brand theme', sql(`select (select count(*) from pb.notification_outbox where code = 'business_request_waiting' and to_address = 'biz@example.test' and html like '%/email/logo.png%alt="PiggyBank"%') || ':' || (select count(*) from pb.notification_outbox where code = 'staff_daily_digest' and to_address = 'owner@example.test')`) === '1:1');
+  ok('reminders go out once, in the brand theme', sql(`select (select count(*) from pb.notification_outbox where code = 'business_request_waiting' and to_address = 'biz@example.test' and html like '%/email/logo.png%alt="PiggyBank"%') || ':' || (select count(*) from pb.notification_outbox where code = 'staff_digest_morning' and to_address = 'owner@example.test')`) === '1:1');
   ok('the tick runs its jobs', tick.status === 200 && JSON.parse(tick.body).jobs.length >= 3, tick.body.slice(0, 200));
 
   // roles and suspension, decided by the database on every request
   ok('the owner session is live', (await get('/admin')).status === 200);
-  sql(`update pb.staff set role = 'support' where email = 'owner@example.test'`);
+  ownerIs('support');
   ok('a support role is kept out of Admin', (await get('/admin/settings')).status === 307);
   ok('a support role still has the staff portal', (await get('/staff/leads')).status === 200);
   { const a = await get('/staff/agents'); ok('a support role opens Agents and sees only its own agent, without a switch', a.status === 200 && a.body.includes('data-testid="agent-support"') && !a.body.includes('data-testid="agent-admin"') && !a.body.includes('value="switch"')); }
   ok('and is kept out of the Admin one', (await get('/admin/agents')).status === 307);
   { const w = await widgetsFit(); ok("What's new and Report a bug fit a 360 px phone for a support role (kit portal-widgets-width)", w.code === 0, w.o.slice(0, 2500)); }
   // REQ-081: the growth role. Its menu shows only pages that open, everything else sends it to its desk, and the desk works
-  sql(`update pb.staff set role = 'growth' where email = 'owner@example.test'`);
+  ownerIs('growth');
   const G = '/staff/growth';
   page = await get(G);
   const menu = [...new Set([...(/<aside[\s\S]*?<\/aside>/.exec(page.body)?.[0] ?? '').matchAll(/href="(\/(?:staff|admin)[^"#]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&')))];
@@ -1322,7 +1352,7 @@ try {
     ok('the app sends the test email to the person who asked', test.ok === true && test.data.say.includes('owner@example.test'), JSON.stringify(test).slice(0, 160));
     ok('the app keeps the bot page from the growth role', (await app('admin/telegram/setup', {})).ok === false);
   }
-  sql(`update pb.staff set role = 'super_admin' where email = 'owner@example.test'`);
+  ownerIs('super_admin');
   // channel links: the click, the cookie and the landing; an unknown one just lands on the home page
   let ch = await fetch(`${BASE}/r/ref_x`, { redirect: 'manual', headers: { 'user-agent': UA } });
   ok('a channel link counts the click and remembers the channel', ch.status === 302 && /pb_ch=ref_x/.test(ch.headers.get('set-cookie') ?? '') && sql(`select clicks from pb.growth_click where channel = 'ref_x'`) === '1', `${ch.status} ${ch.headers.get('set-cookie')}`);
@@ -1345,7 +1375,11 @@ try {
   x = await submit('/admin/licensing', page.body, (f) => f.includes('What the key is for'), { label: 'Smoke site' });
   const shown = /pbk_[a-z0-9]{8}_[A-Za-z0-9_-]{20,}/.exec(x.body)?.[0];
   ok('an API key is shown once and only its hash is kept', !!shown && sql(`select count(*) from pb.api_key where key_hash = '${createHash('sha256').update(shown ?? '').digest('hex')}'`) === '1' && !(await get('/admin/licensing')).body.includes(shown), x.body.slice(0, 200));
-  sql(`update pb.staff set status = 'suspended' where email = 'owner@example.test'`);
+  // the last super admin cannot be suspended; with a second one they can
+  { const suspend = `update pb.staff set status = 'suspended' where email = 'owner@example.test'`; let refused = false;
+    if (sql(`select count(*) from pb.staff where role = 'super_admin' and status = 'active' and email <> 'owner@example.test'`) === '0') try { sql(suspend); } catch { refused = true; } else refused = true;
+    ok('the last super admin cannot be suspended', refused && sql(`select status from pb.staff where email = 'owner@example.test'`) === 'active');
+    sql(`insert into pb.staff (email, name, role, password_hash, status) values ('second-owner@example.test', 'Sam Second', 'super_admin', 'x', 'active')`); sql(suspend); }
   const out = await get('/staff');
   ok('a suspended person loses access on the next request', out.status === 307 && (out.headers.get('location') ?? '').includes('/sign-in'), String(out.status));
 } catch (e) { failed++; console.log(`FAIL smoke stopped: ${e.stack ?? e}`); console.log(log.slice(-1500)); }

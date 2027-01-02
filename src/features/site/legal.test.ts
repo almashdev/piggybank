@@ -32,7 +32,7 @@ test('the points terms do the sums from the settings', () => {
 });
 test('the privacy notice covers card activity, wallets, addresses, referral checks and each outside party by role', () => {
   const s = words(LEGAL.privacy!);
-  for (const w of [/Card activity/, /Wallet signals/, /shipping address/, /referral earnings/, /card issuer/, /screening provider/, /funding processor/, /identity documents/]) assert.match(s, w);
+  for (const w of [/Card activity/, /Wallet signals/, /shipping address/, /referral earnings/, /card issuer/, /screening provider/, /funding processor/, /identity documents/, /AI services run by Cloudflare and Anthropic/, /code your phone gives for sending them/, /sends us the error message/]) assert.match(s, w);
 });
 test('the status page never calls an unchecked part working', () => {
   const c = (status: string) => ({ key: 'a', name: 'A', status, note: null, checked_at: null, uptime_90d: null, days: [] });

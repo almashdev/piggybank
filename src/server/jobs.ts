@@ -8,6 +8,7 @@ import { stageOf } from '@/lib/stage';
 import { seoParts, sitePages } from './seo-grid';
 import { sendMail } from '@/integrations/mail';
 import { env } from '@/lib/server/env';
+import { callVars, type Call } from './calls';
 import { queueAdmins, queueAsked, queueEmail, queueGreeting } from './mail';
 import { runGreetings, type GreetingRow } from '@almash/kit/greetings/model';
 import { licenseeFrom } from '../../emails/src/licensee.ts';
@@ -18,7 +19,7 @@ import { spreadOf } from '@almash/kit/src/platform/tick.ts';
 import { push } from '@/integrations/push';
 import { nativePushSender } from '@/integrations/push/native';
 import { runGlance } from './mobile-glance';
-import { statusSubUrl, unsubUrl } from './public';
+import { publicSettings, statusSubUrl, unsubUrl } from './public';
 import { joinDue } from '@almash/kit/email';
 import { unsubscribeHeaders } from '@almash/kit/src/email/outbox.ts';
 import { adminDigest, type DigestLine } from '@almash/kit/src/email/admin-digest.ts';
@@ -28,11 +29,13 @@ import { deleteAccounts } from './deletion';
 import { fundWaiting } from './deposits';
 import { appLink, isAccountLink } from '@/features/card/links';
 import { purgeBotFiles, syncBotProfile } from './bot';
+import { mailInOn, mailInSweep } from './mail-in';
 import { makeSignedCopies } from './esign';
 import { signDocs } from './sign-docs';
 import { statusChannel, statusProbe } from './status-checks';
-import { watchPages } from './page-watch';
+import { walkPages, watchPages } from './page-watch';
 import { calendarAttachment } from '@/features/team/calendar';
+import { invoiceAttachment } from './sent-invoice';
 import { allFailed, didWork, type Outcome } from './send-outcome';
 import { channelHealth, publishDue, pullInbox, pullMetrics, refreshTokens, socialTick } from './social';
 
@@ -62,14 +65,18 @@ export async function sendTelegramQueue(limit = 20): Promise<number> {
 const FOLLOW_UP = new Set(['lead_follow_up', 'form_finish', 'lead_answer']);
 
 async function sendEmailQueue(): Promise<number> {
-  const due = await call<Array<{ id: string; code: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; from_address: string | null; from_name: string | null; calendar: string | null }>>('email_due', { p_limit: 20 });
+  const due = await call<Array<{ id: string; code: string; to_address: string; subject: string; html: string; body_text: string; category: string; attempts: number; from_address: string | null; from_name: string | null; calendar: string | null; headers: Record<string, string> | null; invoice_id: string | null }>>('email_due', { p_limit: 20 });
   const out: Outcome[] = [];
+  // an answer to any of our emails comes to the inbox, once we receive email
+  const replies = due.length && mailInOn() ? (await publicSettings()).support_email : '';
   // emails to one person that are due now go as one (kit email/combine): one send, the same result for each. The database already counted this try
   const from = (m: (typeof due)[number]) => licenseeFrom(m.from_name, m.from_address) ?? env.emailFrom();
   for (const { row: m, of } of joinDue(due.map((d) => ({ ...d, to: d.to_address, text: d.body_text, attempts: d.attempts - 1, sender: from(d), unsubscribeUrl: FOLLOW_UP.has(d.code) ? unsubUrl(d.to_address) : undefined })))) {
     const files = of.flatMap((x) => (x.calendar ? [calendarAttachment(x.calendar)] : []));
-    const r = await sendMail({ from: m.sender, to: m.to, subject: m.subject, html: m.html, text: m.text,
-      headers: m.category === 'marketing' || FOLLOW_UP.has(m.code) ? unsubscribeHeaders(unsubUrl(m.to)) : undefined, ...(files.length ? { attachments: files } : {}) });
+    let broken = '';   // an invoice never leaves without its PDF, and one that cannot be made holds up no other email
+    for (const x of of) if (x.invoice_id) await invoiceAttachment(x.invoice_id).then((f) => files.push(f), (e: Error) => { broken = `The PDF was not made: ${e.message}`.slice(0, 200); });
+    const r: Awaited<ReturnType<typeof sendMail>> = broken ? { ok: false, error: broken, own: false } : await sendMail({ from: m.sender, to: m.to, subject: m.subject, html: m.html, text: m.text,
+      headers: m.category === 'marketing' || FOLLOW_UP.has(m.code) ? unsubscribeHeaders(unsubUrl(m.to)) : m.headers ?? undefined, ...(replies && !m.from_address ? { reply_to: replies } : {}), ...(files.length ? { attachments: files } : {}) });
     for (const { id } of of) await call('email_done', { p_id: id, p_ok: r.ok, p_provider: r.ok && r.provider !== 'fake' ? r.provider : null, p_message_id: r.ok ? r.id : null, p_error: r.ok ? null : r.error });
     out.push(r);
   }
@@ -138,18 +145,18 @@ async function watchPayments(): Promise<number> {
   return routes.length;
 }
 
-/** Reminders and the daily team summary: the database says what is due, each once; the emails go through the outbox. */
+/** Reminders and the team's summaries: the database says what is due, each once; the emails go through the outbox. */
 async function sendReminders(): Promise<number> {
   type Due = Array<{ code: string; to: string; vars: Record<string, string | number>; dedupe: string; business_id?: string }>;
   const due = [...(await call<Due>('reminders_due')), ...(await call<Due>('review_asks_due'))];
-  for (const r of due) await queueEmail(r.code, r.to, r.vars, r.dedupe, r.business_id);
+  for (const r of due) await queueEmail(r.code, r.to, r.code === 'call_reminder' ? callVars(r.vars as unknown as Call) : r.vars, r.dedupe, r.business_id);
   return due.length;
 }
 
 /** Changes of a cardholder's email whose waiting time is over: applied by the database, then the old address hears it. */
 async function finishEmailChanges(): Promise<number> {
   const done = await call<Array<{ old: string | null; new: string }>>('ch_email_change_due');
-  for (const c of done) if (c.old) await queueEmail('cardholder_security_notice', c.old, { what: 'The email address of your account was changed. This address no longer signs in.' });
+  for (const c of done) if (c.old) await queueEmail('cardholder_security_notice', c.old, { what: 'The email address of your account was changed. This address no longer signs in.', gone: 'yes' });
   return done.length;
 }
 
@@ -202,6 +209,7 @@ async function sendDigests(): Promise<number> {
 
 /** The books: post every money event that has no entry yet, once (dated in Toronto), then send the monthly statement the database returns. */
 async function postLedger(): Promise<number> {
+  await call('books_tick');   // bills that repeat and invoices that are late, before the books are posted
   const r = await call<{ posted: number; failed: number; notices: Array<{ code: string; to: string[]; vars: Record<string, string> }> }>('ledger_sweep', { p_limit: 500 });
   for (const n of r.notices) for (const to of n.to) await queueEmail(n.code, to, n.vars, `ledger:${n.vars.month}:${to}`);
   return r.posted;
@@ -244,6 +252,7 @@ const JOBS: Job[] = [
   { name: 'bot_digest', every: 15, run: () => call('job_bot_digest') },
   { name: 'bot_profile', every: 15, run: syncBotProfile },
   { name: 'bot_files', every: 1440, run: purgeBotFiles },
+  { name: 'mail_in', every: 60, run: mailInSweep },
   { name: 'greetings', every: 1, run: sendGreetings },
   { name: 'email', every: 1, run: sendEmailQueue },
   { name: 'signed_copies', every: 1, run: makeSignedCopies },
@@ -268,6 +277,7 @@ const JOBS: Job[] = [
   { name: 'reminders', every: 5, run: sendReminders },
   { name: 'waiting', every: 5, run: () => call('waiting_sweep') },   // people who wait for an answer (0120)
   { name: 'page_watch', every: 60, run: watchPages },
+  { name: 'page_walk', every: 1, run: () => walkPages() },   // at night, every public page (0150)
   { name: 'email_changes', every: 5, run: finishEmailChanges },
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'usage', every: 5, run: () => call('job_usage') },

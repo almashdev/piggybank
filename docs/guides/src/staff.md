@@ -19,7 +19,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 | Menu item | What it is for |
 | --- | --- |
 | **Today** | Everything that waits for a person |
-| **Inbox** | Telegram, website chat, support, cases and social in one list |
+| **Inbox** | One conversation for each person: Telegram, email, website chat, support, cases, contact forms and social |
 | **Leads** | People who showed interest on the site |
 | **Cardholders** | Cardholder accounts, their card side and their messages |
 | **Cases** | Account actions and support cases, with their promised times |
@@ -41,17 +41,26 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 > Important: Never ask a cardholder for their full card number, security code or PIN. The site never shows or stores them.
 
 ## Answer people in the inbox {#inbox}
-> blurb: Every channel in one list, the longest wait first.
+> blurb: One conversation for each person over every channel, the longest wait first.
 
-1. Open **Inbox**. **Waiting** shows everyone who waits for an answer. **Mine** shows the ones you answer. **All** shows the answered ones too. Pick a channel above the list if you want only that one.
-2. Open a conversation. The messages are in the middle, and who the person is stands beside them (below them on a small screen).
+1. Open **Inbox**. **Waiting** shows everyone who waits for an answer. **Mine** shows the ones you answer. **All** shows the answered ones too. Pick a channel above the list if you want only that one. **Search** finds a name, an address or words in every channel, answered or not.
+2. Open a conversation. The messages are in the middle, and who the person is stands beside them (below them on a small screen). When the person wrote in more than one place, each place is a button above the messages, with how long it waits. In the app these buttons are under **Who this is**.
 3. Pick from **Saved replies** or write your own. Read it before you send. What you type is kept on this device until you send it.
 4. Press the send button, or **Send and next** to open the next person who waits. The phone app has the same Inbox: choose the channel with the button above the list.
 5. When a chat is answered, press **Close chat**. A visitor can leave an email or a Telegram name: you see it above the messages. An answer they have not seen after five minutes goes to that email by itself. So write it in the chat as always. A new message opens it again, or press **Reopen**.
 6. Photos and PDF files people send are in the conversation: open them there, on the website or in the app. Card numbers people type are hidden before you see the chat.
-7. Spam or abuse in Telegram: press **Block this chat**.
-8. Nobody waits without limit. After an hour without an answer the team gets an urgent alert and the to-do is back on the list. After 4 hours the Admins get an email, and again every day. A message that only says "ok" or "thank you" waits for nobody and makes no to-do, unless it answers a question of ours. No answer is needed for another reason? Press **Done** on its to-do, and the alerts stop.
-9. When a person wants to hear from people only, open their lead or their account and press **Only a person writes**. Agents, automatic answers, news and reminders leave them alone. Notices about security, cards and payments still go.
+7. Spam or abuse in Telegram: press **Block this chat**. In an email: press **Block this address**.
+8. **Email**: somebody wrote to our support address, or replied to one of our emails. Your answer goes out as an email under theirs, and what they write back comes to the same conversation. **Show the whole email** opens the older emails quoted under it. We keep JPEG and PNG photos and PDF files; a line under the message names what was left out.
+9. An address in an email proves nothing: anybody can write one. So say nothing about an account by email, also not that one exists. Ask the person to sign in and write from **Support**, or from the bot.
+10. **Set aside** holds emails that no person wrote, such as newsletters, receipts, spam and automatic answers, each with the reason. Look there now and then. Is one of them a real person? Open it and press **This is a customer**: it then waits for an answer like any other, with its photos and files. A file that could not be checked for viruses is left out, and the message says so. An alert "An email could not be put in the inbox" means that we cannot write to its sender: ask an Admin to read it in the email bucket within 30 days.
+11. Nobody waits without limit. After an hour without an answer the team gets an urgent alert and the to-do is back on the list. After 4 hours the Admins get an email, and again every day. A message that only says "ok" or "thank you" waits for nobody and makes no to-do, unless it answers a question of ours. No answer is needed for another reason? Press **No answer needed** under the messages, and the alerts stop. A message that came while you read, and every later one, still waits.
+12. When a person wants to hear from people only, open their lead or their account and press **Only a person writes**. Agents, automatic answers, news and reminders leave them alone. Notices about security, cards and payments still go.
+13. Press **Take it** when you look something up first: the team sees your name and the agents leave it to you. Press **Give it back** when you cannot finish it. To take one from a colleague, ask first. On a contact form **Take it** makes you the owner of the lead, like **Claim** on Leads.
+14. **The same person?** beside the messages means that somebody typed the address or the name of a cardholder. Anyone can type it, and anybody can write an address in an email. Ask something only they know, then press **Yes, link them** or **Not them**. **Undo the link** puts them apart again. A linked person is still not signed in there, so say nothing about the account.
+15. A question from a contact form is under **Forms**. Your answer goes by email.
+16. **Messages and history** shows everything one person wrote and got, newest first: every channel, emails, calls and updates. An email that nobody linked says **address not verified**, and one that was set aside says so. It is on the page of the cardholder (**History**) and of the lead.
+
+> Good to know: **Email** stays empty until an Admin has set up receiving email.
 
 > Good to know: While you talk with someone, the automatic answers wait, so the person hears from you only.
 
@@ -72,7 +81,8 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 
 ## Work a lead {#leads}
 1. Open **Leads**. **Hot** shows the people most likely to act now, with the reason, for example that they opened the bot page twice today. Interest cools down by itself when nothing happens.
-2. Open the lead and press **Claim this lead**. If you cannot work it, press **Release**.
+2. A new lead is on offer to one person first. When it is your turn you get an alert that opens the lead, and the list says until when it is on offer to you. Press **Claim this lead**. After that time all of Support can claim it, and then everybody and the Admins. One person gets it.
+   A claimed lead is yours to answer: answer it, write a note or set the day of your follow-up before the time it shows. If nothing happens it goes back to the team, and its history says why. If you cannot work it, press **Release**. While a colleague has a lead, or has it on offer, only that colleague and an Admin answer it, in the website chat too. When the person has waited for an hour on a colleague, anybody may answer.
 3. Write what happened and press **Add note**. Set the status and press **Set status**.
 4. Several at once: tick the rows, then choose the action in the bar that appears. In the app, press the three dots and **Select several**.
 5. Filters and sorting are kept in the address. Press **Save this view** to keep a filter you use often.
@@ -81,8 +91,9 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 8. **Gone quiet** lists the leads we wrote to last and heard nothing from for some days, and forms left unsent a day ago. Open one and press **Follow up** or **Send the finish link**, or tick several and press it in the bar. Each lead gets that short message once, ever. Who asked us to stop is never on the list.
 9. Two leads of one person? The lead shows them under The same person. Press **Join into this lead**: the notes, messages and visits move here. Two different email addresses always stay apart. The status that got furthest stays, and a note keeps what the other lead said.
 10. The pane beside a chat can say that an address is not confirmed: it was typed in a form and nobody proved it. Say nothing about an account until the person signs in or writes in Telegram.
-11. A new lead without an owner is brought up again after half an hour, then twice more with longer waits, only by day. Press **Claim this lead** and it stops.
+11. A new lead that nobody claimed is brought up again after half an hour, then twice more with longer waits, only by day. Press **Claim this lead** and it stops.
 12. Everything one person does stands on one card under **Alerts**: a visit, a chat and a form are one card, not three.
+13. A business can book a call about the licence on our licensing page. You get an alert, the lead shows the call, and it stands on **Today** the day before and on the day. **Calls** in Leads lists the calls ahead. Press **Join the call** at its time. Under **Move or cancel it** you choose another time in Toronto time, and the business is told by email.
 
 ### Where leads come from (Admins)
 1. Open **Leads** and press **Dashboard**. Choose today, 7, 30 or 90 days, or all time.
@@ -90,14 +101,15 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 3. A source with many people and few accounts needs a better page. A source with few people and many accounts needs more of your time.
 
 ## Help a cardholder {#cardholders}
-> blurb: One page per person, in six tabs.
+> blurb: One page per person, in seven tabs.
 
 1. Open **Cardholders** and open the account. **Summary** says what waits, the balance, the tier and the last events.
 2. **Money** lists top-ups, payments and the balance history. **Cards** shows each card and its state. **Cases** lists cases and disputes.
-3. **Notes** is for the team only. The person never sees them.
+3. **History** has every message, email and update of the person. **Notes** is for the team only. The person never sees them.
 4. Answer the messages in the **Inbox**. The line beside the reply box says where the answer goes: by email, or by Telegram when no email reaches the person. When neither does, they see it only in their account.
 5. An Admin finds the account actions under **Account actions**. Each one says what will happen before it asks you to confirm.
-6. A person who deletes the account does it alone: the account closes after 30 days and everything personal is erased. You get a to-do only when money or an open case is in the way.
+6. One person with two accounts: open the one that stays. Under **Account actions**, **Two accounts of one person**, an Admin writes the other account and how we know. The person then confirms both from inside each account; an email address or a name alone proves nothing. The page shows what moves. The Admin presses **Join the two accounts**, and a second Admin approves it when either account holds a balance, points or referral pay. A frozen account, an open dispute or a deletion that waits stops it, and the page says which.
+7. A person who deletes the account does it alone: the account closes after 30 days and everything personal is erased. You get a to-do only when money or an open case is in the way.
 
 ## See the account as the person sees it {#account-view}
 1. An Admin opens the account, then **Account actions**, and presses **View account (read only)**. In the app a line at the bottom says whose account it is, and **Leave** goes back to the team pages.
@@ -114,7 +126,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 1. Open **Alerts** and press **Mark all as seen** when you have read them. Alerts about the same person stand on one card, the oldest line first. An alert also goes away once you open it or its page, on every device you use. When one of the team opens a conversation, its alert goes away for everybody until the person writes again.
 2. Something broken? Press **Report a bug** on the page it is about. Say what happened, add up to 6 pictures at once, and press **Send report**. The pictures are sent while you carry on. In the phone app it stands behind the three dots of the bar at the top. **Bug reports** shows where each one stands, with its pictures.
 3. On your phone, add the PiggyBank widget to the Home Screen: people who wait for an answer, your to-dos and new leads. Admins see approvals too. On an iPhone, hold the widget and press Edit Widget to put **To do** or **New leads** first, or **Approvals** if you are an Admin. Hold the app icon for a short menu. After 30 quiet minutes the widget asks you to sign in again.
-4. In the phone app, press **Speak instead of typing** under a long box, or **Fill by voice** on a form with four fields or more. Read the words before you save. Secrets, codes and wallet addresses are always typed. Team pages need a signal: they are never kept on the phone.
+4. Press **Speak instead of typing** in a long box, on the website and in the phone app. The phone app also has **Fill by voice** on a form with four fields or more. Read the words before you save. Secrets, codes and wallet addresses are always typed. Team pages need a signal: they are never kept on the phone.
 
 5. The team also hears when many people are on the site at once, and when a day brings many requests: 5, 10, 25, 50, 100 and more, each once a day.
 
@@ -153,8 +165,10 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 3. Five wrong passwords from one place lock sign-in from that place for 15 minutes. If someone keeps trying a wrong password on your account, you get an alert: tell an Admin if it was not you.
 
 ## Your own alerts {#notifications}
-1. Open **My notifications**. Turn **Push alerts** and the **Daily summary email** on or off, and pick **Quiet from** and **Quiet until** so push stays silent overnight. Press **Save**.
-2. Sign-in codes and security notices always arrive.
+1. Open **My notifications**. Turn **Push alerts** and **Emails about alerts and summaries** on or off, and pick **Quiet from** and **Quiet until** so push stays silent overnight. Press **Save**.
+2. Three summaries tell you what waits for you: **Morning summary**, **Evening summary** and, on Sunday evening, **Weekly summary**. Each line opens its item. They hold only what your role sees, and nothing is sent when there is nothing to say. Switch each one on or off on the same page.
+3. Do you have two roles? You have both menus, both kinds of alerts, and one summary with the work of both.
+4. Sign-in codes and security notices always arrive.
 
 ## Guide me, step by step {#guide-me}
 1. Press **Guide me** in the menu and choose a job, such as answering the next person. The page shows you each step in its place.

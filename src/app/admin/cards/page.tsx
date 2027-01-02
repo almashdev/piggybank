@@ -59,11 +59,11 @@ async function Overview({ q }: { q: string }) {
 }
 async function Approvals({ path }: { path: string }) {
   const rows = await read<Appr[]>('admin', 'card_approvals');
-  return (<section className="panel"><h2>Waiting for a second Admin</h2><p className="hint">Corrections, returns, refunds and prizes above the limit (24 hours added up), held deposits, tier rules, broadcasts and money settings. The Admin who asked cannot approve.</p>
+  return (<section className="panel"><h2>Waiting for a second Admin</h2><p className="hint">Money above the limit (24 hours added up) or without a rate today, joined accounts that hold money, held deposits, tier rules, broadcasts and money settings. The Admin who asked cannot approve.</p>
     {rows.length === 0 ? <p className="empty">Nothing is waiting.</p> : <Rows id="card-approvals" className="acc-list">{rows.map((a) => <li key={a.id} className="acc-row"><div>
       <p><span className="badge">{APPROVAL[a.kind] ?? label(a.kind)}</span> {a.summary}{a.holder && <> <Link href={`/staff/cardholders/${a.holder}`}>Open the cardholder</Link></>}</p>
       {a.diff.length > 0 && <ul className="acc-diff">{a.diff.map((d) => <li key={d.label}>{d.label}: <del>{d.old}</del> to <strong>{d.new}</strong></li>)}</ul>}
-      <p className="hint">Asked by {a.by}, {when(a.at)}{a.decided_at ? `. ${a.approved ? 'Approved' : 'Refused'} by ${a.decider}` : a.mine ? '. Another Admin decides' : ''}</p></div>
+      <p className="hint">Asked by {a.by}, {when(a.at)}{a.decided_at ? (a.decider ? `. ${a.approved ? 'Approved' : 'Refused'} by ${a.decider}` : '. Closed: it was stopped before anybody decided') : a.mine ? '. Another Admin decides' : ''}</p></div>
       {!a.decided_at && !a.mine && <span className="row"><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: true }} submit="Approve" done="Approved and applied." confirm={`${a.summary}. This is applied at once.`} /><Do tier="admin" name="card_approval_decide" path={path} set={{ id: a.id, approve: false }} submit="Refuse" done="Refused." confirm="The change is dropped. The Admin who asked has to ask again." /></span>}</li>)}</Rows>}</section>);
 }
 async function Referrals({ path }: { path: string }) {
@@ -98,7 +98,7 @@ async function Rules({ path }: { path: string }) {
     <section className="panel"><h2>Decline messages</h2><p className="hint">What the person reads, and the fix. {'{short}'} becomes the top-up needed, fee included.</p>
       {t.declines.map((d) => <Do key={d.code} tier="admin" name="card_decline_set" path={path} set={{ code: d.code }} submit="Save" done="Saved." inline={false}><h3>{declineWord(d.code ?? '')}</h3>
         <div className="factform factform--two"><span className="field"><label className="label" htmlFor={`dr-${d.code}`}>Reason</label><input className="input" id={`dr-${d.code}`} name="reason" defaultValue={d.reason} maxLength={160} /></span><span className="field"><label className="label" htmlFor={`df-${d.code}`}>Fix</label><input className="input" id={`df-${d.code}`} name="fix" defaultValue={d.fix} maxLength={200} /></span></div></Do>)}</section>
-    <section className="panel"><h2>Vault cards</h2><p className="hint">{t.vault.filter((v) => v.status === 'available').length} of {t.vault.length} free.</p>
+    <section className="panel"><h2>Vault cards</h2><p className="hint">{t.vault.filter((v) => v.status === 'available').length} of {t.vault.length} available.</p>
       <Table rows={t.vault.filter((v) => v.holder)} rowKey={(v) => String(v.number)} empty="No numbered card is taken yet." cols={[{ label: 'No.', cell: (v) => String(v.number).padStart(3, '0') }, { label: 'Status', cell: (v) => label(v.status) },
         { label: 'Holder', cell: (v) => <Link href={`/staff/cardholders/${v.holder}`}>{String(v.holder).slice(0, 8)}</Link> }, { label: 'Move to', cell: (v) => <span className="row">{['engraving', 'shipped', 'activated'].map((s) => <Do key={s} tier="admin" name="card_vault_set" path={path} set={{ number: v.number, status: s }} submit={label(s)} done="Saved." />)}</span> }]} /></section>
   </>);
