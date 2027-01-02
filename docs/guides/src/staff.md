@@ -248,7 +248,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 3. Press a place to change it: what goes there, who fills it in, and if it is needed. **PiggyBank, before it is sent** means you fill it in now. A name, a date and initials fill themselves in.
 4. Press **Send to be signed**. Each person gets an email with a private link. They read the PDF, fill in their places and type or draw their signature.
 5. When all have signed, everyone gets the signed PDF with its certificate. What you wrote under **What we must do once it is signed** becomes a To do.
-6. Nobody signed yet? Send a reminder once a day, or copy the link for that person. **Withdraw it** stops the links.
+6. Nobody signed yet? After three days they get a reminder by itself, and one more three days later. Then you get a task to call them. You can also send a reminder once a day, or copy the link for that person. **Withdraw it** stops the links.
 
 > Good to know: You see the documents of your desk, and an Admin sees all. Once somebody has signed, the document cannot change: use **Make a new one from it**. The phone app has the same page.
 

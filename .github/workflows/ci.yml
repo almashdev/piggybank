@@ -114,6 +114,8 @@ jobs:
         working-directory: apps/piggybank-native
       - name: Words outside a Text close the app on a phone (kit REQ-112)
         run: node node_modules/@almash/kit/bin/native-words-check.mjs piggybank
+      - name: Design rules of the phone app, nothing new outside them (kit REQ-117)
+        run: node node_modules/@almash/kit/bin/native-style-check.mjs
       - name: Phone app contract (docs/apps/native-publish.md)
         run: node node_modules/@almash/kit/bin/native-app-check.mjs
   # AI review and fix of every pull request (.github/workflows/ai-review.yml). Skips without the
