@@ -24,6 +24,7 @@ export const FIXED_PAGES: ReadonlyArray<{ path: string; name: string; note: stri
   { path: '/in', name: 'Countries', note: 'Where the card is offered, by country', changed: '2026-12-24', words: 'country where available travel abroad' },
   { path: '/compare', name: 'Compare', note: 'Nine questions for any crypto card, and our coins and networks compared', changed: '2026-12-24', priced: true, words: 'versus vs alternative best other cards' },
   { path: '/faq', name: 'Questions', note: 'Common questions with plain answers', changed: '2026-12-25', priced: true, words: 'help apple pay google pay faq' },
+  { path: '/answers', name: 'Answers', note: 'Ten questions people ask before they pick a crypto card', changed: '2027-01-02', priced: true, words: 'which best how much why ask' },
   { path: '/guides', name: 'Guides', note: 'Written guides on fees, networks, declines, refunds and more', changed: '2026-12-24', words: 'help articles learn how to' },
   { path: '/guide', name: 'Cardholder guide', note: 'Get the card, top it up and get help, step by step', changed: '2026-11-26', words: 'manual instructions help' },
   { path: '/status', name: 'Service status', note: 'Card payments, top-ups, the bot and the website, live', changed: '2026-12-24', words: 'down outage working problem' },

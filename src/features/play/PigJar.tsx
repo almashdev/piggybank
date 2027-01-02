@@ -15,7 +15,7 @@ export default function PigJar({ prize, reduced, onReveal }: GameProps) {
     if (guess !== null) return;
     setGuess(g);
     const later = (ms: number, f: () => void) => timers.current.push(setTimeout(f, ms));
-    if (reduced) { setShown(round.count); later(700, onReveal); return; }
+    if (reduced) { setShown(round.count); later(1800, onReveal); return; }
     const step = Math.max(1, Math.ceil(round.count / 26));
     let at = 450;
     for (let n = step; ; n += step, at += 55) { const v = Math.min(n, round.count); later(at, () => { setShown(v); play('tick'); }); if (v >= round.count) break; }
@@ -34,7 +34,7 @@ export default function PigJar({ prize, reduced, onReveal }: GameProps) {
         {guess !== null && <b data-testid="jar-count">{shown}</b>}
       </div>
       <p className="pbg-live" aria-live="polite">{done ? <>{v === 'spot' ? 'Spot on! ' : v === 'close' ? 'So close! ' : 'Not quite, but '}there were {round.count} cookies. You win <b>{prize.label}</b></> : guess !== null ? 'Counting the cookies' : 'How many cookies are in the pig? Every guess wins a prize.'}</p>
-      <div className="pj-pick">{round.choices.map((g, i) => <button key={g} type="button" className="btn btn--primary" onClick={() => pick(g)} disabled={guess !== null} data-testid={i === 0 ? 'game-action' : `game-guess-${i + 1}`}>{g}</button>)}</div>
+      <div className="pj-pick">{round.choices.map((g, i) => <button key={g} type="button" className={`btn btn--primary${guess === g ? ' is-pick' : ''}`} onClick={() => pick(g)} disabled={guess !== null} data-testid={i === 0 ? 'game-action' : `game-guess-${i + 1}`}>{g}</button>)}</div>
     </div>
   );
 }

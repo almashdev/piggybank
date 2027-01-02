@@ -6,6 +6,8 @@ import { gridPlaces } from './places.ts';
 // Every page of the grids as sitemap files worked out from their number (kit seo/page-files, REQ-112). Nothing is stored; the limits are
 // the pages' own (gridPlaces, coinsByReach), so an address in a file always answers. The strongest files come first: the pages with no
 // place, then every page in every place, the largest place first. A place where the card is not offered is in no file.
+/** The parts in the order of their strength. The walk that tells Bing of every page (offer.ts) keeps its place by these names. */
+export const PART_NAMES = ['crypto', 'places', 'spend', 'compare', 'spend-near', 'compare-near', 'crypto-near'] as const;
 export interface Bases { spend: readonly string[]; compare: readonly string[] }
 /** The base pages themselves are in /sitemaps/pages.xml with the day they changed; these are the pages built on them. */
 export function gridParts(b: Bases, restricted: ReadonlySet<string>): PagePart[] {

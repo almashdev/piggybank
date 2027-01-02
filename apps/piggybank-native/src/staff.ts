@@ -1,3 +1,4 @@
+import { emailHint } from '@almash/kit/src/forms/email-hint.ts';
 import { clock, day, isoDay } from './dates.ts';
 import { deskScreen, type Channel } from './desk.ts';
 export { day, when } from './dates.ts';
@@ -32,7 +33,7 @@ export const hasGap = (s: string): boolean => /\{(name|case)\}/.test(s);
 export const firstName = (n: string | null | undefined): string => { const w = (n ?? '').trim(); return !w || w.includes('@') || /^(Telegram|Website) /.test(w) ? 'there' : w.split(/\s+/)[0]!; };
 /** A moment as a date field holds it, in Toronto time: 2026-12-24T09:30. */
 export const torontoStamp = (at: string | number | Date): string => `${isoDay(at)}T${clock(at)}`;
-export type Fld = { name: string; kind?: 'text' | 'long' | 'number' | 'date' | 'select' | 'bool' | 'datetime' | 'url' | 'decimal' | 'signed'; required?: boolean; min?: number; max?: number };
+export type Fld = { name: string; kind?: 'text' | 'long' | 'number' | 'date' | 'select' | 'bool' | 'datetime' | 'url' | 'email' | 'decimal' | 'signed'; required?: boolean; min?: number; max?: number };
 /**
  * Turn what a person typed into door arguments, the way the site's act() does (numbers as numbers, booleans as
  * booleans) and with the site's own checks, so a bad value is refused before the call. Returns the problem in words.
@@ -45,6 +46,7 @@ export function formValues(fields: Fld[], v: Record<string, string>): { ok: true
     if (!raw) { if (f.required) return { ok: false, error: 'Fill in every field that is needed.' }; if (f.kind === 'select') p[f.name] = ''; else if (f.kind !== 'number') p[f.name] = ''; continue; }
     if (f.min !== undefined && raw.length < f.min) return { ok: false, error: `That is too short (at least ${f.min} characters).` };
     if (f.max !== undefined && raw.length > f.max) return { ok: false, error: `That is too long (at most ${f.max} characters).` };
+    if (f.kind === 'email') { const hint = emailHint(raw); if (hint) return { ok: false, error: `${hint}.` }; }
     if (f.kind === 'number') { const n = Number(raw); if (Number.isNaN(n)) return { ok: false, error: 'Enter a number.' }; p[f.name] = n; }
     else p[f.name] = raw;
   }
@@ -59,7 +61,7 @@ export function routeFor(url: string | null | undefined): { name: string; params
   const seg = m[1]!.split('/').filter(Boolean);
   const q = Object.fromEntries(new URLSearchParams(m[2] ?? '')) as Record<string, string>;
   if (seg[0] !== 'staff' || seg.length < 2) return null;
-  const pages: Record<string, string> = { todos: 'StaffTodos', agents: 'StaffAgents', unanswered: 'StaffInbox', inbox: 'StaffInbox', chat: 'StaffChat', leads: 'StaffLeads', cardholders: 'StaffCardholders', 'data-checks': 'StaffDataChecks', cases: 'StaffCases', disputes: 'StaffDisputes',
+  const pages: Record<string, string> = { todos: 'StaffTodos', agents: 'StaffAgents', unanswered: 'StaffInbox', inbox: 'StaffInbox', chat: 'StaffChat', leads: 'StaffLeads', cardholders: 'StaffCardholders', 'data-checks': 'StaffDataChecks', documents: 'StaffDocuments', cases: 'StaffCases', disputes: 'StaffDisputes',
     shipments: 'StaffShipments', reviews: 'StaffReviews', visitors: 'StaffVisitors', 'live-now': 'StaffLiveNow', notifications: 'StaffNotifications', alerts: 'StaffAlerts', bug: 'StaffBug', 'bug-reports': 'StaffBugReports',
     academy: 'StaffAcademy', guide: 'StaffGuide', agreement: 'StaffAgreement', activity: 'StaffActivity', search: 'StaffSearch', social: 'StaffSocial', growth: 'StaffGrowth', townhall: 'StaffTownhall', passkeys: 'StaffPasskeys' };
   const name = pages[seg[1]!];
@@ -71,6 +73,7 @@ export function routeFor(url: string | null | undefined): { name: string; params
   const id = seg[2];
   if (id) {
     if (seg[1] === 'leads') return { name: 'StaffLeadsItem', params: { id } };
+    if (seg[1] === 'documents') return { name: 'StaffDocumentsItem', params: { id } };
     if (seg[1] === 'chat') return { name: 'StaffChatItem', params: { id } };
     if (seg[1] === 'cardholders') return { name: 'StaffCardholdersItem', params: q.tab ? { id, tab: q.tab } : { id } };
     if (seg[1] === 'inbox') return { name: 'StaffInboxItem', params: { chat: id } };

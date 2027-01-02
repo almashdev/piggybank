@@ -73,6 +73,8 @@ test('no call waits for good, and a write with no answer says to look first (aud
   assert.ok(limitFor('https://x.test/api/m/v1/account/topup', 'GET').ms <= 9000);
   assert.equal(limitFor('https://x.test/api/m/v1/account/act', 'POST').write, true);
   for (const p of ['books-upload', 'documents/send', 'licensing/key']) assert.equal(limitFor(`https://x.test/api/m/v1/admin/${p}`, 'POST').write, true, p);
+  for (const p of ['act', 'new']) assert.equal(limitFor(`https://x.test/api/m/v1/staff/documents/${p}`, 'POST').write, true, p);
+  for (const p of ['open', 'page', 'file']) assert.ok(limitFor(`https://x.test/api/m/v1/staff/documents/${p}`, 'POST').ms > 9000, p);
   for (const p of ['books/file', 'documents/file']) assert.ok(limitFor(`https://x.test/api/m/v1/admin/${p}`, 'POST').ms > 9000, p);
 });
 test('a session that ended is told apart from a wrong code (audit 22)', async () => {

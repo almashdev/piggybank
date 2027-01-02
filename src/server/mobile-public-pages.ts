@@ -8,8 +8,10 @@ import { termsData } from './terms';
 import { ABOUT, FEES, HOW, paraMd } from '@/features/site/page-text';
 import { faqGroups, faqHome, placeNames } from '@/features/site/faq';
 import { cap, conciergeExample, conciergePct, feeRows, fillTokens, hours, howToGet, minutesToRead, num, pad3, pct, tierRows, topUp, usd, type SiteData, type Tier } from '@/features/site/figures';
+import { ANSWERS, answerPages } from '@/features/site/answers';
+import { answerBySlug, answerPath } from '@almash/kit/answers';
 import { CONCIERGE, REFER, TIERS, TITLES, VAULT, askAnyCard, conciergeFaq, feeFaq, referFaq, tierFaq, vaultGet } from '@/features/site/product';
-import { KEY_PAGES, OFFER_FAMILIES, keyPageOpen, offerItems, type KeyPage, type KeyPath } from '@/features/site/key-pages';
+import { KEY_PAGES, OFFER_FAMILIES, offerItems, type KeyPage, type KeyPath } from '@/features/site/key-pages';
 import { coinAnswer, routesOf } from '@/features/seo/answer';
 import { placeSections, routesSection } from '@/features/seo/facts';
 import { render } from '@almash/kit/src/guides/markdown.ts';
@@ -241,7 +243,7 @@ async function sitePage(segs: string[], query: URLSearchParams): Promise<PageOut
       if (key === '/tiers') return page(path, title, [HOME, ['Tiers and rewards']], [...head('', TIERS.h1, x ? TIERS.lead(x) : undefined), tgAs('Get the card'), ...(x ? [{ t: 'cards', items: x.tiers.map((t) => ({ title: t.name, meta: howToGet(t), card: { key: t.key, name: t.name } })) } as Block, h2('Every detail, side by side'), tierTable(x),
         rewardsCalc(x, 'What your points are worth', 'Set your spending and your tier. The top-up fee is counted, so the answer is the real one.'), h2('About tiers and points'), { t: 'faq', items: tierFaq(x) } as Block, go('The numbered Vault card', '/vault')] : [])]);
       if (key === '/vault') return page(path, title, [HOME, ['Tiers', '/tiers'], ['Vault']], [...head('', x && x.vault.total !== 100 ? `${num(x.vault.total)} cards. Yours has a number.` : VAULT.h1, VAULT.lead), tgAs('Ask for a number'), ...(x ? [...(x.vault.total > 0 ? [{ t: 'numbers', name: 'Vault', free: x.vault.free, total: x.vault.total } as Block] : [{ t: 'facts', rows: [{ label: 'Numbers open today', value: `${num(x.vault.left)} of ${num(x.vault.total)}` }] } as Block]), h2('What comes with it'), { t: 'cards', items: VAULT.points(x).map(([k, v]) => ({ title: k, body: v })) } as Block, h2('Two ways to get one'), ...texts([vaultGet(x)])] : []), go('Compare the tiers', '/tiers')]);
-      if (key === '/concierge') { const ex = x ? conciergeExample(x) : null; return page(path, title, [HOME, ['Concierge']], [...head('', CONCIERGE.h1, CONCIERGE.lead), tgAs('Ask in the bot'), ...(ex ? [{ t: 'facts', rows: [{ label: 'Example: public price, hotel, 3 nights', value: usd(ex.retail) }, { label: 'Your price', value: usd(ex.price), note: 'Nothing is charged until you accept.' }] } as Block] : []), h2('What you can ask for'), { t: 'list', items: [...CONCIERGE.covers] }, ...(x ? [h2('How a request goes'), steps(CONCIERGE.steps(x)), ...(x.offers.length ? [h2('Open offers today'), { t: 'cards', items: x.offers.map((o) => ({ title: o.title, body: o.summary, meta: o.business })) } as Block] : []), h2('Before you ask'), { t: 'faq', items: conciergeFaq(x) } as Block] : [])]); }
+      if (key === '/concierge') { const ex = x ? conciergeExample(x) : null; return page(path, title, [HOME, ['Concierge']], [...head('', CONCIERGE.h1, x && !x.concierge_on ? `${CONCIERGE.lead} ${CONCIERGE.closed}` : CONCIERGE.lead), tgAs(x && !x.concierge_on ? 'Ask a question in the bot' : 'Ask in the bot'), ...(ex ? [{ t: 'facts', rows: [{ label: 'Example: public price, hotel, 3 nights', value: usd(ex.retail) }, { label: 'Your price', value: usd(ex.price), note: 'Nothing is charged until you accept.' }] } as Block] : []), h2('What you can ask for'), { t: 'list', items: [...CONCIERGE.covers] }, ...(x ? [h2('How a request goes'), steps(CONCIERGE.steps(x)), ...(x.offers.length ? [h2('Open offers today'), { t: 'cards', items: x.offers.map((o) => ({ title: o.title, body: o.summary, meta: o.business })) } as Block] : []), h2('Before you ask'), { t: 'faq', items: conciergeFaq(x) } as Block] : [])]); }
       return page(path, title, [HOME, ['Refer a friend']], [...head('', REFER.h1, REFER.lead), tgAs('Get your link'), ...(x ? [{ t: 'facts', rows: x.tiers.map((t) => ({ label: t.name, value: pct(t.referral_bps) })) } as Block, { t: 'share', title: 'Work out your share', tiers: tiersIn(x) } as Block, h2('How it runs'), steps(REFER.steps(x)), h2('Plain answers'), { t: 'faq', items: referFaq(x) } as Block] : [])]);
     }
     case 'non-kyc-crypto-card': case 'virtual-crypto-card': case 'crypto-debit-card': case 'physical-card': case 'licensing': {
@@ -250,11 +252,21 @@ async function sitePage(segs: string[], query: URLSearchParams): Promise<PageOut
       return page(path, k.title, [HOME, [k.name]], [...head('', doc?.h1 ?? k.empty.h1, doc?.lead ?? k.empty.lead), tgAs(doc?.cta ?? 'Open the bot'), ...picture(doc?.card === undefined ? undefined : x?.tiers[doc.card]),
         ...(doc?.sections ?? []).flatMap((y): Block[] => [h2(y.h), ...(y.text ? texts([y.text]) : []), ...(y.rows ? [{ t: 'facts', rows: y.rows } as Block] : []), ...(y.ticks ? [{ t: 'list', items: y.ticks } as Block] : []), ...(y.steps ? [steps(y.steps)] : []),
           ...(y.table ? [{ t: 'table', head: y.table.head, rows: y.table.rows } as Block] : []), ...(y.link ? [go(y.link.label, y.link.href)] : [])]),
-        ...(doc ? [h2('Short answers'), { t: 'faq', items: doc.faq } as Block] : []), ...(a === 'licensing' ? [h2('Tell us about your business'), ...texts(['What you offer, and where your customers are. A person writes back by email.']), { t: 'form', form: 'contact', as: 'licensing' } as Block] : [])], !keyPageOpen(path, x));
+        ...(doc ? [h2('Short answers'), { t: 'faq', items: doc.faq } as Block] : []), ...(a === 'licensing' ? [h2('Tell us about your business'), ...texts(['What you offer, and where your customers are. A person writes back by email.']), { t: 'form', form: 'contact', as: 'licensing' } as Block] : [])]);
+    }
+    case 'answers': {
+      const all = answerPages(await siteData());
+      if (!b) return page(path, ANSWERS.title, [HOME, ['Answers']], [...head('', ANSWERS.h1, ANSWERS.lead), { t: 'cards', items: all.map((q) => ({ title: q.question, body: q.answer, path: answerPath(q) })) },
+        ...texts([`Something else? The ${link('questions page', '/faq')} has more short answers, and the ${link('guides', '/guides')} go deeper.`]), tgAs('Ask a person in the bot')]);
+      const q = answerBySlug(all, b); if (!q || c) return NOT_FOUND(path);
+      const at = all.indexOf(q), [first, ...more] = q.links;
+      return page(path, q.question, [HOME, ['Answers', '/answers'], [q.question]], [...head('', q.question, q.answer), ...(first ? [go(first[0], first[1])] : []),
+        ...q.parts.flatMap((y): Block[] => [h2(y.heading), ...(y.text ? texts([y.text]) : []), ...(y.points?.length ? [{ t: 'list', items: [...y.points] } as Block] : []), ...(y.steps?.length ? [{ t: 'list', items: [...y.steps], ordered: true } as Block] : [])]),
+        h2('Go further'), chips(more.map(([label, href]) => ({ label, path: href }))), h2('More answers'), chips([1, 2, 3, 4].map((n) => all[(at + n) % all.length]!).map((y) => ({ label: y.question, path: answerPath(y) }))), tgAs('Ask a person in the bot')]);
     }
     case 'guides': {
       const [all, x] = await Promise.all([siteGuides(), siteData()]);
-      if (!b) return page(path, TITLES['/guides'].title, [HOME, ['Guides']], [...head('', 'Guides', `One question each, answered in a few minutes. For taps and buttons inside the bot, see the ${link('cardholder guide', '/guide')}.`), { t: 'cards', items: all.map((g) => ({ title: g.title, body: g.description, meta: `${minutesToRead(g.body_md)} min read. Updated ${day(g.updated_at)}`, path: `/guides/${g.slug}` })) }], all.length === 0);
+      if (!b) return page(path, TITLES['/guides'].title, [HOME, ['Guides']], [...head('', 'Guides', `One question each, answered in a few minutes. For taps and buttons inside the bot, see the ${link('cardholder guide', '/guide')}.`), { t: 'cards', items: all.map((g) => ({ title: g.title, body: g.description, meta: `${minutesToRead(g.body_md)} min read. Updated ${day(g.updated_at)}`, path: `/guides/${g.slug}` })) }]);
       const g = all.find((y) => y.slug === b); if (!g || c) return NOT_FOUND(path);
       return page(path, g.title, [HOME, ['Guides', '/guides'], [g.title]], [...head('', g.title, g.description), { t: 'text', muted: true, text: `${minutesToRead(g.body_md)} min read. Written ${day(g.published_at)}${isoDay(g.updated_at) !== isoDay(g.published_at) ? `, updated ${day(g.updated_at)}` : ''}` }, ...(x ? htmlBlocks(render(fillTokens(g.body_md, x)).html) : []), tgAs('Ask a person in the bot'), ...(all.length > 1 ? [h2('Read next'), chips(nextGuides(all, g.slug).map((y) => ({ label: y.title, path: `/guides/${y.slug}` })))] : [])]);
     }
@@ -270,7 +282,7 @@ async function sitePage(segs: string[], query: URLSearchParams): Promise<PageOut
       h2('After that, it is yours to run'), ...texts([`Freeze the card, set limits, turn cash machines or online payments off, and open more virtual cards when you need them. Try the switches here; the real ones are in the bot and in your account. ${link('Read the cardholder guide', '/guide')}.`]), { t: 'controls' }]);
     case 'faq': { const x = await siteData(); return page(path, 'PiggyBank card questions and answers', [HOME, ['Questions']], [
       ...head('', 'Questions, with plain answers'), ...faqGroups(x).flatMap((g): Block[] => [h2(g.title), { t: 'faq', items: g.items }]),
-      h2('Something else?'), ...texts([`The ${link('guides', '/guides')} go deeper, and our team replies in the bot. You can ask for a person at any time.`]), tg]); }
+      h2('Something else?'), ...texts([`Choosing a card? Read the ${link('ten answers', '/answers')} people look for. The ${link('guides', '/guides')} go deeper, and our team replies in the bot. You can ask for a person at any time.`]), tg]); }
     case 'fees': {
       const [facts, x] = await Promise.all([ownFacts(), siteData()]);
       return page(path, FEES.title, [HOME, ['Fees and limits']], [
@@ -353,7 +365,7 @@ async function sitePage(segs: string[], query: URLSearchParams): Promise<PageOut
         ...(g.on ? <Block[]>[...head('', g.title), ...texts(['One play per person. Guess how many cookies are in the glass pig. Every guess wins one of these prizes, and the code arrives by email.'], true),
           { t: 'game', title: g.title, prizes: g.prizes }, { t: 'text', muted: true, text: 'The draw is made on our server and each prize has a fixed chance. We use your email to send the code and to reply if you write to us.' }] : []),
         ...(playable(routes) ? <Block[]>[{ t: 'lanes', title: 'Right network', text: `A free game, no prize and no email. It teaches the one mistake worth avoiding: ${link('sending on the wrong network', '/guides/sent-on-the-wrong-network')}.`, routes }] : []),
-        ...(g.on ? [] : texts(['The prize draw is closed right now. Your card is in the bot either way.'])), tgAs('Get the card')], !g.on);
+        ...(g.on ? [] : texts(['The prize draw is closed right now. Your card is in the bot either way.'])), tgAs('Get the card')]);
     }
     case 'guide': {
       const g = await learn.publicGuide('cardholder').catch(() => null);
@@ -379,7 +391,7 @@ async function sitePage(segs: string[], query: URLSearchParams): Promise<PageOut
         return page(path, 'Coins and networks for the card', [HOME, ['Coins and networks']], [...head('', 'What tops up the card', assets.length ? `${new Set(assets.map((q) => q.symbol)).size} coins. The fee is ${pct(x!.fee_bps)} on every one. Match the coin and the network in your wallet before you send.` : 'The bot shows the coins and networks that are open today.'),
           ...(assets.length ? [{ t: 'facts', rows: assets.map((q) => ({ label: `${q.symbol} on ${q.label}`, value: q.eta, note: `From ${q.min} ${q.symbol}`, coin: q.symbol })) } as Block] : []),
           h2('Hold something else?'), ...texts([`Swap it into one of these in your wallet or exchange first. ${link('Find your coin', '/crypto')} to see how, or read ${link('which network to use', '/guides/which-network-to-use')}.`]),
-          ...(list.length ? [h2('More about each route'), chips(list.map((h) => ({ label: h.label, path: h.path })))] : []), go('Compare two networks or two coins', '/compare'), tg], !assets.length);
+          ...(list.length ? [h2('More about each route'), chips(list.map((h) => ({ label: h.label, path: h.path })))] : []), go('Compare two networks or two coins', '/compare'), tg]);
       }
       if (!c) return seoPage('spend_coin', b);
       const coinPage = ['at', 'for', 'in'].includes(c);
@@ -392,7 +404,7 @@ async function sitePage(segs: string[], query: URLSearchParams): Promise<PageOut
         const [x, g] = await Promise.all([siteData(), compareGroups()]), list = (title: string, items: Array<{ path: string; label: string }>): Block[] => (items.length ? [h2(title), chips(items)] : []);
         return page(path, TITLES['/compare'].title, [HOME, ['Compare']], [...head('', 'Nine questions for any crypto card', 'Put them to every card you look at, ours included. Our answers are here, each with the page that backs it up.'),
           ...(x ? [{ t: 'cards', items: askAnyCard(x).map((q, i) => ({ n: i + 1, title: q.ask, body: q.ours, path: q.href })) } as Block] : []),
-          ...list('PiggyBank beside other cards', g.cards), ...list('Which network for the same coin?', g.networks), ...list('Which coin to top up with?', g.coins), h2('Ask us the tenth'), ...texts(['Our team answers in the bot.']), tg], !x);
+          ...list('PiggyBank beside other cards', g.cards), ...list('Which network for the same coin?', g.networks), ...list('Which coin to top up with?', g.coins), h2('Ask us the tenth'), ...texts(['Our team answers in the bot.']), tg]);
       }
       if (b === 'coins' || b === 'networks') return compareCoins(segs.slice(1));
       const card = /^(.+)-vs-piggybank$/i.exec(b)?.[1]; if (!card) return NOT_FOUND(path);
@@ -432,13 +444,12 @@ async function sitePage(segs: string[], query: URLSearchParams): Promise<PageOut
 
 /** The menu and footer links of the site shell, with the settings the chrome needs (games, chat, address). */
 export async function publicShell() {
-  const [s, d] = await Promise.all([publicSettings(), siteData()]);
-  const pages = FIXED_PAGES.filter((p) => keyPageOpen(p.path, d));
+  const s = await publicSettings();
   return {
-    menu: MENU, pages: pages.map((p) => ({ path: p.path, name: p.name, note: p.note })),
+    menu: MENU, pages: FIXED_PAGES.map((p) => ({ path: p.path, name: p.name, note: p.note })),
     footer: [
-      { title: 'PiggyBank', links: ['/how-it-works', '/virtual-crypto-card', '/physical-card', '/crypto-debit-card', '/non-kyc-crypto-card', '/tiers', '/vault', '/concierge', '/refer', '/fees', '/spend', '/crypto', '/in', '/compare', '/faq', '/guides', '/guide'].map((p) => ({ path: p, label: FIXED_PAGES.find((f) => f.path === p)?.name ?? p })) },
-      { title: 'More', links: [{ path: '/about', label: 'About' }, { path: '/transparency', label: 'Transparency' }, { path: '/status', label: 'Service status' }, { path: '/reviews', label: 'Reviews' }, ...(keyPageOpen('/licensing', d) ? [{ path: '/licensing', label: 'For business' }] : []), { path: '/search', label: 'Search' }, { path: '/contact', label: 'Contact' }, { path: '/support', label: 'Support' }, { path: '/careers', label: 'Careers' }, { path: '/play', label: 'Games' }, { path: '/legal/privacy', label: 'Privacy' }, { path: '/legal/terms', label: 'Terms' }, { path: '/cardholder-terms', label: 'Cardholder terms' }, { path: '/rewards-terms', label: 'Points terms' }, { path: '/freeze-policy', label: 'Account actions' }, { path: '/delete-account', label: 'Delete your account' }, { path: '/legal/cancellation', label: 'Cancellation' }, { path: '/legal/cookies', label: 'Cookies' }] }
+      { title: 'PiggyBank', links: ['/how-it-works', '/virtual-crypto-card', '/physical-card', '/crypto-debit-card', '/non-kyc-crypto-card', '/tiers', '/vault', '/concierge', '/refer', '/fees', '/spend', '/crypto', '/in', '/compare', '/faq', '/answers', '/guides', '/guide'].map((p) => ({ path: p, label: FIXED_PAGES.find((f) => f.path === p)?.name ?? p })) },
+      { title: 'More', links: [{ path: '/about', label: 'About' }, { path: '/transparency', label: 'Transparency' }, { path: '/status', label: 'Service status' }, { path: '/reviews', label: 'Reviews' }, { path: '/licensing', label: 'For business' }, { path: '/search', label: 'Search' }, { path: '/contact', label: 'Contact' }, { path: '/support', label: 'Support' }, { path: '/careers', label: 'Careers' }, { path: '/play', label: 'Games' }, { path: '/legal/privacy', label: 'Privacy' }, { path: '/legal/terms', label: 'Terms' }, { path: '/cardholder-terms', label: 'Cardholder terms' }, { path: '/rewards-terms', label: 'Points terms' }, { path: '/freeze-policy', label: 'Account actions' }, { path: '/delete-account', label: 'Delete your account' }, { path: '/legal/cancellation', label: 'Cancellation' }, { path: '/legal/cookies', label: 'Cookies' }] }
     ],
     games_on: !!s.games_on, game_title: s.game_title ?? '', chat_on: !!s.chat_on, chat_greeting: s.chat_greeting || 'Hi. Ask us anything about the card.',
     support_email: s.support_email ?? '', legal_line: `${s.legal_entity || 'PiggyBank'}${s.postal_address ? `, ${s.postal_address}` : ''}.`, disclaimer: 'Crypto prices move. Nothing on this site is investment advice.'

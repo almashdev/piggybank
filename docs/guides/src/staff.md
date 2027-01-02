@@ -28,6 +28,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 | **Search** | Find a person, a chat or a lead |
 | **Live now** | Who is on the site this minute |
 | **Visitors** | The live map: who is on the site now and this week, with new leads and the countries |
+| **PDFs to sign** | Upload a PDF, place the fields, get it signed |
 | **Data checks** | Records with something missing or wrong |
 | **Physical cards** | Card orders and where they are |
 | **Social** | Posts and their approval |
@@ -49,7 +50,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 5. When a chat is answered, press **Close chat**. A visitor can leave an email or a Telegram name: you see it above the messages. An answer they have not seen after five minutes goes to that email by itself. So write it in the chat as always. A new message opens it again, or press **Reopen**.
 6. Photos and PDF files people send are in the conversation: open them there, on the website or in the app. Card numbers people type are hidden before you see the chat.
 7. Spam or abuse in Telegram: press **Block this chat**.
-8. Nobody waits without limit. After an hour without an answer the team gets an urgent alert and the to-do is back on the list. After 4 hours the Admins get an email, and again every day. No answer is needed, for example after "thank you"? Press **Done** on its to-do, and the alerts stop.
+8. Nobody waits without limit. After an hour without an answer the team gets an urgent alert and the to-do is back on the list. After 4 hours the Admins get an email, and again every day. A message that only says "ok" or "thank you" waits for nobody and makes no to-do, unless it answers a question of ours. No answer is needed for another reason? Press **Done** on its to-do, and the alerts stop.
 9. When a person wants to hear from people only, open their lead or their account and press **Only a person writes**. Agents, automatic answers, news and reminders leave them alone. Notices about security, cards and payments still go.
 
 > Good to know: While you talk with someone, the automatic answers wait, so the person hears from you only.
@@ -75,7 +76,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 3. Write what happened and press **Add note**. Set the status and press **Set status**.
 4. Several at once: tick the rows, then choose the action in the bar that appears. In the app, press the three dots and **Select several**.
 5. Filters and sorting are kept in the address. Press **Save this view** to keep a filter you use often.
-6. To write to a person who left an email, use the email box on the lead: type a subject and a message and send. It goes out in our own look, signed with your first name, and stays on the lead.
+6. To write to a person who left an email, use the email box on the lead: type a subject and a message and send. It goes out in our own look, signed with your first name, and stays on the lead. A lead from Telegram has no email: when the person tells you theirs, type it there and press **Add the address**.
 7. A lead can also come from a form that was not finished: the person typed their contact in a form and left without sending it. It comes ten minutes later, and nothing is sent to them by itself. Reach out once: say who you are, ask if something was unclear, and offer to finish it with them.
 8. **Gone quiet** lists the leads we wrote to last and heard nothing from for some days, and forms left unsent a day ago. Open one and press **Follow up** or **Send the finish link**, or tick several and press it in the bar. Each lead gets that short message once, ever. Who asked us to stop is never on the list.
 9. Two leads of one person? The lead shows them under The same person. Press **Join into this lead**: the notes, messages and visits move here. Two different email addresses always stay apart. The status that got furthest stays, and a note keeps what the other lead said.
@@ -115,6 +116,8 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 3. On your phone, add the PiggyBank widget to the Home Screen: people who wait for an answer, your to-dos and new leads. Admins see approvals too. On an iPhone, hold the widget and press Edit Widget to put **To do** or **New leads** first, or **Approvals** if you are an Admin. Hold the app icon for a short menu. After 30 quiet minutes the widget asks you to sign in again.
 4. In the phone app, press **Speak instead of typing** under a long box, or **Fill by voice** on a form with four fields or more. Read the words before you save. Secrets, codes and wallet addresses are always typed. Team pages need a signal: they are never kept on the phone.
 
+5. The team also hears when many people are on the site at once, and when a day brings many requests: 5, 10, 25, 50, 100 and more, each once a day.
+
 > Good to know: A phone with both sign-ins shows your own card on the widget, not the team's work.
 
 ## Find, filter and sort a list {#lists}
@@ -131,7 +134,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 > blurb: What the agent of your role does, and what always comes to you.
 
 1. Open **Agents**. You see the agent of your own role and whether it is on. An Admin switches it.
-2. When it is on, choose it under Ask an agent, say what it should do, add the details and press **Ask**. The answer appears under Your requests, together with what the agent gave back to your team.
+2. When it is on, choose it under Ask an agent, say what it should do, add the details and press **Ask**. The answer appears under Your requests, together with what the agent gave back to your team. A message you ask it to send to a lead goes out once for each request, also when the agent itself would have waited. Who stopped our messages gets none.
 3. The support agent answers simple questions in Telegram, the website chat and cardholder support after 10 minutes without an answer. It uses only our records and never says that it is a person.
 4. A To do that starts with AG- and a number is work that an agent gave to a person. Open it, read the conversation and answer. Your answer closes the To do. **Agents** shows what the agent checked and the answer it suggests.
    The person has already heard, in one fixed line, that we have the message and that a person replies. To let the agent finish, write your decision in **Agents** and send it: the agent tells them within a few minutes, in its own words.
@@ -225,6 +228,18 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 
 > Important: We never ask for a name, a phone number or identity documents here. The checks look only at things such as the accepted terms, the PIN and a delivery address.
 
+## PDFs to sign {#documents}
+1. Open **PDFs to sign**. Choose the PDF (up to 15 MB and 60 pages), write its title, and name who signs. Find a lead, or type a name and an email. Up to 10 people can sign.
+2. Press **Upload and find the places**. The tool finds the form fields, the blank lines and the signature lines. Drag a place to move it, or its corner to size it. Add one with the buttons.
+3. Press a place to change it: what goes there, who fills it in, and if it is needed. **PiggyBank, before it is sent** means you fill it in now. A name, a date and initials fill themselves in.
+4. Press **Send to be signed**. Each person gets an email with a private link. They read the PDF, fill in their places and type or draw their signature.
+5. When all have signed, everyone gets the signed PDF with its certificate. What you wrote under **What we must do once it is signed** becomes a To do.
+6. Nobody signed yet? Send a reminder once a day, or copy the link for that person. **Withdraw it** stops the links.
+
+> Good to know: You see the documents of your desk, and an Admin sees all. Once somebody has signed, the document cannot change: use **Make a new one from it**. The phone app has the same page.
+
+> Important: Never ask for a card number, a PIN, a recovery phrase or an identity document in a PDF.
+
 ## Townhall {#townhall}
-1. Open **Townhall** for the next team call. Read the agenda and press **Join the call** when it starts.
+1. Open **Townhall** for the next team call. Read the agenda and press **Join the call** when it starts. **Add to calendar** puts the call in your own calendar.
 2. The notes of earlier calls stay on the same page.

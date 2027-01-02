@@ -32,7 +32,8 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 | **Usage** | The last 30 days |
 | **KPIs** and **Reports** | The key counts, and the last 30 days day by day |
 | **Careers** | Roles, applications and interviews |
-| **Documents to sign** | Send a document, get the signed PDF back |
+| **Documents to sign** | Write a document here, send it, get the signed PDF back |
+| **PDFs to sign** | Upload any PDF, place the fields, send it to one or more people |
 | **Saved replies** | Ready answers for the inbox |
 | **Investors** | People, documents and updates of the investor portal |
 | **Prize game** | The prizes of the cookie jar game, and redeeming codes |
@@ -111,7 +112,9 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 2. Fill Add or update a fact and press **Save fact**. **Remove** takes one off.
 3. Keep redirects with **Save redirect**.
 4. With Google Search Console connected, the page shows the words people searched and which pages need new text.
-5. The list Facts still missing names what the search pages cannot say yet, such as the card network. Pick one and the form opens with its name filled in. One to-do on Today points to this list until it is empty.
+5. Every page of the site is offered to Google, Bing and Brave by itself. The tiles show how many coin and place pages Bing has been told of and how many changed pages still wait. The setting "Pages told to Bing in one day" in **Settings** holds the pace; 0 stops it.
+6. When Google reads far fewer pages than before, or Bing refuses our notices three times in a row, a to-do opens and says what to check.
+7. The list Facts still missing names what the search pages cannot say yet, such as the card network. Pick one and the form opens with its name filled in. One to-do on Today points to this list until it is empty.
 
 > Important: A fact without a source is never published. Never write a fee or a limit the card issuer has not confirmed.
 
@@ -126,7 +129,8 @@ As an Admin you see every team page plus the Admin section. A super admin also s
 
 ## Campaigns and partners {#campaigns}
 1. Open **Campaigns**. Write the email, choose who gets it and a send date, and press **Save draft**. **Send a test to me** shows it in your own inbox. After **Approve for its send date** it goes out at 10:00 Toronto time on that day. **Stop sending** stops a campaign that is going out; **Discard** drops a draft.
-2. **Holiday greetings**, on the same page: one short email on each holiday to cardholders who ticked the news box, with a few points for people who use their card. It is off at first. Leave it off until the promotion rules for readers in the UK, the EU and Australia are checked. Then enter the postal address in **Settings**, open Change the gift, tick **Send a greeting on each holiday** and press **Save**. A change of the points waits for a second Admin. **Edit** changes the words or the day of one holiday, or stops it. Nothing goes on a day a campaign goes.
+2. **Holiday greetings**, on the same page: one short email on each holiday to cardholders who ticked the news box, with a few points for people who use their card in a country you allow. At the top, **Who gets what today** counts who gets points and who gets words only. Points go only to people we know are in a country on the list, which starts with Canada. Somebody whose country we do not know, or who signed in from another country in the last 90 days, gets an email that does not name points. Press **Change the countries** to change the list, and check the promotion rules of a country before you add it. It is off at first. To start, enter the postal address in **Settings**, open Change the gift, tick **Send a greeting on each holiday** and press **Save**. A change of the points waits for a second Admin. **Edit** changes the words or the day of one holiday, or stops it. Nothing goes on a day a campaign goes.
+   Nobody gets two such emails within two days. A campaign waits for the people who just had another one and goes on by itself; when its holiday is over or its promo code has ended, the rest get nothing. Who had a campaign in the last two days gets no greeting, only its points.
 3. Open **Referral partners**. Press **Add partner** with a name, link code and rate. Send a commission first, then press **Mark paid** and enter the reference of the transfer. The partner sees it on their page and gets an email with the reference.
 
 ## The team {#team}
@@ -137,14 +141,14 @@ For a super admin: open **Team**.
 
 ## Health and owner steps {#health}
 1. Open **Health and owner steps**. Owner steps still open are listed; press **Mark done** when one is done, **Undo** if not.
-2. Jobs that failed are listed first, with the reason the provider gave. Each one tries again by itself. **Last had work** says when a job last did something: a job that runs well and never has work may be cut off.
+2. Jobs that failed are listed first, with the reason the provider gave. Each one tries again by itself. **Last had work** says when a job last did something: a job that runs well and never has work may be cut off. A job that failed stays on the list until it runs well again.
 3. The job page watch opens our main pages every hour. It fails when a page carries a script that is not ours or a security header changed. Look at it the same day: such a script can read what people type.
 4. Bug reports have their own page: press **Open bug reports**. In the phone app you open a report there too, see its pictures and set its status.
 
 ## Self-healing {#self-healing}
 > blurb: What the site fixed by itself, and what needs you.
 
-**Self-healing** shows what the site fixed by itself and what it could not. **Needs you** lists each problem no fix cleared, with what was tried. Fix the cause, then press **Resolve** with one line on what fixed it, or **Save as fix** to add the fix to the library so the site runs it next time. A fix that fails 4 times in a row switches itself off and is tried again after 7 days. Once the cause is fixed you can switch it on yourself sooner; one you switch off stays off. Money is never fixed automatically: a card top-up, the ledger, a payout or a concierge payment always comes to you. It also shows if search engines met errors on our pages in the last 24 hours. Below the fixes, **Site errors, last 3 days** lists the real errors of the site's own code, with no names, addresses or numbers.
+**Self-healing** shows what the site fixed by itself and what it could not. **Needs you** lists each problem no fix cleared, with what was tried. Fix the cause, then press **Resolve** with one line on what fixed it, or **Save as fix** to add the fix to the library so the site runs it next time. A fix that fails 4 times in a row switches itself off and is tried again after 7 days. Once the cause is fixed you can switch it on yourself sooner; one you switch off stays off. Money is never fixed automatically: a card top-up, the ledger, a payout or a concierge payment always comes to you. It also shows if search engines met errors on our pages in the last 24 hours, and if Google suddenly reads far fewer pages than in the weeks before. When a team page opened slowly yesterday, one to-do on Today names it; what slow means is a number in **Settings**, under General. Below the fixes, **Site errors, last 3 days** lists the real errors of the site's own code, with no names, addresses or numbers.
 
 ## Agents {#agents}
 > blurb: Switch an agent on or off, read what it did, and what it can never do.
@@ -220,8 +224,8 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 2. Open an incident or post an update; it shows on the public status page at once. In the bot, /a_incident does the same.
 
 ## Interviews {#interviews}
-1. Open **Careers**. Under Applications press **Invite**, choose the day, the time in Toronto and a video link or place, and press **Send the invitation**. The person gets an email.
-2. To change it, open **Move or cancel it**. The person is told each time.
+1. Open **Careers**. Under Applications press **Invite**, choose the day, the time in Toronto and a video link or place, and press **Send the invitation**. The person gets an email with the entry for their calendar, and one more the day before. **Add to calendar** puts it in your own.
+2. To change it, open **Move or cancel it**. The person is told each time, and the entry in their calendar moves or goes.
 3. After the talk, write your notes, choose the result and press **Save the result**.
 
 > Good to know: In the phone app you invite, move and cancel interviews too, and write down the result.
@@ -230,13 +234,15 @@ Staff emails to an Admin come in one daily email at 07:00, except the kinds you 
 1. Open **Documents to sign**. Write a document once and press **Publish**. A field in double braces is asked for each time you send it.
 2. Choose the document, fill in the person and the fields, and press **Send to sign**. The person gets a private link that works for 14 days.
 3. When they have signed, press **Signed PDF**. It holds the text, the signature and a certificate. **Withdraw** stops a link that is still open.
+4. Is the document a PDF already? Use **PDFs to sign** in the team menu. Support and Growth use it for their own desk, and you see every desk. How it works is in the team guide.
+5. In **Settings**, Team, you choose how long a link works and how many of these emails one person may send in a day.
 
 ## Saved replies {#replies}
 1. Open **Saved replies**. Add a topic and a text and press **Add reply**. The team can pick it in the inbox at once.
 2. Never put a promise in a reply that the terms do not make.
 
 ## Townhall {#townhall}
-1. Open **Townhall**, then **Plan a townhall**. Set the day, the video link and the agenda and press **Plan it**.
+1. Open **Townhall**, then **Plan a townhall**. Set the day, the video link and the agenda and press **Plan it**. **Add to calendar** puts it in your own calendar.
 2. After the call open **Edit, or add the notes**, write what was decided and set the status to done.
 
 ## Lists and exports {#lists}

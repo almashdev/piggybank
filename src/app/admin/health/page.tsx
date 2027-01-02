@@ -4,7 +4,7 @@ import { read } from '@/lib/server/session';
 import { SCHEMA_MARKER } from '@/lib/schema-marker';
 
 interface Job { job: string; at: string; ok: boolean; ms: number; error: string | null; worked_at: string | null; did: number | null }
-interface H { jobs: Job[]; owner_steps: Array<{ n: number; title: string; needed_for: string; how: string; done_at: string | null }>; schema: number; audit_chain_ok: boolean }
+interface H { jobs: Job[]; owner_steps: Array<{ n: number; title: string; needed_for: string; how: string; done_at: string | null }>; schema: number; audit_chain_ok: boolean; slow_pages: { day: string; pages: Array<{ route: string; ms: number; openings: number }> } | null }
 const P = '/admin/health';
 const Jobs = ({ rows, empty }: { rows: Job[]; empty: string }) => <Table rows={rows} rowKey={(j) => j.job} empty={empty} cols={[{ label: 'Job', cell: (j) => j.job.replace(/_/g, ' ') }, { label: 'Last run', cell: (j) => when(j.at) }, { label: 'Last had work', cell: (j) => (j.worked_at ? `${when(j.worked_at)} (${j.did})` : '') }, { label: 'Result', cell: (j) => <Badge status={j.ok ? 'ok' : 'failed'} /> }, { label: 'Took', cell: (j) => `${j.ms} ms` }, { label: 'Problem', cell: (j) => j.error ?? '' }]} />;
 export default async function Page() {
@@ -16,6 +16,7 @@ export default async function Page() {
     <h2>Background jobs</h2>
     {!h.jobs.length ? <p className="empty">No job has run yet. Jobs start within a minute of the server.</p> : failed.length ? <><p className="alert">{failed.length === 1 ? '1 job failed' : `${failed.length} jobs failed`} on the last run. Each one tries again by itself.</p><Jobs rows={failed} empty="" /></> : <p className="ok-note">All {h.jobs.length} jobs ran well.</p>}
     {h.jobs.length > 0 && <details className="fold"><summary>Every job ({h.jobs.length})</summary><Jobs rows={h.jobs} empty="" /></details>}
+    {h.slow_pages && h.slow_pages.pages.length > 0 && <><h2 id="slow">Slow team pages</h2><Table rows={h.slow_pages.pages} rowKey={(x) => x.route} empty="" cols={[{ label: 'Page', cell: (x) => x.route }, { label: 'A quarter took longer than', cell: (x) => `${(x.ms / 1000).toFixed(1)} seconds` }, { label: 'Opened', cell: (x) => `${x.openings} times` }]} /></>}
     <h2 id="steps">Owner steps</h2>
     <Table rows={open} rowKey={(s) => String(s.n)} empty="Every owner step is done." cols={[{ label: 'Step', cell: (s) => <strong>{s.title}</strong> }, { label: 'For', cell: (s) => s.needed_for }, { label: 'What to do', cell: (s) => s.how }, { label: 'Done', cell: (s) => <Do tier="admin" name="owner_step_done" path={P} set={{ n: s.n, done: true }} submit="Mark done" done="Marked done." /> }]} />
     {done.length > 0 && <details className="fold"><summary>Done ({done.length})</summary><Table rows={done} rowKey={(s) => String(s.n)} empty="" cols={[{ label: 'Step', cell: (s) => s.title }, { label: 'Done', cell: (s) => when(s.done_at) }, { label: 'Undo', cell: (s) => <Do tier="admin" name="owner_step_done" path={P} set={{ n: s.n, done: false }} submit="Undo" done="Open again." /> }]} /></details>}
