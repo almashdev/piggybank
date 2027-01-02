@@ -7,7 +7,7 @@ import { ScrollOff, useBarScroll } from '@almash/kit/src/native-app/rn/bar-head.
 import { BarTitle, GlideScroll } from '@almash/kit/src/native-app/rn/bar-title.tsx';
 import { Done } from '@almash/kit/native-app/Done';
 import { pointed } from '../shared/sums';
-import { typingFor } from '@almash/kit/native-app/typing';
+import { labelKeys, typingFor } from '@almash/kit/native-app/typing';
 import { voice } from '@almash/kit/native-app/voice-slot';
 import { HIT, motion, radius, space, type, useLayout, useTheme } from './theme';
 import { Icon, type IconName } from '../icons';
@@ -112,7 +112,7 @@ export function Field(p: TextInputProps & { label: string; error?: string }) {
   return (
     <View style={{ gap: space.xs }}>
       <Text style={[s.label, { color: c.text2 }]}>{p.label}</Text>
-      <TextInput placeholderTextColor="#8D8A9C" selectionColor={c.ink} accessibilityLabel={p.label} keyboardAppearance="dark" {...typingFor(p.label)} {...p} value={shown} onChangeText={amount && p.onChangeText ? (t) => { setRaw(t); p.onChangeText!(pointed(t)); } : p.onChangeText} onFocus={(e) => { setOn(true); p.onFocus?.(e); }} onBlur={(e) => { setOn(false); p.onBlur?.(e); }}
+      <TextInput placeholderTextColor="#8D8A9C" selectionColor={c.ink} accessibilityLabel={p.label} keyboardAppearance="dark" {...typingFor(p.label)} {...p} {...labelKeys(p)} value={shown} onChangeText={amount && p.onChangeText ? (t) => { setRaw(t); p.onChangeText!(pointed(t)); } : p.onChangeText} onFocus={(e) => { setOn(true); p.onFocus?.(e); }} onBlur={(e) => { setOn(false); p.onBlur?.(e); }}
         style={[s.input, { color: c.text, borderColor: p.error ? c.bad : on ? c.ink : c.line, backgroundColor: c.card }, p.style]} />
       {Speak && p.multiline && p.value !== undefined && p.onChangeText && p.editable !== false ? <Speak value={p.value} onText={p.onChangeText} max={p.maxLength} /> : null}
       {p.error ? <Text accessibilityLiveRegion="polite" style={{ color: c.bad, fontSize: type.small }}>{p.error}</Text> : null}

@@ -479,9 +479,18 @@ How to use this file:
 - Rule: side by side, two pages fill the window to its edge. On a phone and in half a window at most three round buttons stand in the bar, the rest is in its menu, so a title is read whole. No day is cut out of a moment's text: after 7 p.m. that is tomorrow.
 - Done when: the 607 pictures of Dec 26 were looked at, every fault they show is fixed with a test, and the open and the folded iPhone Duo, typing and one sent photo are seen right in new pictures.
 
-### REQ-094 One conversation for each person, slow pages are found, a failed job stays visible
+### REQ-094 A repair that switched itself off comes back, and no To do waits for something that is over
+- Status: done
+- Proof: db/migrations/0138_heal_back_on.sql, docs/changes/2027-01-02-0138_heal_back_on.md
+- Test: db/tests/99_zzzzzzzzz_heal_back_on.sql
+- Asked: Jan 1 2027, 9:05 and 9:35 p.m. Toronto
+- Owner: "Have you gone through all of the error alerts and alerts that state that something couldn't get done properly and made sure to fix those issues permanently so that it doesn't happen again?" and "Make sure all of the changes that have now been done are being applied to everything, and make sure all of the bug reports are completed."
+- Rule: a repair that switched itself off is tried again after seven days and its To do closes; what an Admin switched off stays off. Failures count for 24 hours. A To do about a month ends with the month.
+- Done when: the database test passes for all four.
+
+### REQ-095 One conversation for each person, slow pages are found, a failed job stays visible
 - Status: in progress (built and tested; open: live)
-- Proof: db/migrations/0138_one_person.sql, docs/changes/2027-01-02-0138_one_person.md, src/app/staff/inbox/page.tsx, src/features/portal/History.tsx, apps/piggybank-native/src/screens/staff/desk.tsx
+- Proof: db/migrations/0140_one_person.sql, docs/changes/2027-01-02-0140_one_person.md, src/app/staff/inbox/page.tsx, src/features/portal/History.tsx, apps/piggybank-native/src/screens/staff/desk.tsx
 - Test: db/tests/99_zzzzzzzzz_one_person.sql, apps/piggybank-native/src/desk.test.ts, tests/lint/smoke.mjs
 - Asked: Jan 2 2027
 - Owner: "make sure that all the changes are being applied to the rest of the builds" and "I want a permanent fix"
