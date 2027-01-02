@@ -13,7 +13,7 @@ real alert or a widget.
 6. `... run.mjs fold` folds, opens and turns the phone while a message is typed, a list is scrolled, a sheet is open or a top-up is half done, and checks that nothing is lost.
 7. `... run.mjs touch` uses real touches: a pull refreshes only from the top of a list and never under a sheet, and a conversation opens at its newest message and never moves someone who reads older ones.
 8. `... run.mjs record` writes the answers of the sample build and its list of links. Build with `PB_DEMO=1 scripts/render/build.sh /tmp/pb-demo`, then `RENDER_DIR=/tmp/pb-demo ... run.mjs links` opens every link with no server at all. CI does this for every pull request of the app (app-opens.yml): an app that stops at its start never merges.
-9. `... run.mjs shots` makes the store pictures (`store/screenshots`) with the demo account.
+9. `... run.mjs shots` captures the screens with the demo account and frames them with the kit tool into `store/screenshots`, the folded and open iPhone Duo too. Run `npm ci` in the site root first.
 10. `python3 scripts/render/sheet.py out.png 6 260 shots/*.png` makes one contact sheet.
 
 `fixtures.mjs` adds an investor, a partner link and older payments to the sample database, so every screen has something to show.
