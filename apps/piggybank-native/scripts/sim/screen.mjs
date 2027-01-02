@@ -23,6 +23,13 @@ export const trouble = (tree) => { for (const n of flat(tree)) for (const t of [
 export const words = (tree) => flat(tree).flatMap((n) => [n.AXLabel, n.AXValue]).filter((t) => typeof t === 'string').join('\n');
 /** The middle of the page, a drag of half its height: a finger that moves the list up. */
 export const drag = (tree) => { const { width, height } = size(tree); return [Math.round(width * 0.6), Math.round(height * 0.7), Math.round(width * 0.6), Math.round(height * 0.3)]; };
+/** The iPhone Duo's list of things with its real size: AXe can still give the other screen's after a fold (Jan 2: 466 wide on the open phone, so nothing in the right half was
+ *  found and the finger moved the left list). `shape`: how it was last folded and turned. */
+export const sized = (tree, shape) => {
+  const how = shape.find(([h]) => h !== 'rotate')?.[0]; if (!how || !tree[0]?.frame) return tree;
+  const [width, height] = how === 'close' ? [466, 678] : shape.some(([h, to]) => h === 'rotate' && to === 'portrait') ? [669, 951] : [951, 669];
+  return [{ ...tree[0], frame: { ...tree[0].frame, width, height } }, ...tree.slice(1)];
+};
 /** Where a tab of the iPhone Duo stands, in points: along the bottom when folded (466 by 678, 84 free at the right), down the left side
  *  when open (951 by 669). The app gives each tab the same room (src/shell.tsx). */
 export const tabSpot = (open, i, n) => (open ? { x: 46, y: 47 + i * 62 } : { x: Math.round(((466 - 84) / n) * (i + 0.5)), y: 618 });

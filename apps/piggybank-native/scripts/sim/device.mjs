@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { innerScreen } from './screen.mjs';
+import { innerScreen, sized } from './screen.mjs';
 
 export const BUNDLE = 'cards.piggybank.app', SCHEME = 'piggybank', KINDS = ['duo', 'iphone', 'ipad'];
 const NO_HAND = /could not establish simulator input/;   // nothing was sent
@@ -132,7 +132,7 @@ export async function start({ kind, app, out, hand = false }) {
     /** A picture in the phone's Photos, for a form that asks for one. */
     photo: (file) => sim('addmedia', id, file),
     /** What is on the screen, as VoiceOver would read it. */
-    tree: () => JSON.parse(axe('describe-ui')),
+    tree: () => { const t = JSON.parse(axe('describe-ui')); return kind === 'duo' ? sized(t, shape) : t; },
     tapAt: (x, y) => (kind === 'duo' ? duo('tap', x, y) : axe('tap', '-x', x, '-y', y)),
     swipe: (x1, y1, x2, y2) => (kind === 'duo' ? duo('swipe', x1, y1, x2, y2) : axe('swipe', '--start-x', x1, '--start-y', y1, '--end-x', x2, '--end-y', y2)),
     /** On the iPhone Duo in small pieces: a long one is cut off on a busy Mac. */

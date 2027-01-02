@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { placeOf } from './links.ts';
-import { drag, innerScreen, spot, trouble, tabSpot, words } from '../scripts/sim/screen.mjs';
+import { drag, innerScreen, sized, spot, trouble, tabSpot, words } from '../scripts/sim/screen.mjs';
 
 // The Simulator pictures (scripts/sim): what a finger looks for on a screen, and that nothing of it reaches a phone build.
 const root = join(import.meta.dirname, '..'), flows = join(root, '../../.github/workflows');
@@ -81,4 +81,15 @@ test('one tap works while the keyboard is up: every list and page that scrolls h
   const files = readdirSync(join(root, 'src'), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx'));
   const bad = files.filter((f) => read(join('src', f)).split('\n').some((l) => /<(ScrollView|FlatList(<T>)?) [^>]*[a-zA-Z]+=/.test(l) && !/keyboardShouldPersistTaps|\{\.\.\.pane\}/.test(l)));
   assert.deepEqual(bad, [], 'add keyboardShouldPersistTaps="handled"');
+});
+
+test('a thing in the right half of the open iPhone Duo is found although the reader still gives the folded size', () => {
+  const t = [{ type: 'Application', AXLabel: 'PiggyBank', frame: { x: 0, y: 0, width: 466, height: 678 }, children: [n('Slider', 'How many points', 510, 300, 320, 40)] }];
+  assert.equal(spot(t, 'How many points'), null);
+  const open = sized(t, [['open', '--duration', 1], ['rotate', 'landscape']]);
+  assert.deepEqual(spot(open, 'How many points'), { x: 670, y: 320 });
+  assert.ok(drag(open)[0] > 951 / 2, 'the finger moves the page, not the list beside it');
+  assert.equal(sized(t, [['open'], ['rotate', 'portrait']])[0].frame.width, 669);
+  assert.equal(sized(open, [['close']])[0].frame.width, 466);
+  assert.equal(sized(t, []), t);
 });
