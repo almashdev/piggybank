@@ -1,6 +1,7 @@
 // The PiggyBank API client (server contract: src/server/mobile.ts in the site, /api/m/v1). Pure TypeScript: no React Native
 // import, so it runs under node --test. The token is passed in; storage is session.ts's job.
 
+import { askedFirst } from '@almash/kit/native-app/row-first';
 import type { Challenge, Solved } from './pow.ts';
 
 export const API_VERSION = 1;
@@ -25,7 +26,7 @@ export function createApi(base: string, build: number, getToken: () => Promise<s
     try {
       const r = await f(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
       const j = (await r.json().catch(() => null)) as Answer<T> | null;
-      if (j && typeof j === 'object' && 'ok' in j) return j;
+      if (j && typeof j === 'object' && 'ok' in j) return j.ok && method === 'GET' ? { ...j, data: askedFirst(j.data) } : j;
       return { ok: false, code: 'refused', error: 'Something went wrong. Try again.' };
     } catch {
       return { ok: false, code: 'offline', error: 'No connection. Check your signal and try again.' };
