@@ -4,7 +4,7 @@ import { useUploads } from '@almash/kit/uploads';
 import { MultiPhoto } from '@almash/kit/native-app/upload-parts';
 import { Button, Field, Note, success } from '../../ui/ui';
 import { space } from '../../ui/theme';
-import { pickFiles } from '../../attach';
+import { pickFiles, problemWords, type Problem } from '../../attach';
 import { sendFile, uploads, useSaved } from '../../uploads';
 
 /** Photos, several from one pick, or a PDF, for a dispute or for support: sent while the person carries on. They can show card
@@ -18,9 +18,10 @@ export function FilePicks({ to, id, title, hint, ask, askMax, max, already = 0, 
   const pdf = async () => {
     setSaved(false);
     const all = await pickFiles(mb).catch(() => [{ error: 'The file could not be opened. Try again.' }]);
-    let bad = all.length > room ? uploads.words.over(all.length - room, max) : null;
-    for (const f of all.slice(0, room)) { const no = 'error' in f ? f.error : await sendFile(f, { group, sender: to, args, mb, keep: false }); if (no) bad = no; }
-    if (all.length) setErr(bad);
+    const bad: Problem[] = [];
+    for (const f of all.slice(0, room)) { const no = 'error' in f ? f : await sendFile(f, { group, sender: to, args, mb, keep: false }); if (no) bad.push(typeof no === 'string' ? { error: no } : no); }
+    if (all.length > room) bad.push({ error: uploads.words.over(all.length - room, max) });
+    if (all.length) setErr(problemWords(bad));
   };
   return (
     <View style={{ gap: space.s }}>

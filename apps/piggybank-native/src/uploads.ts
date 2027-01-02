@@ -5,7 +5,6 @@ import { randomUUID } from 'expo-crypto';
 import { appSender, createAppUploads } from '@almash/kit/native-app/uploads';
 import { bugReportFinisher, sendBugForm, type SendBug } from '@almash/kit/native-app/BugReport';
 import { Refused, type Sender } from '@almash/kit/uploads';
-import { inTurn } from './turn';
 import type { Picked } from './attach';
 import { api, apiBase, build, door, getStaffToken, getToken, isSample } from './session';
 
@@ -61,14 +60,12 @@ export const uploads = createAppUploads({
     // without a label of its own a file goes by its name
     evidence: (job, ctx) => evidence({ ...job, args: { ...job.args, label: job.args.label || job.name.replace(/\.[^.]+$/, '').slice(0, 80) } }, ctx),
     support: send('/account/support/photo', 'card'),
-    social: inTurn(() => uploads, send('/staff/social/media', 'team')),
+    social: send('/staff/social/media', 'team'),
     'bug-shot': send('/staff/bug-report', 'team', 'shot')
   },
   finishers: { 'bug-report': bugReportFinisher(sendBug) },
   words: { photo: (i) => `file ${i}`, tray: (c) => `Sending ${n(c)}`, allSent: (c) => `${n(c)} sent.`, big: (mb) => `The file is larger than ${mb} MB.` }
 });
-// One file at a time. The kit writes this again whenever the app is left or opened, so it is a value that cannot be written.
-Object.defineProperty(uploads, 'parallel', { get: () => 1, set: () => {} });
 /** A new sign-in: another person's files go, the same person's carry on. */
 export async function signedInAs(side: Side): Promise<void> {
   const token = await (side === 'team' ? getStaffToken() : getToken());

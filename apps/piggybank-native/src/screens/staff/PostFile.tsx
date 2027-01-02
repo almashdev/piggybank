@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { randomUUID } from 'expo-crypto';
 import { View } from 'react-native';
 import { useUploads } from '@almash/kit/uploads';
 import { Button, Note, P, success } from '../../ui/ui';
 import { space } from '../../ui/theme';
-import { pickMany, pickMedia } from '../../attach';
+import { pickMany, pickMedia, problemWords, type Problem } from '../../attach';
 import { sendFile, uploads, useSaved } from '../../uploads';
 
 /** The one image or video of a post, for the team and for an Admin: sent while the person carries on, with its state here until it arrives. */
@@ -16,11 +17,16 @@ export function PostFile({ postId, title, kinds = ['images', 'videos'], camera, 
   const pick = (from: 'library' | 'camera') => async () => {
     setMsg(null);
     const one = !more || from === 'camera';
-    const all = one ? [await pickMedia(from, kinds)] : await pickMany(kinds, room - jobs.length);
-    for (const f of all) {
-      const bad = !f ? null : 'error' in f ? f.error : await sendFile(f, { group, sender: 'social', args: { id: postId, ...(more ? { more: '1' } : {}) }, mb });
-      if (bad) setMsg({ kind: 'bad', text: bad });
+    const all = await (one ? pickMedia(from, kinds).then((f) => [f]) : pickMany(kinds, room - jobs.length)).catch(() => [{ error: 'The file could not be opened. Try again.' }]);
+    // files chosen together stand in the order they were tapped, whichever arrives first
+    const together = randomUUID(), bad: Problem[] = [];
+    for (const [i, f] of all.entries()) {
+      if (!f) continue;
+      const no = 'error' in f ? f : await sendFile(f, { group, sender: 'social', args: { id: postId, ...(more ? { more: '1', pick: together, place: String(i) } : {}) }, mb });
+      if (no) bad.push(typeof no === 'string' ? { error: no } : no);
     }
+    const words = problemWords(bad);
+    if (words) setMsg({ kind: 'bad', text: words });
   };
   return (
     <View style={{ gap: space.s }}>

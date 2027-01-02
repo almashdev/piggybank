@@ -245,7 +245,7 @@ export const staffRoutes: Ext = async (req, path, body) => {
       const rules = await door<MediaRules>('social_media_rules', {}, 'read');
       const bytes = await sentFile(body, body.base64);
       if (!bytes.length) throw bad('Choose a file to upload.');
-      return { done: savedSay(await once(`staff:${s.staff_id}`, 'social-media', req, () => saveSocialFile((kind, name, p = {}) => door(name, p, kind), rules, id, bytes, more))) };
+      return { done: savedSay(await once(`staff:${s.staff_id}`, 'social-media', req, () => saveSocialFile((kind, name, p = {}) => door(name, p, kind), rules, id, bytes, more, { pick: body.pick, place: body.place }))) };
     }
     default: throw new ApiRefusal('not_found', 'That does not exist.', 404);
   }

@@ -184,8 +184,9 @@
 .fold--more { margin: 0; } .fold--more > summary { color: var(--text-2); font-size: 0.875rem; font-weight: 600; } .fold--more > .hint { margin: 0; max-width: 60ch; }
 /* an iPhone or a tablet zooms in on a box with text under 16 px: no field in the portal is smaller, whatever its label's size */
 .portal .main :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) { font-size: 1rem; }
-/* on a computer: a choice is not stretched across the page; a narrow window fits one more column of a long table; a wide one
-   keeps a date and a row's buttons on one line */
+/* on a computer: a choice is not stretched across the page; a narrow window fits one more column of a long table; one of 1440 and up
+   (ten columns do not fit below it) keeps a date and a row's buttons on one line */
 @media (min-width: 60rem) { .portal .main :is(.field, .stack) > select.input { max-width: 24rem; } }
 @media (min-width: 60rem) and (max-width: 74.99rem) { .portal .tbl :is(td, th) { padding-inline: 6px; font-size: 0.8125rem; } }
-@media (min-width: 80rem) { .portal .tbl td:not(.pick, .num) { min-width: 6.75rem; } .portal .tbl td :is(.acts, .tags, .work__do) { flex-wrap: nowrap; } }
+@media (min-width: 75rem) and (max-width: 89.99rem) { .portal .tbl :is(td, th) { padding-inline: 8px; } }
+@media (min-width: 90rem) { .portal .tbl td:not(.pick, .num) { min-width: 6.75rem; } .portal .tbl td :is(.acts, .tags, .work__do) { flex-wrap: nowrap; } }
