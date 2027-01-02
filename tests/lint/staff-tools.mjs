@@ -2,12 +2,12 @@
 // prize game, the townhall and an interview. The result is checked on the screen and in the database. The smoke run proves the
 // same tools as the super admin, and that growth is sent away from the inbox and the leads.
 const DUMMY = 'XXXX.DUMMY.TOKEN.XXXX';
-export async function staffTools({ browser, base, cookies, sql, telegram, chat, lead }) {
+export async function staffTools({ browser, base, cookies, sql, telegram, chat, lead, ownerIs }) {
   const faults = [], staff = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }), guest = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   await staff.addCookies(cookies.map(([name, value]) => ({ name, value, url: base })));
   const pg = await staff.newPage(), out = await guest.newPage();
   await guest.route('https://challenges.cloudflare.com/**', (r) => r.abort());   // the visitor's form gets the test token by hand, with or without a network
-  const must = (ok, what) => { if (!ok) throw new Error(what); }, role = (r) => sql(`update pb.staff set role = '${r}' where email = 'owner@example.test'`);
+  const must = (ok, what) => { if (!ok) throw new Error(what); }, role = ownerIs;
   const open = (path, p = pg) => p.goto(base + path, { waitUntil: 'networkidle' }), see = (text, p = pg) => p.getByText(text).first().waitFor({ timeout: 10_000 });
   const step = async (name, run) => { try { await run(); } catch (e) { faults.push(`${name}: ${String(e.message).split('\n').slice(0, 4).join(' ')}`); } };
   const reply = async (path, words) => { await open(path); await pg.locator('[data-reply]').fill(words); await pg.locator('[data-guide="desk-send"]').click(); await see('Sent.'); };

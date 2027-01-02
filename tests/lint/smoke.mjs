@@ -1264,7 +1264,7 @@ try {
     }
     const found = await lists({ browser, base: BASE, cookies });
     ok('a list is found in, filtered and sorted, and the order is remembered', found.length === 0, found.join(' | '));
-    const tools = await staffTools({ browser, base: BASE, cookies, sql, telegram: 555010077, chat: chatId, lead });
+    const tools = await staffTools({ browser, base: BASE, cookies, sql, telegram: 555010077, chat: chatId, lead, ownerIs });
     ok('every staff tool does its job for the role it is for, and only for that role', tools.length === 0, tools.join('\n    '));
     const keep = (o = {}) => fetch(`${BASE}/api/list-sort`, { method: 'POST', body: JSON.stringify({ list: 'team', sort: 'az' }), ...o, headers: { 'user-agent': UA, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...(o.headers ?? {}) } });
     ok('only a signed-in person keeps an order, and only a known one', (await keep()).status === 401 && (await keep({ headers: { cookie: cookie() }, body: JSON.stringify({ list: 'team', sort: 'random' }) })).status === 400 && (await keep({ headers: { cookie: cookie() } })).status === 204);
