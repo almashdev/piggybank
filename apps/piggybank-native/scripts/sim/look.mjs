@@ -7,7 +7,7 @@
 // kept by the site, whole sentences in the lowest field and the chat above the keyboard, an answer in the chat, a form that keeps its words while the phone folds, a signature and a slider that keep the finger, and pages opened again without a signal. The run fails when the app stopped, a page shows an error, a press found nothing or a picture is
 // missing; result.json says which. What it could not press it still opens by its link, so one fault never costs the other pictures.
 import { start, sleep, why, KINDS } from './device.mjs';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { drag, spot, tabSpot, trouble, words } from './screen.mjs';
 
@@ -122,7 +122,7 @@ async function bring(want, how = {}) {
     last = now;
     const [x, y1, , end] = drag(t), y2 = Math.round(y1 + (end - y1) * far); d.swipe(...(up ? [x, y1, x, y2] : [x, y2, x, y1])); await sleep(1500);
   }
-  await d.picture(`not-found-${slug(want)}`); throw new Error(`"${want}" did not come up`);
+  await d.picture(`not-found-${slug(want)}`); writeFileSync(join(d.out, `not-found-${slug(want)}.json`), JSON.stringify(d.tree())); throw new Error(`"${want}" did not come up`);
 }
 // a whole sentence, compared letter by letter: fast letters once landed in the wrong order in a field of one line
 const SAID = 'A quiet place near the lake for two people';
