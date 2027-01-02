@@ -17,6 +17,8 @@ export function parseMods(rest: readonly string[], o: { cats: boolean } = { cats
   if (rest[i] === 'in') { if (!rest[i + 1]) return null; m.place = rest[i + 1]!; i += 2; }
   return i === rest.length ? m : null;
 }
+/** Only the spend pages have kinds of spending: a card page with /at/ in its address answers 404, so it must not link one. */
+export const takesKinds = (family: string): boolean => family === 'spend_coin' || family === 'spend_pair';
 export const modPath = (m: Mods): string => `${m.cat ? `/at/${m.cat}` : ''}${m.use ? `/for/${m.use}` : ''}${m.place ? `/in/${m.place}` : ''}`;
 
 export type CompareKind = 'coins' | 'networks';

@@ -1,4 +1,4 @@
-# PiggyBank keyword report and offer check (Dec 25, 2026)
+# PiggyBank keyword report and offer check (Dec 25, 2026; offer check and gaps updated Jan 2, 2027)
 
 ## 0. Which page answers which search
 
@@ -23,7 +23,7 @@ One page per group. A new page needs a row here first, so that two pages never c
 | crypto card in [country] | does it work where I live | `/in/<country>` | live |
 | which network, sent on the wrong network, card declined | an answer | `/guides/<slug>`, `/faq` | live |
 | is my balance safe, what happens after a flagged top-up | trust | `/transparency`, `/freeze-policy`, `/status` | live |
-| Apple Pay, Google Pay crypto card | phone wallets | none | waits for the issuer's answer: no page before it |
+| Apple Pay, Google Pay crypto card | phone wallets | `/virtual-crypto-card`, `/faq` (both say "Not yet") | live; no page of its own until the issuer supports it |
 
 Read from the code on origin/main and from web search. The site is not live on our server, so nothing here was checked on a live page.
 
@@ -43,13 +43,13 @@ Rule for every fix below: no promise of anonymity from the law, no investment ad
 | crypto debit card | find a card | `/crypto-debit-card` | has | [list](https://cryptoslate.com/crypto-cards/debit/) |
 | virtual crypto card | find a card | `/virtual-crypto-card` | has | [list](https://cryptoslate.com/crypto-cards/virtual/) |
 | Telegram crypto card | find a card | `/`, `/how-it-works` | has | [directory page](https://cardik.duckdns.org/en/telegram-crypto-card-bots/) |
-| crypto card with Apple Pay or Google Pay | feature | none | missing (support not stated anywhere) | [list](https://cryptoslate.com/crypto-cards/apple-pay-google-pay/) |
+| crypto card with Apple Pay or Google Pay | feature | `/virtual-crypto-card`, `/faq` | has: both say "Not yet" | [list](https://cryptoslate.com/crypto-cards/apple-pay-google-pay/) |
 
 ## 2. Cost and fee questions
 
 | Keyword | Intent | Our page | State | Who ranks now |
 |---|---|---|---|---|
-| crypto card fees | price | `/fees` | weak (empty until facts are entered) | [list](https://cryptoslate.com/crypto-cards/low-fee/), [explainer](https://azbigmedia.com/business/how-crypto-debit-cards-charge-you-fx-fees-spreads-and-top-up-costs-explained/) |
+| crypto card fees | price | `/fees` | has: fee, every price and the limits from settings (`src/app/(site)/fees/page.tsx`) | [list](https://cryptoslate.com/crypto-cards/low-fee/), [explainer](https://azbigmedia.com/business/how-crypto-debit-cards-charge-you-fx-fees-spreads-and-top-up-costs-explained/) |
 | crypto card top-up fee | price | `/fees`, `/transparency` | weak | [explainer](https://financefeeds.com/crypto-card-top-up-fees-explained/) |
 | crypto card ATM fee and limit | price | `/spend/<coin>/<network>/for/atm` | weak (no figure) | [explainer](https://financefeeds.com/crypto-card-top-up-fees-explained/) |
 | crypto card rewards, metal crypto card | compare perks | `/tiers`, `/vault` | has | [list](https://cryptoslate.com/crypto-cards/rewards-card/), [list](https://coingape.com/crypto-cards/cashback-rewards/) |
@@ -75,7 +75,7 @@ In the code: USDT, USDC, BTC, ETH, SOL, TRX, BNB, LTC, DAI, TON over TRC20, ERC2
 | spend bitcoin with a virtual card | `/spend/btc`, `/crypto/bitcoin` | weak | [list](https://coingecko.com/learn/top-crypto-cards) |
 | top up from [wallet or exchange] | `/top-up/<coin>/<network>/from/<wallet>` | weak (no wallet listed) | not checked |
 | crypto card for subscriptions, streaming, online shopping | `/crypto/<coin>/pay-for-subscriptions`, `/spend/.../for/subscriptions` | has for coin pages | [post](https://2themoon.substack.com/p/from-netflix-to-ryanair-what-a-crypto) |
-| crypto card in [country] | `/in/<country>` | has (thin: links and counts) | [list](https://cryptoslate.com/crypto-cards/apple-pay-google-pay/) covers regions |
+| crypto card in [country] | `/in/<country>` | has: fee, card post to that country, every coin, network and comparison page there (`src/features/seo/facts.ts`) | [list](https://cryptoslate.com/crypto-cards/apple-pay-google-pay/) covers regions |
 | crypto concierge, travel discount paid in crypto | `/concierge` | has (hidden while concierge is off) | [news](https://www.phocuswire.com/cryptocurrency-rise-travel) |
 
 ## 5. Questions people ask, and where we answer
@@ -89,15 +89,28 @@ In the code: USDT, USDC, BTC, ETH, SOL, TRX, BNB, LTC, DAI, TON over TRC20, ERC2
 | Can I get a physical card? (same source) | `/physical-card` |
 | Can I withdraw at an ATM? (same source) | `/spend/.../for/atm` says the issuer decides; no figure yet |
 | Can I get one in Europe? (same source) | `/in/<country>` says offered worldwide |
-| What are the spending limits? | `/fees` once facts are entered |
+| What are the spending limits? | `/fees`, by tier |
 | Can I use it for online shopping and subscriptions? | `/crypto/<coin>/shop-online`, `/crypto/<coin>/pay-for-subscriptions` |
 | Which coins and networks can I top up with? | `/faq`, `/spend` |
 
-## 6. Gaps that are left
+## 6. Every gap, built or not (checked against the code, Jan 2 2027)
 
-1. **Facts from the issuer.** The fee page, the coin and network pages and the comparison pages need them. Admin, SEO and facts, "Facts still missing" is the list.
-2. **Apple Pay, Google Pay and cash machine support** are not stated anywhere. Get the issuer's answer, then add a sourced fact. Do not write it before.
-3. **Search Console** is not connected, so no volume, position or click is known.
+| Gap | State |
+|---|---|
+| Offer list on the pages for one kind of card, tiers, vault, referral, concierge, licensing | built: `src/features/site/key-pages.ts` (`OFFER_FAMILIES`, `offerItems`) |
+| Top-up by coin and the metal card missing from the offer list | built: same file |
+| Smallest top-up, usual time and confirmations on coin, network, top-up, comparison and "find your coin" pages | built: `src/features/seo/facts.ts` (`routesSection`) |
+| Country and place pages linking comparisons and coin pages for that place | built: `src/features/seo/facts.ts` (`placeSections`) |
+| Questions markup on coin and network comparisons | built: `src/features/seo/CompareCoins.tsx` |
+| Apple Pay, Google Pay | answered "Not yet"; waits for the issuer |
+| Cash machine fee and limit | not built: waits for a sourced fact from the issuer |
+| Issuer fees and limits as facts on coin, network and comparison pages | not built: an Admin enters them (Admin, SEO and facts, "Facts still missing") |
+| Comparisons with a named card | not built: an Admin lists the card |
+| Top-up from a named wallet | not built: an Admin lists the wallet |
+| Review page in search | waits for real reviews |
+| French | waits for an owner decision |
+| Search volumes, clicks, positions | waits for Search Console (owner connects) |
+| Listing on "best crypto cards" directories | outside the site, see section 7 |
 
 ## 7. Places to be listed (free and honest only, no paid links)
 
@@ -117,10 +130,11 @@ Offers in the code:
 - Concierge discounts, off by default (`db/migrations/0008_concierge.sql:52`)
 - Licensing the concierge to businesses (`src/content/deck.ts:28-32`)
 
-Where a visitor meets them: the menu and the footer link every offer, and the "What you get" bar (`src/features/site/OfferBar.tsx`) shows them under every coin, place, network, compare and guide page. Concierge and licensing leave the bar, the menu and the sitemap while the concierge is switched off.
+Where a visitor meets them: the menu and the footer link every offer, and the "What you get" bar (`src/features/site/OfferBar.tsx`) shows the whole list under every search page family. A test holds it there (`src/features/site/key-pages.test.ts`). Concierge and licensing leave the bar while the concierge is switched off; licensing also leaves the menu and search.
 
 | Offer | Page |
 |---|---|
+| Top up with crypto | `/spend` |
 | Virtual card | `/virtual-crypto-card` |
 | Physical and metal card | `/physical-card`, `/vault` |
 | Tiers and points | `/tiers` |

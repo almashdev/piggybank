@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { checkMeta } from '@almash/kit/src/seo/meta.ts';
 import { FORBIDDEN } from '../seo/page.ts';
 import { FIXED_PAGES, SITE } from '../../lib/site.ts';
@@ -37,7 +37,14 @@ test('with the concierge off, licensing is closed and the bar does not offer eit
   assert.equal(keyPageOpen('/licensing', off), false); assert.equal(keyPageOpen('/licensing', { ...DATA, concierge_on: true }), true); assert.equal(keyPageOpen('/fees', off), true);
   assert.deepEqual(offerItems(off).filter((o) => ['/concierge', '/licensing'].includes(o.href)), []);
 });
-test('the bar is on the coin, place, network, compare and guide pages and not on the product pages', () => {
-  for (const p of ['/spend/usdt', '/spend/usdt/trc20', '/crypto/bitcoin', '/in/portugal', '/compare', '/compare/networks/usdt/a-vs-b', '/guides/which-network-to-use', '/guide', '/alternatives/x']) assert.match(p, OFFER_FAMILIES);
-  for (const p of ['/', '/tiers', '/virtual-crypto-card', '/legal/privacy', '/contact']) assert.doesNotMatch(p, OFFER_FAMILIES);
+test('every search page family draws the bar, and the bar holds the whole offer', () => {
+  for (const p of [...Object.keys(KEY_PAGES), '/tiers', '/vault', '/refer', '/concierge', '/top-up/usdt/trc20/from/x', '/crypto-list/a', '/fees', '/faq', '/spend/usdt', '/spend/usdt/trc20', '/crypto/bitcoin', '/in/portugal', '/compare', '/compare/networks/usdt/a-vs-b', '/guides/which-network-to-use', '/guide', '/alternatives/x']) assert.match(p, OFFER_FAMILIES);
+  for (const p of ['/', '/legal/privacy', '/contact', '/account/sign-in']) assert.doesNotMatch(p, OFFER_FAMILIES);
+  assert.deepEqual(offerItems({ ...DATA, concierge_on: true }).map((o) => o.href), ['/spend', '/virtual-crypto-card', '/physical-card', '/vault', '/tiers', '/refer', '/concierge', '/licensing']);
+  // the shell and the phone app add the bar from this one list, so a page family cannot lose it without one of these lines changing
+  assert.match(readFileSync(new URL('../../components/site.tsx', import.meta.url), 'utf8'), /OFFER_FAMILIES\.test\(path\) && <OfferBar/);
+  assert.match(readFileSync(new URL('../../server/mobile-public-pages.ts', import.meta.url), 'utf8'), /OFFER_FAMILIES\.test\(p\.path\)/);
+});
+test('no page repeats the heading of the offer bar', () => {
+  for (const k of Object.values(KEY_PAGES)) assert.ok(!k.doc({ ...DATA, concierge_on: true }).sections.some((x) => x.h === 'What you get'), k.title);
 });

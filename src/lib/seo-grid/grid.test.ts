@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { negativeHits } from '@almash/kit/src/seo/copy-lint.ts';
 import { CATEGORIES, USES } from './dims.ts';
-import { SPEND_VARIANTS, USE_VARIANTS, compareBases, modPath, parseCompare, parseMods } from './grid.ts';
+import { SPEND_VARIANTS, USE_VARIANTS, compareBases, modPath, parseCompare, parseMods, takesKinds } from './grid.ts';
 import { anyPlace, childrenOf, countries, inGrid, isRestricted, isRestrictedSlug, gridPlaces, nearby, placeBySlug, placeCtx, placeTwin } from './places.ts';
 import { FORBIDDEN, compareText, gridBlocks, gridFaq, unsafe, variantH1, variantTitle, type Ctx } from './text.ts';
 
@@ -77,4 +77,9 @@ test('headings read as a person would write them', () => {
   assert.equal(variantH1('Spend USDT', ctxOf(null, 3, null)), 'Spend USDT for ATM withdrawals');
   assert.equal(variantH1('Spend USDT with the card', ctxOf(4, null, null)), 'Spend USDT with the card to pay for software and cloud subscriptions');
   assert.ok(!/aTM/.test(variantTitle(SUBJECTS[0]!, ctxOf(null, 3, null))));
+});
+test('only a page that reads a kind of spending links one', () => {
+  for (const f of ['spend_coin', 'spend_pair']) assert.equal(takesKinds(f), true);
+  for (const f of ['compare', 'alternatives', 'topup']) assert.equal(takesKinds(f), false);
+  assert.equal(parseMods(['at', 'groceries'], { cats: false }), null);
 });

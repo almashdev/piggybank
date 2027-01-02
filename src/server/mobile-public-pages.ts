@@ -11,13 +11,14 @@ import { cap, conciergeExample, conciergePct, feeRows, fillTokens, hours, howToG
 import { CONCIERGE, REFER, TIERS, TITLES, VAULT, askAnyCard, conciergeFaq, feeFaq, referFaq, tierFaq, vaultGet } from '@/features/site/product';
 import { KEY_PAGES, OFFER_FAMILIES, keyPageOpen, offerItems, type KeyPage, type KeyPath } from '@/features/site/key-pages';
 import { coinAnswer, routesOf } from '@/features/seo/answer';
+import { placeSections, routesSection } from '@/features/seo/facts';
 import { render } from '@almash/kit/src/guides/markdown.ts';
 import { buildPage, linkLabel, type Family, type SeoRow } from '@/features/seo/page';
 import { factsSection, linkSection, stepsSection, textSection } from '@/features/seo/viz';
 import { FIXED_PAGES } from '@/lib/site';
 import { CATEGORIES, USES, catBySlug, usageBySlug } from '@/lib/seo-grid/dims';
 import { LETTERS, REASONS, FEATURES, MAJOR, SPEND_SLUG, coinBySlug, cryptoH1, cryptoPath, cryptoText, featureBySlug, allCoins, parseCrypto, reasonBySlug, safeBlocks, coinsByLetter } from '@/lib/seo-grid/crypto';
-import { modPath, NO_MODS, parseCompare, parseMods, type Mods } from '@/lib/seo-grid/grid';
+import { modPath, takesKinds, NO_MODS, parseCompare, parseMods, type Mods } from '@/lib/seo-grid/grid';
 import { anyPlace, childrenOf, countries, inGrid, isRestricted, nearby, placeBySlug, placeCtx, type WorldPlace } from '@/lib/seo-grid/places';
 import { compareText, gridBlocks, gridFaq, unsafe, variantH1, type Ctx, type Subject } from '@/lib/seo-grid/text';
 import { careers, reviewsPublic, seoHub } from './seo';
@@ -101,12 +102,15 @@ async function seoPage(family: Family, a: string, b?: string, c?: string, mods: 
   const near = ctx.place ? near6(placeBySlug(ctx.place.slug)!, cut) : [];
   const base = !(ctx.cat || ctx.use || ctx.place);
   const links: Array<{ title: string; items: Array<{ href: string; label: string }> }> = family === 'topup' ? [] : [
-    ...(base ? [{ title: 'By kind of spending', items: CATEGORIES.map((x) => ({ href: `${r.path}${modPath({ ...mods, cat: x.slug })}`, label: x.name })) }, { title: 'By use', items: USES.map((x) => ({ href: `${r.path}${modPath({ ...mods, use: x.slug })}`, label: x.name })) }] : []),
+    ...(base && takesKinds(family) ? [{ title: 'By kind of spending', items: CATEGORIES.map((x) => ({ href: `${r.path}${modPath({ ...mods, cat: x.slug })}`, label: x.name })) }] : []),
+    ...(base ? [{ title: 'By use', items: USES.map((x) => ({ href: `${r.path}${modPath({ ...mods, use: x.slug })}`, label: x.name })) }] : []),
     ...(near.length ? [{ title: `Near ${ctx.place!.name}`, items: near.map((q) => ({ href: `${r.path}${modPath({ ...mods, place: q.slug })}`, label: q.name })) }] : []),
     ...(ctx.place ? [{ title: `In ${ctx.place.name}`, items: [{ href: `/in/${ctx.place.slug}`, label: `The card in ${ctx.place.name}` }] }] : [])
   ];
+  const routes = r.coin && family !== 'compare' && family !== 'alternatives' ? routesSection(await siteData(), [r.coin.symbol], r.network ? [r.network.slug] : undefined) : null;
   const board: BoardSection[] = [
     ...extra.map((x, i) => section(textSection(`g${i}`, x.heading, x.paragraphs, 'sparkle'))),
+    ...(routes ? [section(routes)] : []),
     ...(p.facts.length > 0 ? [section(factsSection('The numbers', p.facts))] : []),
     ...(r.networks && r.networks.length > 0 ? [section(linkSection('networks', 'Networks', r.networks.map((n) => ({ href: `/spend/${a}/${n.slug}`, label: `${r.coin!.symbol} on ${n.name}` })), 'globe'))] : []),
     ...(p.steps.length > 0 ? [section(stepsSection(p.steps))] : []),
@@ -139,7 +143,9 @@ async function compareCoins(segs: string[]): Promise<PageOut> {
   const text = compareText(c.kind, side(x, c.kind === 'coins' ? x.coin!.symbol : x.network!.name), side(y, c.kind === 'coins' ? y.coin!.symbol : y.network!.name), { use, place }, c.kind === 'networks' ? x.coin!.symbol : '');
   if (unsafe(text.blocks, text.faq)) return NOT_FOUND('/compare');
   const near = place ? near6(placeBySlug(place.slug)!, cut) : [];
+  const routes = routesSection(await siteData(), [x.coin!.symbol, y.coin!.symbol], c.kind === 'networks' ? [x.network!.slug, y.network!.slug] : undefined);
   const board: BoardSection[] = [
+    ...(routes ? [section(routes)] : []),
     ...[0, 1].map((n) => ({ id: `side-${n}`, heading: text.head[n]!, icon: 'coin', paras: [] as string[], table: { head: ['Item', text.head[n]!], rows: text.rows.map((r) => [r[0]!, r[n + 1]!]) } })),
     ...text.blocks.filter((q) => q.heading).map((q, i) => section(textSection(`b${i}`, q.heading, q.paragraphs, 'gauge'))),
     ...(use ? [section(textSection('use', use.name, [use.plan.join(' ')], 'users'))] : []),
@@ -147,6 +153,7 @@ async function compareCoins(segs: string[]): Promise<PageOut> {
   ];
   const rel = [{ href: x.path, label: `${x.coin!.symbol}${x.network ? ` on ${x.network.name}` : ''}` }, { href: y.path, label: `${y.coin!.symbol}${y.network ? ` on ${y.network.name}` : ''}` },
     ...(!use && !place ? USES.map((u) => ({ href: `${c.base}${modPath({ cat: null, use: u.slug, place: m.place })}`, label: u.name })) : []),
+    ...(place ? [{ href: `/in/${place.slug}`, label: `The card in ${place.name}` }] : []),
     ...(place ? near.map((q) => ({ href: `${c.base}${modPath({ cat: null, use: m.use, place: q.slug })}`, label: q.name })) : [])];
   return page(`${c.base}${modPath(m)}`, text.h1, [HOME, ['Compare', '/compare'], [text.h1]], [
     ...head('', text.h1, text.blocks.find((q) => !q.heading)?.paragraphs[0]), tgAs('Get the card'),
@@ -170,18 +177,19 @@ async function cryptoPage(slug: string, rest: string[]): Promise<PageOut> {
   if (feature) crumbList.push(place ? [feature.short, cryptoPath(coin.slug, { reason: m.reason, feature: m.feature, place: null })] : [feature.short]);
   if (place) crumbList.push([place.name]);
   const near = place ? near6(row!, cut) : [], intro = blocks.find((b) => b.id === 'intro');
+  const routes = d && ans?.yes ? routesSection(d, routesOf(coin, d).map((a) => a.symbol)) : null;
   const asOf = '2026-12-06';
   const f = [{ subject: coin.slug, label: 'Name', value: coin.name, source: 'Open token lists', as_of: asOf }, { subject: coin.slug, label: 'Symbol', value: coin.symbol, source: 'Open token lists', as_of: asOf }, ...(coin.networks.length ? [{ subject: coin.slug, label: 'Networks', value: coin.networks.join(', '), source: 'Open token lists', as_of: asOf }] : [])];
   const h1 = cryptoH1(coin, { reason, feature }, place);
   return page(path, h1, crumbList, [
     ...head('', h1), ...(ans ? [{ t: 'heading', level: 3, text: ans.head, coin: coin.symbol, yes: ans.yes } as Block] : []), ...(intro ? texts(intro.paragraphs, true) : []), tgAs('Get the card'),
     ...(!reason && !place && d ? [h2('What it costs'), quoteFacts(d, { assets: ans?.yes ? routesOf(coin, d) : d.assets })] : []),
-    { t: 'board', sections: [section(factsSection(`${coin.name} in the open token lists`, f)), ...blocks.filter((b) => b.id !== 'intro' && b.id !== 'next').map((b) => section(textSection(b.id, b.heading, b.paragraphs))), ...blocks.filter((b) => b.id === 'next').map((b) => section(textSection(b.id, b.heading, b.paragraphs, 'chat')))] },
+    { t: 'board', sections: [...(routes ? [section(routes)] : []), section(factsSection(`${coin.name} in the open token lists`, f)), ...blocks.filter((b) => b.id !== 'intro' && b.id !== 'next').map((b) => section(textSection(b.id, b.heading, b.paragraphs))), ...blocks.filter((b) => b.id === 'next').map((b) => section(textSection(b.id, b.heading, b.paragraphs, 'chat')))] },
     { t: 'faq', title: `Questions about ${coin.name}`, items: t.faq },
     { t: 'board', sections: [
       ...(!reason ? [section(linkSection('reasons', 'Why people want a card', REASONS.map((r) => ({ href: cryptoPath(coin.slug, { reason: r.slug, feature: null, place: m.place }), label: r.title }))))] : []),
       ...(reason && !feature ? [section(linkSection('features', 'What the card service gives', FEATURES.map((x) => ({ href: cryptoPath(coin.slug, { reason: reason.slug, feature: x.slug, place: m.place }), label: x.title }))))] : []),
-      section(linkSection('related', 'Sourced pages', [...(spendPath ? [{ href: spendPath, label: `${coin.symbol}: the coin page with fees and limits` }] : []), { href: '/spend', label: 'Coins and networks that top up the card' }, { href: '/fees', label: 'Fees and limits' }, ...(reason ? [{ href: cryptoPath(coin.slug, { reason: null, feature: null, place: null }), label: `The card with ${coin.name}` }] : [])])),
+      section(linkSection('related', 'Sourced pages', [...(spendPath ? [{ href: spendPath, label: `${coin.symbol}: the coin page with fees and limits` }] : []), { href: '/spend', label: 'Coins and networks that top up the card' }, { href: '/fees', label: 'Fees and limits' }, ...(place ? [{ href: `/in/${place.slug}`, label: `The card in ${place.name}` }] : []), ...(reason ? [{ href: cryptoPath(coin.slug, { reason: null, feature: null, place: null }), label: `The card with ${coin.name}` }] : [])])),
       ...(near.length ? [section(linkSection('near', `Near ${place!.name}`, near.map((q) => ({ href: cryptoPath(coin.slug, { ...m, place: q.slug }), label: q.name })), 'globe'))] : [])] },
     ...(place ? [geonames(place.kind)] : []),
     { t: 'text', muted: true, text: `${coin.name} is named here only to plan a top-up. This page makes no statement about its price and is not investment advice. ${link('Ask a person', '/contact')}.` }
@@ -403,13 +411,14 @@ async function sitePage(segs: string[], query: URLSearchParams): Promise<PageOut
       }
       const row = placeBySlug(b); if (!row) return NOT_FOUND(path);
       const cut = await restrictedPlaces(), p = placeCtx(row, cut), kids = childrenOf(row, 30).filter((q) => !isRestricted(q, cut)), near = near6(row, cut, 8);
-      const bases = (await seoHub().catch(() => [])).filter((h) => h.family === 'spend_coin' || h.family === 'spend_pair');
+      const [x, hub, compared] = await Promise.all([siteData(), seoHub().catch(() => []), compareGroups().catch(() => ({ cards: [], networks: [], coins: [] }))]);
+      const bases = { spend: hub.filter((h) => h.family === 'spend_coin' || h.family === 'spend_pair'), compare: [...compared.cards, ...compared.networks, ...compared.coins] };
       const sections: BoardSection[] = [
-        ...(bases.length ? [{ id: 'coins', heading: 'Coins and networks', icon: 'coin', paras: [], links: bases.slice(0, 60).map((h) => ({ href: `${h.path}/in/${row.slug}`, label: `${h.label} in ${p.name}` })) }] : []),
+        ...(placeSections(x, bases, { slug: row.slug, name: p.name, country: row.country }) as BoardSection[]),
         ...(kids.length ? [{ id: 'inside', heading: `Places in ${p.name}`, icon: 'pin', paras: [], links: kids.map((q) => ({ href: `/in/${q.slug}`, label: q.name })) }] : []),
         ...(near.length ? [{ id: 'near', heading: `Near ${p.name}`, icon: 'route', paras: [], links: near.map((q) => ({ href: `/in/${q.slug}`, label: q.name })) }] : [])];
       return page(path, `The PiggyBank card in ${p.label}`, [HOME, ['Countries', '/in'], [p.name]], [
-        ...head('', `The PiggyBank card in ${p.label}`, `PiggyBank is offered worldwide${p.kind === 'country' ? `, and that includes ${p.label}${p.except ? `, except ${p.except}` : ''}` : `. This page has no facts that are specific to ${p.label}`}. Nothing here is a statement about the rules, taxes or reporting duties where you live.`), tgAs('Get the card'),
+        ...head('', `The PiggyBank card in ${p.label}`, `PiggyBank is offered worldwide${p.kind === 'country' ? `, and that includes ${p.label}${p.except ? `, except ${p.except}` : ''}` : ''}. Nothing here is a statement about the rules, taxes or reporting duties where you live.`), tgAs('Get the card'),
         { t: 'board', sections }, ...(p.parent ? [{ t: 'text', muted: true, text: `Part of ${link(p.parent.name, `/in/${p.parent.slug}`)}.` } as Block] : []), geonames(row.feature)]);
     }
     default: {
