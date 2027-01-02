@@ -82,7 +82,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | Partner payouts in one approved run | Here | `db/migrations/0149_bills_invoices_payouts.sql:463` |
 | Recurring bills with a reminder | Here | `db/migrations/0149_bills_invoices_payouts.sql:73` |
 | Documents to sign online, with a certificate | Here | `db/migrations/0074_team_desk.sql:682` |
-| Any PDF, with places to fill in, to several signers | Here | `db/migrations/0142_sign_docs.sql` |
+| Any PDF, with places to fill in, to several signers | Here | `db/migrations/0142_sign_docs.sql` The reminders go by themselves (`db/migrations/0157_sign_chase.sql`). |
 | Card payments, bank transfers, deposits, payment plans | Does not fit | People pay in crypto. No card processor. |
 | Payroll, commissions for staff, staff cards | Does not fit | No sales staff with commission and no payroll in this product. |
 | **Agents** | | |

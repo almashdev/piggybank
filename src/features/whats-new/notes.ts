@@ -6,7 +6,8 @@ export const STAFF_NOTES: ReleaseNote[] = [
     items: [
       'One short email on the day, to everybody in the team. An Admin can switch it off in Settings.',
       'The To do about leads that wait for their next message also comes when the agents are off.',
-      'The website chat does not give the same answer twice in a row: the next step, or one of you, takes over.'
+      'The website chat does not give the same answer twice in a row: the next step, or one of you, takes over.',
+      'A PDF nobody signed reminds the person by itself after three days and again three days later. Then you get a task to call them.'
     ] },
   { release: 'p2027-01-02-one-person', date: '2027-01-02', summary: 'The inbox shows one conversation for each person, and you can search it.',
     items: [

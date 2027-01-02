@@ -23,7 +23,7 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 | `call_cancelled` | business | transactional | The business or the team cancels the call | yes |
 | `sign_request` | signer | transactional | An Admin sends a document to sign | yes |
 | `document_to_sign` | signer | transactional | The team sends a PDF to be filled in and signed: each signer gets a private link | yes |
-| `document_reminder` | signer | transactional | The team reminds a signer of a PDF, once a day at most | yes |
+| `document_reminder` | signer | transactional | A PDF waits for a signature for three days (twice, by itself), or the team reminds the signer, once a day at most | yes |
 | `document_signed` | signer | transactional | Everyone has signed a PDF and the signed copy is ready | yes |
 | `document_withdrawn` | signer who had signed | transactional | The team withdraws a PDF that somebody had signed already | yes |
 | `staff_document_signed` | staff | staff | Everyone has signed a PDF and the signed copy is ready | yes |

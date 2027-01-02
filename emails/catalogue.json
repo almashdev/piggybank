@@ -10,7 +10,7 @@
   {"code": "call_cancelled", "to": "business", "category": "transactional", "when": "The business or the team cancels the call", "vars": ["name", "when"]},
   {"code": "sign_request", "to": "signer", "category": "transactional", "when": "An Admin sends a document to sign", "vars": ["name", "title", "link"]},
   {"code": "document_to_sign", "to": "signer", "category": "transactional", "when": "The team sends a PDF to be filled in and signed: each signer gets a private link", "vars": ["name", "number", "title", "due_on", "url"]},
-  {"code": "document_reminder", "to": "signer", "category": "transactional", "when": "The team reminds a signer of a PDF, once a day at most", "vars": ["name", "number", "title", "due_on", "url"]},
+  {"code": "document_reminder", "to": "signer", "category": "transactional", "when": "A PDF waits for a signature for three days (twice, by itself), or the team reminds the signer, once a day at most", "vars": ["name", "number", "title", "due_on", "url"]},
   {"code": "document_signed", "to": "signer", "category": "transactional", "when": "Everyone has signed a PDF and the signed copy is ready", "vars": ["name", "number", "title", "url"]},
   {"code": "document_withdrawn", "to": "signer who had signed", "category": "transactional", "when": "The team withdraws a PDF that somebody had signed already", "vars": ["name", "number", "title", "note"]},
   {"code": "staff_document_signed", "to": "staff", "category": "staff", "when": "Everyone has signed a PDF and the signed copy is ready", "vars": ["name", "number", "title", "url"]},
