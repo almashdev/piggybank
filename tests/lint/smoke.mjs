@@ -22,6 +22,7 @@ import { signSid } from '../../src/lib/auth/cookie.ts';
 import { botLife } from './bot-life.mjs';
 import { ADMIN_PAGES, GROWTH_PAGES, STAFF_PAGES, STAFF_POPUPS, crawl, openBrowser, popups } from './portal-crawl.mjs';
 import { lists } from './lists.mjs';
+import { staffTools } from './staff-tools.mjs';
 import { signMediaToken } from '../../src/integrations/social/media.ts';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
@@ -1192,6 +1193,8 @@ try {
     }
     const found = await lists({ browser, base: BASE, cookies });
     ok('a list is found in, filtered and sorted, and the order is remembered', found.length === 0, found.join(' | '));
+    const tools = await staffTools({ browser, base: BASE, cookies, sql, telegram: 555010077, chat: chatId, lead });
+    ok('every staff tool does its job for the role it is for, and only for that role', tools.length === 0, tools.join('\n    '));
     const keep = (o = {}) => fetch(`${BASE}/api/list-sort`, { method: 'POST', body: JSON.stringify({ list: 'team', sort: 'az' }), ...o, headers: { 'user-agent': UA, 'content-type': 'application/json', 'sec-fetch-site': 'same-origin', ...(o.headers ?? {}) } });
     ok('only a signed-in person keeps an order, and only a known one', (await keep()).status === 401 && (await keep({ headers: { cookie: cookie() }, body: JSON.stringify({ list: 'team', sort: 'random' }) })).status === 400 && (await keep({ headers: { cookie: cookie() } })).status === 204);
     sql(`insert into pb.card_case (cardholder_id, type, reason, first_reply_due, decision_due) values ('${amyId}', 'support', 'support', now() - interval '1 hour', now() + interval '1 day')`);
