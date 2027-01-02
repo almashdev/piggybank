@@ -736,7 +736,7 @@ select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$  -- the ac
 $o$, $n$  -- the same person under the addresses of the accounts that were joined
   declare r record; begin
     for r in select e.email from pb.cardholder_email e where e.cardholder_id = c.id loop
-      perform app._sign_forget(c.id, r.email::text); perform app.lead_erase(r.email::text, null);
+      perform app._sign_forget(c.id, r.email::text); perform app.lead_erase(r.email::text, null); perform app._erase_named(array[r.email::text]);
       delete from pb.notification_outbox where to_address = lower(r.email::text); delete from pb.comms_mail where to_address = lower(r.email::text); delete from pb.mail_thread where address = r.email; delete from pb.status_sub where email = r.email; delete from pb.email_suppression where address = r.email;
       delete from pb.consent where subject = r.email::text; delete from pb.campaign_send where email = r.email; delete from pb.greeting_send where email = r.email; delete from pb.job_application where email = r.email; delete from pb.chat where contact_email = r.email; delete from pb.lead where email = r.email;
     end loop;
