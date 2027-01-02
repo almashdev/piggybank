@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
+import { useAiAsk } from '@almash/kit/native-app/AiAsk';
 import { Button, Card, Field, Note, Pressy, Sheet } from '../../ui/ui';
 import { radius, space, type, useTheme } from '../../ui/theme';
 import type { ChatMsg } from '../../publicApi';
@@ -32,6 +33,7 @@ function Bubble({ mine, who, text }: { mine?: boolean; who: string; text: string
 export function Chat({ greeting, onClose }: { greeting: string; onClose: () => void }) {
   const [msgs, setMsgs] = useState<ChatMsg[]>([]); const [text, setText] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
   const [known, setKnown] = useState<boolean | null>(null); const [ask, setAsk] = useState(false); const [mail, setMail] = useState(''); const [tg, setTg] = useState(''); const [saved, setSaved] = useState(false);
+  const ai = useAiAsk(); // the first words of a chat wait for the person's yes (App Store rule 5.1.2(i))
   const key = useRef<string | null>(null); const last = useRef(0);
   const merge = (inc: ChatMsg[]) => { if (!inc.length) return; setMsgs((old) => { const seen = new Set(old.map((m) => m.id)); return [...old, ...inc.filter((m) => !seen.has(m.id))]; }); last.current = Math.max(last.current, ...inc.map((m) => m.id)); };
   useEffect(() => {
@@ -58,10 +60,10 @@ export function Chat({ greeting, onClose }: { greeting: string; onClose: () => v
     if (r.ok) { setKnown(true); setSaved(true); } else setErr(r.error);
   };
   return (
-    <Sheet open talk onClose={onClose} title="Chat with us" foot={<>
-      {err ? <Note kind="bad">{err}</Note> : null}
+    <Sheet open talk onClose={onClose} title="Chat with us" foot={ai.card ?? <>
+      {err ? <Note kind="bad">{err}</Note> : ai.note ? <Note kind="bad">{ai.note}</Note> : null}
       <Field label="Your message" value={text} onChangeText={setText} multiline maxLength={1000} placeholder="Type your question" />
-      <Button title="Send" onPress={send} busy={busy} />
+      <Button title="Send" onPress={() => { if (text.trim()) ai.first(send); }} busy={busy} />
     </>}>
       <Bubble who="PiggyBank" text={greeting} />
       {msgs.map((m) => <Bubble key={m.id} mine={m.sender === 'visitor'} who={WHO[m.sender]} text={m.body} />)}

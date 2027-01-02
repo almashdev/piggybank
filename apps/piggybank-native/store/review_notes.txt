@@ -18,7 +18,7 @@ Payments (guideline 3.1.1): the app sells no digital content. On iPhone and iPad
 
 Permissions: the camera and photos are used only when the person adds a picture or video (dispute evidence; the team also for social posts and bug reports). The microphone is used only for Speak instead of typing and Fill by voice. The app never asks for the location of the phone. Notifications are asked only when alerts are switched on.
 
-Support: a simple question may get an automatic answer first, and the person can ask for our team at any time. Card holders must be adults (cardholder terms).
+Support: a simple question may get an automatic answer first, and the person can ask for our team at any time. In "Chat with us" (on the screens before sign-in, when our chat is open), the app asks before the first message is sent: it says that AI services run by Cloudflare and Anthropic read it, and nothing is sent unless the person presses "Allow and send". Card holders must be adults (cardholder terms).
 
 Privacy: no tracking and no ad networks. The privacy page lists what we keep and for how long. The app never asks for identity documents.
 

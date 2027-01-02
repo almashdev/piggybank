@@ -172,7 +172,7 @@ async function proofs(shape) {
   await d.step(`${n}: a long box low on a page stands whole above the keyboard`, async () => { await d.launch({ finger: true }); await d.open('account', 5000); low(`${n}-long-box`, 'Ask support', shape); }, { twice: true });
   await d.step(`${n}: the website chat with its answer in sight`, async () => {
     await ask('/person?who=visitor'); await d.launch({ finger: true });
-    d.hand([['tap', 'Chat with us'], ['type', 'Your message', 'How much does a top-up cost?', `${n}-site-chat`], ['tap', 'Send'], ['see', 'PiggyBank assistant'], ['shot', `${n}-site-chat-answer`]], shape === 'open');
+    d.hand([['tap', 'Chat with us'], ['type', 'Your message', 'How much does a top-up cost?', `${n}-site-chat`], ['tap', 'Send'], ['tap', 'Allow and send'], ['see', 'PiggyBank assistant'], ['shot', `${n}-site-chat-answer`]], shape === 'open');
   }, { twice: true });
 }
 /** The photo and the signal: once, on the iPhone. */
