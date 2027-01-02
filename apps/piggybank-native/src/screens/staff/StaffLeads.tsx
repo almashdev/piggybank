@@ -27,7 +27,7 @@ export function StaffLeads({ status: first, owner: whose }: { status?: string; o
   const { push } = useNav();
   const { staff } = useAuth();
   const admin = staff?.role === 'admin' || staff?.role === 'super_admin';
-  const status = chosen === 'dashboard' && !admin ? 'open' : chosen, hotFirst = status !== 'won' && status !== 'lost' /* the order the database gives */, tabs = admin ? [...TABS, DASH] : TABS;
+  const status = chosen === 'dashboard' && !admin ? 'open' : chosen, hotFirst = !['new', 'won', 'lost'].includes(status) /* the order the database gives */, tabs = admin ? [...TABS, DASH] : TABS;
   if (status === 'dashboard') return <LeadDashboard tabs={<Tabs name="Leads" value={status} options={tabs} onChange={setStatus} />} />;
   return (
     <StaffList title="Leads" purpose="Everyone who started the bot or left an email. Claim a lead to own it. Interest comes from what they did on the site and cools down with time." topics={['leads']} deps={[status]}
