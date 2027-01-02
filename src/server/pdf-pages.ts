@@ -10,12 +10,16 @@ type Page = Awaited<ReturnType<PdfDoc['getPage']>> & { cleanup(): void };
 type Open = PdfDoc & { getPage(n: number): Promise<Page>; destroy(): Promise<void> };
 // one PDF at a time: a large scan takes memory, and the site answers its visitors in between
 let line: Promise<unknown> = Promise.resolve();
-function inLine<T>(work: () => Promise<T>): Promise<T> { const r = line.then(work, work); line = r.catch(() => undefined); return r; }
+// a page that never ends gives its place back: the next document is not stopped by it
+const LIMIT_MS = 30_000;
+const timed = <T>(run: Promise<T>): Promise<T> => { let t: NodeJS.Timeout; return Promise.race([run, new Promise<never>((_, no) => { t = setTimeout(() => no(new Error('this PDF takes too long to draw')), LIMIT_MS); })]).finally(() => clearTimeout(t)); };
+function inLine<T>(work: () => Promise<T>): Promise<T> { const go = () => timed(work()), r = line.then(go, go); line = r.catch(() => undefined); return r; }
 
 async function withPdf<T>(bytes: Uint8Array, work: (d: Open) => Promise<T>): Promise<T> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs'), home = path.join(process.cwd(), 'node_modules/pdfjs-dist');
   // pdf.js keeps the bytes it is given, so it gets its own copy
   const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, disableFontFace: true, useSystemFonts: false, verbosity: 0,
+    maxImageSize: 40_000_000, canvasMaxAreaInBytes: 160_000_000,   // a small file can hold a picture of gigabytes: one this large is left out
     standardFontDataUrl: `${home}/standard_fonts/`, cMapUrl: `${home}/cmaps/`, cMapPacked: true }).promise as unknown as Open;
   try { return await work(doc); } finally { await doc.destroy().catch(() => undefined); }
 }

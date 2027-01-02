@@ -12,7 +12,7 @@ export default async function Page() {
   const d = await siteData(), faq = d ? conciergeFaq(d) : [];
   return (
     <Shell path={path} trail={[['Home', '/'], ['Concierge']]} faq={faq} wide>
-      <Top h1={CONCIERGE.h1} lead={d && !d.concierge_on ? `${CONCIERGE.lead} ${CONCIERGE.closed}` : CONCIERGE.lead} from={path} cta="Ask in the bot">{d && <Ticket d={d} />}</Top>
+      <Top h1={CONCIERGE.h1} lead={d && !d.concierge_on ? `${CONCIERGE.lead} ${CONCIERGE.closed}` : CONCIERGE.lead} from={path} cta={d && !d.concierge_on ? 'Ask a question in the bot' : 'Ask in the bot'}>{d && <Ticket d={d} />}</Top>
       <Band title="What you can ask for"><ul className="covers">{CONCIERGE.covers.map((c) => <li key={c}>{c}</li>)}</ul></Band>
       {d && <Band title="How a request goes"><Steps items={CONCIERGE.steps(d)} /></Band>}
       {d && d.offers.length > 0 && <Band title="Open offers today" text="From businesses that work with us. Ask for one by name."><ul className="offers">{d.offers.map((o) => <li key={o.id}><h3>{o.title}</h3><p>{o.summary}</p><p className="muted">{o.business}</p></li>)}</ul></Band>}

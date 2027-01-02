@@ -45,7 +45,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | The person is only for a person: nothing automatic | Here | `db/migrations/0122_reply_reach.sql:40` |
 | A typing mistake in an email address is told before sending | Here | `src/components/field-problem.ts:1` |
 | A licensee's lead books a call from set hours | Not built | Only interviews have times, and an Admin plans those. Copy the reference platform's meeting booking. |
-| Visitors and requests reach a milestone: the team is told | Here | `db/migrations/0144_watch.sql:82` |
+| Visitors and requests reach a milestone: the team is told | Here | `db/migrations/0144_watch.sql:72` |
 | **Chat and inbox** | | |
 | One inbox for Telegram, the website chat, support, cases and social | Here | `db/migrations/0074_team_desk.sql:65` |
 | Saved replies and Send and next | Here | `db/migrations/0074_team_desk.sql:203` |
@@ -118,13 +118,13 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | Site map of live pages only, and the search engines are told | Here | `src/server/jobs.ts:94` |
 | Search Console numbers in Admin | Here | `db/migrations/0048_search_console_sync.sql:126` |
 | Google or Bing gets errors: an alert | Here | `db/migrations/0052_crawl_watch.sql:78` |
-| Google stops reading the site: an alert | Here | `db/migrations/0144_watch.sql:27` |
+| Google stops reading the site: an alert | Here | `db/migrations/0143_every_page_told.sql:84` |
 | Questions buyers ask, in one kind of page | Not needed now | Being built on another branch. |
 | A weekly look at a drop in search and in AI answers | Partly | `db/migrations/0076_growth_role_and_desk.sql:90` The growth person writes the AI answers down. Nothing compares the weeks by itself. |
 | Text pages for AI readers | Here | `src/app/llms.txt/route.ts` |
 | Recent searches | Here | `src/components/search-box.tsx:2` |
 | A failed page is kept and told | Here | `db/migrations/0042_self_heal.sql:327` |
-| A slow team page is named the next day | Here | `db/migrations/0144_watch.sql:60` |
+| A slow team page is named the next day | Here | `db/migrations/0144_watch.sql:50` |
 | A failed job stays on the list until it works | Here | `db/migrations/0144_watch.sql:15` |
 | Self-healing, and a repair that comes back by itself | Here | `db/migrations/0138_heal_back_on.sql:15` |
 | A nightly walk through every page | Partly | `tests/lint/portal-crawl.mjs` The walk runs with the checks before a release, not each night. |
@@ -183,7 +183,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | SQL alert-who | Here | `db/migrations/0065_kit_050.sql:91` |
 | SQL alert-seen | Here | `db/migrations/0097_alert_opened.sql:21` |
 | SQL heal-back-on | Here | `db/migrations/0138_heal_back_on.sql:15` |
-| SQL slow-pages | Here | `db/migrations/0144_watch.sql:60` |
+| SQL slow-pages | Here | `db/migrations/0144_watch.sql:50` |
 | SQL bank receipts, card refusals, payouts by a provider, refund-once | Does not fit | No card processor and no bank transfers. |
 | SQL text-stop, telephony | Does not fit | No phone line. |
 
@@ -191,7 +191,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 
 | Feature | State | Proof, or the reason |
 |---|---|---|
-| Milestones of visitors at once and requests in a day | Here | `db/migrations/0144_watch.sql:82` |
+| Milestones of visitors at once and requests in a day | Here | `db/migrations/0144_watch.sql:72` |
 | A holiday greeting for everybody who agreed, with points | Here | `db/migrations/0108_holiday_greetings.sql:52` Who gets points by place is on another branch. |
 | No two marketing emails within two days | Here | `db/migrations/0145_people.sql:67` |
 | Every drop-down can be searched | Here | `src/app/layout.tsx:7` |
@@ -204,8 +204,8 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | The agents learn from how the team answers | Here | `db/migrations/0135_agents_learn.sql:86` |
 | A failed job is never hidden | Here | `db/migrations/0144_watch.sql:16` |
 | An error alert is said once and goes when it is over | Here | `db/migrations/0136_alerts_clear.sql:1` |
-| A slow desk page is noticed first by us | Here | `db/migrations/0144_watch.sql:60` |
-| Google stops reading: told within a day | Here | `db/migrations/0144_watch.sql:27` |
+| A slow desk page is noticed first by us | Here | `db/migrations/0144_watch.sql:50` |
+| Google stops reading: told within a day | Here | `db/migrations/0143_every_page_told.sql:84` |
 | Every page is offered to the search engines | Here | `db/migrations/0117_every_page_offered.sql:13` |
 | Every alert opens its own row | Partly | `db/migrations/0097_alert_opened.sql:21` See The team above. |
 | Every page walked each night | Partly | `tests/lint/portal-crawl.mjs` Before a release, not each night. |

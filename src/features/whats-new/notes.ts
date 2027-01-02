@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-sign-docs', date: '2027-01-02', summary: 'Send any PDF to be filled in and signed.',
+    items: [
+      'PDFs to sign, in the menu: choose a PDF, and the places for a name, a date and a signature are found for you. Move them, or add your own.',
+      'Up to ten people sign, by typing or drawing. Each one gets a private link by email.',
+      'When the last one has signed, everybody gets the signed PDF with its certificate. It works on the website and in the phone app.'
+    ] },
   { release: 'p2027-01-02-greeting-places', date: '2027-01-02', summary: 'Holiday greetings give points only in the countries an Admin allows.',
     items: [
       'Campaigns, Holiday greetings shows who would get points today and who gets words only, before you switch it on.',
@@ -175,6 +181,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2027-01-02-sign-docs': ['staff#documents', 'growth#documents', 'admin#documents'],
   'p2027-01-02-watch': ['staff#inbox', 'staff#leads', 'staff#agents', 'staff#alerts', 'staff#townhall', 'admin#interviews', 'admin#campaigns', 'admin#self-healing'],
   'p2027-01-01-emails-leads': ['staff#leads', 'staff#inbox', 'admin#settings', 'cardholder#concierge', 'cardholder#business'],
   'p2026-12-26-app-rest': ['staff#getting-started', 'staff#leads', 'staff#account-view', 'staff#social', 'admin#social', 'admin#lead-dashboard'],

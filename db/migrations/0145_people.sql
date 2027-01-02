@@ -73,7 +73,7 @@ revoke all on function app._marketing_lately(citext, uuid, timestamptz) from pub
 create index if not exists notification_outbox_marketing on pb.notification_outbox (to_address, created_at) where category = 'marketing';
 create index if not exists campaign_send_email on pb.campaign_send (email, at);
 select pg_temp.patch_fn('app.campaign_batch(integer)'::regprocedure, $o$where s.campaign_id = c.id and s.email = a) limit least$o$, $n$where s.campaign_id = c.id and s.email = a) and not app._marketing_lately(a, c.id) limit least$n$);
-select pg_temp.patch_fn('app.campaign_batch(integer)'::regprocedure, $o$    v_left := false;$o$, $n$    if c.holiday_on < app._today() or c.started_at < now() - interval '14 days'
+select pg_temp.patch_fn('app.campaign_batch(integer)'::regprocedure, $o$    v_left := false;$o$, $n$    if c.holiday_on < app._today()
        or exists (select 1 from pb.promo_code k where k.code = c.promo_code and k.business_id is null) and not exists (select 1 from pb.promo_code k where k.code = c.promo_code and k.business_id is null and k.active and coalesce(k.expires_at, 'infinity') > now()) then
       update pb.campaign set status = 'sent', finished_at = now() where id = c.id;   -- its time is over: who was held back does not get it late
       continue;

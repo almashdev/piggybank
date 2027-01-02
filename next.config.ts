@@ -3,12 +3,14 @@ import { SCHEMA_MARKER } from './src/lib/schema-marker';
 
 // A self-contained Node server (.next/standalone) for the app's own container behind Caddy. Every response says
 // which schema the build expects; /api/health compares it with the database.
+// pdf.js finds these by their path at run time, so no import names them (src/server/pdf-pages.ts)
+const PDF = ['./node_modules/pdfjs-dist/legacy/build/pdf.mjs', './node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs', './node_modules/pdfjs-dist/standard_fonts/*', './node_modules/pdfjs-dist/cmaps/*'];
 const config: NextConfig = {
   output: 'standalone',
   reactStrictMode: true,
   poweredByHeader: false,
   // the grid's place data (kit world-places) is read from disk at run time, so the build must carry it to these routes (REQ-071)
-  outputFileTracingIncludes: Object.fromEntries(['/spend/[coin]/[network]/[...rest]', '/compare/[slug]/[...rest]', '/alternatives/[card]/[...rest]', '/in', '/in/[place]', '/crypto/[coin]/[[...rest]]', '/crypto', '/crypto-list/[letter]', '/search', '/api/search/index', '/api/search/coins', '/api/m/v1/[...path]', '/sitemap.xml', '/sitemaps/[file]'].map((r) => [r, ['./node_modules/@almash/kit/data/world-places/*', './node_modules/@almash/kit/data/crypto-coins/*']])),
+  outputFileTracingIncludes: Object.fromEntries(['/spend/[coin]/[network]/[...rest]', '/compare/[slug]/[...rest]', '/alternatives/[card]/[...rest]', '/in', '/in/[place]', '/crypto/[coin]/[[...rest]]', '/crypto', '/crypto-list/[letter]', '/search', '/api/search/index', '/api/search/coins', '/api/m/v1/[...path]', '/sitemap.xml', '/sitemaps/[file]'].map((r) => [r, ['./node_modules/@almash/kit/data/world-places/*', './node_modules/@almash/kit/data/crypto-coins/*', ...(r === '/api/m/v1/[...path]' ? PDF : [])]])),
   // the app gets the pages of a PDF to sign as pictures (src/server/pdf-pages.ts): pdf.js reads its worker, fonts and letter maps from
   // disk, and its canvas is a library of the system. Kept out of the bundle, both are in the build as they are
   serverExternalPackages: ['pdfjs-dist', '@napi-rs/canvas'],

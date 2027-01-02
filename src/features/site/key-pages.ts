@@ -99,8 +99,8 @@ export const KEY_PAGES = {
   '/licensing': {
     name: 'Licensing', title: 'License our concierge for your business', description: 'Run the PiggyBank concierge under your own brand: your offers in a widget on your site, your own email sender, crypto payments and an API. Ask us for a price.',
     empty: { h1: 'Our concierge, under your brand', lead: 'Let your customers ask for a service, see one price and pay in crypto, on your own site and in your own name.' },
-    doc: () => ({ h1: 'Our concierge, under your brand', cta: 'Ask in the bot',
-      lead: 'Let your customers ask for a service, see one price and pay in crypto, on your own site and in your own name. We run the software. You set the offers and the prices.',
+    doc: (d) => ({ h1: 'Our concierge, under your brand', cta: 'Ask in the bot',
+      lead: `Let your customers ask for a service, see one price and pay in crypto, on your own site and in your own name. We run the software. You set the offers and the prices.${d.concierge_on ? '' : ' Our own concierge takes no requests right now. Write to us and we tell you when you can start.'}`,
       sections: [
         { h: 'What you get', ticks: ['A widget with your offers for your website. It works only on the sites you name.', 'Your brand on it, and emails from your own domain once we have checked it.', 'A business account: requests with the longest wait first, your price, your offers, sales by month and invoices.', 'API keys that read your own offers and orders, and nobody else\'s.', 'Payment in crypto, matched to the right order by our system.'] },
         { h: 'How it goes', steps: [{ title: 'Write to us', body: 'Tell us what you offer and where your customers are. A person answers.' }, { title: 'We set you up', body: 'We add your business, your brand and your website. You add your offers.' }, { title: 'Your customers ask', body: 'You send one price for each request. When it is paid, you see it at once and the invoice is ready.' }] },

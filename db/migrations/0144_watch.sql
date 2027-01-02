@@ -1,4 +1,4 @@
--- 0144 (REQ-003): a failed job stays visible until it runs well, an alert when Google stops reading the site, slow staff pages are named once
+-- 0144 (REQ-003): a failed job stays visible until it runs well, slow staff pages are named once
 -- a day, and a milestone of visitors or requests is told. See docs/changes/2027-01-02-0144_watch.md. Test: db/tests/99_zzzzzzzzzz_watch.sql
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
@@ -21,17 +21,7 @@ select pg_temp.patch_fn('app.heal_tick_report(jsonb, timestamptz)'::regprocedure
 -- locks-ok: one row for each job of the minute tick, a few dozen
 delete from pb.heal_tick_run where not ok and at < now() - interval '8 days';
 
--- 2. Google reads far fewer pages than before: one alert, closed when the numbers are back
-select pg_temp.patch_fn('app._crawl_problems(timestamptz)'::regprocedure, $o$      from w, pth where w.slow >= 5 or (w.hits >= 20 and w.ms_sum > 3000 * w.hits)$o$, $n$      from w, pth where w.slow >= 5 or (w.hits >= 20 and w.ms_sum > 3000 * w.hits)
-    union all
-    select jsonb_build_object('key', 'crawler_gone', 'title', 'Google reads far fewer pages than before',
-             'detail', format('%s pages in the last 7 days, and %s in the best of the three weeks before. Search Console, Settings, Crawl stats says why.', g.now7, g.best), 'state', 'gone', 'paths', '[]'::jsonb)
-      from (select coalesce(sum(hits) filter (where wk = 0), 0) now7, coalesce(max(hits) filter (where wk > 0), 0) best
-              from (select floor(extract(epoch from p_now - minute) / 604800)::int wk, sum(hits) hits from pb.crawler_minute
-                     where engine = 'google' and minute > p_now - interval '28 days' group by 1) k) g
-     where g.best >= 700 and g.now7 * 5 < g.best$n$);
-
--- 3. How long each staff page took to open: its pattern and nothing else, kept seven days. One To do a day names the slowest (kit page-time)
+-- 2. How long each staff page took to open: its pattern and nothing else, kept seven days. One To do a day names the slowest (kit page-time)
 create table pb.page_time (
   id    bigint generated always as identity primary key,
   at    timestamptz not null default now(),
@@ -73,11 +63,11 @@ begin
   select left(format('Slow team pages on %s: %s', to_char(v_day, 'FMMonth FMDD'), string_agg(format('%s %s seconds (opened %s times)', x ->> 'route', round((x ->> 'ms')::numeric / 1000, 1), x ->> 'openings'), ', ' order by n)), 200)
     into v_title from jsonb_array_elements(v_pages) with ordinality y(x, n) where n <= 3;
   update pb.todo set title = v_title where dedupe = 'slow_pages' and done_at is null;
-  if not found then perform app._todo(v_title, '/admin/health', 'slow_pages', 'slow_pages'); end if;
+  if not found then perform app._todo(v_title, '/admin/health#slow', 'slow_pages', 'slow_pages'); end if;
   return jsonb_array_length(v_pages);
 end $$;
 
--- 4. Milestones: visitors on the site at once and requests in one day (leads and concierge requests). Each step is told once a day, and a count
+-- 3. Milestones: visitors on the site at once and requests in one day (leads and concierge requests). Each step is told once a day, and a count
 --    that jumps past several steps is told once, at the highest. The numbers name nobody.
 create function app.milestone_tick(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
@@ -97,6 +87,8 @@ begin
   end loop;
   return n;
 end $$;
+select pg_temp.patch_fn('app._health(uuid,jsonb)'::regprocedure, $o$'owner_steps', coalesce($o$,
+  $n$'slow_pages', (select jsonb_build_object('day', d.day, 'pages', d.pages) from pb.page_time_day d order by d.day desc limit 1), 'owner_steps', coalesce($n$);
 revoke all on function app.page_time_add(jsonb), app.slow_pages_tick(timestamptz), app.milestone_tick(timestamptz) from public, anon, authenticated;
 grant execute on function app.page_time_add(jsonb), app.slow_pages_tick(timestamptz), app.milestone_tick(timestamptz) to service_role;
 
