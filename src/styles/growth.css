@@ -32,11 +32,11 @@
 .greetings__who span { min-width: 0; }
 .greetings__places { margin-bottom: var(--s-5); }
 .greetings > .hgr { margin-top: var(--s-5); }
-/* the fields of a money entry stand under each other (0148) */
+/* the fields of a money entry stand under each other (0149) */
 .main .confirm__box .stack > .fl { display: grid; gap: var(--s-1); } .main .confirm__box .stack > .fl .input { width: 100%; }
 /* an open box leaves the buttons beside it at the top */
 .main .row:has(> .confirm[open]) { align-items: flex-start; }
-/* the lines of an invoice and the payouts of a list (0148) */
+/* the lines of an invoice and the payouts of a list (0149) */
 .lines { border: 0; padding: 0; margin: 0; min-width: 0; } .lines__row { display: grid; gap: var(--s-2) var(--s-3); grid-template-columns: 1fr 1fr; align-items: end; margin-bottom: var(--s-3); } .lines__row .fl { min-width: 0; grid-template-columns: minmax(0, 1fr); } .lines > .fl { margin-bottom: var(--s-3); } .lines__row .input { width: 100%; } .lines__text { grid-column: 1 / -1; } .lines__row > .btn { justify-self: start; }
 @media (min-width: 48rem) { .lines__row { grid-template-columns: minmax(0, 1fr) 7rem 9rem auto; } .lines__text { grid-column: auto; } }
 .main .confirm__box .lines__row { grid-template-columns: 1fr 1fr; } .main .confirm__box .lines__text { grid-column: 1 / -1; } .main .confirm__box .btn { white-space: normal; max-width: 100%; }

@@ -1,4 +1,4 @@
--- 0149: the night walk through the public pages, and a call about the licence booked from set hours
+-- 0150: the night walk through the public pages, and a call about the licence booked from set hours
 select test.suite('walk_and_calls');
 -- ---- the walk: 07:30 UTC in May is 03:30 in Toronto
 select test.ok('no walk by day', app.page_walk_due('2031-05-01 16:00+00') is null);

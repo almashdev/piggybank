@@ -1,4 +1,4 @@
-// Two accounts of one person become one (0152): the shapes and the words, for the site. The app keeps the same ones in src/merge.ts.
+// Two accounts of one person become one (0153): the shapes and the words, for the site. The app keeps the same ones in src/merge.ts.
 export interface MergeSide { id: string; name: string; joined: string; tier: string; balance_cents: number; points: number; points_pending: number; email: boolean; telegram: boolean; passkeys: number; cards: number; payments: number; topups: number; orders: number; friends: number }
 export interface MergeView { into: string | null; into_name: string | null; emails: string[];
   joined: Array<{ id: string; at: string; by: string | null; approver: string | null; moved: { balance_cents: number; points: number; cards: number } }>;
@@ -15,7 +15,7 @@ export const mergeRows = (k: MergeSide, d: MergeSide): Array<[what: string, stay
   ['Concierge orders', n(k.orders), n(d.orders), n(k.orders + d.orders)], ['Friends invited', n(k.friends), n(d.friends), n(k.friends + d.friends)], ['Ways to sign in', ways(k), ways(d), 'All of them'], ['Tier', k.tier, d.tier, k.tier === d.tier ? k.tier : 'The higher one']];
 export const mergeStep = (m: NonNullable<MergeView['open']>): string => (m.status === 'waiting' ? 'A second Admin is asked to approve it, because one of the accounts holds money or points.' : m.status === 'proven' ? 'The person confirmed both accounts.'
   : m.keep_ok || m.drop_ok ? 'The person confirmed one account. The other one is still to come.' : 'The person is asked in both accounts. Nothing is confirmed yet.');
-/** An address of a joined account: what came with it goes with it, and what signs in after that (0152). */
+/** An address of a joined account: what came with it goes with it, and what signs in after that (0153). */
 export interface MoreEmail { email: string; passkeys: number; telegram: boolean; left: { email: string | null; passkeys: number; telegram: boolean } }
 const keys = (c: number) => `${c} ${c === 1 ? 'passkey' : 'passkeys'}`, join = (a: Array<string | false | null>) => a.filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1');
 /** "1 passkey and Telegram", or nothing. */

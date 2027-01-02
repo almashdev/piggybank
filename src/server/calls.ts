@@ -8,7 +8,7 @@ import { queueEmail } from './mail';
 import type { CallBlock } from './mobile-public-blocks';
 
 // A call about the licence: a business books it on the licensing page (website or app), moves or cancels it with its private link, and the
-// team sees it on the lead. The database holds the rules (0149); the emails, with the entry for the calendar, go out from here.
+// team sees it on the lead. The database holds the rules (0150); the emails, with the entry for the calendar, go out from here.
 export interface Call { id: string; lead_id: string; at: string; minutes: number; tz: string; status: 'planned' | 'cancelled'; over: boolean; name: string | null; to: string; link: string | null; created?: boolean; same?: boolean }
 export interface Slots { on: boolean; minutes: number; slots: string[] }
 

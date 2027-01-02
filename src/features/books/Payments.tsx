@@ -7,7 +7,7 @@ import { PayParts } from './PayParts';
 import { PayFields } from './TakePayment';
 import { ACCOUNTS, accountName, secondAdminRule, type Target } from './words';
 
-// Every payment that was recorded, with its correction (0148), and the form for one that came another way (0152). A wrong one is never changed: an entry takes it back and a new one stands beside it.
+// Every payment that was recorded, with its correction (0149), and the form for one that came another way (0153). A wrong one is never changed: an entry takes it back and a new one stands beside it.
 interface Pay { id: string; kind: 'bill' | 'invoice' | 'licence' | 'order' | 'commission' | 'payout'; what: string; cents: number; currency: string; account: string; paid_on: string; ref: string | null; on_chain: boolean; target: string; reason: string | null; part: boolean; at: string; by: string | null; booked: boolean; replaces: boolean; waiting: boolean; fixed: { reason: string; at: string; by: string | null; approver: string | null; again: boolean } | null }
 interface Data { today: string; limit_usd: number; targets: Target[]; open: Open[]; rows: Pay[] }
 interface Open { approval: string; parts: string[]; say: string; ref: string; paid_on: string; account: string; reason: string | null; why: string; by: string | null; at: string }

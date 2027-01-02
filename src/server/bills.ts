@@ -10,7 +10,7 @@ type Door = <T>(kind: 'read' | 'do', name: string, p: Record<string, unknown>) =
 export const BILL_MAX = RULES.document.maxBytes;
 const TEXT = ['supplier', 'bill_no', 'bill_on', 'currency', 'total', 'tax', 'account', 'note', 'paid_from', 'paid_on'] as const;
 
-/** With the id of a bill that came by itself (a repeating bill, 0148) only its receipt is added. */
+/** With the id of a bill that came by itself (a repeating bill, 0149) only its receipt is added. */
 export async function saveBill(door: Door, field: (key: (typeof TEXT)[number] | 'id') => string, taxClaim: boolean, bytes: Uint8Array): Promise<Saved> {
   if (!bytes.length) return no('Choose the receipt or the bill.');
   const c = checkUpload(bytes, RULES.document);

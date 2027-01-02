@@ -1,5 +1,5 @@
--- 0148 (REQ-003): bills that repeat, an invoice to anyone, partner commissions paid in one run, and a payment corrected by a reversing entry.
--- All of it is booked in the one ledger (app.journal). Nothing here sends money. See docs/changes/2027-01-02-0148_bills_invoices_payouts.md. Test: db/tests/99_zzzzzzzzzzb_bills_invoices_payouts.sql
+-- 0149 (REQ-003): bills that repeat, an invoice to anyone, partner commissions paid in one run, and a payment corrected by a reversing entry.
+-- All of it is booked in the one ledger (app.journal). Nothing here sends money. See docs/changes/2027-01-02-0149_bills_invoices_payouts.md. Test: db/tests/99_zzzzzzzzzzb_bills_invoices_payouts.sql
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
@@ -651,4 +651,4 @@ revoke all on all functions in schema app from public;
 do $$ declare f record; begin
   for f in select p.oid::regprocedure sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname in ('books_tick', 'sent_invoice_page', 'sent_invoice_doc') loop execute format('grant execute on function %s to service_role', f.sig); end loop;
 end $$;
-update app.schema_marker set version = 148, applied_at = now();
+update app.schema_marker set version = 149, applied_at = now();

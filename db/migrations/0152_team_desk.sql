@@ -1,6 +1,6 @@
--- 0151 (REQ-003): the team's desk. Several roles for one person, leads offered in waves, a morning, evening and weekly summary for each
+-- 0152 (REQ-003): the team's desk. Several roles for one person, leads offered in waves, a morning, evening and weekly summary for each
 -- role, and the last rules of the agents (what the team asks goes out, a follow-up leaves by day where the person lives).
--- See docs/changes/2027-01-02-0151_team_desk.md. Test: db/tests/99_zzzzzzzzzzd_team_desk.sql
+-- See docs/changes/2027-01-02-0152_team_desk.md. Test: db/tests/99_zzzzzzzzzzd_team_desk.sql
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -494,7 +494,7 @@ select pg_temp.patch_fn('app._agent_may(text,text,jsonb)'::regprocedure, $o$    
     perform app._agent_words(p ->> 'body');
   elsif p_name in ('social_inbox_reply'$n$);
 
--- ---------------------------------------------------------------- 6. the inbox of 0150, now that a person can change roles
+-- ---------------------------------------------------------------- 6. the inbox of 0151, now that a person can change roles
 -- a conversation is taken only while the person who took it can open it
 create or replace function app._inbox_taken(p_conv text) returns boolean
 language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$ select exists (select 1 from pb.inbox_state s where s.conv = p_conv and app._staff_works(s.taken_by)) $$;
@@ -530,4 +530,4 @@ do $$ declare f regprocedure; begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 151, applied_at = now();
+update app.schema_marker set version = 152, applied_at = now();

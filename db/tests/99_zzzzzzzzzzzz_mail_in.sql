@@ -1,4 +1,4 @@
--- Email in the staff inbox (0147, REQ-142): one conversation for each talk, the From line proves nothing, machines are set aside, one To do that
+-- Email in the staff inbox (0148, REQ-142): one conversation for each talk, the From line proves nothing, machines are set aside, one To do that
 -- opens the row, an answer under their own email, and the support agent with its rules
 select test.suite('email in the inbox');
 create temp table t_mi as select test.mk_staff('MiAdm', 'admin') as adm, test.mk_staff('MiSup', 'support') as sup, test.mk_staff('MiGro', 'growth') as gro;

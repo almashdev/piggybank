@@ -957,7 +957,7 @@ try {
   await submit(`/staff/inbox?show=all&open=chat:${chatId}`, page.body, (f) => f.includes('value="chat_reply"'), { body: 'Hello. A person here. How can we help?' });
   chat = JSON.parse((await get('/api/chat')).body);
   ok('the staff reply appears in the visitor chat and closes the to-do', chat.messages.at(-1).sender === 'staff' && chat.messages.at(-1).body.includes('A person here') && sql(`select count(*) from pb.todo where dedupe = 'chat:${chatId}' and done_at is null`) === '0');
-  // 0150: one conversation a person. Somebody types Amy's address in the contact form: suggested, linked by a person, undone
+  // 0151: one conversation a person. Somebody types Amy's address in the contact form: suggested, linked by a person, undone
   { const form = sql(`insert into pb.lead (name, email, source, form, message, path) values ('Form Writer', 'amy@example.test', 'form', 'contact', 'Smoke: may I ask something?', '/contact') returning id`), at = `/staff/inbox?open=lead:${form}`, mark = (act) => (f) => f.includes('value="inbox_mark"') && f.includes(`value="${act}"`);
     page = await get('/staff/inbox?q=may+I+ask'); ok('the inbox search finds a contact form by its words', page.body.includes('Form Writer') && page.body.includes(`open=lead:${form}`));
     page = await get(at); ok('the form opens with its message and Amy is only suggested', page.body.includes('Smoke: may I ask something?') && page.body.includes('value="not_them"') && !page.body.includes('value="unlink"'));

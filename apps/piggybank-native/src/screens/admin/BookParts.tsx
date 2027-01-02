@@ -24,7 +24,7 @@ function ToApprovals({ id }: { id?: string }) {
 export const PayWaits = ({ w, currency }: { w: Waits; currency: string }) => <><P quiet>{`A payment of ${money(w.cents, currency)} waits for a second Admin.`}</P><ToApprovals id={w.approval} /></>;
 
 
-// The parts of Bills and rates that came with 0148: bills that repeat, invoices to anyone and payments with their correction. The same
+// The parts of Bills and rates that came with 0149: bills that repeat, invoices to anyone and payments with their correction. The same
 // door calls and the same words as the website's src/features/books.
 export type Fl = { title: string; options: Array<[string, string]>; value: string; onChange: (v: string) => void };
 export const PAID: Array<[string, string]> = [['1010', 'Bank account'], ['1100', 'Crypto wallet']];

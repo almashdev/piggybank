@@ -4,7 +4,7 @@ import { torontoToday } from '@/features/growth/holidays';
 import { getSession, read } from '@/lib/server/session';
 import { askedFirst } from './words';
 
-// Bills that come every month or every year (0148): approved once, then each one is in the books on its day by itself until it is stopped.
+// Bills that come every month or every year (0149): approved once, then each one is in the books on its day by itself until it is stopped.
 interface Plan { id: string; supplier: string; every: 'month' | 'year'; next_on: string | null; last_on: string | null; currency: string; total_cents: number; tax_cents: number; tax_claim: boolean; account: string; note: string | null; status: string; made: number; by: string | null; decider: string | null; stopper: string | null; decision_note: string | null; mine: boolean }
 interface Plans { currency: string; accounts: Array<{ code: string; name: string }> | null; rows: Plan[] }
 const PATH = '/admin/books?view=repeating', STATE: Record<string, string> = { waiting: 'queued', approved: 'ok' };

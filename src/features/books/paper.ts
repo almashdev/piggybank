@@ -1,7 +1,7 @@
 import type { PDFFont } from 'pdf-lib';
 import { routeName } from '../card/format.ts';
 
-// The papers an Admin sends: an invoice to anyone and a partner's payout statement, as a PDF in this brand (REQ-003, 0148). The figures come from
+// The papers an Admin sends: an invoice to anyone and a partner's payout statement, as a PDF in this brand (REQ-003, 0149). The figures come from
 // the database as they are; nothing is worked out again here. Letter, upright, more pages when the lines need them.
 export interface InvoiceDoc { number: string | null; status: string; buyer_name: string; buyer_address: string | null; buyer_tax_no: string | null; lines: Array<{ text: string; qty: number | string; unit_cents: number; cents: number }>; currency: string; subtotal_cents: number;
   tax_label: string | null; tax_rate: number | string | null; tax_included: boolean; tax_cents: number; total_cents: number; paid_cents: number; due_on: string; issued_on: string | null; paid_on: string | null; note: string | null; pay_note: string | null;

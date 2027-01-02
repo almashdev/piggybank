@@ -1,4 +1,4 @@
--- 0151 (REQ-003): several roles for one person, leads in waves, the summaries of each role, and the last rules of the agents.
+-- 0152 (REQ-003): several roles for one person, leads in waves, the summaries of each role, and the last rules of the agents.
 select test.suite('team desk');
 create temp table td_was as select id, status from pb.staff where status = 'active' and not app._agent_is(id);
 select test.mk_staff('td_own', 'super_admin') as own, test.mk_staff('td_adm', 'admin') as adm, test.mk_staff('td_kim') as kim, test.mk_staff('td_lee') as lee, test.mk_staff('td_max') as max, test.mk_staff('td_gro', 'growth') as gro \gset

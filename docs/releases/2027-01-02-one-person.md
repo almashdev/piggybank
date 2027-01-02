@@ -9,4 +9,4 @@ Investor update: The team sees everything one person wrote in one place, so nobo
 - The whole history of a cardholder or a lead on one page, on the website and in the app.
 - Admins hear about team pages that open slowly, and a failed job stays visible until it works.
 
-Change record: `docs/changes/2027-01-02-0150_one_person.md` (REQ-095).
+Change record: `docs/changes/2027-01-02-0151_one_person.md` (REQ-095).

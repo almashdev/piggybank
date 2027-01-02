@@ -1,6 +1,6 @@
--- 0150 (REQ-095): the inbox shows one conversation for each person over every channel, email too. What the team decides about a conversation
+-- 0151 (REQ-095): the inbox shows one conversation for each person over every channel, email too. What the team decides about a conversation
 -- (who has it, no answer needed, whose it is) is kept and followed everywhere, and a cardholder or a lead has one history.
--- See docs/changes/2027-01-02-0150_one_person.md. Test: db/tests/99_zzzzzzzzzzzzz_one_person.sql
+-- See docs/changes/2027-01-02-0151_one_person.md. Test: db/tests/99_zzzzzzzzzzzzz_one_person.sql
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -355,4 +355,4 @@ begin
   end loop;
 end $$;
 
-update app.schema_marker set version = 150, applied_at = now();
+update app.schema_marker set version = 151, applied_at = now();

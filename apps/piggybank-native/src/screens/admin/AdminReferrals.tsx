@@ -28,7 +28,7 @@ export function AdminReferrals({ view: asked }: { view?: string }) {
   const filter: Fl = { title: 'View', options: VIEWS, value: view, onChange: setView };
   return view === 'payouts' ? <Payouts filter={filter} /> : <Partners filter={filter} />;
 }
-// What the partners earned up to a day, paid in one list (0148), as on the website. The system sends no money.
+// What the partners earned up to a day, paid in one list (0149), as on the website. The system sends no money.
 interface Payout { id: string; no: number; partner: string; email: boolean; token: string; n: number; cents: number; paid_on: string | null; ref: string | null }
 interface Payouts { until: string; limit_usd: number; owed: Array<{ partner: string; token: string; n: number; cents: number }>; runs: Array<{ id: string; up_to: string; created_at: string; by: string | null; approver: string | null; status: string; rows: Payout[] }> }
 const orders = (n: number) => `${n} ${n === 1 ? 'order' : 'orders'}`;

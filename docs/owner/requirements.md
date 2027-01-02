@@ -47,7 +47,7 @@ How to use this file:
 
 ### REQ-003 Every reference platform upgrade and fix is ported here by copying the code
 - Status: in progress: every feature of the reference platform and of the kit has a line in the catalog (Jan 2 2027). Email intake is built and waits for the owner's setup (GO_LIVE step 13c). Open there: a weekly look at search, names for the agents, a daily second reader, and the lines marked Partly
-- Proof: docs/port/catalog.md, docs/port/port-log.md, docs/changes/2027-01-02-0144_watch.md, 2027-01-02-0145_people.md, 2027-01-02-0147_mail_in.md, 2027-01-02-0148_bills_invoices_payouts.md 2027-01-02-0149_walk_and_calls.md and 2027-01-02-0152_money_and_accounts.md
+- Proof: docs/port/catalog.md, docs/port/port-log.md, docs/changes/2027-01-02-0144_watch.md, 2027-01-02-0145_people.md, 2027-01-02-0148_mail_in.md, 2027-01-02-0149_bills_invoices_payouts.md 2027-01-02-0150_walk_and_calls.md and 2027-01-02-0153_money_and_accounts.md
 - Test: src/lib/catalog.test.ts (each line has a state and a proof or a reason), db/tests/99_zzzzzzzzzz_watch.sql, db/tests/99_zzzzzzzzzza_people.sql, db/tests/99_zzzzzzzzzzzz_mail_in.sql, src/features/mail-in/mail-in.test.ts, db/tests/99_zzzzzzzzzzc_payments_taken.sql, db/tests/99_zzzzzzzzzzd_accounts_joined.sql, db/tests/99_zzzzzzzzzze_public_routes.sql
 - Asked: Nov 20 10:52, Nov 26, Nov 28 18:52
 - Owner: "all of this gets done across ALL businesses" / "For [platform] builds, just copy the relevant code. Don't build from scratch."
@@ -490,7 +490,7 @@ How to use this file:
 
 ### REQ-095 One conversation for each person, slow pages are found, a failed job stays visible
 - Status: in progress (built and tested; open: live)
-- Proof: db/migrations/0150_one_person.sql, docs/changes/2027-01-02-0150_one_person.md, db/migrations/0144_watch.sql (slow pages, failed jobs), src/app/staff/inbox/page.tsx, src/features/portal/History.tsx, apps/piggybank-native/src/screens/staff/desk.tsx
+- Proof: db/migrations/0151_one_person.sql, docs/changes/2027-01-02-0151_one_person.md, db/migrations/0144_watch.sql (slow pages, failed jobs), src/app/staff/inbox/page.tsx, src/features/portal/History.tsx, apps/piggybank-native/src/screens/staff/desk.tsx
 - Test: db/tests/99_zzzzzzzzzzzzz_one_person.sql, db/tests/99_zzzzzzzzzz_watch.sql, apps/piggybank-native/src/desk.test.ts, tests/lint/smoke.mjs
 - Asked: Jan 2 2027
 - Owner: "make sure that all the changes are being applied to the rest of the builds" and "I want a permanent fix"

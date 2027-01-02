@@ -27,7 +27,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | A view as another person shows what they see and changes nothing | Here | `db/migrations/0010_account_extras.sql:74` |
 | Account deletion, on the site and in the app | Here | `db/migrations/0080_account_deletion.sql:156` |
 | Points, tiers and a leaderboard | Here | `db/migrations/0070_account_fixes.sql:201` |
-| One Telegram account and one email account of a person are joined | Here | `db/migrations/0152_money_and_accounts.sql:520` Two accounts of any kind: the person confirms both, an Admin joins, a second Admin when money moves. |
+| One Telegram account and one email account of a person are joined | Here | `db/migrations/0153_money_and_accounts.sql:520` Two accounts of any kind: the person confirms both, an Admin joins, a second Admin when money moves. |
 | Address boxes offer real addresses | Here | `src/server/address-towns.ts:10` Towns and regions of the chosen country from our own place list, the postal code checked as each country writes it, and the right fill-in names for the browser and the phone. Street lookup is left out on purpose: it exists only as an outside service that would read every private address while it is typed. A saved address is no source either: it is sealed and deleted after 90 days. |
 | **Leads and follow-up** | | |
 | A lead hears back at once | Here | `src/server/actions/public.ts:25` |
@@ -44,7 +44,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | "Ok" and "thanks" wait for nobody | Here | `db/migrations/0145_people.sql:16` |
 | The person is only for a person: nothing automatic | Here | `db/migrations/0122_reply_reach.sql:40` |
 | A typing mistake in an email address is told before sending | Here | `src/components/field-problem.ts:1` |
-| A licensee's lead books a call from set hours | Here | `src/server/calls.ts` On the licensing page, website and app, once an Admin has entered the hours and the link (0149). |
+| A licensee's lead books a call from set hours | Here | `src/server/calls.ts` On the licensing page, website and app, once an Admin has entered the hours and the link (0150). |
 | Visitors and requests reach a milestone: the team is told | Here | `db/migrations/0144_watch.sql:72` |
 | **Chat and inbox** | | |
 | One inbox for Telegram, email, the website chat, support, cases and social | Here | `db/migrations/0074_team_desk.sql:65` |
@@ -54,8 +54,8 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | The chat speaks first, a few times a visit | Here | `src/components/chat-nudge.tsx:3` |
 | A visitor leaves an email or a Telegram name in the chat | Here | `db/migrations/0132_emails_and_leads.sql:252` |
 | Cards with items in the chat | Does not fit | One product: there is no list of items to show. |
-| Emails to the business are read, filed and answered here | Here | `db/migrations/0147_mail_in.sql:81` Off until the owner sets up receiving (GO_LIVE, step 13c). |
-| A customer set aside by a mail filter is found | Here | `db/migrations/0147_mail_in.sql:216` |
+| Emails to the business are read, filed and answered here | Here | `db/migrations/0148_mail_in.sql:81` Off until the owner sets up receiving (GO_LIVE, step 13c). |
+| A customer set aside by a mail filter is found | Here | `db/migrations/0148_mail_in.sql:216` |
 | Phone calls, texts, missed calls, caller pop-up, voice | Does not fit | This brand has no phone line. Telegram is the main channel. |
 | Messages by a second chat app | Does not fit | Telegram is the main channel. |
 | **Marketing** | | |
@@ -76,11 +76,11 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | An order paid twice is seen the same day | Here | `db/migrations/0069_access_and_approvals.sql:522` |
 | Refund of a concierge order | Here | `db/migrations/0069_access_and_approvals.sql:556` |
 | Licence invoices by themselves, with a pay page | Here | `db/migrations/0014_licensing.sql:215` |
-| An invoice to any person or company | Here | `db/migrations/0148_bills_invoices_payouts.sql:311` |
-| Record, move, split and correct a payment by hand | Here | `db/migrations/0152_money_and_accounts.sql:145` Against an invoice we sent, a licence invoice or a concierge order. |
-| A paused coin or network is offered nowhere public | Here | `db/migrations/0152_money_and_accounts.sql:687` Its own page says so with a plain note. |
-| Partner payouts in one approved run | Here | `db/migrations/0148_bills_invoices_payouts.sql:463` |
-| Recurring bills with a reminder | Here | `db/migrations/0148_bills_invoices_payouts.sql:73` |
+| An invoice to any person or company | Here | `db/migrations/0149_bills_invoices_payouts.sql:311` |
+| Record, move, split and correct a payment by hand | Here | `db/migrations/0153_money_and_accounts.sql:145` Against an invoice we sent, a licence invoice or a concierge order. |
+| A paused coin or network is offered nowhere public | Here | `db/migrations/0153_money_and_accounts.sql:687` Its own page says so with a plain note. |
+| Partner payouts in one approved run | Here | `db/migrations/0149_bills_invoices_payouts.sql:463` |
+| Recurring bills with a reminder | Here | `db/migrations/0149_bills_invoices_payouts.sql:73` |
 | Documents to sign online, with a certificate | Here | `db/migrations/0074_team_desk.sql:682` |
 | Any PDF, with places to fill in, to several signers | Partly | `src/features/portal/SendDocument.tsx:14` One signer and our own texts here. The rest is being built on another branch. |
 | Card payments, bank transfers, deposits, payment plans | Does not fit | People pay in crypto. No card processor. |
@@ -128,7 +128,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | A slow team page is named the next day | Here | `db/migrations/0144_watch.sql:50` |
 | A failed job stays on the list until it works | Here | `db/migrations/0144_watch.sql:15` |
 | Self-healing, and a repair that comes back by itself | Here | `db/migrations/0138_heal_back_on.sql:15` |
-| A nightly walk through every page | Here | `src/server/page-watch.ts` Every public page each night, and a share of the search pages (0149). Team pages are walked before a release. |
+| A nightly walk through every page | Here | `src/server/page-watch.ts` Every public page each night, and a share of the search pages (0150). Team pages are walked before a release. |
 | Photo, place and item pages, filters, feeds | Does not fit | One product: no catalogue, no places and no photos of items. |
 | Recordings of visits | Does not fit | Kept off on purpose: people here expect privacy. |
 | **The phone app** | | |
@@ -173,7 +173,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | SQL hot-reasons | Here | `db/migrations/0074_team_desk.sql:17` |
 | SQL lead-email | Here | `db/migrations/0065_kit_050.sql:51` |
 | SQL lead-email-add | Here | `db/migrations/0145_people.sql:116` |
-| SQL mail-answer, mail-aside, mail-holder, inbound-mail | Here | `db/migrations/0147_mail_in.sql:81` Own version: one conversation is one row, and one address is one open lead. |
+| SQL mail-answer, mail-aside, mail-holder, inbound-mail | Here | `db/migrations/0148_mail_in.sql:81` Own version: one conversation is one row, and one address is one open lead. |
 | SQL freshness | Here | `db/migrations/0078_public_site.sql:4` |
 | SQL reply-words | Here | `db/migrations/0120_waiting_and_late_messages.sql:149` Own version in the waiting list and its To do. |
 | SQL six-misses | Here | `db/migrations/0130_agents_six_misses.sql:83` |
@@ -209,7 +209,7 @@ Change the line in the same commit as the feature. `src/lib/catalog.test.ts` fai
 | Google stops reading: told within a day | Here | `db/migrations/0143_every_page_told.sql:84` |
 | Every page is offered to the search engines | Here | `db/migrations/0117_every_page_offered.sql:13` |
 | Every alert opens its own row | Partly | `db/migrations/0097_alert_opened.sql:21` See The team above. |
-| Every page walked each night | Here | `src/server/page-watch.ts` Public pages each night, with a To do for each problem (0149). |
+| Every page walked each night | Here | `src/server/page-watch.ts` Public pages each night, with a To do for each problem (0150). |
 | A drop in search is told each week | Not built | The weekly comparison needs Search Console connected on the live site. Copy the platform's weekly check. |
 | Every agent has a name | Not built | Waits for the owner's choice. |
 | A fresh reader of the agents' messages each day | Not built | See Agents above. |

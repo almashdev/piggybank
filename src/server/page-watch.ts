@@ -29,7 +29,7 @@ type Night = { night: string; pos: number; max: number; slow_ms: number; closed:
 // A night's walk is kept in this process: its pages, the page whose links are being opened, and every link that was opened already (true: it works).
 // After a restart the list is made again and the walk goes on near the same place.
 let walk: { night: string; pages: string[]; own: Set<string>; links: Map<string, boolean>; at?: { path: string; ms: number; faults: WalkFault[]; todo: string[] } } | null = null;
-/** Every night between 02:00 and 05:00 in Toronto: every page of the site and a share of the grids, as a visitor gets them (0149). At most four a second and twelve
+/** Every night between 02:00 and 05:00 in Toronto: every page of the site and a share of the grids, as a visitor gets them (0150). At most four a second and twelve
  *  seconds a minute, so that visitors and the other jobs do not wait for it. Each problem is one To do that closes by itself when it is cured. */
 export async function walkPages(pace = 250, room = 12_000): Promise<number> {
   if (stageOf() === 'staging') return 0;   // a test copy is closed to search and may be half built

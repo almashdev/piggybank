@@ -1,5 +1,5 @@
--- 0152 (REQ-003): a payment that came another way is recorded, moved and split; two accounts of one person are joined; public pages name only the top-up ways that are on.
--- Payments stay in the one ledger (app.journal) with reversing entries. Nothing here sends money. See docs/changes/2027-01-02-0152_money_and_accounts.md. Tests: db/tests/99_zzzzzzzzzzc_payments_taken.sql, 99_zzzzzzzzzzd_accounts_joined.sql, 99_zzzzzzzzzze_public_routes.sql
+-- 0153 (REQ-003): a payment that came another way is recorded, moved and split; two accounts of one person are joined; public pages name only the top-up ways that are on.
+-- Payments stay in the one ledger (app.journal) with reversing entries. Nothing here sends money. See docs/changes/2027-01-02-0153_money_and_accounts.md. Tests: db/tests/99_zzzzzzzzzzc_payments_taken.sql, 99_zzzzzzzzzzd_accounts_joined.sql, 99_zzzzzzzzzze_public_routes.sql
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
@@ -834,4 +834,4 @@ select app._lock_tables();
 select app.attach_audit();
 revoke all on all functions in schema app from public;
 grant execute on function app.ch_merge_confirm(uuid, uuid, text), app.ch_merge_refuse(uuid, uuid), app.ch_email_remove(uuid, text) to service_role;
-update app.schema_marker set version = 152, applied_at = now();
+update app.schema_marker set version = 153, applied_at = now();

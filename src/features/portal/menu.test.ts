@@ -15,7 +15,7 @@ test('support sees no Admin page, an admin sees no Team, the super admin sees al
   assert.deepEqual(of('support').filter((h) => h.startsWith('/admin')), []);
   assert.ok(of('support').includes('/staff/social') && !of('admin').includes('/staff/social'));
   assert.deepEqual(of('growth'), ['/staff/growth', '/staff/social', '/staff/visitors', '/staff/documents', '/staff/agents', '/staff/townhall', '/staff/notifications', '/staff/guide', '/staff/academy', '/staff/bug-reports', '/staff/passkeys']);
-  // two roles: the menu of Support and the growth desk, and still no Admin page (0151)
+  // two roles: the menu of Support and the growth desk, and still no Admin page (0152)
   const both = menuFor({ role: 'support', roles: ['support', 'growth'] }).flatMap((g) => g.items.map((i) => i.h));
   assert.deepEqual(both.filter((h) => !of('support').includes(h)), ['/staff/growth']);
   for (const h of of('growth')) assert.ok(both.includes(h), h);

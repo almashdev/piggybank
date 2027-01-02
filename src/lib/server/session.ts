@@ -11,7 +11,7 @@ import { env } from './env.ts';
 
 export type Role = 'super_admin' | 'admin' | 'support' | 'growth';
 export interface Session { sid: string; staff_id: string; email: string; name: string; role: Role;
-  /** every role of the person, the first one first (0151): what they see and do is the union */
+  /** every role of the person, the first one first (0152): what they see and do is the union */
   roles: Role[]; aal: 'aal1' | 'aal2'; enrolled: boolean; expires_at: string }
 
 /** The request's staff session, or null. One database read per request (React cache). */

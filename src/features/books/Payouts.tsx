@@ -4,7 +4,7 @@ import { read } from '@/lib/server/session';
 import { statementNo } from '@/features/books/paper';
 import { ACCOUNTS, secondAdminRule } from './words';
 
-// What the referral partners earned up to a day, paid in one list (0148). The system sends no money: an Admin makes each transfer and notes it here.
+// What the referral partners earned up to a day, paid in one list (0149). The system sends no money: an Admin makes each transfer and notes it here.
 interface Row { id: string; no: number; partner: string; email: boolean; token: string; n: number; cents: number; paid_on: string | null; ref: string | null }
 interface Data { until: string; today: string; limit_usd: number; owed: Array<{ partner: string; token: string; n: number; cents: number }>; runs: Array<{ id: string; up_to: string; created_at: string; by: string | null; approver: string | null; status: string; rows: Row[] }> }
 const STATE: Record<string, [string, string]> = { waiting: ['waits for a second Admin', 'queued'], open: ['to pay', 'queued'], done: ['finished', 'ok'], declined: ['declined', 'off'], stopped: ['stopped', 'off'] };

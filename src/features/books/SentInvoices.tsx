@@ -8,7 +8,7 @@ import { Lines } from './Lines';
 import { PayWaits } from './TakePayment';
 import { ACCOUNTS, INVOICE_STATE, accountName, askedFirst, type Waits } from './words';
 
-// Invoices to a company or a person outside the licensees (0148): a draft, sent by email with its PDF, then paid by hand or by an exact crypto transfer.
+// Invoices to a company or a person outside the licensees (0149): a draft, sent by email with its PDF, then paid by hand or by an exact crypto transfer.
 interface Inv extends InvoiceDoc { id: string; buyer_email: string; tax_region: string | null; page_key: string | null; sent_at: string | null; sends: number; void_reason: string | null; by: string | null; incoming: boolean; waiting: Waits | null; payments: Array<{ cents: number; paid_on: string; ref: string | null; account: string }> }
 interface Data { currency: string; today: string; seller: { name: string | null; address: string | null; tax_no: string | null }; taxes: Array<{ region: string; label: string; rate_pct: number; included: boolean }>; routes: string[]; due: Record<string, number>; overdue: number; rows: Inv[] }
 const PATH = '/admin/books?view=invoices';

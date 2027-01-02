@@ -11,7 +11,7 @@ The database decides. `app.door` reads the person's roles from `pb.staff` on eve
 | Support | People: inbox, leads, cardholders, cases, disputes, shipments | Growth |
 | Growth | Links, campaigns, profiles, posts, visitors. Never a cardholder | Support |
 
-`pb.staff.role` is the first role and `extra_roles` holds the second one. A table check allows one mix only: Support with Growth. Such a person has `role = 'support'` and `extra_roles = {growth}`, so the release before 0151 still runs and sees Support. Business admins, referral partners, investors and cardholders are not staff: they have sign-ins of their own.
+`pb.staff.role` is the first role and `extra_roles` holds the second one. A table check allows one mix only: Support with Growth. Such a person has `role = 'support'` and `extra_roles = {growth}`, so the release before 0152 still runs and sees Support. Business admins, referral partners, investors and cardholders are not staff: they have sign-ins of their own.
 
 ## The door
 

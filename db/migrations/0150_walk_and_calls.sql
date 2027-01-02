@@ -1,5 +1,5 @@
--- 0149 (REQ-003): the site walks through its own public pages at night, and a business books a call about the licence from set hours.
--- See docs/changes/2027-01-02-0149_walk_and_calls.md. Test: db/tests/99_zzzzzzzzzzb_walk_and_calls.sql
+-- 0150 (REQ-003): the site walks through its own public pages at night, and a business books a call about the licence from set hours.
+-- See docs/changes/2027-01-02-0150_walk_and_calls.md. Test: db/tests/99_zzzzzzzzzzb_walk_and_calls.sql
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
 language plpgsql as $$
 declare
@@ -295,4 +295,4 @@ do $$ declare f regprocedure; begin
 end $$;
 grant execute on function app.page_walk_due(timestamptz), app.page_walk_store(jsonb), app.call_slots(uuid), app.call_book(jsonb), app.call_get(uuid), app.call_change(uuid, text, boolean) to service_role;
 
-update app.schema_marker set version = 149, applied_at = now();
+update app.schema_marker set version = 150, applied_at = now();

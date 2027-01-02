@@ -1,4 +1,4 @@
--- One conversation a person over every channel, email too, and what the team decides about it (0150, REQ-095).
+-- One conversation a person over every channel, email too, and what the team decides about it (0151, REQ-095).
 select test.suite('one person');
 select set_config('app.staff_role', 'support', false);
 select test.mk_staff('op:sup'), test.mk_staff('op:two'), test.mk_staff('op:adm', 'admin');

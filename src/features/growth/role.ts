@@ -1,5 +1,5 @@
 // The pages a growth person may open. The database refuses everything else (app.role_door); this only sends them to the right page.
-/** What a person may open is the union of their roles; `role` is the first of them (0151). */
+/** What a person may open is the union of their roles; `role` is the first of them (0152). */
 export interface Person { role: string; roles?: readonly string[] }
 export const rolesOf = (s: Person): readonly string[] => (s.roles?.length ? s.roles : [s.role]);
 export const roleWords = (s: Person): string => rolesOf(s).map((r) => r.replace('_', ' ')).join(' and ');

@@ -277,7 +277,7 @@ const JOBS: Job[] = [
   { name: 'reminders', every: 5, run: sendReminders },
   { name: 'waiting', every: 5, run: () => call('waiting_sweep') },   // people who wait for an answer (0120)
   { name: 'page_watch', every: 60, run: watchPages },
-  { name: 'page_walk', every: 1, run: () => walkPages() },   // at night, every public page (0149)
+  { name: 'page_walk', every: 1, run: () => walkPages() },   // at night, every public page (0150)
   { name: 'email_changes', every: 5, run: finishEmailChanges },
   { name: 'chat_close', every: 5, run: () => call('job_chat_auto_close') },
   { name: 'usage', every: 5, run: () => call('job_usage') },

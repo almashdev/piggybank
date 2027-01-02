@@ -127,7 +127,7 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 
 `pb.staff_alert_event` lists every alert the team can get. `pb.staff_alert_rule` holds one row per event, role and channel (email, push, Telegram): on or off, with quiet hours. An Admin sets them at /admin/alerts, and the sender reads them each time (`app._staff_allows`). A person's own switches under Settings can only make it quieter. A to-do is always made.
 
-A person with two roles (Support and Growth) hears what either role may hear. An alert with `pb.alert.staff_ids` is for those people only, in the list and on the phone: a lead on offer to one person, the second wave of a lead, a lead that went back or was given to somebody (`app._alert_to`, 0151). Each one opens that exact lead.
+A person with two roles (Support and Growth) hears what either role may hear. An alert with `pb.alert.staff_ids` is for those people only, in the list and on the phone: a lead on offer to one person, the second wave of a lead, a lead that went back or was given to somebody (`app._alert_to`, 0152). Each one opens that exact lead.
 
 ## How a cardholder hears
 
