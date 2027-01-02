@@ -1,1 +1,1 @@
-usdt,bitcoin,wallet,prepaid,virtual,spend,debit,telegram,stablecoin,payment,limits,points,ethereum
+bitcoin,btc,ethereum,usdc,stablecoin,prepaid,debit,spend,freeze,limits,payment,telegram,balance

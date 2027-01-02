@@ -313,22 +313,35 @@ if (mode === 'shots') {
     F.sql(`insert into pb.holder_notice (cardholder_id, code, title, body, link, dedupe, created_at) values (${who}, '${c}', '${t}', '${x}', '/account', 'demo_${i}_${pw}', now() - interval '${h} hours')`));
   const a = await (await fetch(`${S.base}/api/m/v1/auth/password`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-pb-build': '1', 'cf-connecting-ip': '192.0.2.99' }, body: JSON.stringify({ email, password: pw }) })).json();
   if (!a.ok) throw new Error(a.error);
-  const RATIO = { 'iphone-6.9': 3, 'ipad-13': 2, 'android-phone': 3, 'android-tablet-7': 2, 'android-tablet-10': 2 };
+  const RATIO = { 'iphone-6.9': 3, 'ipad-13': 2, 'android-phone': 3, 'android-tablet-7': 2, 'android-tablet-10': 2, 'iphone-duo-outer': 3, 'iphone-duo-inner': 3 };
+  // iPhone Duo: the app keeps its own window (folded, or open and wide) with the strip at the right where the phone shows its status
+  const FOLD = { 'iphone-duo-outer': 'duo', 'iphone-duo-inner': 'duoopen' };
   const only3 = only ? only.split(',') : Object.keys(list.devices);
   for (const dev of only3) {
     const [W, H] = list.devices[dev], k = RATIO[dev], w = W / k, h = H / k, band = Math.round(h * 0.17), side = Math.round(w * 0.06), iw = w - side * 2, wide = w >= 700;
-    const vw = Math.round(iw * (wide ? 1 : 1.12)), scale = iw / vw, vh = Math.round((h - band) / scale);
+    let vw = Math.round(iw * (wide ? 1 : 1.12)), vh, safe = null, sw = iw, top = band, head = 0, font = Math.round(Math.min(w * 0.072, 46)), radius = `${wide ? 22 : 28}px 28px 0 0`;
+    if (FOLD[dev]) {
+      [vw, vh, , safe] = SIZES[FOLD[dev]]; radius = '30px';
+      // folded: the whole screen under the caption. Open: the wide screen across the upright picture, caption above it
+      if (dev === 'iphone-duo-outer') sw = Math.round(vw * (h - band - 12) / vh); else { sw = Math.round(w * 0.94); top = Math.round(h * 0.39); head = Math.round(h * 0.13); font = 46; }
+    }
+    const scale = sw / vw; vh ??= Math.round((h - band) / scale);
+    const sh = vh * scale, status = safe ? `<div style="position:absolute;right:0;top:${22 * scale}px;width:${84 * scale}px;display:flex;flex-direction:column;align-items:center;gap:${8 * scale}px;color:#fff;font-weight:600;font-size:${15 * scale}px"><div>9:41</div><svg width="${26 * scale}" height="${13 * scale}" viewBox="0 0 24 12"><rect x=".5" y=".5" width="20" height="11" rx="3" fill="none" stroke="#fff" opacity=".5"/><rect x="2" y="2" width="17" height="8" rx="1.5" fill="#fff"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="#fff" opacity=".5"/></svg></div>` : '';
     fs.rmSync(path.join(STORE, 'screenshots', dev), { recursive: true, force: true }); fs.mkdirSync(path.join(STORE, 'screenshots', dev), { recursive: true });
     for (const [i, shot] of list.shots.entries()) {
       const cx = await b.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: k * scale, hasTouch: true, reducedMotion: 'reduce', colorScheme: 'dark' });
       await cx.addInitScript((t) => { localStorage.setItem('ss.piggybank.consent', 'no'); localStorage.setItem('ss.piggybank.token', t); }, a.data.token);
-      const g = await cx.newPage(); await g.route('**/api/m/v1/meta', async (r) => { const x = await r.fetch(), j = await x.json(); await r.fulfill({ json: { ...j, data: { ...j.data, test: false } } }); });
+      const g = await cx.newPage(); await edges(g, safe ?? [0, 0, 0, 0]); await g.route('**/api/m/v1/meta', async (r) => { const x = await r.fetch(), j = await x.json(); await r.fulfill({ json: { ...j, data: { ...j.data, test: false } } }); });
       await g.goto(BASE); await g.waitForFunction(() => globalThis.__app?.nav.isReady()); await g.waitForTimeout(400);
       const t = { Card: 'card', AccountTransactions: 'activity', Updates: 'updates' }[shot.screen];
       if (t) await tab(g, t); else await page(g, 'card', shot.screen, {});
+      await g.waitForTimeout(600);
+      // where the list stands beside what was chosen, choose one, so no half of the picture is empty
+      const pick = { AccountTransactions: 'Corner Grocer', Updates: 'Payment at Corner Grocer' }[shot.screen];
+      if (pick && (dev === 'iphone-duo-inner' || dev === 'ipad-13')) { for (const row of (await g.getByText(pick, { exact: true }).all()).reverse()) if (await row.click({ timeout: 1500 }).then(() => true, () => false)) break; await quiet(g); }
       const pic = (await g.screenshot({ type: 'png' })).toString('base64'); await cx.close();
       const fx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: k }), p = await fx.newPage();
-      await p.setContent(`<body style="margin:0;background:linear-gradient(160deg,#F85AB0,#AD36A7 45%,#111116 85%);height:${h}px;overflow:hidden;font-family:Inter,'Helvetica Neue',Arial,sans-serif"><div style="height:${band}px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:800;font-size:${Math.round(Math.min(w * 0.072, 46))}px;line-height:1.15;padding:0 ${side}px;text-wrap:balance">${shot.caption}</div><img src="data:image/png;base64,${pic}" style="display:block;margin:0 ${side}px;width:${iw}px;border-radius:${wide ? 22 : 28}px 28px 0 0;box-shadow:0 0 0 5px #000,0 0 0 6px #5b5b66"></body>`);
+      await p.setContent(`<body style="margin:0;background:linear-gradient(160deg,#F85AB0,#AD36A7 45%,#111116 85%);height:${h}px;overflow:hidden;position:relative;font-family:Inter,'Helvetica Neue',Arial,sans-serif"><div style="position:absolute;top:${head}px;left:${side}px;width:${iw}px;height:${top - head}px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:800;font-size:${font}px;line-height:1.15;text-wrap:balance">${shot.caption}</div><div style="position:absolute;top:${top}px;left:${(w - sw) / 2}px;width:${sw}px;height:${sh}px;border-radius:${radius};overflow:hidden;box-shadow:0 0 0 5px #000,0 0 0 6px #5b5b66"><img src="data:image/png;base64,${pic}" style="display:block;width:${sw}px;height:${sh}px">${status}</div></body>`);
       await p.waitForTimeout(150); await p.screenshot({ path: path.join(STORE, 'screenshots', dev, `0${i + 1}.png`), omitBackground: false }); await fx.close();
     }
     console.log(dev);

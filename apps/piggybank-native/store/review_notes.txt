@@ -1,6 +1,6 @@
 PiggyBank is the account app for people who have a PiggyBank card. The card is issued by our card issuer under its agreement with PiggyBank. The app shows the balance, cards and payments, sets limits, freezes a card, shows where to send a top-up, and reaches support.
 
-How to sign in: on the first screen press Sign in, then "Sign in with a password". The email and password are in the sign-in fields of this submission. No code and no Telegram account is needed.
+How to sign in: on the first screen press Sign in, then "Sign in with a password instead". The email and password are in the sign-in fields of this submission. No code and no Telegram account is needed.
 
 What to try:
 1. Card: the balance, the card and recent payments. Freeze and Limits are under the card.
@@ -8,13 +8,17 @@ What to try:
 3. Top up: pick a coin and network, choose the amount, see the fee and the address. Nothing has to be sent.
 4. Payments: search, filter, open a payment, share a monthly statement.
 5. Settings: turn alerts on (a first alert arrives at once), turn on Face ID or fingerprint unlock.
-6. Delete the account: More, Settings, Request deletion. A person confirms once the cards are closed and any balance is sent back.
+6. Delete the account: More, Delete account, type DELETE. The account is erased 30 days later and the person can stop it until then. A balance or an open case is listed and settled first. Please do this last.
 
 Card details: the full number, expiry and security code open only after the PIN, for 60 seconds, inside the card issuer's own secure page. They never reach our servers, the app does not store them, and the screen blocks screenshots.
 
 Crypto (guideline 3.1.5): the app does not hold a wallet, trade, exchange, mine or offer an investment. A top-up is a transfer the person makes from their own wallet, credited to the card balance in dollars.
 
-Payments (guideline 3.1.1): the app sells no digital content. On iPhone and iPad the paid tier and the prize game are not shown.
+Payments (guideline 3.1.1): the app sells no digital content. On iPhone and iPad the app has no button to buy a paid tier, and the prize game is not shown.
+
+Permissions: the camera and photos are used only when the person adds a picture or video (dispute evidence; the team also for social posts and bug reports). The microphone is used only for Speak instead of typing and Fill by voice. The app never asks for the location of the phone. Notifications are asked only when alerts are switched on.
+
+Support: a simple question may get an automatic answer first, and the person can ask for our team at any time. Card holders must be adults (cardholder terms).
 
 Privacy: no tracking and no ad networks. The privacy page lists what we keep and for how long. The app never asks for identity documents.
 
