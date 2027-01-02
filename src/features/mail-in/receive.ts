@@ -50,7 +50,7 @@ export async function takeObject(key: string, id: string, checks: Checks | null,
       await d.files.put(k, f.bytes, c.contentType);
       kept.push({ key: k, name: f.name, type: c.contentType, bytes: f.bytes.length, sha256: createHash('sha256').update(f.bytes).digest('hex') });
     }
-    const { files: _, note, ...rest } = m, r = await d.take({ ...rest, ses_id: id, files: kept, note: [note, leftOut(left)].filter(Boolean).join(' ') });
+    const { note } = m, rest = { ...m, files: undefined, note: undefined }, r = await d.take({ ...rest, ses_id: id, files: kept, note: [note, leftOut(left)].filter(Boolean).join(' ') });
     used = !r.duplicate && !r.ignored && !r.aside;
     await d.mail.delete(key);
     return r.duplicate ? 'had it' : r.ignored ? 'ignored' : r.aside ? `aside: ${r.aside}` : 'in the inbox';

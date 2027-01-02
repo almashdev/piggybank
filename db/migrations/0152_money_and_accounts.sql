@@ -717,7 +717,8 @@ end $$;
 create trigger route_changed after update of enabled, maintenance on pb.funding_asset for each row when (old.enabled is distinct from new.enabled or (old.maintenance is null) is distinct from (new.maintenance is null)) execute function app._route_changed();
 
 -- ================================================================ 4. "available", never "free", for a number that can be taken
-update pb.notice_kind set title = 'A Vault number is available', body = 'You are on the waitlist. Pick a number on the tier page while it is available.', tg_body = '🐷 A Vault number is available. You are on the waitlist: pick yours on the tier page.' where code = 'vault_free';
+-- locks-ok: one row
+update pb.notice_kind set title = 'A Vault number is available', body = 'You are on the waitlist. Pick a number on the tier page while it is available.', tg_body = '🐷 A Vault number is available. You are on the waitlist: pick yours on the tier page.' where code = 'vault_free'; -- locks-ok: one row
 select pg_temp.patch_fn('app._op_vault_pref(pb.cardholder,jsonb)'::regprocedure, $o$You get the lowest free number.$o$, $n$You get the lowest available number.$n$);
 select pg_temp.patch_fn('app._op_vault_pref(pb.cardholder,jsonb)'::regprocedure, $o$is yours if it is still free when$o$, $n$is yours if it is still available when$n$);
 select pg_temp.patch_fn('app._op_vault_wait(pb.cardholder,jsonb)'::regprocedure, $o$A Vault number is free now$o$, $n$A Vault number is available now$n$);

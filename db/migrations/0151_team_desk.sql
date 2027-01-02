@@ -167,7 +167,8 @@ create table pb.lead_offer (
 create index lead_offer_staff on pb.lead_offer (staff_id, at desc);
 alter table pb.lead_offer enable row level security;
 -- what waited before this release was told already
-update pb.lead set wave = 3 where unassigned_alerted_at is not null; -- locks-ok: the same small table
+-- locks-ok: the same small table, a few rows
+update pb.lead set wave = 3 where unassigned_alerted_at is not null; -- locks-ok: the same small table, a few rows
 
 insert into pb.setting (key, value, label, grp, kind, lo, hi, whole, hint) values
   ('lead_wave_minutes', '4', 'A new lead is on offer to one person for (minutes), then to all of Support', 'leads', 'number', 0, 1440, true, '0 tells all of Support at once.'),
@@ -209,7 +210,7 @@ begin
   if not pg_try_advisory_xact_lock(hashtextextended('app.lead_waves', 0)) then return 0; end if;
   -- a claim that nobody acted on ends. A note, an email or a plan to follow up is acting on it; an answer already made the lead "contacted"
   for l in select x.*, s.name as owner from pb.lead x join pb.staff s on s.id = x.owner_id where x.claim_ends_at <= p_now order by x.claim_ends_at limit 50 for update of x skip locked loop
-    if l.status <> 'new' or cardinality(array_remove(v_every, l.owner_id)) = 0 or l.follow_up_at > p_now or exists (select 1 from pb.lead_note t where t.lead_id = l.id and t.staff_id = l.owner_id and t.at >= l.claimed_at)
+    if l.status <> 'new' or app._inbox_lead_done(l.id) or cardinality(array_remove(v_every, l.owner_id)) = 0 or l.follow_up_at > p_now or exists (select 1 from pb.lead_note t where t.lead_id = l.id and t.staff_id = l.owner_id and t.at >= l.claimed_at)
        or exists (select 1 from pb.lead_email_sent m where m.lead_id = l.id::text and m.staff_id = l.owner_id and m.sent_at >= l.claimed_at) then
       update pb.lead set claim_ends_at = null where id = l.id; continue;
     end if;
@@ -220,7 +221,7 @@ begin
     perform app._alert_to(array[l.owner_id], 'lead_back', 'A lead you claimed went back to the team', v_who, '/staff/leads/' || l.id, 'leadback:' || l.id || ':' || extract(epoch from p_now)::bigint);
     n := n + 1;
   end loop;
-  for l in select * from pb.lead where status = 'new' and owner_id is null and unassigned_alerted_at is null and not is_test order by created_at limit 200 for update skip locked loop
+  for l in select * from pb.lead where status = 'new' and owner_id is null and unassigned_alerted_at is null and not is_test and not app._inbox_lead_done(id) order by created_at limit 200 for update skip locked loop
     v_base := coalesce(l.pool_at, l.created_at); v_age := p_now - v_base; v_key := l.id || ':' || extract(epoch from v_base)::bigint;
     v_who := coalesce(l.name, l.email::text, '@' || l.telegram_username, 'Telegram lead');
     if v_age >= v_all or cardinality(v_every) <= 1 then
@@ -393,27 +394,16 @@ begin
   end loop;
   return v_out;
 end $$;
-select pg_temp.patch_fn('app.reminders_due()'::regprocedure, $o$  -- the daily team summary, once per person and day, only when something is open
-  if app._setting_on('digest_on') and extract(hour from now() at time zone 'UTC')::int >= app._setting_num('digest_hour_utc', 8)::int then
-    v_counts := jsonb_build_object(
-      'todos', (select count(*) from pb.todo where done_at is null and (snoozed_until is null or snoozed_until < now())),
-      'leads', (select count(*) from pb.lead where status = 'new' and owner_id is null),
-      'support', (select count(distinct m.cardholder_id) from pb.support_message m where m.direction = 'in' and not exists (select 1 from pb.support_message o where o.cardholder_id = m.cardholder_id and o.id > m.id) and not app._only_thanks('support:' || m.cardholder_id)),
-      'requests', (select count(*) from pb.concierge_request where status = 'requested'));
-    if (v_counts ->> 'todos')::int + (v_counts ->> 'leads')::int + (v_counts ->> 'support')::int + (v_counts ->> 'requests')::int > 0 then
-      for r in select s.email, s.role in ('admin', 'super_admin') as admin,
-                 (select count(*) from pb.todo x where x.done_at is null and (x.snoozed_until is null or x.snoozed_until < now()) and app._todo_for(s.id, x))::int as todos, (select string_agg(left(d.title, 120) || ' (' || case when now() - d.created_at >= interval '2 days' then extract(day from now() - d.created_at)::int || ' days' when now() - d.created_at >= interval '1 day' then '1 day'
-                       when now() - d.created_at >= interval '2 hours' then (extract(epoch from now() - d.created_at) / 3600)::int || ' hours' else 'new' end || ')', E'\n' order by d.created_at)
-                  from (select * from pb.todo x where x.done_at is null and (x.snoozed_until is null or x.snoozed_until < now()) and app._todo_for(s.id, x) order by x.created_at limit 8) d) as items
-                 from pb.staff s where s.status = 'active' and s.role <> 'growth' and not app._agent_is(s.id) and app._staff_allows(s.role, 'digest', 'email') and not exists (select 1 from pb.staff_notify n where n.staff_id = s.id and not n.email_on) loop
-        continue when r.todos + (v_counts ->> 'leads')::int + (v_counts ->> 'support')::int + case when r.admin then (v_counts ->> 'requests')::int else 0 end = 0;
-        insert into pb.reminder (kind, key) values ('staff_digest', v_day || ':' || r.email) on conflict do nothing;
-        if found then v_out := v_out || jsonb_build_object('code', 'staff_daily_digest', 'to', r.email, 'vars', (case when r.admin then v_counts else v_counts - 'requests' end) || jsonb_build_object('todos', r.todos, 'items', coalesce(r.items, '')), 'dedupe', 'digest:' || v_day || ':' || r.email); end if;
-      end loop;
-    end if;
-  end if;
-$o$, $n$  v_out := v_out || app._staff_digests(now());
-$n$);
+-- the whole old block goes, whatever an earlier migration changed inside it
+do $$
+declare d text := pg_get_functiondef('app.reminders_due()'::regprocedure); a int; b int; v_end text := E'\n    end if;\n  end if;\n';
+begin
+  a := position('  -- the daily team summary, once per person and day' in d);
+  if a = 0 then raise exception 'reminders_due has no daily team summary'; end if;
+  b := position(v_end in substr(d, a));
+  if b = 0 or substr(d, a, b) not like '%staff_daily_digest%' or substr(d, a, b) like '%return %' then raise exception 'reminders_due is not as expected'; end if;
+  execute substr(d, 1, a - 1) || E'  v_out := v_out || app._staff_digests(now());\n' || substr(d, a + b - 1 + length(v_end));
+end $$;
 select pg_temp.patch_fn('app.reminders_due()'::regprocedure, $o$; v_day text := to_char(now() at time zone 'UTC', 'YYYY-MM-DD'); v_counts jsonb;$o$, $n$;$n$);
 
 -- ---------------------------------------------------------------- 5. the agents
