@@ -9,7 +9,7 @@ import { SIGN_TZ } from '@/features/documents/words';
 import { fileStore } from './files';
 import { queueEmail } from './mail';
 
-// Any PDF, filled in and signed by one or more people (kit sign-docs, migration 0141). The database holds every rule and the evidence.
+// Any PDF, filled in and signed by one or more people (kit sign-docs, migration 0142). The database holds every rule and the evidence.
 // Texts written here with {{fields}} stay with esign.ts.
 const WORDED = new Set(['P0001', '42501', '22023']);
 export const signDocs = createSignDocs<Pick<Session, 'sid'>>({

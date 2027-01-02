@@ -1,4 +1,4 @@
-# The points of a holiday greeting go only to a country an Admin allows (REQ-088, 0140)
+# The points of a holiday greeting go only to a country an Admin allows (REQ-088, 0141)
 
 - Everybody who agreed to news gets the greeting in words. The points go only to a cardholder whose place is known and on the list `greeting_points_countries` (Canada at first; an Admin changes it under Campaigns, Holiday greetings).
 - The place comes from what we already hold: the country the newest physical card was sent to, and the countries of the sign-ins used in the last 90 days. Each of them must be known and on the list. Nothing new is collected. The privacy notice names this use.

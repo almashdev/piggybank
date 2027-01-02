@@ -15,6 +15,7 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 | `game_prize` | visitor | transactional | A visitor wins a prize in the game | yes |
 | `job_application_received` | applicant | transactional | Someone applies on the careers page | yes |
 | `interview_invite` | applicant | transactional | An Admin plans or moves an interview | yes |
+| `interview_reminder` | applicant | transactional | The day before a planned interview | yes |
 | `interview_cancelled` | applicant | transactional | An Admin cancels a planned interview | yes |
 | `sign_request` | signer | transactional | An Admin sends a document to sign | yes |
 | `document_to_sign` | signer | transactional | The team sends a PDF to be filled in and signed: each signer gets a private link | yes |

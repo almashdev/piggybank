@@ -1,4 +1,5 @@
 'use client';
+import { emailHint } from '@almash/kit/src/forms/email-hint.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface Msg { id: number; at: string; sender: 'visitor' | 'staff' | 'ai' | 'system'; body: string }
@@ -47,7 +48,8 @@ export function ChatPanel({ greeting, path, onClose }: { greeting: string; path:
   const leave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (busy) return;
-    const fd = new FormData(e.currentTarget);
+    const fd = new FormData(e.currentTarget), hint = emailHint(String(fd.get('email') ?? ''));
+    if (hint) { setError(`Email: ${hint[0]!.toLowerCase()}${hint.slice(1)}.`); return; }
     setBusy(true); setError('');
     try {
       const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: String(fd.get('email') ?? ''), telegram: String(fd.get('telegram') ?? '') }) });

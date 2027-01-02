@@ -1,4 +1,4 @@
--- 0141: PDFs to sign, through the door with each role's own session: who sees what, the links, two signers, the limits, records nobody can change.
+-- 0142: PDFs to sign, through the door with each role's own session: who sees what, the links, two signers, the limits, records nobody can change.
 select test.suite('PDFs to sign');
 select test.mk_staff('sd-sup', 'support'), test.mk_staff('sd-gro', 'growth'), test.mk_staff('sd-adm', 'admin'), test.mk_staff('sd-off', 'support');
 create function pg_temp.no(p_sql text) returns text language plpgsql as $$ begin execute p_sql; return 'it worked'; exception when others then return sqlerrm; end $$;

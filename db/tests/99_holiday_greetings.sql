@@ -17,7 +17,7 @@ select app._case_open(pg_temp.h('e'), 'support', 'support', 'Nothing is restrict
 select app._post('hgpost:1', 'adjust', pg_temp.h('g'), 'test', '1', 'Test money', jsonb_build_array(jsonb_build_object('k', 'holder', 'h', pg_temp.h('g'), 'c', -500), jsonb_build_object('k', 'adjust', 'c', 500)));
 insert into pb.staff (email, name, role, password_hash, status) values ('hg-j@example.test', 'HgStaff', 'support', 'scrypt$test', 'active');
 
--- where they are (0140). a, h: signed in from Canada. b: too. k: a card sent to Canada, no sign-in kept. l: the UK. m: nothing known.
+-- where they are (0141). a, h: signed in from Canada. b: too. k: a card sent to Canada, no sign-in kept. l: the UK. m: nothing known.
 -- n: a card sent to Canada, and a sign-in from France. o: Canada, and a sign-in whose place is not known. p: France a year ago, Canada now.
 insert into pb.cardholder (email, last_sign_in_at, last_spend_at) select 'hg-' || x || '@example.test', now(), now() - interval '3 days' from unnest('{k,l,m,n,o,p}'::text[]) x;
 insert into pb.lead (name, email, consent_marketing) select initcap(x) || 'nna Example', 'hg-' || x || '@example.test', true from unnest('{k,l,m,n,o,p}'::text[]) x;

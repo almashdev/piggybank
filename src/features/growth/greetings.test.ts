@@ -16,7 +16,7 @@ test('a greeting without points never names points, rewards or a gift (REQ-088)'
   for (const m of [mail(0), mail(0, true), mail(100, true)]) for (const part of [m.subject, m.html, m.text]) assert.doesNotMatch(part, /point|reward|gift/i);
 });
 test('the countries of the database have the names a sign-in keeps', () => {
-  const rows = [...readFileSync(new URL('../../../db/migrations/0140_greeting_places.sql', import.meta.url), 'utf8').matchAll(/\('([A-Z]{2})', '((?:[^']|'')+)'\)/g)];
+  const rows = [...readFileSync(new URL('../../../db/migrations/0141_greeting_places.sql', import.meta.url), 'utf8').matchAll(/\('([A-Z]{2})', '((?:[^']|'')+)'\)/g)];
   assert.equal(rows.length, 250);
   for (const [, code, name] of rows) assert.equal(placeName(code), name!.replaceAll("''", "'"), code);
 });

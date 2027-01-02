@@ -8,6 +8,14 @@ export const STAFF_NOTES: ReleaseNote[] = [
       'Points go only to people we know are in a country on the list. It starts with Canada. Everybody else gets an email that does not name points.',
       'Admins change the list there. The growth desk reads the same numbers, on the website and in the phone app.'
     ] },
+  { release: 'p2027-01-02-watch', date: '2027-01-02', summary: 'Less noise, and the calendar is filled in for you.',
+    items: [
+      'A message that only says ok or thank you makes no to-do and no alert any more.',
+      'Interviews and townhalls have Add to calendar. An applicant gets the calendar entry by email, and a reminder the day before.',
+      'A lead from Telegram told you their email address? Add it on the lead and write to them from there.',
+      'A message you ask an agent to send to a lead goes out, once for each request.',
+      'The team hears when many visitors are on the site at once or a day brings many requests. Nobody gets two marketing emails within two days.'
+    ] },
   { release: 'p2027-01-01-emails-leads', date: '2027-01-01', summary: 'Nobody is left halfway, and a quiet lead gets one good message.',
     items: [
       'Leads has a new tab, Gone quiet: press Follow up, or tick several, and each gets one short message. A form left unsent gets its link.',
@@ -167,6 +175,7 @@ export const STAFF_NOTES: ReleaseNote[] = [
 
 // Where the guides explain each release (portal#chapter, docs/guides/src). guides.test.ts fails for a release without one.
 export const NOTE_GUIDES: Record<string, string[]> = {
+  'p2027-01-02-watch': ['staff#inbox', 'staff#leads', 'staff#agents', 'staff#alerts', 'staff#townhall', 'admin#interviews', 'admin#campaigns', 'admin#self-healing'],
   'p2027-01-01-emails-leads': ['staff#leads', 'staff#inbox', 'admin#settings', 'cardholder#concierge', 'cardholder#business'],
   'p2026-12-26-app-rest': ['staff#getting-started', 'staff#leads', 'staff#account-view', 'staff#social', 'admin#social', 'admin#lead-dashboard'],
   'p2026-12-26-same': ['staff#getting-started', 'staff#inbox', 'admin#getting-started', 'growth#getting-started'],

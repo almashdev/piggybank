@@ -1,4 +1,4 @@
--- 0141 (REQ-008): any PDF, filled in and signed by one or more people. See docs/changes/2027-01-02-0141_sign_docs.md.
+-- 0142 (REQ-008): any PDF, filled in and signed by one or more people. See docs/changes/2027-01-02-0142_sign_docs.md.
 -- The middle part is the kit's sql/sign-docs.sql.tmpl (kit 0.124.1) for this brand: staff are in pb.staff, the address of the signer's
 -- page is /sign/pdf/ (the texts of 0074 keep /sign/), the server gets only the functions it calls, and no table.
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -660,4 +660,4 @@ do $$ declare f regprocedure; begin
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
-update app.schema_marker set version = 141, applied_at = now();
+update app.schema_marker set version = 142, applied_at = now();

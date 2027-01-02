@@ -5,6 +5,7 @@
   "game_prize": {"roles": ["visitor"], "channels": ["email"], "surfaces": [], "opens": null, "why": "to a visitor with no account and no app sign-in"},
   "job_application_received": {"roles": ["applicant"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an applicant has no account"},
   "interview_invite": {"roles": ["applicant"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an applicant has no account"},
+  "interview_reminder": {"roles": ["applicant"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an applicant has no account"},
   "interview_cancelled": {"roles": ["applicant"], "channels": ["email"], "surfaces": [], "opens": null, "why": "an applicant has no account"},
   "sign_request": {"roles": ["signer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a signer opens the private link in the email"},
   "document_to_sign": {"roles": ["signer"], "channels": ["email"], "surfaces": [], "opens": null, "why": "a signer opens the private link in the email"},

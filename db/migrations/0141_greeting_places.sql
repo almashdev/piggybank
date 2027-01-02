@@ -1,4 +1,4 @@
--- 0140 (REQ-088): the gift of points goes only to a place an Admin allows; everybody else gets the words. See docs/changes/2027-01-02-0140_greeting_places.md.
+-- 0141 (REQ-088): the gift of points goes only to a place an Admin allows; everybody else gets the words. See docs/changes/2027-01-02-0141_greeting_places.md.
 -- Promotion rules for crypto differ by country. Nothing new is collected: the place comes from the country a physical card was sent to
 -- (pb.card_shipment) and the countries of the sign-ins of the last 90 days (pb.cardholder_session.place, the name the session list shows).
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
@@ -119,4 +119,4 @@ select pg_temp.patch_fn('app._greeting_save(uuid, jsonb)'::regprocedure, $o$  if
   end if;
   if not app._plain(concat_ws(' ', p ->> 'greeting', p ->> 'message'))$n$);
 
-update app.schema_marker set version = 140, applied_at = now();
+update app.schema_marker set version = 141, applied_at = now();
