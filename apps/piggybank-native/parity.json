@@ -69,6 +69,8 @@
  "/admin/usage": "AdminUsage",
  "/alternatives/[card]": "AlternativesItem",
  "/alternatives/[card]/[...rest]": "AlternativesItemRest",
+ "/answers": "SitePage",
+ "/answers/[slug]": "SitePage",
  "/cardholder-terms": "SitePage",
  "/careers": "Careers",
  "/careers/[slug]": "CareersItem",

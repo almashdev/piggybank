@@ -45,7 +45,7 @@ export async function CryptoView({ slug, rest }: { slug: string; rest: string[] 
     <Shell path={x.path} trail={crumbs as never} faq={t.faq}>
       <article className="wrap page bpage">
         <h1>{cryptoH1(coin, x, place)}</h1>
-        {ans && <p className={`ans${ans.yes ? ' ans--yes' : ''}`}><CoinDot symbol={coin.symbol} /><b>{ans.head}</b></p>}
+        {ans && <p className={`coin-ans${ans.yes ? ' coin-ans--yes' : ''}`}><CoinDot symbol={coin.symbol} /><b>{ans.head}</b></p>}
         {intro?.paragraphs.map((p, i) => <p className={i === 0 ? 'lead' : undefined} key={i}>{p}</p>)}
         <TelegramButton from={x.path} label="Get the card" />
         {!reason && !place && d && <><h2>What it costs</h2><TopUpCalc feeBps={d.fee_bps} lockMin={d.lock_min} assets={ans?.yes ? routesOf(coin, d) : d.assets} /></>}

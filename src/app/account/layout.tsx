@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { KeepPlace } from '@almash/kit/src/ui/keep-place.ts';
 import { ToastHost } from '@/components/toast';
 import { BottomBar, SideMenu } from '@/features/account/AccountMenu';
-import { MotionChoice } from '@/features/account/motion';
+import { MotionChoice } from '@/components/motion';
 import { call } from '@/lib/db/repo';
 import { getHolder } from '@/server/account';
 import { viewAsExitAction } from '@/server/actions/view-as';

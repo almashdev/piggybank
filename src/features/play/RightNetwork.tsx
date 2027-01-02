@@ -2,18 +2,18 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { MuteButton, buzz, confetti, play } from '@almash/kit/fx';
 import { CoinDot } from '@/components/coin';
-import { LIVES, START, fallMs, labelOf, step, type Game, type Move, type Route } from './lanes.ts';
+import { useStill } from '@/components/motion';
+import { LIVES, RULES, START, fallMs, labelOf, sample, step, type Game, type Move, type Route } from './lanes.ts';
 import './play.css';
 
 const KEEP = 'pb.lanes.record', stored = (): number => { try { return Number(localStorage.getItem(KEEP)) || 0; } catch { return 0; } };   // private mode keeps none
-const less = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || ['reduced', 'off'].includes(document.documentElement.dataset.motion ?? '');
 
 /** A coin falls with its network on it. Send it into the lane of that network. Tap a lane, or use the arrow keys; tap the lane it is
  *  already in to drop it. With reduced motion nothing falls and there is no clock: picking a lane is the move. */
 export default function RightNetwork({ routes }: { routes: Route[] }) {
   const label = (n: string) => labelOf(routes, n);
   const reduce = useCallback((s: Game, a: Move): Game => step(routes, s, a, Math.random), [routes]);
-  const [s, go] = useReducer(reduce, START, (x) => ({ ...x, record: stored() })), [calm] = useState(less), [was] = useState(stored);
+  const [s, go] = useReducer(reduce, START, (x) => ({ ...x, record: stored() })), calm = useStill(), [was] = useState(stored);
   const coin = useRef<HTMLDivElement>(null), y = useRef(0), rush = useRef(false), stage = useRef<HTMLDivElement>(null);
 
   useEffect(() => { if (s.phase === 'over' && s.score > was && s.score === s.record) { try { localStorage.setItem(KEEP, String(s.score)); } catch { /* private mode */ } confetti({ colors: ['#ff4fa3', '#ffd23f', '#f4f3f7'], count: 60, y: 0.5 }); } }, [s.phase]); // eslint-disable-line react-hooks/exhaustive-deps -- once, when a game ends
@@ -40,20 +40,23 @@ export default function RightNetwork({ routes }: { routes: Route[] }) {
     else if (['1', '2', '3'].includes(e.key)) lane(Number(e.key) - 1);
     else if (e.key === 'Escape' || e.key === 'p') go({ t: s.phase === 'paused' ? 'resume' : 'pause' });
   };
+  const show = s.lanes.length ? s.lanes : sample(routes).map((r) => r.network), before = s.phase === 'ready' ? sample(routes) : [], land = s.hit?.moved ? null : s.hit;
   const start = () => { play('whoosh'); go({ t: 'start' }); requestAnimationFrame(() => stage.current?.focus()); };
   return (
-    <div className="rn" data-testid="right-network">
+    <div className="rn-wrap"><div className="rn" data-testid="right-network">
       <div className="rn-bar"><span><b>{s.score}</b> points</span><span>Record <b>{Math.max(s.record, s.score)}</b></span><span className="rn-lives" role="img" aria-label={`${s.lives} ${s.lives === 1 ? 'life' : 'lives'} left`}>{Array.from({ length: LIVES }, (_, i) => <i key={i} className={i < s.lives ? 'is-on' : undefined} />)}</span><MuteButton className="rn-mute" />
         {(s.phase === 'on' || s.phase === 'paused') && <button type="button" className="rn-pause" onClick={() => go({ t: s.phase === 'on' ? 'pause' : 'resume' })}>{s.phase === 'on' ? 'Pause' : 'Go on'}</button>}</div>
       <div className="rn-stage" ref={stage} tabIndex={-1} onKeyDown={keys}>
-        {(s.lanes.length ? s.lanes : ['', '', '']).map((n, i) => <button key={i} type="button" className={`rn-lane${s.phase === 'on' && !calm && s.at === i ? ' is-at' : ''}`} onClick={() => lane(i)} disabled={s.phase !== 'on'} aria-label={n ? `Lane ${i + 1}: ${label(n)}` : `Lane ${i + 1}`}>
-          <span key={s.hit?.lane === i ? s.hit.n : 'x'} className={`rn-gate${s.hit?.lane === i ? (s.hit.ok ? ' is-ok' : ' is-bad') : ''}`}>{n ? label(n) : ''}</span></button>)}
+        {show.map((n, i) => <button key={i} type="button" className={`rn-lane${s.phase === 'on' && !calm && s.at === i ? ' is-at' : ''}`} onClick={() => lane(i)} disabled={s.phase !== 'on'} aria-label={`Lane ${i + 1}: ${label(n)}`}>
+          {before[i] && <span className="rn-show" aria-hidden="true"><CoinDot symbol={before[i].symbol} /></span>}
+          {land?.lane === i && !calm && <span key={`l${land.n}`} className={`rn-land${land.ok ? ' is-ok' : ' is-bad'}`} aria-hidden="true"><CoinDot symbol={land.symbol} />{land.ok && <b>+{land.gain}</b>}</span>}
+          <span key={land?.lane === i ? land.n : 'x'} className={`rn-gate${land?.lane === i ? (land.ok ? ' is-ok' : ' is-bad') : ''}`}>{label(n)}</span></button>)}
         {s.coin && s.phase !== 'over' && <div className={`rn-x${calm ? ' is-calm' : ''}`} style={{ transform: `translateX(${(calm ? 1 : s.at) * 100}%)` }}><div className="rn-coin" ref={coin}><CoinDot symbol={s.coin.symbol} /><span><b>{s.coin.symbol}</b> on {label(s.coin.network)}</span></div></div>}
-        {s.phase !== 'on' && <div className="rn-over">
+        {s.phase !== 'on' && <div className={`rn-over${s.phase === 'ready' ? ' is-ready' : ''}`}>
           {s.phase === 'over' ? <><b className="rn-big">{s.score}</b><p>{s.saved} {s.saved === 1 ? 'coin' : 'coins'} on the right network.</p></> : <p>{s.phase === 'paused' ? 'Paused' : 'Every coin travels on one network. Send it into the right lane.'}</p>}
           <button type="button" className="btn btn--primary" onClick={() => (s.phase === 'paused' ? go({ t: 'resume' }) : start())} data-testid="rn-start">{s.phase === 'over' ? 'Play again' : s.phase === 'paused' ? 'Go on' : 'Play'}</button></div>}
       </div>
       <p className="rn-say" role="status">{s.phase === 'ready' ? 'Tap a lane, or use the arrow keys. Tap the same lane again to drop the coin.' : s.say}</p>
-    </div>
+    </div><div className="rn-rules"><h3>How it goes</h3><ul className="ticks">{RULES.map((r) => <li key={r}>{r}</li>)}</ul></div></div>
   );
 }

@@ -10,7 +10,7 @@ import { whenToronto } from '@/lib/dates';
 import { vapidPublicKey } from '@/integrations/push';
 import { publicSettings } from '@/server/public';
 import { call } from '@/lib/db/repo';
-import { MotionSwitch } from '@/features/account/motion';
+import { MotionSwitch } from '@/components/motion';
 import { Ask, Footer, Section } from '@/features/card/ui';
 import { accountSignOutAction, emailChangeAction, notifySaveAction, removePasswordAction, setPasswordAction, tgLinkAction, tgUnlinkAction } from '@/server/actions/account';
 import { NOTICE } from '@/features/card/words';

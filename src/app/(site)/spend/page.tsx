@@ -7,7 +7,7 @@ import { seoHub } from '@/server/seo';
 import { siteData } from '@/server/site-data';
 
 const path = '/spend';
-export async function generateMetadata() { return meta({ title: 'Coins and networks for the card', path, noindex: !(await siteData())?.assets.length, description: 'Every coin and network that tops up the PiggyBank card today, with the smallest top-up, the usual time and the confirmations for each one.' }); }
+export const metadata = meta({ title: 'Coins and networks for the card', path, description: 'Every coin and network that tops up the PiggyBank card today, with the smallest top-up, the usual time and the confirmations for each one.' });
 
 export default async function Page() {
   const [d, hub] = await Promise.all([siteData(), seoHub()]), pages = hub.filter((h) => h.family === 'spend_coin' || h.family === 'spend_pair');

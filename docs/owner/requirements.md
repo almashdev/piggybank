@@ -263,18 +263,18 @@ How to use this file:
 
 ### REQ-085 Better home hero, games and animations (platform REQ-069)
 - Id: added Dec 24 (this item had none)
-- Status: in progress
-- Proof: src/app/(site)/page.tsx and globals.css (hero: a Telegram chat with a card), packages/kit/src/fx
-- Test: this repo's suite (unit, e2e, Lighthouse where it runs) and the phone and desktop screenshots in the project thread
+- Status: built; deploy waits on REQ-006
+- Proof: Jan 2 2027, played on a local build at 375 and 1440: the hero (src/features/site/hero, src/styles/public.css: the coin now falls whole into the slot), the glass pig to its prize and Right network to game over (src/features/play: a landed coin sinks with its points or bounces off, the board shows coins before the start, the rules stand beside it). Sound switch on both games. Pause animations is in the footer of every public page and works in the middle of a game (src/components/motion.tsx); before, only a signed-in cardholder had it and public pages ignored it. The app has the same games (apps/piggybank-native/src/screens/public)
+- Test: src/features/play/lanes.test.ts, tests/lint/smoke.mjs; the prize is drawn by the database: db/tests/07_careers_games.sql
 - Asked: Dec 5 14:27
 - Owner: "The hero's on each [platform] brand can be more interesting and better laid out and the games can be better built and so can the animations"
 - Rule: the home hero has this brand's own look and works on phone and desktop; games are original, smooth, with sound and a mute switch; animations use transform and opacity, never shift the layout and stop with prefers-reduced-motion and the Pause animations control (design kit and style guide). The prize is still drawn by the database.
 - Done when: the hero, games and animations are on the default branch, checked on phone and desktop, with the suite green.
 ### REQ-086 SEO pages for every business to the extent of the reference platform
 - Id: was a second REQ-021 until Dec 24; notes and commits before that call it REQ-021 (SEO)
-- Status: in progress
-- Proof: gap matrix in the project files (the SEO gap matrix); work on branch claude/seo-pages-dec5, one PR per brand
-- Test: the brand's SEO audit (seo-audit in CI) and a coverage test over its page list
+- Status: built; deploy waits on REQ-006. Waits on the owner: Search Console and Bing Webmaster sign-in once the domain is live, and the sourced facts listed in Admin, SEO and facts
+- Proof: docs/seo/gap-matrix.md (every page type, built or the reason it is not); /answers with ten questions (src/features/site/answers.ts); no page held back from search any more; every page told to Bing (db/migrations/0143_every_page_told.sql, src/lib/seo-grid/offer.ts)
+- Test: src/features/site/offered.test.ts (no page held back), src/features/site/answers.test.ts, src/lib/seo-grid/offer.test.ts, db/tests/99_zzzzzzzzzz_every_page_told.sql; the SEO audit in tests/lint/smoke.mjs
 - Asked: Dec 5 14:24
 - Owner: "U haven't built all of the SEO pages for each business to the extent that we built them for [the reference platform], fix that"
 - Rule: each brand gets every SEO page type the reference platform has that fits its business (place pages, service by place pages, entity pages, guides, comparisons, reviews, price pages, languages where the market needs them, sitemaps by family, structured data, internal links, Search Console sync, IndexNow, the quality gate and the copy lint), built from the brand's own real data, with its own branding. No invented facts: a missing fact leaves its sentence out. Page text comes only from the server's own model. No Vercel, no Workers AI, no paid AI API. Nothing from the reference platform or other brands appears in a brand's pages.
@@ -309,9 +309,9 @@ How to use this file:
 - Done when: merged, deployed, and a cut place URL on live answers a permanent redirect.
 
 ### REQ-073 Fresh pages for Google's January 2027 core update (platform REQ-110, source REQ-1229)
-- Status: partly built: the queue side; PiggyBank has no dated written-page table yet
-- Proof: db/migrations/0061_content_freshness.sql (stale reason in gsc_rewrite_queue and gsc_sync_finish); src/features/portal/SearchConsole.tsx (rewriteReasonText); kit 0.44.2
-- Test: db/tests/61_content_freshness.sql
+- Status: built; deploy waits on REQ-006
+- Proof: db/migrations/0061_content_freshness.sql (stale reason); db/migrations/0078_public_site.sql (pb.site_guide with the trigger that moves a date only when the words change, and content_dates in the daily sync); src/server/seo-grid.ts sitePages (Jan 2: guides and answers are inspected and dated too; before, no guide page was ever inspected); src/features/portal/SearchConsole.tsx (the reason in words)
+- Test: db/tests/61_content_freshness.sql, db/tests/78_public_site.sql, db/tests/99_zzzzzzzzzz_every_page_told.sql (the whole path: an old guide with clicks is queued as stale)
 - Asked: Dec 21 2026 (owner, via the coordinator: "Follow this everywhere", on a post about Google's January 2027 freshness update)
 - Owner: "Follow this everywhere". A date is the day the facts changed, never a stamp; find old pages that still win clicks, fix what changed, answer the next question, then the date moves.
 - Rule: a written page's date moves only when its content changes. A page with 3 or more clicks in 28 days and no content change for 180 days is queued for a rewrite with reason stale.

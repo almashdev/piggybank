@@ -6,7 +6,7 @@ import { compareGroups } from '@/server/compare-list';
 import { siteData } from '@/server/site-data';
 
 const path = '/compare';
-export const generateMetadata = async () => meta({ ...TITLES[path], path, noindex: !(await siteData()) });
+export const metadata = meta({ ...TITLES[path], path });
 
 export default async function Page() {
   const [d, g] = await Promise.all([siteData(), compareGroups()]);
