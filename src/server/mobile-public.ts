@@ -10,7 +10,7 @@ import { searchList } from './search-list';
 import { queueEmail } from './mail';
 import { chatContactWith, chatReadWith, chatSendWith } from './chat';
 import { ApiRefusal, bad, str } from './mobile-core';
-import { bookCall, callBlock, callSlots, changeCall, readCall } from './calls';
+import { BOOKED, bookCall, callBlock, callSlots, changeCall, readCall } from './calls';
 import { publicPage, publicShell } from './mobile-public-pages';
 import type { Ext } from './mobile-ext';
 import { askStatusUpdates } from './status-updates';
@@ -68,11 +68,11 @@ export const publicRoutes: Ext = async (req, path, body) => {
       if (r.created) await queueEmail('job_application_received', r.email, { title: r.title });
       return { message: r.created ? 'Thanks. We have your application and will reply by email.' : 'We already have your application for this role.' };
     }
-    // a call about the licence: the same rules, emails and private link as on the website
+    // a call about the licence: the same rules and emails as on the website. `app`: no bot check here, so all bookings of the app together have a limit too
     case 'POST /public/call': {
       try {
-        const c = await bookCall({ vid: await vidOf(body.vid), ip_key: await ipHash(), path: '/licensing', email: str(body.email, 254).trim(), name: str(body.name, 120), message: str(body.message, 2000), at: str(body.at, 40), tz: str(body.tz, 64), consent_marketing: body.consent_marketing === true });
-        return { message: 'Booked. We emailed you the link and the entry for your calendar.', call: await callBlock(c) };
+        const r = await bookCall({ app: true, vid: await vidOf(body.vid), ip_key: await ipHash(), path: '/licensing', email: str(body.email, 254).trim(), name: str(body.name, 120), message: str(body.message, 2000), at: str(body.at, 40), tz: str(body.tz, 64), consent_marketing: body.consent_marketing === true });
+        return 'refused' in r ? { message: r.refused, slots: (await callSlots()).slots } : { message: BOOKED, booked: true, slots: (await callSlots()).slots.filter((x) => Date.parse(x) !== Date.parse(str(body.at, 40))) };
       } catch (e) { return { message: dbMessage(e), slots: (await callSlots()).slots }; }
     }
     case 'POST /public/call/change': {

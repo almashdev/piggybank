@@ -19,6 +19,21 @@ select pg_temp.walk(7, true, '[{"path":"/spend/a","ms":100,"faults":[]},{"path":
 select test.eq('what is cured closes by itself', pg_temp.open() || (select count(*) from pb.page_fault), '0');
 select test.ok('a walk that is done is done for the night', app.page_walk_due('2031-05-01 07:40+00') is null);
 select test.ok('the next night has a walk of its own', app.page_walk_due('2031-05-02 07:40+00') ->> 'pos' = '0');
+-- ---- the phones at night, and the one alert in the morning
+select test.mk_staff('WalkAdm', 'admin') as wsid \gset
+insert into pb.native_push (staff_id, token, platform) select staff_id, 'ExponentPushToken[walk]', 'ios' from pb.session where id = :'wsid';
+delete from pb.native_push_outbox where true; delete from pb.alert where dedupe like 'walk:%';
+select app.page_walk_store('{"night":"2031-05-02","pos":1,"end":true,"pages":[{"path":"/spend/a","ms":1,"faults":[{"kind":"title","detail":"no title"}]},{"path":"/fees","ms":1,"faults":[{"kind":"link","target":"/gone","detail":"answers 404"}]}]}') \g /dev/null
+select test.ok('two faults at night send nothing to a phone', (select count(*) from pb.native_push_outbox) = 0 and (select count(*) from pb.todo where dedupe like 'walk:%' and done_at is null) = 2);
+select test.eq('and no alert before eight', app._page_walk_tell(((now() at time zone 'America/Toronto')::date + time '07:59') at time zone 'America/Toronto'), 0);
+select app.page_walk_due(((now() at time zone 'America/Toronto')::date + time '08:01') at time zone 'America/Toronto') \g /dev/null
+select test.ok('after eight there is one alert for both, for Admins, and one phone notice', (select count(*) = 1 and bool_and(title = 'The night check found 2 problems on the site' and admin_only and url = '/admin/health#walk' and body like '%Page /spend/a: no title%') from pb.alert where dedupe like 'walk:%') and (select count(*) from pb.native_push_outbox) = 1);
+select test.eq('not again in the same morning', app._page_walk_tell(((now() at time zone 'America/Toronto')::date + time '09:00') at time zone 'America/Toronto'), 0);
+select app.page_walk_store('{"night":"2031-05-02","pos":1,"end":true,"pages":[{"path":"/fees","ms":1,"faults":[]}]}'), app.page_walk_store('{"night":"2031-05-02","pos":1,"end":true,"pages":[{"path":"/fees","ms":1,"faults":[{"kind":"link","target":"/gone","detail":"answers 404"}]}]}') \g /dev/null
+select test.eq('a fault that was gone for a night and is back is not told again', app._page_walk_tell(((now() at time zone 'America/Toronto')::date + 1 + time '09:00') at time zone 'America/Toronto'), 0);
+select app.page_walk_store('{"night":"2031-05-02","pos":1,"end":true,"pages":[{"path":"/faq","ms":1,"faults":[{"kind":"h1","detail":"no main heading"}]}]}') \g /dev/null
+select test.eq('a new one is', app._page_walk_tell(((now() at time zone 'America/Toronto')::date + 1 + time '09:00') at time zone 'America/Toronto'), 1);
+delete from pb.alert where dedupe like 'walk:%'; delete from pb.reminder where kind = 'page_walk'; delete from pb.native_push_outbox where true; delete from pb.native_push where token = 'ExponentPushToken[walk]'; delete from pb.page_fault where true;
 update pb.setting set value = '0' where key = 'page_walk_max';
 select test.ok('0 pages stops it', app.page_walk_due('2031-05-03 07:40+00') is null);
 update pb.setting set value = '1500' where key = 'page_walk_max';
@@ -33,7 +48,7 @@ select test.throws('the settings page refuses them too', format($$select app.doo
 select test.eq('without hours nobody can book', (app.call_slots() ->> 'on') || (app.call_slots() ->> 'slots'), 'false[]');
 update pb.setting set value = '"Mon-Sun 10:00-12:00"' where key = 'call_hours';
 select test.eq('without a place neither', (app.call_slots() ->> 'on') || (app.call_slots() ->> 'slots'), 'false[]');
-select test.throws('and the form says so', $$select app.call_book('{"email":"bo@example.test","name":"Bo","at":"2031-01-01T15:00:00Z"}')$$, 'cannot be booked right now');
+select test.ok('and the form says so', app.call_book('{"email":"zz@example.test","name":"Bo","at":"2031-01-01T15:00:00Z"}') ->> 'refused' like '%cannot be booked right now%');
 update pb.setting set value = '"https://meet.example.test/room"' where key = 'call_link';
 select test.eq('two hours hold four calls of half an hour', (select string_agg(to_char(x at time zone 'America/Toronto', 'MM-DD HH24:MI'), ' ' order by x) from app._call_free('2031-05-01 12:00+00') x where x < '2031-05-03 04:00+00'), '05-02 10:00 05-02 10:30 05-02 11:00 05-02 11:30');
 select test.eq('the clock change keeps the hour in Toronto', (select min(to_char(x at time zone 'America/Toronto', 'HH24:MI')) || max(to_char(x at time zone 'America/Toronto', 'HH24:MI')) from app._call_free('2031-03-05 12:00+00') x), '10:0011:30');
@@ -48,13 +63,21 @@ select test.eq('it is a lead', (select form || ':' || status || ':' || name from
 select test.ok('with a line in its history', exists (select 1 from pb.lead_note where lead_id = :'lead' and body like 'Booked a call for %, Toronto time.'));
 select test.ok('the team hears of it once', (select count(*) = 1 and bool_and(url = '/staff/leads/' || :'lead') from pb.alert where code = 'lead_call'));
 select test.ok('the time is gone for the next person', not (app.call_slots() -> 'slots') @> to_jsonb(:'s1'::timestamptz));
-select test.throws('and cannot be booked twice', format($$select app.call_book(jsonb_build_object('email','al@example.test','name','Al','at',%L,'ip_key','cl2'))$$, :'s1'), 'just taken');
-select test.throws('a time outside the hours is refused', $$select app.call_book(jsonb_build_object('email','al@example.test','name','Al','at',now() + interval '3 days 7 minutes','ip_key','cl2'))$$, 'just taken');
-select test.throws('one call at a time for one address', format($$select app.call_book(jsonb_build_object('email','bo@example.test','name','Bo','at',%L,'ip_key','cl3'))$$, :'s2'), 'already has a call');
+select test.ok('and cannot be booked twice', app.call_book(jsonb_build_object('email','al@example.test','name','Al','at',:'s1','ip_key','cl2')) ->> 'refused' like '%just taken%');
+select test.ok('a time outside the hours is refused', app.call_book(jsonb_build_object('email','al@example.test','name','Al','at',now() + interval '3 days 7 minutes','ip_key','cl2')) ->> 'refused' like '%just taken%');
+select app.call_book(jsonb_build_object('email','bo@example.test','name','Win now','message','x','at',:'s2','ip_key','cl3')) as again \gset
+select test.ok('an address that has a call gets that call again, never a refusal that says so', :'again'::jsonb ->> 'id' = :'call' and (:'again'::jsonb ->> 'at')::timestamptz = :'s1' and (:'again'::jsonb ->> 'again')::boolean and not :'again'::jsonb ? 'refused');
+select test.ok('one call at a time for one address, and its lead is as it was', (select count(*) from pb.licence_call) = 1 and (select name || message from pb.lead where id = :'lead') = 'Bo ExampleWe sell trips.');
+select test.ok('a wrong address is told', app.call_book(jsonb_build_object('email','nobody','name','Al','at',:'s2','ip_key','cl4')) ->> 'refused' like 'Enter a valid email%');
+-- refused tries count: five in an hour from one place, five a day for one address, twenty an hour for the app, which has no bot check
+do $$ begin for i in 1..5 loop perform app.call_book(jsonb_build_object('email', 'p' || i || '@example.test', 'name', 'Al', 'at', 'x', 'ip_key', 'cl5')); perform app.call_book(jsonb_build_object('email', 'AIM@example.test', 'name', 'Al', 'at', 'x', 'ip_key', 'aim' || i)); end loop; end $$;
+select test.ok('five refused tries close the door for that visitor', app.call_book(jsonb_build_object('email','p6@example.test','name','Al','at',:'s2','ip_key','cl5')) ->> 'refused' like 'Too many tries%');
+select test.ok('and for that address, from anywhere', app.call_book(jsonb_build_object('email','aim@example.test','name','Al','at',:'s2','ip_key','aim9')) ->> 'refused' like 'Too many tries%');
+do $$ begin for i in 1..20 loop perform app.call_book(jsonb_build_object('email', 'q' || i || '@example.test', 'name', 'Al', 'at', 'x', 'ip_key', 'app' || i, 'app', true)); end loop; end $$;
+select test.ok('the app has a limit for all of its bookings', app.call_book(jsonb_build_object('email','q21@example.test','name','Al','at',:'s2','ip_key','app21','app',true)) ->> 'refused' like 'Too many tries%');
+select test.ok('the website goes on', app.call_book(jsonb_build_object('email','q22@example.test','name','Al','at','x','ip_key','web22')) ->> 'refused' like 'Choose a day%');
 select test.throws('the table itself refuses two calls at once', format($$insert into pb.licence_call (lead_id, starts_at, ends_at) values (%L, %L::timestamptz + interval '10 minutes', %L::timestamptz + interval '20 minutes')$$, :'lead', :'s1', :'s1'), 'licence_call_apart');
 select test.eq('a time zone nobody knows is Toronto', app._call_tz('Mars/Base'), 'America/Toronto');
-do $$ begin for i in 1..5 loop perform app._rate('call:cl9', 5, interval '1 hour'); end loop; end $$;
-select test.throws('the sixth try in an hour waits', format($$select app.call_book(jsonb_build_object('email','al@example.test','name','Al','at',%L,'ip_key','cl9'))$$, :'s2'), 'Too many tries');
 
 -- ---- where the team sees it
 select test.ok('on the lead', app.door((select sup from t_cl), 'staff_read', 'lead', jsonb_build_object('id', :'lead')) -> 'calls' -> 0 ->> 'id' = :'call');

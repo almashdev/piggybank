@@ -230,6 +230,73 @@ update app.agent_role set enabled = true where role = 'support';
 select test.eq('over its hourly limit the agent still takes what a person asked', app.agent_op(:'k', 'next', '{"max_priority":2,"waiting":true}') #>> '{item,title}', 'Td asked by a person');
 select test.eq('and nothing of its own', app.agent_op(:'k', 'next', '{}') ->> 'why', 'hourly cap reached');
 
+-- ---- 5. what another reader found
+-- a claim whose owner acted stays theirs: an answer on any channel, or a planned call
+create function pg_temp.lq(p text) returns uuid language sql as $$ select id from pb.lead where email = p || '@td-lead.example' $$;
+insert into pb.cardholder (email) values ('td-sup@td-lead.example');
+insert into pb.visitor (id, first_path, last_path) values ('td-visitor-acted1', '/', '/'), ('td-visitor-acted2', '/', '/');
+insert into pb.lead (name, email, source, form, message, telegram_user_id, visitor, owner_id, claimed_at, claim_ends_at, pool_at) select 'Td ' || k, 'td-' || k || '@td-lead.example', 'form', 'contact', 'Hello', case k when 'tg' then 990077001 end, case k when 'chat' then 'td-visitor-acted1' end, pg_temp.s('kim'), now() - interval '3 hours', now() - interval '1 minute', now() - interval '4 hours'
+  from unnest(array['chat', 'tg', 'sup', 'call', 'none', 'agent']) k;
+insert into pb.chat (key_hash, visitor, lead_id) values (repeat('a1', 32), 'td-visitor-acted1', pg_temp.lq('td-chat')) returning id as acted \gset
+insert into pb.chat_message (chat_id, sender, body, staff_id) values (:'acted', 'staff', 'Hi', pg_temp.s('kim'));
+insert into pb.tg_chat (chat_id, lead_id) values (990077001, pg_temp.lq('td-tg'));
+insert into pb.tg_message (chat_id, direction, body, staff_id) values (990077001, 'out', 'Hi', pg_temp.s('kim'));
+insert into pb.support_message (cardholder_id, direction, body, staff_id) select id, 'out', 'Hi', pg_temp.s('kim') from pb.cardholder where email = 'td-sup@td-lead.example';
+insert into pb.licence_call (lead_id, starts_at, ends_at) values (pg_temp.lq('td-call'), now() + interval '2 days', now() + interval '2 days 30 minutes');
+insert into pb.mail_thread (address, lead_id) values ('td-agent@td-lead.example', pg_temp.lq('td-agent')) returning id as amail \gset
+insert into pb.mail_message (thread_id, direction, body, staff_id) select :'amail', 'out', 'Hi', s.id from pb.staff s where app._agent_is(s.id) limit 1;
+select app._lead_waves(now()) \g /dev/null
+select test.eq('an answer by chat, Telegram or support and a planned call keep a claimed lead; nothing, or only an agent, does not', (select string_agg(split_part(email::text, '@', 1) || case when owner_id is null or owner_id <> pg_temp.s('kim') then ':back' else ':kept' end, ' ' order by email) from pb.lead where email::text ~ '^td-(chat|tg|sup|call|none|agent)@'),
+  'td-agent:back td-call:kept td-chat:kept td-none:back td-sup:kept td-tg:kept');
+
+-- the website chat follows the lead, and an offer holds for answers too
+insert into pb.lead (name, email, source, form, message, offered_to, offered_until, wave) select 'Td offer', 'td-offer@td-lead.example', 'form', 'contact', 'Hello', pg_temp.s('kim'), now() + interval '5 minutes', 1;
+insert into pb.chat (key_hash, visitor, lead_id, last_in_at) values (repeat('a2', 32), 'td-visitor-acted2', pg_temp.lq('td-offer'), now()) returning id as och \gset
+insert into pb.chat_message (chat_id, sender, body) values (:'och', 'visitor', 'Are you there?');
+insert into pb.mail_thread (address, lead_id, last_in_at) values ('td-offer@td-lead.example', pg_temp.lq('td-offer'), now()) returning id as oml \gset
+select test.throws('during an offer a colleague does not answer in the chat', format($$select pg_temp.d('lee', 'staff_do', 'chat_reply', %L)$$, jsonb_build_object('id', :'och', 'body', 'Hello')), 'on offer to td_kim until');
+select test.throws('nor by email', format($$select pg_temp.d('lee', 'staff_do', 'mail_reply', %L)$$, jsonb_build_object('id', :'oml', 'body', 'Hello')), 'on offer to td_kim until');
+select test.ok('and the refused words are nowhere', not exists (select 1 from pb.chat_message where chat_id = :'och' and sender = 'staff') and (select ai from pb.chat where id = :'och'));
+select test.lives('the person who has it on offer answers', format($$select pg_temp.d('kim', 'staff_do', 'chat_reply', %L)$$, jsonb_build_object('id', :'och', 'body', 'Hello')));
+select test.eq('with that the lead is theirs and answered', (select status || ':' || (owner_id = pg_temp.s('kim')) from pb.lead where id = pg_temp.lq('td-offer')), 'contacted:true');
+insert into pb.chat_message (chat_id, sender, body) values (:'och', 'visitor', 'Thanks, and how long does it take?');
+select test.throws('then a colleague does not answer over them in the chat', format($$select pg_temp.d('lee', 'staff_do', 'chat_reply', %L)$$, jsonb_build_object('id', :'och', 'body', 'Hello')), 'td_kim has this lead');
+select test.lives('an Admin may step in', format($$select pg_temp.d('adm', 'staff_do', 'chat_reply', %L)$$, jsonb_build_object('id', :'och', 'body', 'I help here.')));
+select test.ok('and the lead stays with its owner', (select owner_id = pg_temp.s('kim') from pb.lead where id = pg_temp.lq('td-offer')));
+
+-- a lead is never given to somebody who cannot open it, and who cannot open it any more does not keep it
+select test.throws('no lead for the growth role alone', format($$select pg_temp.d('adm', 'staff_do', 'lead_claim', %L)$$, jsonb_build_object('id', pg_temp.lq('td-none'), 'to', pg_temp.s('gro'))), 'growth role alone');
+select test.throws('nor for somebody who left', format($$select pg_temp.d('adm', 'staff_do', 'lead_claim', %L)$$, jsonb_build_object('id', pg_temp.lq('td-none'), 'to', (select id from pb.staff where status = 'suspended' limit 1))), 'not active');
+insert into pb.inbox_state (conv, taken_by) values ('chat:' || :'och', pg_temp.s('kim'));
+select test.ok('a conversation is taken', app._inbox_taken('chat:' || :'och') and pg_temp.d('lee', 'staff_read', 'desk_person', jsonb_build_object('channel', 'chat', 'ref', :'och')) ->> 'taken' = 'td_kim');
+select pg_temp.d('own', 'super_do', 'staff_set_role', jsonb_build_object('id', pg_temp.s('kim'), 'role', 'growth')) \g /dev/null
+select test.ok('not any more when the person has the growth role alone', not app._inbox_taken('chat:' || :'och') and pg_temp.d('lee', 'staff_read', 'desk_person', jsonb_build_object('channel', 'chat', 'ref', :'och')) ->> 'taken' is null
+  and not exists (select 1 from app._desk_threads(pg_temp.s('lee'), true, array['chat:' || :'och']) t where t.owner_id = pg_temp.s('kim') and not exists (select 1 from pb.chat c where c.id = :'och' and c.staff_id = t.owner_id)));
+select test.lives('a colleague takes it', format($$select pg_temp.d('lee', 'staff_do', 'inbox_mark', %L)$$, jsonb_build_object('channel', 'chat', 'ref', :'och', 'do', 'take')));
+select test.lives('and claims the lead', format($$select pg_temp.d('lee', 'staff_do', 'lead_claim', %L)$$, jsonb_build_object('id', pg_temp.lq('td-offer'))));
+update pb.staff set status = 'suspended' where id = pg_temp.s('lee');
+select test.ok('nor when the person has left', not app._inbox_taken('chat:' || :'och'));
+update pb.staff set status = 'active' where id = pg_temp.s('lee');
+select pg_temp.d('own', 'super_do', 'staff_set_role', jsonb_build_object('id', pg_temp.s('kim'), 'role', 'support')) \g /dev/null
+
+-- an erased person leaves the summaries the team got, and only those
+insert into pb.cardholder (id, email, telegram_user_id, telegram_username, status, deletion_requested_at, delete_due_at) values (test.id('td:gone'), 'td-gone@people.example', 99007, 'td_gone_tg', 'closed', now() - interval '40 days', now() - interval '1 minute');
+insert into pb.chat (key_hash, contact_email) values (repeat('a3', 32), 'td-gone@people.example') returning id as gch \gset
+insert into pb.mail_thread (address) values ('td-gone@people.example') returning id as gml \gset
+insert into pb.tg_chat (chat_id) values (99007);
+insert into pb.notification_outbox (to_address, code, subject, body_text, html, category, dedupe) select 'td_kim@example.test', code, 'x', 'x', html, 'staff', 'tdgone:' || n from (values
+  (1, 'staff_digest_morning', '<a href="https://x.example/staff/inbox?open=telegram:99007">A name</a>'), (2, 'staff_digest_evening', '<a href="https://x.example/staff/inbox?open=chat:' || :'gch' || '">A name</a>'), (3, 'staff_digest_weekly', '<a href="https://x.example/staff/inbox?open=email:' || :'gml' || '">A name</a>'),
+  (4, 'staff_digest_morning', '<a href="https://x.example/staff/cases">TD-Gone@people.example: a case</a>'), (5, 'admin_digest', '@td_gone_tg wrote'),
+  (6, 'staff_digest_morning', '<a href="https://x.example/staff/inbox?open=telegram:990071">Somebody else</a>'), (7, 'staff_digest_morning', 'tdxgone@people.example')) v(n, code, html);
+insert into pb.staff_mail (staff_id, code, vars, dedupe) values (pg_temp.s('adm'), 'staff_alert', '{"rows":[{"title":"A name","url":"/staff/inbox?open=telegram:99007"}]}', 'tdgone:1'), (pg_temp.s('adm'), 'staff_alert', '{"rows":[{"title":"td-gone@people.example: a case","url":"/staff"}]}', 'tdgone:2'), (pg_temp.s('adm'), 'staff_alert', '{"rows":[{"title":"Other","url":"/staff/inbox?open=telegram:990071"}]}', 'tdgone:3');
+insert into pb.push_notice (subscription_id, topic, title, url) select id, 'alerts', 'x', '/staff/inbox?open=telegram:99007' from pb.push_subscription limit 1;
+select test.ok('the account is erased', app.deletion_erase(test.id('td:gone')));
+select test.eq('with every summary that has a line about the person, and no other', (select string_agg(dedupe, ' ' order by dedupe) from pb.notification_outbox where dedupe like 'tdgone:%'), 'tdgone:6 tdgone:7');
+select test.eq('also what was still held for an Admin', (select string_agg(dedupe, ' ') from pb.staff_mail where dedupe like 'tdgone:%'), 'tdgone:3');
+select test.ok('and the notices on a phone', not exists (select 1 from pb.push_notice where url like '%open=telegram:99007'));
+delete from pb.notification_outbox where dedupe like 'tdgone:%'; delete from pb.staff_mail where dedupe like 'tdgone:%'; delete from pb.licence_call where lead_id = pg_temp.lq('td-call'); delete from pb.chat where key_hash in (repeat('a1', 32), repeat('a2', 32)); delete from pb.mail_thread where address like 'td-%@td-lead.example'; delete from pb.tg_chat where chat_id = 990077001;
+delete from pb.support_message where cardholder_id in (select id from pb.cardholder where email = 'td-sup@td-lead.example'); delete from pb.cardholder where email = 'td-sup@td-lead.example';
+
 -- as it was
 delete from app.agent_item where title in ('x', 'Write to them', 'Td its own work', 'Td asked by a person');
 delete from pb.activity where url = '/staff/leads/td'; delete from pb.todo where title like 'Td %' or dedupe like 'lead:%'; delete from pb.growth_job where title like 'Td %'; delete from pb.growth_link where site = 'td.example';

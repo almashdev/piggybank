@@ -17,7 +17,7 @@ Every email this business can send, from emails/catalogue.json. `npm run check:r
 | `interview_invite` | applicant | transactional | An Admin plans or moves an interview | yes |
 | `interview_reminder` | applicant | transactional | The day before a planned interview | yes |
 | `interview_cancelled` | applicant | transactional | An Admin cancels a planned interview | yes |
-| `call_booked` | business | transactional | A business books a call on the licensing page | yes |
+| `call_booked` | business | transactional | A business books a call on the licensing page, or tries again with an address that has a call | yes |
 | `call_moved` | business | transactional | The business or the team moves the call | yes |
 | `call_reminder` | business | transactional | The day before the call | yes |
 | `call_cancelled` | business | transactional | The business or the team cancels the call | yes |

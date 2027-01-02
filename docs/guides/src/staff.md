@@ -82,7 +82,7 @@ You sign in to the PiggyBank team portal with your own account and a second sign
 ## Work a lead {#leads}
 1. Open **Leads**. **Hot** shows the people most likely to act now, with the reason, for example that they opened the bot page twice today. Interest cools down by itself when nothing happens.
 2. A new lead is on offer to one person first. When it is your turn you get an alert that opens the lead, and the list says until when it is on offer to you. Press **Claim this lead**. After that time all of Support can claim it, and then everybody and the Admins. One person gets it.
-   A claimed lead is yours to answer: answer it, write a note or set the day of your follow-up before the time it shows. If nothing happens it goes back to the team, and its history says why. If you cannot work it, press **Release**. While a colleague has a lead, only that colleague and an Admin answer it, until the person has waited for an hour.
+   A claimed lead is yours to answer: answer it, write a note or set the day of your follow-up before the time it shows. If nothing happens it goes back to the team, and its history says why. If you cannot work it, press **Release**. While a colleague has a lead, or has it on offer, only that colleague and an Admin answer it, in the website chat too. When the person has waited for an hour on a colleague, anybody may answer.
 3. Write what happened and press **Add note**. Set the status and press **Set status**.
 4. Several at once: tick the rows, then choose the action in the bar that appears. In the app, press the three dots and **Select several**.
 5. Filters and sorting are kept in the address. Press **Save this view** to keep a filter you use often.

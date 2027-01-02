@@ -201,6 +201,20 @@ begin
          wave = case when cardinality(app._lead_team(true)) > 1 then 0 else 3 end, unassigned_alerted_at = case when cardinality(app._lead_team(true)) > 1 then null else p_now end where id = p_lead;
 end $$;
 
+-- Who can open the people pages: an active person, and not one with the growth role alone
+create function app._staff_works(p_staff uuid) returns boolean
+language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$ select exists (select 1 from pb.staff s where s.id = p_staff and s.status = 'active' and s.role <> 'growth') $$;
+
+-- Somebody acted on a claimed lead: a note of its owner, an answer on any channel (email, Telegram, website chat, support), or a call that is planned
+create function app._lead_acted(p_lead uuid) returns boolean
+language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
+  select exists (select 1 from pb.lead l where l.id = p_lead and (
+    exists (select 1 from pb.lead_note t where t.lead_id = l.id and t.staff_id = l.owner_id and t.at >= l.claimed_at)
+    or exists (select 1 from app._lead_ours(l, l.claimed_at - interval '1 second') o where o.person)
+    or exists (select 1 from pb.support_message m join pb.cardholder h on h.id = m.cardholder_id where m.direction = 'out' and m.at >= l.claimed_at and m.staff_id is not null and not app._agent_is(m.staff_id)
+      and (h.email = l.email or h.telegram_user_id = l.telegram_user_id))
+    or exists (select 1 from pb.licence_call k where k.lead_id = l.id and k.status = 'planned' and k.ends_at > now()))) $$;
+
 create function app._lead_waves(p_now timestamptz default now()) returns integer
 language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
 declare l record; v_base timestamptz; v_age interval; v_to uuid; v_key text; v_who text; n int := 0;
@@ -208,10 +222,9 @@ declare l record; v_base timestamptz; v_age interval; v_to uuid; v_key text; v_w
   v_team uuid[] := app._lead_team(false); v_every uuid[] := app._lead_team(true); v_first uuid[] := case when cardinality(v_team) > 0 then v_team else v_every end;
 begin
   if not pg_try_advisory_xact_lock(hashtextextended('app.lead_waves', 0)) then return 0; end if;
-  -- a claim that nobody acted on ends. A note, an email or a plan to follow up is acting on it; an answer already made the lead "contacted"
+  -- a claim that nobody acted on ends
   for l in select x.*, s.name as owner from pb.lead x join pb.staff s on s.id = x.owner_id where x.claim_ends_at <= p_now order by x.claim_ends_at limit 50 for update of x skip locked loop
-    if l.status <> 'new' or app._inbox_lead_done(l.id) or cardinality(array_remove(v_every, l.owner_id)) = 0 or l.follow_up_at > p_now or exists (select 1 from pb.lead_note t where t.lead_id = l.id and t.staff_id = l.owner_id and t.at >= l.claimed_at)
-       or exists (select 1 from pb.lead_email_sent m where m.lead_id = l.id::text and m.staff_id = l.owner_id and m.sent_at >= l.claimed_at) then
+    if l.status <> 'new' or app._inbox_lead_done(l.id) or cardinality(array_remove(v_every, l.owner_id)) = 0 or l.follow_up_at > p_now or app._lead_acted(l.id) then
       update pb.lead set claim_ends_at = null where id = l.id; continue;
     end if;
     v_who := coalesce(l.name, l.email::text, '@' || l.telegram_username, 'Telegram lead');
@@ -256,7 +269,10 @@ end $$;
 select pg_temp.patch_fn('app._lead_claim(uuid,jsonb)'::regprocedure, $o$  if not exists (select 1 from pb.staff where id = v_to$o$, $n$  if l.owner_id is null and l.offered_to <> p_staff and l.offered_until > now() and current_setting('app.staff_role', true) not in ('admin', 'super_admin') then
     raise exception 'This lead is on offer to % until %. After that anybody can claim it.', (select name from pb.staff where id = l.offered_to), to_char(l.offered_until at time zone 'America/Toronto', 'FMHH12:MI am') using errcode = '42501';
   end if;
+  if not app._staff_works(v_to) and exists (select 1 from pb.staff where id = v_to and status = 'active') then raise exception 'That person has the growth role alone and cannot open leads. Choose somebody else.' using errcode = '22023'; end if;
   if not exists (select 1 from pb.staff where id = v_to$n$);
+-- an owner who cannot open leads any more does not keep one
+select pg_temp.patch_fn('app._lead_claim(uuid,jsonb)'::regprocedure, $o$if l.owner_id is not null and l.owner_id <> p_staff and$o$, $n$if app._staff_works(l.owner_id) and l.owner_id <> p_staff and$n$);
 -- a second press by the same person does not win more time
 select pg_temp.patch_fn('app._lead_claim(uuid,jsonb)'::regprocedure, $o$set owner_id = v_to, claimed_at = now(), updated_at = now() where id = l.id;$o$, $n$set owner_id = v_to, claimed_at = case when l.owner_id = v_to then l.claimed_at else now() end, offered_to = null, offered_until = null, updated_at = now(),
          claim_ends_at = case when l.owner_id = v_to then l.claim_ends_at when l.status = 'new' and app._setting_num('lead_claim_minutes', 120) > 0 then app._day_plus(now(), app._setting_num('lead_claim_minutes', 120)::int) end where id = l.id;
@@ -287,7 +303,7 @@ select pg_temp.patch_fn('app._work_list(uuid,jsonb)'::regprocedure, $o$    -- a 
       from pb.lead l where l.owner_id = p_staff and l.status = 'new' and l.claim_ends_at is not null
     -- a call of today or tomorrow$n$);
 
--- One person answers a lead: who owns it. An Admin may step in, the agents have their own rule, and a person who waited too long gets
+-- One person answers a lead: who owns it, or who has it on offer now. An Admin may step in, the agents have their own rule, and a person who waited too long gets
 -- an answer from anybody. The row is locked, so two answers at one moment come one after the other.
 create function app._lead_taken(p_staff uuid, p_lead uuid, p_since timestamptz) returns void
 language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
@@ -295,13 +311,25 @@ declare l pb.lead; v_name text;
 begin
   if p_lead is null or app._agent_is(p_staff) then return; end if;
   select * into l from pb.lead where id = p_lead for update;
-  if l.owner_id is null or l.owner_id = p_staff or l.status not in ('new', 'contacted', 'qualified') or p_since < now() - make_interval(mins => app._setting_num('remind_waiting_minutes', 60)::int) then return; end if;
-  if exists (select 1 from pb.staff where id = p_staff and role in ('admin', 'super_admin')) then return; end if;
-  select name into v_name from pb.staff s where s.id = l.owner_id and s.status = 'active' and not app._agent_is(s.id);
+  if l.status not in ('new', 'contacted', 'qualified') or exists (select 1 from pb.staff where id = p_staff and role in ('admin', 'super_admin')) then return; end if;
+  if l.owner_id is null and l.offered_to <> p_staff and l.offered_until > now() then
+    raise exception 'This lead is on offer to % until %. After that anybody can answer it.', (select name from pb.staff where id = l.offered_to), to_char(l.offered_until at time zone 'America/Toronto', 'FMHH12:MI am') using errcode = '42501';
+  end if;
+  if l.owner_id is null or l.owner_id = p_staff or p_since < now() - make_interval(mins => app._setting_num('remind_waiting_minutes', 60)::int) then return; end if;
+  select name into v_name from pb.staff s where s.id = l.owner_id and app._staff_works(s.id) and not app._agent_is(s.id);
   if v_name is not null then raise exception '% has this lead and answers it. Ask them, or ask an Admin to give it to you.', v_name using errcode = '42501'; end if;
 end $$;
 select pg_temp.patch_fn('app._inbox_reply(uuid,jsonb)'::regprocedure, $o$  v_id := app._tg_queue($o$, $n$  perform app._lead_taken(p_staff, c.lead_id, (select w.since from app._agent_waits('tg:' || c.chat_id) w));
   v_id := app._tg_queue($n$);
+-- the website chat: the lead this visitor left is answered with it, as on the other channels
+select pg_temp.patch_fn('app._chat_reply(uuid,jsonb)'::regprocedure, $o$declare v_id uuid := (p ->> 'id')::uuid;$o$, $n$declare v_id uuid := (p ->> 'id')::uuid; v_lead uuid := (select x.id from pb.chat c join pb.lead x on x.id = c.lead_id or (c.lead_id is null and x.visitor = c.visitor) where c.id = v_id order by x.created_at desc limit 1);$n$);
+select pg_temp.patch_fn('app._chat_reply(uuid,jsonb)'::regprocedure, $o$  insert into pb.chat_message ($o$, $n$  perform app._lead_taken(p_staff, v_lead, (select w.since from app._agent_waits('chat:' || v_id) w));
+  insert into pb.chat_message ($n$);
+select pg_temp.patch_fn('app._chat_reply(uuid,jsonb)'::regprocedure, $o$  perform app._bump('chat');$o$, $n$  if v_lead is not null and v_body <> app._agent_hold_text() then
+    update pb.lead set status = case when status = 'new' then 'contacted' else status end, owner_id = case when app._agent_is(p_staff) then owner_id else coalesce(owner_id, p_staff) end, claimed_at = coalesce(claimed_at, now()), updated_at = now() where id = v_lead;
+    perform app._todo_close('lead:' || v_lead); perform app._bump('leads');
+  end if;
+  perform app._bump('chat');$n$);
 select pg_temp.patch_fn('app._mail_reply(uuid,jsonb)'::regprocedure, $o$  if not app._rate('mail-out:'$o$, $n$  perform app._lead_taken(p_staff, t.lead_id, (select w.since from app._agent_waits('mail:' || t.id) w));
   if not app._rate('mail-out:'$n$);
 select pg_temp.patch_fn('app.lead_email_send(uuid,jsonb)'::regprocedure, $o$  if not app.rate_check('lead_email:'$o$, $n$  perform app._lead_taken(p_staff, (select l.id from pb.lead l where l.id::text = v_id), null);
@@ -466,9 +494,32 @@ select pg_temp.patch_fn('app._agent_may(text,text,jsonb)'::regprocedure, $o$    
     perform app._agent_words(p ->> 'body');
   elsif p_name in ('social_inbox_reply'$n$);
 
+-- ---------------------------------------------------------------- 6. the inbox of 0150, now that a person can change roles
+-- a conversation is taken only while the person who took it can open it
+create or replace function app._inbox_taken(p_conv text) returns boolean
+language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$ select exists (select 1 from pb.inbox_state s where s.conv = p_conv and app._staff_works(s.taken_by)) $$;
+select pg_temp.patch_fn('app._desk_threads(uuid,boolean,text[])'::regprocedure, $o$coalesce(s.taken_by, d.owner_id)$o$, $n$coalesce(case when app._staff_works(s.taken_by) then s.taken_by end, d.owner_id)$n$);
+select pg_temp.patch_fn('app._desk_person(uuid,jsonb)'::regprocedure, $o$  v := app._desk_who(p_staff, p);$o$, $n$  if not app._staff_works(s.taken_by) then s.taken_by := null; end if;
+  if v_ch = 'lead' and not app._staff_works(r.owner_id) then r.owner_id := null; end if;
+  v := app._desk_who(p_staff, p);$n$);
+select pg_temp.patch_fn('app._inbox_mark(uuid,jsonb)'::regprocedure, $o$where f.id = s.taken_by and f.id <> p_staff and f.status = 'active';$o$, $n$where f.id = s.taken_by and f.id <> p_staff and app._staff_works(f.id);$n$);
+
+-- An erased person leaves the summaries too: the emails to the team that hold a line about them, and what is still held for an Admin
+create function app._erase_named(p_words text[]) returns void
+language plpgsql security definer set search_path = pg_catalog, public, pg_temp as $$
+declare v text[] := array(select '%' || replace(replace(replace(w, '\', '\\'), '%', '\%'), '_', '\_') || '%' from unnest(p_words) w where length(w) > 2);
+begin
+  delete from pb.notification_outbox where code ~ '^(staff|admin)_' and html ilike any (v);
+  delete from pb.staff_mail where vars::text ilike any (v);
+end $$;
+select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$    delete from pb.alert where url like any (v_talk) or$o$, $n$    v_talk := v_talk || array(select '%open=telegram:' || g || x from unnest(v_tgs) g, unnest(array['', '"%', '&%']) x);
+    delete from pb.notification_outbox where html like any (v_talk);
+    perform app._erase_named(array[c.email::text, '@' || c.telegram_username] || array(select k.id::text from pb.card_case k where k.cardholder_id = c.id) || array(select d.id::text from pb.dispute d where d.cardholder_id = c.id));
+    delete from pb.alert where url like any (v_talk) or$n$);
+
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('_roles', '_roles_of', '_last_owner_guard', '_staff_hears', '_push_staff', '_staff_phone_event', '_alert_to', '_day_plus', '_lead_team', '_lead_pool', '_lead_waves', '_lead_taken',
-      '_digest_rows', '_digest_facts', '_staff_digests', '_lead_tz', '_agent_by_day', '_agent_follow_lead') loop
+      '_staff_works', '_lead_acted', '_erase_named', '_inbox_taken', '_digest_rows', '_digest_facts', '_staff_digests', '_lead_tz', '_agent_by_day', '_agent_follow_lead') loop
     execute format('revoke all on function %s from public, anon, authenticated, service_role', f);
   end loop;
 end $$;

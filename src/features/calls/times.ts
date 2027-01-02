@@ -32,3 +32,8 @@ export function slotDays(slots: readonly string[], tz: string): Array<{ day: str
   }
   return out;
 }
+/** What somebody typed as a name, as an email may say it: the first word, letters only, short. Null when it is a link, a number or a sentence in disguise. */
+export function guestName(typed: string | null | undefined): string | null {
+  const all = (typed ?? '').normalize('NFKC').trim(), first = all.split(/\s+/)[0] ?? '';
+  return all.length <= 60 && !/[:/@<>\d]|\.\p{L}{2,}/u.test(all) && /^\p{L}[\p{L}\p{M}'’-]{0,23}$/u.test(first) ? first : null;
+}

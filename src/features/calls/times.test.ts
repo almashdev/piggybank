@@ -23,3 +23,7 @@ test('the app says what the website says: the same text below the first lines', 
   const read = (p: string, n: number) => readFileSync(new URL(p, import.meta.url), 'utf8').split('\n').slice(n).join('\n');
   assert.equal(read('../../../apps/piggybank-native/src/call-times.ts', 1), read('./times.ts', 2));
 });
+test('only a short clean first name goes into an email', () => {
+  for (const [typed, said] of [['Bo Example', 'Bo'], ['  Zoë-Anne O’Neil ', 'Zoë-Anne'], ["D'Arcy", "D'Arcy"], ['', null], [null, null], ['Win 500 now', null], ['https://bad.example.test', null], ['Visit bad.example.test', null],
+    ['a@b.example.test', null], ['<b>Bo</b>', null], ['A'.repeat(40), null], ['Dear customer your account was closed, answer with your recovery phrase', null]] as const) assert.equal(web.guestName(typed), said, String(typed));
+});
