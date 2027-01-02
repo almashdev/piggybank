@@ -17,10 +17,10 @@ export async function testCampaign(_: ActState, fd: FormData): Promise<ActState>
     return { ok: say };
   } catch (e) { return fail(e); }
 }
-/** The holiday greetings: the switch and the points, or one holiday. The database checks the Admin and the words. */
+/** The holiday greetings: the switch and the points, the countries that may get points, or one holiday. The database checks the Admin and the words. */
 export async function saveGreeting(fd: FormData): Promise<ActState> {
   try {
-    const r = await write<{ say: string }>('admin', 'greeting_save', greetingForm(fd));
+    const r = await write<{ say: string }>('admin', 'greeting_save', fd.has('countries') ? { countries: String(fd.get('countries')) } : greetingForm(fd));
     revalidatePath('/admin/campaigns');
     return { ok: r.say };
   } catch (e) { return fail(e); }

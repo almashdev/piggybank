@@ -6505,7 +6505,7 @@
       "Wallet signals: a scrambled fingerprint of the wallet a top-up came from. It cannot be turned back into the address.",
       "Your shipping address, when you order a physical card. It is stored encrypted.",
       "Points, tier, referrals, orders, invoices, reviews, cases, disputes and the files you add to a dispute.",
-      "Your sessions, the devices that get our alerts and your notification choices."
+      "Your sessions with the browser and the country of each sign-in, the devices that get our alerts and your notification choices."
      ]
     },
     {
@@ -6542,7 +6542,8 @@
       "To keep accounts and money safe: sign-in alerts, payment checks and screening of incoming top-ups for stolen or sanctioned funds.",
       "To check that referral earnings are honest. We compare scrambled fingerprints of devices, wallets and payout cards between the two accounts. A match puts that earning on hold until a person looks at it.",
       "To keep the money records we must keep, and to see which pages help.",
-      "To send news, only if you ticked the box. Every news email has an unsubscribe link."
+      "To send news, only if you ticked the box. Every news email has an unsubscribe link.",
+      "To offer a gift of points only where we may: we look at the country your card was sent to and the countries you signed in from in the last 90 days."
      ]
     },
     {

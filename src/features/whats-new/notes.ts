@@ -2,6 +2,12 @@ import type { ReleaseNote } from '@almash/kit/src/whatsnew/notes.ts';
 
 // What staff see once after a release (newest by date). Add a note when a release changes what staff do; the id is unique.
 export const STAFF_NOTES: ReleaseNote[] = [
+  { release: 'p2027-01-02-greeting-places', date: '2027-01-02', summary: 'Holiday greetings give points only in the countries an Admin allows.',
+    items: [
+      'Campaigns, Holiday greetings shows who would get points today and who gets words only, before you switch it on.',
+      'Points go only to people we know are in a country on the list. It starts with Canada. Everybody else gets an email that does not name points.',
+      'Admins change the list there. The growth desk reads the same numbers, on the website and in the phone app.'
+    ] },
   { release: 'p2027-01-01-emails-leads', date: '2027-01-01', summary: 'Nobody is left halfway, and a quiet lead gets one good message.',
     items: [
       'Leads has a new tab, Gone quiet: press Follow up, or tick several, and each gets one short message. A form left unsent gets its link.',
@@ -171,6 +177,7 @@ export const NOTE_GUIDES: Record<string, string[]> = {
   'p2026-12-26-follow-up': ['admin#agents', 'staff#leads'],
   'p2026-12-26-lists': ['staff#lists', 'admin#lists', 'growth#lists', 'staff#cases'],
   'p2026-12-26-voice': ['staff#alerts', 'cardholder#app'],
+  'p2027-01-02-greeting-places': ['admin#campaigns', 'growth#campaigns'],
   'p2026-12-26-greetings': ['admin#campaigns', 'growth#campaigns'],
   'p2026-12-25-bar': ['staff#visitors', 'staff#alerts', 'growth#visitors', 'admin#health'],
   'p2026-12-25-todos': ['staff#getting-started', 'staff#alerts'],

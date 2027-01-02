@@ -426,12 +426,12 @@ How to use this file:
 - Done when: seen on the iPhone, iPhone Duo and iPad Simulators.
 
 ### REQ-088 A greeting on every holiday, with a small gift (platform REQ-132)
-- Status: in progress (built and off; open: the promotion rules for readers in the UK, the EU and Australia, as no country is stored; then an Admin switches it on once the brand is live and its postal address is set)
-- Proof: db/migrations/0108_holiday_greetings.sql, src/server/mail.ts queueGreeting, src/server/jobs.ts sendGreetings, src/features/growth/greetings.tsx, the Holiday greetings of the phone app (apps/piggybank-native/src/screens/admin/AdminCampaigns.tsx)
-- Test: db/tests/99_holiday_greetings.sql, emails/check.mjs
+- Status: in progress (built and off; points go only to people known to be in a country an Admin allows, Canada at first; the one step left: after go-live an Admin enters the postal address and switches it on)
+- Proof: db/migrations/0108_holiday_greetings.sql, db/migrations/0140_greeting_places.sql, src/server/mail.ts queueGreeting, src/server/jobs.ts sendGreetings, src/features/growth/greetings.tsx, the Holiday greetings of the phone app (apps/piggybank-native/src/screens/admin/AdminCampaigns.tsx)
+- Test: db/tests/99_holiday_greetings.sql (allowed, not allowed, not known, twice, a day of remembrance), src/features/growth/greetings.test.ts, emails/check.mjs
 - Asked: Dec 25 2026
 - Owner: "Send an email blast on every holiday that says Merry Christmas or Happy New Year, stuff like that, and offers them a small discount, as well as points on their profile." / "Implement that across all businesses and for all holidays."
-- Rule: one greeting a person and holiday, on the day, only to cardholders who agreed to news; never without the postal address and an unsubscribe link. Points go once, only to someone who uses the card, and never count toward a tier or keep old points longer. No code: a promo code here has no limit in dollars and no limit of one use for each person. A day of remembrance has the words only.
+- Rule: one greeting a person and holiday, on the day, only to cardholders who agreed to news; never without the postal address and an unsubscribe link. Points go once, only to someone who uses the card, and never count toward a tier or keep old points longer. No code: a promo code here has no limit in dollars and no limit of one use for each person. A day of remembrance has the words only. Points only where the person's country is known from a card shipment or the sign-ins of the last 90 days and is on the Admin's list; everybody else gets words that never name points.
 - Done when: greetings are on, the first holiday went out once to each person who agreed, and the points show on their points page.
 
 ### REQ-089 Every page is offered to search (platform REQ-112)
