@@ -19,7 +19,7 @@ export function StaffInboxItem({ chat, from }: { chat: string; from?: From }) {
         {t.messages.map((m) => <Bubble key={m.id} out={m.direction === 'out'} body={m.body}
           meta={`${m.direction === 'in' ? 'Them' : m.auto ? 'Bot' : m.by ?? 'Team'} · ${when(m.at)}${m.direction === 'out' && m.send_status !== 'sent' ? ` · ${m.send_status}${m.error ? `: ${m.error}` : ''}` : ''}`}>{m.files?.map((f) => <FileLink key={f.id} kind="sent" id={f.id} title={`${f.type === 'application/pdf' ? 'Open the PDF' : 'Open the photo'}${f.name === 'photo' ? '' : `: ${f.name}`}`} />)}</Bubble>)}
         {t.chat.status !== 'blocked' ? <Section title="Reply"><ReplyForm who={t.chat.first_name} via="act" name="inbox_reply" set={{ chat_id: chat }} fields={[{ name: 'body', label: 'Reply', kind: 'long', required: true, max: 4096 }]} submit="Send in Telegram" done="Sent." onDone={() => { reload(); void desk.reload(); }} next={desk.next} /></Section> : null}
-        <Marks p={desk.person} at={desk.at} onDone={desk.reload} />
+        <Marks p={desk.person} at={desk.at} seen={t.messages.at(-1)?.at} onDone={desk.reload} />
         {t.chat.status === 'open' ? <Tap title="Close chat" name="inbox_set_status" set={{ chat_id: chat, status: 'closed' }} done="Closed." onDone={reload} /> : <Tap title="Reopen" name="inbox_set_status" set={{ chat_id: chat, status: 'open' }} done="Open again." onDone={reload} />}
         {t.chat.status !== 'blocked' ? <Tap title="Block this chat" name="inbox_set_status" set={{ chat_id: chat, status: 'blocked' }} done="Blocked." confirm="The bot stops answering this person and nobody can write to them until you reopen the chat." onDone={reload} /> : null}
       </>)}

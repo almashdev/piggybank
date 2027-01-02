@@ -61,12 +61,86 @@ insert into pb.tg_message (chat_id, direction, body, at) values (880000009, 'in'
 update pb.tg_chat set last_in_at = clock_timestamp() + interval '1 second' where chat_id = 880000009;
 select test.eq('the next message waits again, alone', (select count(*) from pg_temp.rows('{}') x where x ->> 'ref' = '880000009') || ' ' || (select n from app._agent_waits('tg:880000009')), '1 1');
 
+-- a message that came while they read it: the button sends the time of the newest one on the screen
+select pg_sleep(1.1);
+select pg_temp.mark('op:sup', 'no_answer', 'telegram', '880000009', jsonb_build_object('at', clock_timestamp() - interval '1 minute'));
+select test.eq('it still waits, for the team and for the agents', (select count(*) from pg_temp.rows('{}') x where x ->> 'ref' = '880000009') || ' ' || (select count(*) from app._agent_waits('tg:880000009')), '1 1');
+select pg_temp.mark('op:sup', 'no_answer', 'telegram', '880000009', jsonb_build_object('at', clock_timestamp() + interval '1 day'));
+select test.ok('a clock that is ahead marks nothing in the future', (select done_at <= clock_timestamp() from pb.inbox_state where conv = 'tg:880000009'));
+
+-- a stranger who types her address in the chat: the chat gets HER lead (found by the address) and is still not hers
+insert into pb.lead (id, name, email, source, telegram_user_id, telegram_username, message, status) values (test.id('op:annlead'), 'Op Ann', 'op-ann@example.test', 'telegram', 880000001, 'opann', null, 'contacted');
+update pb.tg_chat set lead_id = test.id('op:annlead') where chat_id = 880000001;
+insert into pb.visitor (id) values ('opstranger0001'), ('opform00000001');
+insert into pb.chat (id, key_hash, visitor, contact_email, lead_id, ai, last_in_at) values (test.id('op:strange'), repeat('9c', 32), 'opstranger0001', 'op-ann@example.test', test.id('op:annlead'), false, now() - interval '3 minutes');
+insert into pb.chat_message (chat_id, sender, body, at) values (test.id('op:strange'), 'visitor', 'Opstrange words', now() - interval '3 minutes');
+update pb.lead set visitor = 'opstranger0001', message = 'Opstrange form words' where id = test.id('op:annlead');
+select test.eq('a chat with her lead is a conversation of its own', (select (x ->> 'also') || ' ' || (x ->> 'refs') from pg_temp.rows('{}') x where x ->> 'ref' = test.id('op:strange')::text), '[] ["chat:' || test.id('op:strange') || '"]');
+select test.eq('and her row does not count it', (select (x ->> 'also') || ' ' || (x ->> 'waits') from pg_temp.rows('{}') x where x ->> 'who' = 'op-ann@example.test'), '["telegram"] 2');
+select test.eq('her account is only suggested beside it', (select (x -> 'guess' ->> 'id') || ' ' || jsonb_typeof(x -> 'holder') || ' ' || jsonb_array_length(x -> 'threads') from pg_temp.pane('chat', test.id('op:strange')::text) x), test.id('op:ann') || ' null 1');
+select test.eq('the words of the stranger are not in her history', (select count(*) from jsonb_array_elements(app._person_history(test.id('staff:op:sup'), jsonb_build_object('holder', test.id('op:ann')))) x where x ->> 'body' like 'Opstrange%'), 0::bigint);
+select test.eq('nor in that of her Telegram lead, chat and all', (select count(*) from jsonb_array_elements(app._person_history(test.id('staff:op:sup'), jsonb_build_object('lead', test.id('op:annlead')))) x where x ->> 'channel' = 'chat'), 0::bigint);
+select pg_temp.mark('op:sup', 'link', 'chat', test.id('op:strange')::text, jsonb_build_object('holder', test.id('op:ann')));
+select test.eq('a yes puts it there', (select count(*) from jsonb_array_elements(app._person_history(test.id('staff:op:sup'), jsonb_build_object('holder', test.id('op:ann')))) x where x ->> 'body' = 'Opstrange words'), 1::bigint);
+select pg_temp.mark('op:sup', 'unlink', 'chat', test.id('op:strange')::text);
+select test.eq('and undo takes it out again', (select jsonb_typeof(x -> 'holder') || ' ' || jsonb_array_length(x -> 'threads') from pg_temp.pane('chat', test.id('op:strange')::text) x), 'null 1');
+update pb.lead set visitor = 'opform00000001' where id = test.id('op:form');
+insert into pb.chat (id, key_hash, visitor, lead_id, last_in_at) values (test.id('op:fchat'), repeat('9d', 32), 'opform00000001', null, now());
+insert into pb.chat_message (chat_id, sender, body) values (test.id('op:fchat'), 'visitor', 'Same browser');
+select test.eq('a lead keeps the chats of the same browser', (select count(*) from jsonb_array_elements(app._person_history(test.id('staff:op:sup'), jsonb_build_object('lead', test.id('op:form')))) x where x ->> 'body' = 'Same browser'), 1::bigint);
+
+-- a lead is taken by its owner, with the rules of the Leads page
+select test.eq('nobody has it', (select jsonb_typeof(x -> 'taken') || ' ' || (x ->> 'mine') || ' ' || (x ->> 'may_take') || ' ' || (x ->> 'waits') from pg_temp.pane('lead', test.id('op:form')::text) x), 'null false true true');
+select pg_temp.mark('op:sup', 'take', 'lead', test.id('op:form')::text);
+select test.eq('Take it makes them the owner, on Leads too', (select owner_id from pb.lead where id = test.id('op:form')), test.id('staff:op:sup'));
+select test.eq('and it is under Mine', (select x ->> 'mine' from pg_temp.rows('{"show":"mine"}') x where x ->> 'ref' = test.id('op:form')::text), 'true');
+select test.throws('a colleague is refused in the words of Leads', $$select pg_temp.mark('op:two', 'take', 'lead', test.id('op:form')::text)$$, 'This lead already has an owner.');
+select test.eq('and is not offered it', (app._desk_person(test.id('staff:op:two'), jsonb_build_object('channel', 'lead', 'ref', test.id('op:form'))) ->> 'may_take'), 'false');
+select test.throws('nor can they give it back', $$select pg_temp.mark('op:two', 'give_back', 'lead', test.id('op:form')::text)$$, 'You do not own this lead.');
+select set_config('app.staff_role', 'admin', false);
+select test.throws('an Admin hears who has it first', $$select pg_temp.mark('op:adm', 'take', 'lead', test.id('op:form')::text)$$, 'has this lead.');
+select set_config('app.staff_role', 'support', false);
+select pg_temp.mark('op:sup', 'give_back', 'lead', test.id('op:form')::text);
+select test.ok('given back it has no owner', (select owner_id is null from pb.lead where id = test.id('op:form')));
+-- no answer needed on a lead holds wherever a new lead is counted
+create temp table op_n as select (app._menu_counts(test.id('staff:op:sup'), '{}') ->> 'leads')::int as menu, (app._dashboard(test.id('staff:op:sup'), '{}') ->> 'leads_unowned')::int as dash;
+select test.ok('before: on Unanswered and on the work list', app._d_unanswered(test.id('staff:op:sup'), '{}')::text like '%' || test.id('op:form') || '%' and app._work_list(test.id('staff:op:sup'), '{}')::text like '%' || test.id('op:form') || '%');
+select pg_temp.mark('op:sup', 'no_answer', 'lead', test.id('op:form')::text, jsonb_build_object('at', (select app._lead_json(l) ->> 'last_in_at' from pb.lead l where id = test.id('op:form'))));
+select test.ok('after: on neither', app._d_unanswered(test.id('staff:op:sup'), '{}')::text not like '%' || test.id('op:form') || '%' and app._work_list(test.id('staff:op:sup'), '{}')::text not like '%' || test.id('op:form') || '%');
+select test.eq('and out of the counts', (select (menu - (app._menu_counts(test.id('staff:op:sup'), '{}') ->> 'leads')::int) || ' ' || (dash - (app._dashboard(test.id('staff:op:sup'), '{}') ->> 'leads_unowned')::int) from op_n), '1 1');
+select app.job_leads_unassigned();
+select test.eq('no alert and no To do asks for an owner', (select count(*) from pb.todo where dedupe = 'lead:' || test.id('op:form') and done_at is null) + (select count(*) from pb.alert where dedupe = 'unassigned:' || test.id('op:form')), 0::bigint);
+select test.eq('the button to undo it is there', (select x ->> 'done' from pg_temp.pane('lead', test.id('op:form')::text) x), 'true');
+update pb.lead set last_in_at = clock_timestamp() where id = test.id('op:form');
+select test.ok('the lead writes again: it waits again everywhere', (select x ->> 'waits' from pg_temp.pane('lead', test.id('op:form')::text) x) = 'true' and app._d_unanswered(test.id('staff:op:sup'), '{}')::text like '%' || test.id('op:form') || '%');
+-- a website chat that was marked so is not unanswered on its own page either
+select pg_temp.mark('op:sup', 'no_answer', 'chat', test.id('op:strange')::text);
+select test.eq('the page of website chats agrees', (select x ->> 'waiting' from jsonb_array_elements(app._chats(test.id('staff:op:sup'), '{}')) x where x ->> 'id' = test.id('op:strange')::text), 'false');
+
+-- the lists read the newest 500 of a channel: an old conversation opens with its person and is found
+insert into pb.cardholder (id, email, telegram_user_id) values (test.id('op:old'), 'op-old@example.test', 880000002);
+insert into pb.tg_chat (chat_id, username, status, last_in_at, last_out_at) values (880000002, 'opold', 'open', now() - interval '900 days', now() - interval '899 days');
+insert into pb.tg_message (chat_id, direction, body, at, send_status) values (880000002, 'in', 'Opancient words', now() - interval '900 days', null), (880000002, 'out', 'Answered', now() - interval '899 days', 'sent');
+insert into pb.support_message (cardholder_id, direction, body, at) values (test.id('op:old'), 'in', 'Old and waiting', now() - interval '1 minute');
+insert into pb.tg_chat (chat_id, username, status, last_in_at) select 881000000 + g, 'opmany' || g, 'closed', now() - interval '1 day' from generate_series(1, 510) g;
+select test.eq('beyond the newest 500 it still opens as hers', (select (x -> 'holder' ->> 'name') || ' ' || jsonb_array_length(x -> 'threads') from pg_temp.pane('telegram', '880000002') x), 'op-old@example.test 2');
+select test.eq('and her other conversation lists it', (select count(*) from jsonb_array_elements((select x -> 'threads' from pg_temp.pane('support', test.id('op:old')::text) x)) t where t ->> 'ref' = '880000002'), 1::bigint);
+select test.eq('search finds its words', (select (x ->> 'who') || ' ' || (x ->> 'refs' like '%telegram:880000002%') from pg_temp.rows('{"q":"opancient"}') x), 'op-old@example.test true');
+delete from pb.tg_chat where chat_id between 881000001 and 881000510;
+
 -- an account that is erased takes what a colleague linked to it
 select set_config('app.actor', '', false);
 insert into pb.cardholder (id, email, status, deletion_requested_at, delete_due_at) values (test.id('op:gone'), 'op-gone@example.test', 'closed', now() - interval '40 days', now() - interval '1 minute');
 insert into pb.chat (id, key_hash, last_in_at) values (test.id('op:gchat'), repeat('9b', 32), now());
 insert into pb.inbox_state (conv, link_to, linked_by) values ('chat:' || test.id('op:gchat'), test.id('op:gone'), test.id('staff:op:sup'));
+insert into pb.tg_chat (chat_id, username, status, last_in_at) values (880000077, 'opgone', 'open', now()), (880000078, 'opother', 'open', now());
+insert into pb.tg_message (chat_id, direction, body) values (880000077, 'in', 'Opgone telegram');
+insert into pb.cardholder (id, email, telegram_user_id) values (test.id('op:other'), 'op-other@example.test', 880000078);
+insert into pb.inbox_state (conv, link_to, linked_by) values ('tg:880000077', test.id('op:gone'), test.id('staff:op:sup')), ('tg:880000078', test.id('op:gone'), test.id('staff:op:sup'));
+select app._todo('Reply in Telegram: opgone', '/staff/inbox/880000077', 'inbox', 'tg:880000077');
 select app.deletion_erase(test.id('op:gone'));
+select test.eq('a linked Telegram chat goes with its words and its To do', (select count(*) from pb.tg_chat where chat_id = 880000077) + (select count(*) from pb.tg_message where chat_id = 880000077) + (select count(*) from pb.inbox_state where conv = 'tg:880000077') + (select count(*) from pb.todo where dedupe = 'tg:880000077'), 0::bigint);
+select test.eq('one that is the sign-in of another account stays', (select count(*) from pb.tg_chat where chat_id = 880000078), 1::bigint);
 select test.eq('the linked chat and what we kept about it are gone', (select count(*) from pb.chat where id = test.id('op:gchat')) + (select count(*) from pb.inbox_state where link_to = test.id('op:gone') or conv = 'chat:' || test.id('op:gchat')), 0::bigint);
 
 -- slow pages: a pattern and a time, nothing else

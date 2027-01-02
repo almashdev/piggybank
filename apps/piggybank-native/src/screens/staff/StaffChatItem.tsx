@@ -21,7 +21,7 @@ export function StaffChatItem({ id, from }: { id: string; from?: From }) {
         {t.chat.contact_telegram ? <P>{`Telegram name: @${t.chat.contact_telegram}. Write to them there only if they asked for it.`}</P> : null}
         {t.messages.map((m) => <Bubble key={m.id} out={m.sender !== 'visitor'} body={m.body} meta={`${m.sender === 'staff' ? m.by ?? 'Team' : WHO[m.sender]} · ${when(m.at)}`} />)}
         <Section title="Reply"><ReplyForm who={lead?.name} name="chat_reply" set={{ id }} fields={[{ name: 'body', label: 'Reply', kind: 'long', required: true, max: 2000 }]} submit="Send reply" done="Sent." onDone={() => { reload(); void desk.reload(); }} next={desk.next} /></Section>
-        <Marks p={desk.person} at={desk.at} onDone={desk.reload} />
+        <Marks p={desk.person} at={desk.at} seen={t.messages.at(-1)?.at} onDone={desk.reload} />
         {t.chat.status === 'open' ? <Tap title="Close chat" name="chat_close" set={{ id }} done="Closed." onDone={reload} /> : null}
       </>)}
     </Page>

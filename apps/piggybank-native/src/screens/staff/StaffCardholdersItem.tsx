@@ -62,7 +62,7 @@ export function StaffCardholdersItem({ id, tab: first, from }: { id: string; tab
             {d.messages.map((m) => <Bubble key={m.id} out={m.direction === 'out'} body={m.body} meta={`${m.direction === 'in' ? 'Cardholder' : m.by ?? 'Team'} · ${when(m.at)}`}>{m.photos?.map((f, i) => <FileLink key={f} kind="photo" id={f} title={m.photos!.length > 1 ? `Open photo ${i + 1}` : 'Open the photo'} />)}</Bubble>)}
             {c.status === 'active' ? <Section title="Reply" hint={REACH[c.reach ?? 'email']}><ReplyForm who={desk.person?.lead?.name} via="act" name="cardholder_reply" set={{ id }} fields={[{ name: 'body', label: 'Reply', kind: 'long', required: true, max: 4000 }]} submit="Send reply" done="Sent." onDone={() => { reload(); void desk.reload(); }} next={desk.next} /></Section> : null}
             {(desk.person?.threads?.length ?? 0) > 1 ? <PersonFold p={desk.person} at={desk.at} onDone={desk.reload} /> : null}
-            {d.messages.length ? <Marks p={desk.person} at={desk.at} onDone={desk.reload} /> : null}
+            {d.messages.length ? <Marks p={desk.person} at={desk.at} seen={d.messages.at(-1)?.at} onDone={desk.reload} /> : null}
             {!c.erased_at ? <Section title="Who writes to them"><PersonOnly kind="cardholder" id={id} on={!!c.person_only} onDone={reload} /></Section> : null}
           </> : null}
           {tab === 'money' && part ? <Money {...part} /> : null}

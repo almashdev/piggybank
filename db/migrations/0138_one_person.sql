@@ -43,36 +43,67 @@ create function app._inbox_conv(p_channel text, p_ref text) returns text languag
 -- No answer needed counts for what was written before it, never for the next message
 create function app._inbox_done_at(p_conv text) returns timestamptz language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
   select coalesce((select s.done_at from pb.inbox_state s where s.conv = p_conv), '-infinity') $$;
+-- a lead where somebody said so, until the lead writes again: it is off every list and reminder of new leads, its status stays
+create function app._inbox_lead_done(p_lead uuid) returns boolean language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
+  select exists (select 1 from pb.inbox_state s join pb.lead l on l.id = p_lead where s.conv = 'lead:' || p_lead and s.done_at >= greatest(l.created_at, l.last_in_at)) $$;
 -- a colleague took it: the agents leave it alone
 create function app._inbox_taken(p_conv text) returns boolean language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
   select exists (select 1 from pb.inbox_state s join pb.staff f on f.id = s.taken_by and f.status = 'active' where s.conv = p_conv) $$;
 
--- every channel, with what the team decided on top
-alter function app._desk_threads(uuid, boolean) rename to _desk_raw;
-create function app._desk_threads(p_staff uuid, p_all boolean)
+-- every channel, with what the team decided on top. p_only (channel:ref) looks up just those, however old they are: the lists read the newest 500 of a channel
+do $$
+declare d text := pg_get_functiondef('app._desk_threads(uuid,boolean)'::regprocedure); x text[];
+begin
+  foreach x slice 1 in array array[
+    array['_desk_threads(p_staff uuid, p_all boolean)', '_desk_raw(p_staff uuid, p_all boolean, p_only text[])'],
+    array['where c.last_in_at is not null and (p_all or w.waiting) order by c.last_in_at desc limit 500)
+  union all
+  -- website chat', 'where (p_only is null or ''telegram:'' || c.chat_id = any (p_only)) and c.last_in_at is not null and (p_all or w.waiting) order by c.last_in_at desc limit 500)
+  union all
+  -- website chat'],
+    array['where c.last_in_at is not null and (p_all or w.waiting) order by c.last_in_at desc limit 500)
+  union all
+  -- a cardholder', 'where (p_only is null or ''chat:'' || c.id = any (p_only)) and c.last_in_at is not null and (p_all or w.waiting) order by c.last_in_at desc limit 500)
+  union all
+  -- a cardholder'],
+    array['from pb.support_message m order by m.cardholder_id', 'from pb.support_message m where p_only is null or ''support:'' || m.cardholder_id = any (p_only) order by m.cardholder_id'],
+    array['from pb.card_case k where p_all or k.status = ''open''', 'from pb.card_case k where (p_only is null or ''case:'' || k.id = any (p_only)) and (p_all or k.status = ''open'')'],
+    array['from pb.social_inbox i where exists', 'from pb.social_inbox i where (p_only is null or ''social:'' || i.id = any (p_only)) and exists']] loop
+    if position(x[1] in d) = 0 then raise exception 'the text to change was not found in _desk_threads: %', left(x[1], 120); end if;
+    d := replace(d, x[1], x[2]);
+  end loop;
+  drop function app._desk_threads(uuid, boolean);
+  execute d;
+end $$;
+create function app._desk_threads(p_staff uuid, p_all boolean, p_only text[] default null)
 returns table(channel text, ref text, who text, line text, last_at timestamptz, since timestamptz, due timestamptz, status text, owner_id uuid, holder uuid)
 language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
   select d.channel, d.ref, d.who, d.line, d.last_at, w.since, d.due, d.status, coalesce(s.taken_by, d.owner_id), coalesce(d.holder, s.link_to)
-    from app._desk_raw(p_staff, p_all) d left join pb.inbox_state s on s.conv = app._inbox_conv(d.channel, d.ref)
+    from app._desk_raw(p_staff, p_all, p_only) d left join pb.inbox_state s on s.conv = app._inbox_conv(d.channel, d.ref)
     cross join lateral (select case when d.channel not in ('case', 'social') and s.done_at >= d.since then null else d.since end as since) w
    where p_all or w.since is not null or d.since is null $$;
 
--- and contact forms, each with the person it belongs to. key: the account when it is certain, else the lead, else the conversation itself.
--- Certain is the account they signed in to, the Telegram account it is linked to, or a colleague who said yes
-create function app._inbox_rows(p_staff uuid, p_all boolean)
+-- and contact forms, each with the person it belongs to. key: the account when it is certain, else the conversation itself. Certain is the account they
+-- signed in to, the Telegram account it is linked to, or a colleague who said yes. The lead of a chat is found by an address anybody can type: it joins nothing
+create function app._inbox_rows(p_staff uuid, p_all boolean, p_only text[] default null)
 returns table(channel text, ref text, who text, line text, last_at timestamptz, since timestamptz, due timestamptz, status text, owner_id uuid, holder uuid, key text)
 language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
-  select t.channel, t.ref, t.who, t.line, t.last_at, t.since, t.due, t.status, t.owner_id, h.id, coalesce('holder:' || h.id, 'lead:' || l.id, t.channel || ':' || t.ref)
-    from (select * from app._desk_threads(p_staff, p_all)
+  select t.channel, t.ref, t.who, t.line, t.last_at, t.since, t.due, t.status, t.owner_id, t.holder, coalesce('holder:' || t.holder, t.channel || ':' || t.ref)
+    from (select * from app._desk_threads(p_staff, p_all, p_only)
       union all
       (select 'lead', f.id::text, coalesce(nullif(f.name, ''), f.email::text, '@' || f.telegram_username, 'Website form'), left(f.message, 160), greatest(f.created_at, f.last_in_at, e.at),
-             case when f.status = 'new' and f.owner_id is null and greatest(f.created_at, f.last_in_at) > app._inbox_done_at('lead:' || f.id) then greatest(f.created_at, f.last_in_at) end, null, f.status, f.owner_id, null
+             case when f.status = 'new' and f.owner_id is null and not app._inbox_lead_done(f.id) then greatest(f.created_at, f.last_in_at) end, null, f.status, f.owner_id, (select s.link_to from pb.inbox_state s where s.conv = 'lead:' || f.id)
         from pb.lead f left join lateral (select max(m.sent_at) as at from pb.lead_email_sent m where m.lead_id = f.id::text) e on true
-       where f.source = 'form' and f.telegram_user_id is null and btrim(coalesce(f.message, '')) <> '' and not f.is_test and f.status <> 'spam'
-         and (p_all or f.status = 'new' and f.owner_id is null and greatest(f.created_at, f.last_in_at) > app._inbox_done_at('lead:' || f.id))
-       order by f.created_at desc limit 500)) t
-    left join lateral (select x.id, x.telegram_user_id from pb.lead x where x.id = case t.channel when 'lead' then t.ref::uuid when 'chat' then (select c.lead_id from pb.chat c where c.id = t.ref::uuid) when 'telegram' then (select c.lead_id from pb.tg_chat c where c.chat_id = t.ref::bigint) end) l on true
-    left join lateral (select coalesce(t.holder, (select s.link_to from pb.inbox_state s where s.conv = 'lead:' || l.id), (select c.id from pb.cardholder c where c.telegram_user_id = l.telegram_user_id limit 1)) as id) h on true $$;
+       where (p_only is null or 'lead:' || f.id = any (p_only)) and f.source = 'form' and f.telegram_user_id is null and btrim(coalesce(f.message, '')) <> '' and not f.is_test and f.status <> 'spam'
+         and (p_all or f.status = 'new' and f.owner_id is null and not app._inbox_lead_done(f.id))
+       order by f.created_at desc limit 500)) t $$;
+-- every conversation that is certainly of these cardholders, as channel:ref
+create function app._inbox_refs(p_holders uuid[]) returns text[] language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
+  select coalesce(array_agg(x), '{}') from (
+    select 'support:' || h from unnest(p_holders) h
+    union select 'telegram:' || c.telegram_user_id from pb.cardholder c where c.id = any (p_holders) and c.telegram_user_id is not null
+    union select 'case:' || k.id from pb.card_case k where k.cardholder_id = any (p_holders)
+    union select regexp_replace(s.conv, '^tg:', 'telegram:') from pb.inbox_state s where s.link_to = any (p_holders)) q(x) $$;
 
 -- the cardholder a typed address or Telegram name may belong to. Only ever a suggestion, and only when it is exactly one
 create function app._inbox_guess(p_channel text, p_ref text) returns uuid language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
@@ -99,7 +130,10 @@ create function app._inbox_find(p_text text) returns table(channel text, ref tex
 create function app._inbox_people(p_staff uuid, p jsonb) returns jsonb language sql stable security definer set search_path = pg_catalog, public, pg_temp as $$
   with s as (select left(btrim(coalesce(p ->> 'q', '')), 80) as q, nullif(p ->> 'channel', '') as channel, coalesce(p ->> 'show', 'waiting') as show),
   hit as materialized (select f.* from s, app._inbox_find(s.q) f where length(s.q) >= 2),
-  r as materialized (select x.* from s, app._inbox_rows(p_staff, s.show <> 'waiting' or s.q <> '') x),
+  -- a search looks up what it found, and the other conversations of those people, however old they are
+  known as materialized (select array_agg(distinct coalesce(hit.holder, (select o.holder from app._desk_threads(p_staff, true, array[hit.channel || ':' || hit.ref]) o))) as holders, array_agg(hit.channel || ':' || hit.ref) filter (where hit.ref is not null) as refs from hit),
+  r as materialized (select x.* from s, app._inbox_rows(p_staff, s.show <> 'waiting' or s.q <> '') x
+    union select x.* from known k, app._inbox_rows(p_staff, true, k.refs || app._inbox_refs(k.holders)) x where k.refs is not null or k.holders is not null),
   keys as (select distinct r.key from r, s where s.q = '' or exists (select 1 from hit where hit.holder = r.holder or hit.channel = r.channel and hit.ref = r.ref) or r.who ilike '%' || replace(replace(replace(s.q, '\', '\\'), '%', '\%'), '_', '\_') || '%'),
   one as (select distinct on (r.key) r.* from r join keys using (key) cross join s
      where (s.channel is null or r.channel = s.channel) and (s.show <> 'mine' or r.owner_id = p_staff)
@@ -119,10 +153,10 @@ select pg_temp.patch_fn('app._menu_counts(uuid,jsonb)'::regprocedure, $o$(select
 -- the person beside a conversation: their other conversations, who has it, and the account it may belong to
 alter function app._desk_person(uuid, jsonb) rename to _desk_who;
 create function app._desk_person(p_staff uuid, p jsonb) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public, pg_temp as $$
-declare v_ch text := p ->> 'channel'; v_ref text := p ->> 'ref'; s pb.inbox_state; v jsonb; r record; g uuid;
+declare v_ch text := p ->> 'channel'; v_ref text := p ->> 'ref'; s pb.inbox_state; v jsonb; r record; g uuid; v_own text[] := array[v_ch || ':' || v_ref];
 begin
   select * into s from pb.inbox_state where conv = app._inbox_conv(v_ch, v_ref);
-  select * into r from app._inbox_rows(p_staff, true) x where x.channel = v_ch and x.ref = v_ref;
+  select * into r from app._inbox_rows(p_staff, true, v_own) x;
   v := app._desk_who(p_staff, p);
   if v_ch = 'lead' then v := v || (select jsonb_build_object('unconfirmed', l.email is not null, 'lead', app._lead_json(l)) from pb.lead l where l.id = v_ref::uuid); end if;
   if v -> 'holder' = 'null' and r.holder is not null then v := v || jsonb_build_object('holder', app._desk_who(p_staff, jsonb_build_object('channel', 'support', 'ref', r.holder)) -> 'holder'); end if;
@@ -130,10 +164,12 @@ begin
   return v || jsonb_build_object(
     'linked', case when s.link_to is not null then jsonb_build_object('by', (select f.name from pb.staff f where f.id = s.linked_by), 'at', s.linked_at) end,
     'guess', case when g is not null then jsonb_build_object('id', g, 'name', app._desk_name(g)) end,
-    'taken', (select f.name from pb.staff f where f.id = s.taken_by), 'mine', s.taken_by is not distinct from p_staff,
-    'waits', r.since is not null, 'done', coalesce(r.since is null and s.done_at is not null and s.done_at >= r.last_at, false),
+    -- a lead is taken by its owner, with the rules of the Leads page
+    'taken', (select f.name from pb.staff f where f.id = case v_ch when 'lead' then r.owner_id else s.taken_by end), 'mine', case v_ch when 'lead' then r.owner_id else s.taken_by end is not distinct from p_staff,
+    'may_take', v_ch <> 'lead' or r.owner_id is null or current_setting('app.staff_role', true) in ('admin', 'super_admin'),
+    'waits', r.since is not null, 'done', r.since is null and s.done_at is not null and case v_ch when 'lead' then r.status = 'new' and r.owner_id is null else exists (select 1 from app._desk_raw(p_staff, true, v_own) d where d.since is not null) end,
     'threads', (select coalesce(jsonb_agg(jsonb_build_object('channel', x.channel, 'ref', x.ref, 'since', x.since, 'last_at', x.last_at, 'line', x.line) order by x.since nulls last, x.last_at desc), '[]')
-       from (select * from app._inbox_rows(p_staff, true) y where y.key = r.key order by y.since nulls last, y.last_at desc limit 20) x));
+       from (select * from app._inbox_rows(p_staff, true, case when r.holder is null then v_own else app._inbox_refs(array[r.holder]) || v_own end) y where y.key = r.key order by y.since nulls last, y.last_at desc limit 20) x));
 end $$;
 
 -- take, give back, no answer needed, and whose conversation it is. Each is in the audit log, none of them sends anything
@@ -147,8 +183,12 @@ begin
     raise exception 'That conversation is not here any more.' using errcode = 'P0002'; end if;
   insert into pb.inbox_state (conv) values (v_conv) on conflict do nothing;
   select * into s from pb.inbox_state where conv = v_conv for update;
-  if v_do in ('take', 'give_back') and v_ch not in ('telegram', 'chat', 'support') then raise exception 'Claim the lead, or open the case, instead.' using errcode = '22023'; end if;
-  if v_do = 'take' then
+  if v_do in ('take', 'give_back') and v_ch = 'case' then raise exception 'Open the case instead.' using errcode = '22023'; end if;
+  if v_ch = 'lead' and v_do in ('take', 'give_back') then
+    select f.name into v_by from pb.lead l join pb.staff f on f.id = l.owner_id where l.id = v_ref::uuid and l.owner_id <> p_staff;
+    if v_do = 'take' and v_by is not null and current_setting('app.staff_role', true) in ('admin', 'super_admin') and coalesce(p ->> 'from', '') <> v_by then raise exception '% has this lead.', v_by using errcode = '22023'; end if;
+    if v_do = 'take' then perform app._lead_claim(p_staff, jsonb_build_object('id', v_ref)); else perform app._lead_release(p_staff, jsonb_build_object('id', v_ref)); end if;
+  elsif v_do = 'take' then
     select f.name into v_by from pb.staff f where f.id = s.taken_by and f.id <> p_staff and f.status = 'active';
     if v_by is not null and coalesce(p ->> 'from', '') <> v_by then raise exception '% has this conversation.', v_by using errcode = '22023'; end if;
     update pb.inbox_state set taken_by = p_staff where conv = v_conv;
@@ -157,8 +197,9 @@ begin
     update pb.inbox_state set taken_by = null where conv = v_conv;
   elsif v_do in ('no_answer', 'answer_again') then
     if v_ch = 'case' then raise exception 'A case ends with a decision. Open the case to decide it.' using errcode = '22023'; end if;
-    update pb.inbox_state set done_at = case v_do when 'no_answer' then clock_timestamp() end where conv = v_conv;
-    if v_do = 'no_answer' then perform app._todo_close(v_conv); end if;
+    -- at: the newest message that was on the screen. One that came while they read it still waits
+    update pb.inbox_state set done_at = case v_do when 'no_answer' then least(coalesce(nullif(p ->> 'at', '')::timestamptz, 'infinity'), clock_timestamp()) end where conv = v_conv;
+    if v_do = 'no_answer' and not exists (select 1 from app._inbox_rows(p_staff, false, array[v_ch || ':' || v_ref]) x where x.since is not null) then perform app._todo_close(v_conv); end if;
   elsif v_do in ('link', 'not_them') then
     g := app._inbox_guess(v_ch, v_ref);
     if g is null or g::text is distinct from p ->> 'holder' then raise exception 'This suggestion is gone. Open the conversation again.' using errcode = '22023'; end if;
@@ -175,18 +216,22 @@ end $$;
 
 -- everything one person wrote and got, newest first, 60 at a time: every channel, the emails and the notices about the account. Sign-in emails are left out
 create function app._person_history(p_staff uuid, p jsonb) returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public, pg_temp as $$
-declare h pb.cardholder; v_leads uuid[]; v_tg bigint[]; v_chats uuid[]; v_before timestamptz := coalesce((p ->> 'before')::timestamptz, 'infinity'); v_out jsonb;
+declare h pb.cardholder; l pb.lead; v_leads uuid[]; v_said uuid[]; v_tg bigint[]; v_chats uuid[]; v_before timestamptz := coalesce((p ->> 'before')::timestamptz, 'infinity'); v_out jsonb;
 begin
   if p ->> 'holder' is not null then
     select * into h from pb.cardholder where id = (p ->> 'holder')::uuid;
     if h.id is null then return '[]'; end if;
-    select coalesce(array_agg(l.id), '{}') into v_leads from pb.lead l where l.telegram_user_id = h.telegram_user_id or l.id::text in (select substr(s.conv, 6) from pb.inbox_state s where s.link_to = h.id and s.conv like 'lead:%');
+    -- what a form or a chat says about a lead can be anybody's words: only what a colleague linked counts as hers
+    select coalesce(array_agg(substr(s.conv, 6)::uuid) filter (where s.conv like 'lead:%'), '{}'), coalesce(array_agg(substr(s.conv, 6)::uuid) filter (where s.conv like 'chat:%'), '{}'), coalesce(array_agg(substr(s.conv, 4)::bigint) filter (where s.conv like 'tg:%'), '{}') || h.telegram_user_id
+      into v_said, v_chats, v_tg from pb.inbox_state s where s.link_to = h.id;
+    select v_said || coalesce(array_agg(x.id), '{}') into v_leads from pb.lead x where x.telegram_user_id = h.telegram_user_id;
   else
-    select array_agg(l.id) into v_leads from pb.lead l where l.id = (p ->> 'lead')::uuid;
-    if v_leads is null then return '[]'; end if;
+    select * into l from pb.lead where id = (p ->> 'lead')::uuid;
+    if l.id is null then return '[]'; end if;
+    -- their Telegram, and the chats of the same browser. Not every chat where the address was typed
+    v_leads := array[l.id]; v_said := v_leads; v_tg := array[l.telegram_user_id];
+    select coalesce(array_agg(c.id), '{}') into v_chats from pb.chat c where c.visitor = case when l.telegram_user_id is null then l.visitor else (select g.visitor from pb.tg_chat g where g.chat_id = l.telegram_user_id) end;
   end if;
-  select coalesce(array_agg(c.chat_id), '{}') into v_tg from pb.tg_chat c where c.chat_id = h.telegram_user_id or c.lead_id = any (v_leads) or h.id is not null and 'tg:' || c.chat_id in (select s.conv from pb.inbox_state s where s.link_to = h.id);
-  select coalesce(array_agg(c.id), '{}') into v_chats from pb.chat c where c.lead_id = any (v_leads) or h.id is not null and 'chat:' || c.id in (select s.conv from pb.inbox_state s where s.link_to = h.id);
   select coalesce(jsonb_agg(jsonb_build_object('at', x.at, 'channel', x.channel, 'ref', x.ref, 'out', x.out, 'by', x.by, 'body', left(x.body, 1500)) order by x.at desc), '[]') into v_out from (
     select * from (
       select m.at, 'telegram' as channel, m.chat_id::text as ref, m.direction = 'out' as out, case when m.direction = 'in' then 'Them' when m.auto or m.staff_id is null then 'Bot' else (select f.name from pb.staff f where f.id = m.staff_id) end as by, m.body
@@ -194,7 +239,7 @@ begin
       union all select m.at, 'chat', m.chat_id::text, m.sender <> 'visitor', case m.sender when 'visitor' then 'Them' when 'ai' then 'Assistant' when 'staff' then (select f.name from pb.staff f where f.id = m.staff_id) end, m.body from pb.chat_message m where m.chat_id = any (v_chats) and m.sender <> 'system'
       union all select m.at, 'support', m.cardholder_id::text, m.direction = 'out', case when m.direction = 'in' then 'Them' else (select f.name from pb.staff f where f.id = m.staff_id) end, m.body from pb.support_message m where m.cardholder_id = h.id
       union all select m.at, 'case', m.case_id::text, m.author <> 'user', case m.author when 'user' then 'Them' end, m.body from pb.card_case_message m join pb.card_case k on k.id = m.case_id where k.cardholder_id = h.id
-      union all select l.created_at, 'lead', l.id::text, false, 'Them', l.message from pb.lead l where l.id = any (v_leads) and btrim(coalesce(l.message, '')) <> ''
+      union all select f.created_at, 'lead', f.id::text, false, 'Them', f.message from pb.lead f where f.id = any (v_said) and btrim(coalesce(f.message, '')) <> ''
       union all select e.sent_at, 'email', null, true, (select f.name from pb.staff f where f.id = e.staff_id), e.subject from pb.lead_email_sent e where e.lead_id = any (v_leads::text[])
       union all select o.created_at, 'email', null, true, null, o.subject from pb.notification_outbox o where o.to_address = h.email and o.category <> 'marketing'
            and o.code not in ('cardholder_magic_link', 'cardholder_email_change', 'cardholder_email_hold', 'cardholder_pin_reset', 'cardholder_security_notice', 'sign_in_alert', 'cardholder_support_reply') and o.code not like 'lead\_%' and o.code not like 'investor\_%' and o.code not like 'staff\_%'
@@ -209,7 +254,29 @@ insert into app.door_entry (call, name, fn) values ('staff_do', 'inbox_mark', '_
 select pg_temp.patch_fn('app._agent_waits(text)'::regprocedure, $o$m.direction = 'in' and m.body !~ '^/'$o$, $n$m.direction = 'in' and m.body !~ '^/' and m.at > app._inbox_done_at('tg:' || c.chat_id)$n$);
 select pg_temp.patch_fn('app._agent_waits(text)'::regprocedure, $o$on m.chat_id = c.id and m.sender = 'visitor'$o$, $n$on m.chat_id = c.id and m.sender = 'visitor' and m.at > app._inbox_done_at('chat:' || c.id)$n$);
 select pg_temp.patch_fn('app._agent_waits(text)'::regprocedure, $o$m.direction = 'in' and m.at > now() - interval '90 days'$o$, $n$m.direction = 'in' and m.at > greatest(now() - interval '90 days', app._inbox_done_at('support:' || h.id))$n$);
-select pg_temp.patch_fn('app._agent_waits(text)'::regprocedure, $o$where l.status = 'new' and l.owner_id is null$o$, $n$where l.status = 'new' and greatest(l.created_at, l.last_in_at) > app._inbox_done_at('lead:' || l.id) and l.owner_id is null$n$);
+select pg_temp.patch_fn('app._agent_waits(text)'::regprocedure, $o$where l.status = 'new' and l.owner_id is null$o$, $n$where l.status = 'new' and not app._inbox_lead_done(l.id) and l.owner_id is null$n$);
+-- nor on a list, a count or a reminder of leads without an owner, and a chat that was marked so is not "unanswered" on its own page
+do $$
+declare x text[];
+begin
+  foreach x slice 1 in array array[
+    array['_agent_work(text)', $o$l.status = 'new' and l.owner_id is null$o$, 'l.id'],
+    array['_d_unanswered(uuid,jsonb)', $o$l.status = 'new' and l.owner_id is null$o$, 'l.id'],
+    array['_work_list(uuid,jsonb)', $o$where l.owner_id is null and not l.is_test$o$, 'l.id'],
+    array['_menu_counts(uuid,jsonb)', $o$status = 'new' and owner_id is null$o$, 'id'],
+    array['_dashboard(uuid,jsonb)', $o$status = 'new' and owner_id is null$o$, 'id'],
+    array['glance_facts(text)', $o$status = 'new' and owner_id is null$o$, 'id'],
+    array['job_leads_unassigned()', $o$status = 'new' and owner_id is null$o$, 'id'],
+    array['_lead_alerts(timestamptz)', $o$status = 'new' and owner_id is null$o$, 'id'],
+    array['reminders_due()', $o$status = 'new' and owner_id is null$o$, 'id']] loop
+    perform pg_temp.patch_fn(('app.' || x[1])::regprocedure, x[2], x[2] || ' and not app._inbox_lead_done(' || x[3] || ')');
+  end loop;
+end $$;
+select pg_temp.patch_fn('app.reminders_due()'::regprocedure, $o$where m.direction = 'in' and not exists (select 1 from pb.support_message o$o$, $n$where m.direction = 'in' and m.at > app._inbox_done_at('support:' || m.cardholder_id) and not exists (select 1 from pb.support_message o$n$);
+select pg_temp.patch_fn('app._chats(uuid,jsonb)'::regprocedure, $o$(c.status = 'open' and not c.ai and$o$, $n$(c.status = 'open' and not c.ai and c.last_in_at > app._inbox_done_at('chat:' || c.id) and$n$);
+select pg_temp.patch_fn('app._inbox(uuid,jsonb)'::regprocedure, $o$c.last_in_at is not null and not exists$o$, $n$c.last_in_at > app._inbox_done_at('tg:' || c.chat_id) and not exists$n$);
+-- the time of a lead's newest words, for the button
+select pg_temp.patch_fn('app._lead_json(pb.lead)'::regprocedure, $o$'updated_at', l.updated_at,$o$, $n$'updated_at', l.updated_at, 'last_in_at', greatest(l.created_at, l.last_in_at),$n$);
 select pg_temp.patch_fn('app._agent_work(text)'::regprocedure, $o$where not app._person_only_conv(w.conv) and case$o$, $n$where not app._person_only_conv(w.conv) and not app._inbox_taken(w.conv) and case$n$);
 select pg_temp.patch_fn('app._agent_may(text,text,jsonb)'::regprocedure, $o$    if v_pre = 'chat' and e.source = 'inbox' and not$o$, $n$    if e.source = 'inbox' and app._inbox_taken(v_pre || ':' || v_id) then raise exception 'A colleague has this conversation now. Leave it to them and finish as done.' using errcode = 'P0001'; end if;
     if v_pre = 'chat' and e.source = 'inbox' and not$n$);
@@ -217,8 +284,21 @@ select pg_temp.patch_fn('app._agent_may(text,text,jsonb)'::regprocedure, $o$    
 -- two leads joined: what was decided goes along. An account that is erased takes the conversations a colleague linked to it
 select pg_temp.patch_fn('app._lead_merge(uuid,jsonb)'::regprocedure, $o$  perform app._todo_close('lead:' || o.id);$o$, $n$  update pb.inbox_state set conv = 'lead:' || k.id where conv = 'lead:' || o.id and not exists (select 1 from pb.inbox_state x where x.conv = 'lead:' || k.id);
   perform app._todo_close('lead:' || o.id);$n$);
+-- their Telegram chats: their own, and those a colleague linked that are not somebody else's sign-in
+select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$v_links text[];
+begin$o$, $n$v_links text[]; v_tgs bigint[];
+begin$n$);
+select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$  select coalesce(array_agg(l.id), '{}'), coalesce(array_agg(l.visitor)$o$, $n$  select array_remove(array_agg(substr(s.conv, 4)::bigint) || c.telegram_user_id, null) into v_tgs from pb.inbox_state s
+   where s.link_to = c.id and s.conv like 'tg:%' and not exists (select 1 from pb.cardholder h where h.telegram_user_id = substr(s.conv, 4)::bigint and h.id <> c.id);
+  select coalesce(array_agg(l.id), '{}'), coalesce(array_agg(l.visitor)$n$);
+select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$from pb.tg_chat g where g.chat_id = c.telegram_user_id;$o$, $n$from pb.tg_chat g where g.chat_id = any (v_tgs);$n$);
+select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$    if c.telegram_user_id is not null then
+      v_talk := v_talk || array['tg:' || c.telegram_user_id, 'tg:' || c.telegram_user_id || '@%', '/staff/inbox/' || c.telegram_user_id, '%"' || c.telegram_user_id || '"%', '%Telegram chat ' || c.telegram_user_id || '.%', '%/staff/inbox/' || c.telegram_user_id || '"%'];
+    end if;$o$, $n$    select v_talk || coalesce(array_agg(replace(f, '#', g::text)), '{}') into v_talk from unnest(v_tgs) g, unnest(array['tg:#', 'tg:#@%', '/staff/inbox/#', '%"#"%', '%Telegram chat #.%', '%/staff/inbox/#"%']) f;$n$);
+select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$delete from pb.tg_chat where chat_id = c.telegram_user_id;$o$, $n$delete from pb.tg_chat where chat_id = any (v_tgs);$n$);
+select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$delete from pb.bot_state where tg_user = c.telegram_user_id;$o$, $n$delete from pb.bot_state where tg_user = any (v_tgs);$n$);
 select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$l.telegram_user_id = c.telegram_user_id;
-$o$, $n$l.telegram_user_id = c.telegram_user_id or 'lead:' || l.id in (select s.conv from pb.inbox_state s where s.link_to = c.id);
+$o$, $n$l.telegram_user_id = any (v_tgs) or 'lead:' || l.id in (select s.conv from pb.inbox_state s where s.link_to = c.id);
 $n$);
 select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$lower(k.contact_telegram) = lower(c.telegram_username);$o$, $n$lower(k.contact_telegram) = lower(c.telegram_username) or 'chat:' || k.id in (select s.conv from pb.inbox_state s where s.link_to = c.id);$n$);
 select pg_temp.patch_fn('app.deletion_erase(uuid)'::regprocedure, $o$or lower(contact_telegram) = lower(c.telegram_username);
@@ -289,7 +369,7 @@ delete from pb.heal_tick_run where not ok and at < now() - interval '8 days';
 do $$
 declare f regprocedure;
 begin
-  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('_inbox_gone', '_inbox_conv', '_inbox_done_at', '_inbox_taken', '_desk_raw', '_desk_threads', '_inbox_rows', '_inbox_guess', '_inbox_find', '_inbox_people', '_inbox_list',
+  for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'app'::regnamespace and p.proname in ('_inbox_gone', '_inbox_conv', '_inbox_done_at', '_inbox_taken', '_inbox_lead_done', '_inbox_refs', '_desk_raw', '_desk_threads', '_inbox_rows', '_inbox_guess', '_inbox_find', '_inbox_people', '_inbox_list',
       '_desk_who', '_desk_person', '_inbox_mark', '_person_history', 'page_time_add', 'slow_pages_tick') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
   end loop;

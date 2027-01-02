@@ -29,15 +29,16 @@ export function useDesk(channel: Channel, ref: string, from?: From) {
 }
 
 type At = { channel: Channel; ref: string };
-/** Who has this conversation, and whether it still needs an answer. Nothing here is sent to the person. */
-export function Marks({ p, at, onDone }: { p: Person | null; at: At; onDone: () => void }) {
+/** Who has this conversation, and whether it still needs an answer. Nothing here is sent to the person. seen: the newest message on the screen, so one that comes
+ * while they read still waits. A lead is claimed and released with the buttons of its own screen. */
+export function Marks({ p, at, seen, onDone }: { p: Person | null; at: At; seen?: string; onDone: () => void }) {
   if (!p) return null;
   const set = (act: string) => ({ ...at, do: act }), mine = ['telegram', 'chat', 'support'].includes(at.channel);
   return (<>
     {p.taken && !p.mine ? <Note kind="warn">{`${p.taken} has this conversation. Ask before you answer.`}</Note> : null}
     {mine ? p.mine ? <Tap title="Give it back" name="inbox_mark" set={set('give_back')} done="Given back. Anyone can answer." onDone={onDone} />
       : <Tap key={p.taken ?? ''} title={p.taken ? `Take it from ${p.taken}` : 'Take it'} name="inbox_mark" set={{ ...set('take'), from: p.taken ?? '' }} done="Yours. The agents leave it to you." confirm={p.taken ? `${p.taken} has this conversation now. It becomes yours.` : undefined} onDone={onDone} /> : null}
-    {p.waits ? <Tap title="No answer needed" name="inbox_mark" set={set('no_answer')} done="It waits no more. Their next message brings it back." onDone={onDone} /> : null}
+    {p.waits ? <Tap title="No answer needed" name="inbox_mark" set={{ ...set('no_answer'), at: seen ?? '' }} done="It waits no more. Their next message brings it back." onDone={onDone} /> : null}
     {p.done ? <Tap title="It needs an answer after all" name="inbox_mark" set={set('answer_again')} done="It waits again." onDone={onDone} /> : null}
   </>);
 }
@@ -70,7 +71,7 @@ export function PersonFold({ p, at, onDone }: { p: Person | null; at: At; onDone
         <Status s={l.level} />
         {l.why ? <P quiet>{l.why}</P> : null}
         <P quiet>{`${label(l.status)} · ${l.owner ? `owner ${l.owner}` : 'no owner yet'}`}</P>
-        {!l.owner_id ? <Tap title="Claim this lead" name="lead_claim" set={{ id: l.id }} done="Yours." kind="primary" onDone={onDone} /> : null}
+        {!l.owner_id && at.channel !== 'lead' ? <Tap title="Claim this lead" name="lead_claim" set={{ id: l.id }} done="Yours." kind="primary" onDone={onDone} /> : null}
         <Button title="Open the lead" kind="quiet" onPress={() => { close(); go(`/staff/leads/${l.id}`); }} />
       </> : null}
     </>}</Fold>

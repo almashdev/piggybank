@@ -9,7 +9,7 @@ import { LeadDashboard } from './LeadDashboard';
 import { StaffList, Tabs } from './kit';
 
 export interface Lead {
-  person_only?: boolean; id: string; created_at: string; name: string | null; email: string | null; telegram_username: string | null; has_telegram: boolean; message: string | null; source: string; form: string | null; path: string | null; visitor: string | null; status: string; owner_id: string | null; owner: string | null; score: number; level: string; is_test: boolean; why?: string | null; last_signal_at?: string | null }
+  person_only?: boolean; id: string; created_at: string; last_in_at?: string; name: string | null; email: string | null; telegram_username: string | null; has_telegram: boolean; message: string | null; source: string; form: string | null; path: string | null; visitor: string | null; status: string; owner_id: string | null; owner: string | null; score: number; level: string; is_test: boolean; why?: string | null; last_signal_at?: string | null }
 
 const TABS: Array<[string, string]> = [['open', 'Open'], ['hot', 'Hot'], ['mine', 'Mine'], ['quiet', 'Gone quiet'], ['new', 'New'], ['won', 'Won'], ['lost', 'Lost'], ['all', 'All']];
 const DASH: [string, string] = ['dashboard', 'Dashboard'];

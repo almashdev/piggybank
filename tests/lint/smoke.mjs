@@ -961,7 +961,14 @@ try {
     ok('after a yes it is one conversation with her support messages', page.body.includes('value="unlink"') && page.body.includes('Their conversations') && page.body.includes(`open=support:${amyId}`));
     page = await get(`/staff/cardholders/${amyId}?tab=history`); ok('her history has the form and the support messages', page.body.includes('Smoke: may I ask something?') && page.body.includes('It has arrived now.'));
     page = await get(at); await submit(at, page.body, mark('unlink'), {}); page = await get(at); ok('undone, and not suggested again', !page.body.includes('value="unlink"') && !page.body.includes('value="not_them"'));
-    await submit(at, page.body, mark('no_answer'), {}); ok('no answer needed: it is not in the waiting list', !(await get('/staff/inbox')).body.includes(`open=lead:${form}`)); }
+    await submit(at, page.body, mark('take'), {}); page = await get(at); ok('Take it on a contact form makes them the owner of the lead', sql(`select owner_id is not null from pb.lead where id = '${form}'`) === 't' && page.body.includes('value="give_back"'));
+    await submit(at, page.body, mark('give_back'), {}); page = await get(at);
+    await submit(at, page.body, mark('no_answer'), {}); ok('no answer needed: it is not in the waiting list', !(await get('/staff/inbox')).body.includes(`open=lead:${form}`));
+    // a message that comes while they read is not marked with the others
+    const wrote = (body) => sql(`insert into pb.chat_message (chat_id, sender, body) values ('${chatId}', 'visitor', '${body}'); update pb.chat set last_in_at = now() where id = '${chatId}'`), ch = `/staff/inbox?open=chat:${chatId}`;
+    wrote('Smoke: thank you'); page = await get(ch); wrote('Smoke: one more question'); await submit(ch, page.body, mark('no_answer'), {});
+    page = await get(ch); ok('the message that came while they read still waits', page.body.includes('Smoke: one more question') && page.body.includes('value="no_answer"'));
+    await submit(ch, page.body, mark('no_answer'), {}); page = await get(ch); ok('pressed again with it on the screen, it waits no more', page.body.includes('value="answer_again"') && !page.body.includes('value="no_answer"')); }
   page = await get('/staff/reviews');
   ok('staff see the new review', page.body.includes('Smoke review: quick answer'));
   await submit('/staff/reviews', page.body, (f) => f.includes('value="published"'), {});

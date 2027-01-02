@@ -36,7 +36,7 @@ export function StaffLeadsItem({ id, from }: { id: string; from?: From }) {
               fields={[{ name: 'subject', label: 'Subject', required: true, max: 200 }, { name: 'body', label: `Message to ${l.email}`, kind: 'long', required: true, min: 2, max: 20000 }]} />}</Fold></> : null}
             {l.has_telegram ? <><P>{`Telegram${l.telegram_username ? `: @${l.telegram_username}` : ''}.`}</P>{d.chat ? <Button title="Open the chat to reply" kind="quiet" onPress={() => go(`/staff/inbox?open=telegram:${d.chat}`)} /> : <Button title="Open the inbox to reply" kind="quiet" onPress={() => go('/staff/inbox?channel=telegram&show=all')} />}</> : null}
             {l.message ? <Bubble body={l.message} meta="Their message" /> : null}
-            {desk.person?.waits || desk.person?.done ? <Marks p={desk.person} at={desk.at} onDone={desk.reload} /> : null}
+            {desk.person?.waits || desk.person?.done ? <Marks p={desk.person} at={desk.at} seen={l.last_in_at} onDone={desk.reload} /> : null}
             <Fold title="Messages and history">{() => <History of={{ lead: id }} />}</Fold>
             {!l.owner_id ? <Tap title="Claim this lead" name="lead_claim" set={{ id }} done="Yours." onDone={reload} /> : l.owner_id === staff?.staff_id || staff?.role === 'admin' || staff?.role === 'super_admin' ? <Tap title="Release" name="lead_release" set={{ id }} done="Released. Anyone can claim it now." onDone={reload} /> : null}
             <DoForm name="lead_set_status" set={{ id }} fields={[{ name: 'status', label: 'Status', kind: 'select', initial: l.status, options: ['new', 'contacted', 'qualified', 'won', 'lost', 'spam'].map((s) => [s, label(s)] as [string, string]) }]} submit="Set status" done="Saved." reset={false} onDone={reload} />
